@@ -31,6 +31,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string selectedCategory = "All";
     [ObservableProperty] private string selectedSort = "Popular";
     [ObservableProperty] private int installedCount;
+    [ObservableProperty] private string toastText = string.Empty;
+    [ObservableProperty] private bool isToastVisible;
 
     public MainViewModel()
     {
@@ -87,7 +89,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             StatusText = $"Catalog ready • {Mods.Count} mods";
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { StatusText = $"Network error • {ex.Message}"; }
+        catch (Exception ex) { StatusText = $"Network error • {ex.Message}";
+            _ = ShowToastAsync($"Network error: {ex.Message}"); }
         finally { IsLoading = false; }
     }
 
@@ -107,8 +110,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             UpdateInstalledCount();
             ModsView.Refresh();
             StatusText = $"Installed • {mod.Name}";
+            _ = ShowToastAsync($"Installed {mod.Name}");
         }
-        catch (Exception ex) { StatusText = $"Install failed • {ex.Message}"; }
+        catch (Exception ex) { StatusText = $"Install failed • {ex.Message}";
+            _ = ShowToastAsync($"Install failed: {ex.Message}"); }
     }
 
     [RelayCommand]
@@ -134,8 +139,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             UpdateInstalledCount();
             ModsView.Refresh();
             StatusText = $"Removed • {mod.Name}";
+            _ = ShowToastAsync($"Removed {mod.Name}");
         }
-        catch (Exception ex) { StatusText = $"Remove failed • {ex.Message}"; }
+        catch (Exception ex) { StatusText = $"Remove failed • {ex.Message}";
+            _ = ShowToastAsync($"Remove failed: {ex.Message}"); }
     }
 
     [RelayCommand]
@@ -164,6 +171,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             UpdateInstalledCount();
             ModsView.Refresh();
             StatusText = "Settings saved";
+            _ = ShowToastAsync("Settings saved");
         }
         catch (Exception ex) { StatusText = $"Save failed • {ex.Message}"; }
     }
@@ -186,5 +194,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public Task<BitmapSource?> GetImageAsync(string url) => _imageCache.GetImageAsync(url, 640, _shutdown.Token);
 
     private void UpdateInstalledCount() => InstalledCount = Mods.Count(m => m.IsInstalled);
+
+    private async Task ShowToastAsync(string message)
+    {
+        ToastText = message;
+        IsToastVisible = true;
+        try { await Task.Delay(2800, _shutdown.Token); }
+        catch (OperationCanceledException) { }
+        if (!_shutdown.IsCancellationRequested) IsToastVisible = false;
+    }
     public void Dispose() => _shutdown.Cancel();
 }
