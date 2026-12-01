@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
 
@@ -5,11 +6,33 @@ namespace HorizonLoader;
 
 public sealed class InverseBooleanToVisibilityConverter : IValueConverter
 {
-    public object Convert(object value, Type targetType, object? parameter, System.Globalization.CultureInfo culture)
-        => value is bool b && !b ? Visibility.Visible : Visibility.Collapsed;
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var boolValue = value is bool b && b;
+        var inverted = !boolValue;
 
-    public object ConvertBack(object value, Type targetType, object? parameter, System.Globalization.CultureInfo culture)
-        => value is Visibility v && v == Visibility.Collapsed;
+        if (targetType == typeof(Visibility))
+            return inverted ? Visibility.Visible : Visibility.Collapsed;
+
+        if (targetType == typeof(bool))
+            return inverted;
+
+        return inverted;
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (targetType == typeof(bool))
+        {
+            if (value is Visibility visibility)
+                return visibility != Visibility.Visible;
+
+            if (value is bool boolValue)
+                return !boolValue;
+        }
+
+        return Binding.DoNothing;
+    }
 }
 
 public partial class App : Application
