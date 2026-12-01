@@ -3,129 +3,746 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:local="clr-namespace:HorizonLoader"
  xmlns:vm="clr-namespace:HorizonLoader.ViewModels"
- Title="HorizonLoader" Width="1440" Height="900" MinWidth="1120" MinHeight="700"
- WindowStyle="None" ResizeMode="CanResize" Background="Transparent" AllowsTransparency="True">
- <Window.DataContext><vm:MainViewModel/></Window.DataContext>
+ Title="HorizonLoader"
+ Width="1440" Height="900" MinWidth="1120" MinHeight="700"
+ WindowStyle="None" ResizeMode="CanResize"
+ Background="Transparent" AllowsTransparency="True">
+
+ <Window.DataContext>
+  <vm:MainViewModel/>
+ </Window.DataContext>
+
  <Window.Resources>
-  <Style x:Key="Card" TargetType="Border">
-   <Setter Property="Background" Value="{StaticResource Card}"/><Setter Property="BorderBrush" Value="{StaticResource Border}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="12"/>
-   <Style.Triggers><EventTrigger RoutedEvent="MouseEnter"><BeginStoryboard><Storyboard><ColorAnimation Storyboard.TargetProperty="BorderBrush.Color" To="#3B4658" Duration="0:0:0.12"/></Storyboard></BeginStoryboard></EventTrigger><EventTrigger RoutedEvent="MouseLeave"><BeginStoryboard><Storyboard><ColorAnimation Storyboard.TargetProperty="BorderBrush.Color" To="#232936" Duration="0:0:0.16"/></Storyboard></BeginStoryboard></EventTrigger></Style.Triggers>
-  </Style>
   <DataTemplate x:Key="ModCardTemplate">
-   <Border Style="{StaticResource Card}" Margin="0,0,14,14">
+   <Border x:Name="CardBorder"
+           Width="340"
+           Margin="0,0,14,16"
+           Background="#151923"
+           BorderBrush="#262C3A"
+           BorderThickness="1"
+           CornerRadius="14"
+           SnapsToDevicePixels="True">
+    <Border.RenderTransform>
+     <TranslateTransform x:Name="CardTransform" Y="0"/>
+    </Border.RenderTransform>
+
+    <Border.Triggers>
+     <EventTrigger RoutedEvent="MouseEnter">
+      <BeginStoryboard>
+       <Storyboard>
+        <DoubleAnimation Storyboard.TargetName="CardTransform"
+                         Storyboard.TargetProperty="Y"
+                         To="-4" Duration="0:0:0.20"/>
+        <ColorAnimation Storyboard.TargetName="CardBorder"
+                        Storyboard.TargetProperty="BorderBrush.Color"
+                        To="#F59E0B" Duration="0:0:0.20"/>
+        <DoubleAnimation Storyboard.TargetName="BannerScale"
+                         Storyboard.TargetProperty="ScaleX"
+                         To="1.03" Duration="0:0:0.20"/>
+        <DoubleAnimation Storyboard.TargetName="BannerScale"
+                         Storyboard.TargetProperty="ScaleY"
+                         To="1.03" Duration="0:0:0.20"/>
+       </Storyboard>
+      </BeginStoryboard>
+     </EventTrigger>
+
+     <EventTrigger RoutedEvent="MouseLeave">
+      <BeginStoryboard>
+       <Storyboard>
+        <DoubleAnimation Storyboard.TargetName="CardTransform"
+                         Storyboard.TargetProperty="Y"
+                         To="0" Duration="0:0:0.20"/>
+        <ColorAnimation Storyboard.TargetName="CardBorder"
+                        Storyboard.TargetProperty="BorderBrush.Color"
+                        To="#262C3A" Duration="0:0:0.20"/>
+        <DoubleAnimation Storyboard.TargetName="BannerScale"
+                         Storyboard.TargetProperty="ScaleX"
+                         To="1" Duration="0:0:0.20"/>
+        <DoubleAnimation Storyboard.TargetName="BannerScale"
+                         Storyboard.TargetProperty="ScaleY"
+                         To="1" Duration="0:0:0.20"/>
+       </Storyboard>
+      </BeginStoryboard>
+     </EventTrigger>
+    </Border.Triggers>
+
     <Grid>
-     <Grid.RowDefinitions><RowDefinition Height="135"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-     <Border Grid.Row="0" CornerRadius="12,12,0,0" ClipToBounds="True">
-      <Grid>
-       <Rectangle Fill="#202A3A"/>
+     <Grid.RowDefinitions>
+      <RowDefinition Height="154"/>
+      <RowDefinition Height="*"/>
+     </Grid.RowDefinitions>
+
+     <Border Grid.Row="0" CornerRadius="14,14,0,0" ClipToBounds="True">
+      <Grid x:Name="Artwork" Opacity="0">
+       <Grid.RenderTransform>
+        <ScaleTransform x:Name="BannerScale" ScaleX="1" ScaleY="1"/>
+       </Grid.RenderTransform>
+
        <Rectangle>
-        <Rectangle.Style><Style TargetType="Rectangle"><Setter Property="Fill" Value="#202A3A"/>
-         <Style.Triggers>
-          <DataTrigger Binding="{Binding Category}" Value="Gameplay"><Setter Property="Fill"><Setter.Value><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#064E3B"/><GradientStop Color="#10B981" Offset="1"/></LinearGradientBrush></Setter.Value></Setter></DataTrigger>
-          <DataTrigger Binding="{Binding Category}" Value="Vehicles"><Setter Property="Fill"><Setter.Value><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#7C2D12"/><GradientStop Color="#F97316" Offset="1"/></LinearGradientBrush></Setter.Value></Setter></DataTrigger>
-          <DataTrigger Binding="{Binding Category}" Value="Graphics"><Setter Property="Fill"><Setter.Value><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#0C4A6E"/><GradientStop Color="#06B6D4" Offset="1"/></LinearGradientBrush></Setter.Value></Setter></DataTrigger>
-          <DataTrigger Binding="{Binding Category}" Value="Optimization"><Setter Property="Fill"><Setter.Value><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#312E81"/><GradientStop Color="#8B5CF6" Offset="1"/></LinearGradientBrush></Setter.Value></Setter></DataTrigger>
-         </Style.Triggers>
-        </Style></Rectangle.Style>
+        <Rectangle.Fill>
+         <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+          <GradientStop Color="#20283A"/>
+          <GradientStop Color="#0D1118" Offset="1"/>
+         </LinearGradientBrush>
+        </Rectangle.Fill>
        </Rectangle>
-       <Image Stretch="UniformToFill" Opacity=".84" local:ImageCache.Url="{Binding ImageUrl}"/>
-       <Ellipse Width="230" Height="230" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-80,-40,0" Fill="#FFFFFF12"/>
-       <TextBlock Text="◈" FontSize="54" Foreground="#FFFFFF35" Margin="22,18,0,0"/>
-       <StackPanel VerticalAlignment="Bottom" Margin="22,0,22,18">
-        <TextBlock Text="{Binding Name}" Foreground="White" FontSize="18" FontWeight="Bold"/>
-        <TextBlock Text="{Binding Category}" Foreground="#FFFFFFB8" FontSize="10" FontWeight="SemiBold" Margin="0,3,0,0"/>
+
+       <Rectangle>
+        <Rectangle.Style>
+         <Style TargetType="Rectangle">
+          <Setter Property="Fill">
+           <Setter.Value>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+             <GradientStop Color="#14532D"/>
+             <GradientStop Color="#0B1020" Offset="1"/>
+            </LinearGradientBrush>
+           </Setter.Value>
+          </Setter>
+          <Style.Triggers>
+           <DataTrigger Binding="{Binding Category}" Value="Vehicles">
+            <Setter Property="Fill">
+             <Setter.Value>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+               <GradientStop Color="#7C2D12"/>
+               <GradientStop Color="#171116" Offset="1"/>
+              </LinearGradientBrush>
+             </Setter.Value>
+            </Setter>
+           </DataTrigger>
+           <DataTrigger Binding="{Binding Category}" Value="Graphics">
+            <Setter Property="Fill">
+             <Setter.Value>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+               <GradientStop Color="#075985"/>
+               <GradientStop Color="#111827" Offset="1"/>
+              </LinearGradientBrush>
+             </Setter.Value>
+            </Setter>
+           </DataTrigger>
+           <DataTrigger Binding="{Binding Category}" Value="Optimization">
+            <Setter Property="Fill">
+             <Setter.Value>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+               <GradientStop Color="#4C1D95"/>
+               <GradientStop Color="#111827" Offset="1"/>
+              </LinearGradientBrush>
+             </Setter.Value>
+            </Setter>
+           </DataTrigger>
+           <DataTrigger Binding="{Binding Category}" Value="Weapons">
+            <Setter Property="Fill">
+             <Setter.Value>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+               <GradientStop Color="#7F1D1D"/>
+               <GradientStop Color="#171116" Offset="1"/>
+              </LinearGradientBrush>
+             </Setter.Value>
+            </Setter>
+           </DataTrigger>
+          </Style.Triggers>
+         </Style>
+        </Rectangle.Style>
+       </Rectangle>
+
+       <Ellipse Width="260" Height="260"
+                HorizontalAlignment="Right" VerticalAlignment="Top"
+                Margin="0,-105,-55,0"
+                Fill="#FFFFFF12"/>
+
+       <Path Width="72" Height="72"
+             Stretch="Uniform"
+             Fill="#FFFFFFE8"
+             Opacity="0.92"
+             HorizontalAlignment="Center"
+             VerticalAlignment="Center">
+        <Path.Style>
+         <Style TargetType="Path">
+          <Setter Property="Data"
+                  Value="M4,5 H20 A2,2 0 0 1 22,7 V17 A2,2 0 0 1 20,19 H4 A2,2 0 0 1 2,17 V7 A2,2 0 0 1 4,5 Z M6,9 H14 V11 H6 Z M6,13 H18 V15 H6 Z"/>
+          <Style.Triggers>
+           <DataTrigger Binding="{Binding Category}" Value="Vehicles">
+            <Setter Property="Data" Value="M3,15 H5 L7,8 H17 L20,15 H21 V18 H19 A2,2 0 1 1 15,18 H9 A2,2 0 1 1 5,18 H3 Z M8,10 H16 L18,15 H6 Z"/>
+           </DataTrigger>
+           <DataTrigger Binding="{Binding Category}" Value="Graphics">
+            <Setter Property="Data" Value="M12,2 L14.5,8.2 L21,9 L15.8,13.1 L17.5,20 L12,16.2 L6.5,20 L8.2,13.1 L3,9 L9.5,8.2 Z"/>
+           </DataTrigger>
+           <DataTrigger Binding="{Binding Category}" Value="Optimization">
+            <Setter Property="Data" Value="M9,2 H15 L16,5 L19,6 L22,4 L25,7 L23,10 L24,13 L27,14 V19 L24,20 L23,23 L25,26 L22,29 L19,27 L16,28 L15,31 H9 L8,28 L5,27 L2,29 L-1,26 L1,23 L0,20 L-3,19 V14 L0,13 L1,10 L-1,7 L2,4 L5,6 L8,5 Z M9,12 A3,3 0 1 0 15,12 A3,3 0 1 0 9,12 Z"/>
+           </DataTrigger>
+           <DataTrigger Binding="{Binding Category}" Value="Weapons">
+            <Setter Property="Data" Value="M12,2 L14,9 L21,9 L15.5,13 L17.5,20 L12,16 L6.5,20 L8.5,13 L3,9 L10,9 Z M12,5 V23 M5,12 H19"/>
+           </DataTrigger>
+          </Style.Triggers>
+         </Style>
+        </Path.Style>
+       </Path>
+
+       <Border VerticalAlignment="Bottom" Height="86">
+        <Border.Background>
+         <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+          <GradientStop Color="#001119" Offset="0"/>
+          <GradientStop Color="#F59E0B10" Offset="0.3"/>
+          <GradientStop Color="#05070B" Offset="1"/>
+         </LinearGradientBrush>
+        </Border.Background>
+       </Border>
+
+       <StackPanel VerticalAlignment="Bottom" Margin="18,0,18,16">
+        <StackPanel Orientation="Horizontal">
+         <Border Background="#0B0D12CC" BorderBrush="#FFFFFF20" BorderThickness="1"
+                 CornerRadius="6" Padding="7,3">
+          <TextBlock Text="{Binding Category}" Foreground="#FFFFFF" FontSize="9" FontWeight="Bold"/>
+         </Border>
+         <Border Background="#F59E0B22" BorderBrush="#F59E0B66" BorderThickness="1"
+                 CornerRadius="6" Padding="7,3" Margin="6,0,0,0">
+          <TextBlock Text="{Binding CompatibilityText}" Foreground="#FBBF24" FontSize="9" FontWeight="Bold"/>
+         </Border>
+        </StackPanel>
+        <TextBlock Text="{Binding Name}" Foreground="White" FontSize="19"
+                   FontWeight="Bold" Margin="0,7,0,0"/>
        </StackPanel>
+
+       <Image Stretch="UniformToFill" Opacity="0.10"
+              local:ImageCache.Url="{Binding ImageUrl}"/>
+       <Grid.Triggers>
+        <EventTrigger RoutedEvent="Loaded">
+         <BeginStoryboard>
+          <Storyboard>
+           <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                            To="1" Duration="0:0:0.30"/>
+          </Storyboard>
+         </BeginStoryboard>
+        </EventTrigger>
+       </Grid.Triggers>
       </Grid>
      </Border>
-     <Grid Grid.Row="1" Margin="16">
-      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <StackPanel Grid.Row="0" Orientation="Horizontal"><TextBlock Text="{Binding Author}" Foreground="#AEB7C7" FontSize="11"/><TextBlock Text="  •  " Foreground="#4E596A" FontSize="11"/><TextBlock Text="{Binding FileSizeText}" Foreground="#788396" FontSize="11"/></StackPanel>
-      <TextBlock Grid.Row="1" Text="{Binding Description}" Foreground="#D0D5DE" TextWrapping="Wrap" MaxHeight="38" Margin="0,8,0,0" FontSize="12"/>
-      <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0"><TextBlock Text="{Binding CompatibilityText}" Foreground="#FBBF24" FontSize="10" FontWeight="Bold"/><TextBlock Text="  •  " Foreground="#4E596A"/><TextBlock Text="{Binding Version,StringFormat=v{0}}" Foreground="#788396" FontSize="10"/></StackPanel>
-      <Grid Grid.Row="3" Margin="0,12,0,0">
-       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-       <ProgressBar Grid.Column="0" Value="{Binding DownloadProgress}" Visibility="{Binding IsDownloading,Converter={StaticResource BooleanToVisibilityConverter}}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-       <Button Grid.Column="1" Style="{StaticResource AccentButton}" Padding="15,8" Content="{Binding DownloadButtonText}" Command="{Binding DataContext.DownloadCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" IsEnabled="{Binding IsDownloading,Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
+
+     <Grid Grid.Row="1" Margin="16,14,16,16">
+      <Grid.RowDefinitions>
+       <RowDefinition Height="Auto"/>
+       <RowDefinition Height="Auto"/>
+       <RowDefinition Height="Auto"/>
+       <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+
+      <StackPanel Grid.Row="0" Orientation="Horizontal">
+       <TextBlock Text="{Binding Author}" Foreground="#B8C0CF" FontSize="11"/>
+       <TextBlock Text="  •  " Foreground="#4E596A" FontSize="11"/>
+       <TextBlock Text="{Binding FileSizeText}" Foreground="#788396" FontSize="11"/>
+      </StackPanel>
+
+      <TextBlock Grid.Row="1" Text="{Binding Description}" Foreground="#D0D5DE"
+                 TextWrapping="Wrap" MaxHeight="40" Margin="0,8,0,0" FontSize="12"/>
+
+      <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
+       <TextBlock Text="v" Foreground="#788396" FontSize="10"/>
+       <TextBlock Text="{Binding Version}" Foreground="#AEB7C7" FontSize="10" FontWeight="SemiBold"/>
+       <TextBlock Text="  •  " Foreground="#4E596A" FontSize="10"/>
+       <TextBlock Text="{Binding CompatibilityText}" Foreground="#FBBF24" FontSize="10" FontWeight="Bold"/>
+      </StackPanel>
+
+      <Grid Grid.Row="3" Margin="0,13,0,0">
+       <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+       </Grid.ColumnDefinitions>
+
+       <ProgressBar Grid.Column="0" Value="{Binding DownloadProgress}"
+                    Visibility="{Binding IsDownloading,Converter={StaticResource BooleanToVisibilityConverter}}"
+                    VerticalAlignment="Center" Margin="0,0,12,0"/>
+
+       <Button Grid.Column="1"
+               Style="{StaticResource AccentButton}"
+               Padding="15,8"
+               Content="{Binding DownloadButtonText}"
+               Command="{Binding DataContext.DownloadCommand,RelativeSource={RelativeSource AncestorType=Window}}"
+               CommandParameter="{Binding}"
+               IsEnabled="{Binding IsDownloading,Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
       </Grid>
      </Grid>
     </Grid>
    </Border>
   </DataTemplate>
+
+  <DataTemplate x:Key="InstalledModTemplate">
+   <Border Background="#151923" BorderBrush="#262C3A" BorderThickness="1"
+           CornerRadius="12" Padding="16" Margin="0,0,0,10">
+    <Grid>
+     <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*"/>
+      <ColumnDefinition Width="Auto"/>
+     </Grid.ColumnDefinitions>
+     <StackPanel>
+      <StackPanel Orientation="Horizontal">
+       <TextBlock Text="{Binding Name}" Foreground="White" FontSize="15" FontWeight="Bold"/>
+       <TextBlock Text="  •  " Foreground="#4E596A"/>
+       <TextBlock Text="{Binding CompatibilityText}" Foreground="#FBBF24" FontSize="10" FontWeight="Bold"/>
+      </StackPanel>
+      <TextBlock Text="{Binding Description}" Foreground="#8F98A9" TextWrapping="Wrap" FontSize="11" Margin="0,5,0,0"/>
+      <TextBlock Text="{Binding InstallPath}" Foreground="#596274" FontSize="10" Margin="0,7,0,0"/>
+     </StackPanel>
+     <CheckBox Grid.Column="1" IsChecked="{Binding IsEnabled}"
+               Checked="Toggle_Checked" Unchecked="Toggle_Unchecked"
+               VerticalAlignment="Center" Margin="16,0,0,0"
+               Content="Enabled"/>
+    </Grid>
+   </Border>
+  </DataTemplate>
  </Window.Resources>
 
- <Border Background="{StaticResource Bg}" BorderBrush="#232936" BorderThickness="1" CornerRadius="18">
+ <Border Background="{StaticResource Bg}" BorderBrush="#242A34" BorderThickness="1" CornerRadius="18">
   <Grid>
-   <Grid.ColumnDefinitions><ColumnDefinition Width="64"/><ColumnDefinition Width="*"/><ColumnDefinition Width="240"/></Grid.ColumnDefinitions>
+   <Grid.ColumnDefinitions>
+    <ColumnDefinition Width="72"/>
+    <ColumnDefinition Width="*"/>
+    <ColumnDefinition Width="250"/>
+   </Grid.ColumnDefinitions>
 
+   <!-- LEFT NAV -->
    <Border Grid.Column="0" Background="{StaticResource Sidebar}" CornerRadius="18,0,0,18">
     <Grid>
-     <Grid.RowDefinitions><RowDefinition Height="70"/><RowDefinition Height="*"/><RowDefinition Height="62"/></Grid.RowDefinitions>
-     <Border Width="38" Height="38" CornerRadius="11" Background="{StaticResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"><TextBlock Text="H" Foreground="White" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-     <StackPanel Grid.Row="1" Margin="8,8">
-      <Button ToolTip="Home / Dashboard" Command="{Binding ShowHomeCommand}"><Button.Style><Style TargetType="Button" BasedOn="{StaticResource NavButton}"><Style.Triggers><DataTrigger Binding="{Binding SelectedSection}" Value="Home"><Setter Property="Background" Value="#1D2430"/></DataTrigger></Style.Triggers></Style></Button.Style><Path Width="20" Height="20" Stretch="Uniform" Fill="#B8C0CF" Data="M10,1 L18,8 L16.5,9.5 L16.5,18 L11.5,18 L11.5,12 L8.5,12 L8.5,18 L3.5,18 L3.5,9.5 L2,8 Z"/></Button>
-      <Button ToolTip="Catalog" Command="{Binding ShowCatalogCommand}"><Button.Style><Style TargetType="Button" BasedOn="{StaticResource NavButton}"><Style.Triggers><DataTrigger Binding="{Binding SelectedSection}" Value="Catalog"><Setter Property="Background" Value="#1D2430"/></DataTrigger></Style.Triggers></Style></Button.Style><Path Width="20" Height="20" Stretch="Uniform" Fill="#B8C0CF" Data="M3,3 H17 V7 H3 Z M3,9 H17 V13 H3 Z M3,15 H17 V19 H3 Z"/></Button>
-      <Button ToolTip="Installed mods" Command="{Binding ShowInstalledCommand}"><Button.Style><Style TargetType="Button" BasedOn="{StaticResource NavButton}"><Style.Triggers><DataTrigger Binding="{Binding SelectedSection}" Value="Installed"><Setter Property="Background" Value="#1D2430"/></DataTrigger></Style.Triggers></Style></Button.Style><Path Width="20" Height="20" Stretch="Uniform" Fill="#B8C0CF" Data="M4,3 H16 V6 H19 V19 H1 V6 H4 Z M6,8 H14 V11 H6 Z M6,13 H14 V16 H6 Z"/></Button>
-      <Button ToolTip="Settings" Command="{Binding ShowSettingsCommand}"><Button.Style><Style TargetType="Button" BasedOn="{StaticResource NavButton}"><Style.Triggers><DataTrigger Binding="{Binding SelectedSection}" Value="Settings"><Setter Property="Background" Value="#1D2430"/></DataTrigger></Style.Triggers></Style></Button.Style><Path Width="20" Height="20" Stretch="Uniform" Fill="#B8C0CF" Data="M8,1 H12 L13,4 L16,5 L18,3 L21,6 L19,9 L20,12 L23,13 V16 L20,17 L19,20 L21,23 L18,25 L15,23 L12,24 L11,27 H9 L8,24 L5,23 L2,25 L0,23 L2,20 L1,17 L-2,16 V13 L1,12 L2,9 L0,6 L2,3 L5,5 L8,4 Z M10,9 A4,4 0 1 0 10,17 A4,4 0 1 0 10,9"/></Button>
+     <Grid.RowDefinitions>
+      <RowDefinition Height="76"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="66"/>
+     </Grid.RowDefinitions>
+
+     <Border Width="42" Height="42" CornerRadius="12"
+             Background="{StaticResource Accent}"
+             HorizontalAlignment="Center" VerticalAlignment="Center">
+      <TextBlock Text="H" Foreground="White" FontSize="22" FontWeight="Black"
+                 HorizontalAlignment="Center" VerticalAlignment="Center"/>
+     </Border>
+
+     <StackPanel Grid.Row="1" Margin="12,8">
+      <Button Style="{StaticResource NavButton}" ToolTip="Home"
+              Command="{Binding ShowHomeCommand}">
+       <Button.Style>
+        <Style TargetType="Button" BasedOn="{StaticResource NavButton}">
+         <Style.Triggers>
+          <DataTrigger Binding="{Binding SelectedSection}" Value="Home">
+           <Setter Property="Background" Value="#1F2430"/>
+           <Setter Property="Foreground" Value="#FFFFFF"/>
+          </DataTrigger>
+         </Style.Triggers>
+        </Style>
+       </Button.Style>
+       <Path Width="20" Height="20" Stretch="Uniform"
+             Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+             Data="M10,1 L18,8 L16.5,9.5 L16.5,18 L11.5,18 L11.5,12 L8.5,12 L8.5,18 L3.5,18 L3.5,9.5 L2,8 Z"/>
+      </Button>
+
+      <Button Style="{StaticResource NavButton}" ToolTip="Catalog"
+              Command="{Binding ShowCatalogCommand}">
+       <Button.Style>
+        <Style TargetType="Button" BasedOn="{StaticResource NavButton}">
+         <Style.Triggers>
+          <DataTrigger Binding="{Binding SelectedSection}" Value="Catalog">
+           <Setter Property="Background" Value="#1F2430"/>
+           <Setter Property="Foreground" Value="#FFFFFF"/>
+          </DataTrigger>
+         </Style.Triggers>
+        </Style>
+       </Button.Style>
+       <Path Width="20" Height="20" Stretch="Uniform"
+             Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+             Data="M3,3 H17 V7 H3 Z M3,9 H17 V13 H3 Z M3,15 H17 V19 H3 Z"/>
+      </Button>
+
+      <Button Style="{StaticResource NavButton}" ToolTip="Installed"
+              Command="{Binding ShowInstalledCommand}">
+       <Button.Style>
+        <Style TargetType="Button" BasedOn="{StaticResource NavButton}">
+         <Style.Triggers>
+          <DataTrigger Binding="{Binding SelectedSection}" Value="Installed">
+           <Setter Property="Background" Value="#1F2430"/>
+           <Setter Property="Foreground" Value="#FFFFFF"/>
+          </DataTrigger>
+         </Style.Triggers>
+        </Style>
+       </Button.Style>
+       <Path Width="20" Height="20" Stretch="Uniform"
+             Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+             Data="M2,5 H8 L10,7 H20 V19 H2 Z M6,10 H16 V12 H6 Z M6,14 H13 V16 H6 Z"/>
+      </Button>
+
+      <Button Style="{StaticResource NavButton}" ToolTip="Settings"
+              Command="{Binding ShowSettingsCommand}">
+       <Button.Style>
+        <Style TargetType="Button" BasedOn="{StaticResource NavButton}">
+         <Style.Triggers>
+          <DataTrigger Binding="{Binding SelectedSection}" Value="Settings">
+           <Setter Property="Background" Value="#1F2430"/>
+           <Setter Property="Foreground" Value="#FFFFFF"/>
+          </DataTrigger>
+         </Style.Triggers>
+        </Style>
+       </Button.Style>
+       <Path Width="20" Height="20" Stretch="Uniform"
+             Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+             Data="M8,1 H12 L13,4 L16,5 L18,3 L21,6 L19,9 L20,12 L23,13 V16 L20,17 L19,20 L21,23 L18,25 L15,23 L12,24 L11,27 H9 L8,24 L5,23 L2,25 L0,23 L2,20 L1,17 L-2,16 V13 L1,12 L2,9 L0,6 L2,3 L5,5 L8,4 Z M10,9 A4,4 0 1 0 10,17 A4,4 0 1 0 10,9"/>
+      </Button>
      </StackPanel>
-     <Button Grid.Row="2" Style="{StaticResource NavButton}" ToolTip="Open Mods folder" Command="{Binding OpenModsFolderCommand}"><Path Width="21" Height="21" Stretch="Uniform" Fill="#B8C0CF" Data="M2,5 H8 L10,7 H20 V19 H2 Z"/></Button>
+
+     <Button Grid.Row="2" Style="{StaticResource NavButton}" ToolTip="Open Mods folder"
+             Command="{Binding OpenModsFolderCommand}">
+      <Path Width="21" Height="21" Stretch="Uniform"
+            Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+            Data="M2,5 H8 L10,7 H20 V19 H2 Z"/>
+     </Button>
     </Grid>
    </Border>
 
+   <!-- CENTER -->
    <Grid Grid.Column="1">
-    <Grid.RowDefinitions><RowDefinition Height="58"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-    <Grid Grid.Row="0" Background="#0E1117" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
-     <TextBlock Text="HorizonLoader" Foreground="#E8ECF2" FontSize="14" FontWeight="SemiBold" Margin="22,0" VerticalAlignment="Center"/>
-     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Content="—" Width="42" Height="34" Margin="0,12,4,0" Click="Minimize_Click"/><Button Content="□" Width="42" Height="34" Margin="0,12,4,0" Click="Maximize_Click"/><Button Content="×" Width="42" Height="34" Margin="0,12,12,0" Click="Close_Click"/></StackPanel>
+    <Grid.RowDefinitions>
+     <RowDefinition Height="62"/>
+     <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+
+    <Grid Grid.Row="0" Background="#0E1117"
+          MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="22,0,0,0">
+      <TextBlock Text="HorizonLoader" Foreground="#F3F4F6"
+                 FontSize="14" FontWeight="Bold"/>
+      <Border Background="#F59E0B1C" BorderBrush="#F59E0B44"
+              BorderThickness="1" CornerRadius="6" Padding="7,3" Margin="10,0,0,0">
+       <TextBlock Text="v1.0" Foreground="#FBBF24" FontSize="9" FontWeight="Bold"/>
+      </Border>
+     </StackPanel>
+
+     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+      <Button Content="—" Width="42" Height="34" Margin="0,14,4,0" Click="Minimize_Click"/>
+      <Button Content="□" Width="42" Height="34" Margin="0,14,4,0" Click="Maximize_Click"/>
+      <Button Content="×" Width="42" Height="34" Margin="0,14,12,0" Click="Close_Click"/>
+     </StackPanel>
     </Grid>
 
-    <Grid Grid.Row="1" Margin="24,20,24,22">
-     <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding SelectedSection,Converter={StaticResource SectionVisibilityConverter},ConverterParameter=Home}">
+    <Grid Grid.Row="1" Margin="24,18,24,22">
+     <!-- HOME -->
+     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                   Visibility="{Binding SelectedSection,Converter={StaticResource SectionVisibilityConverter},ConverterParameter=Home}">
       <StackPanel>
-       <Grid Margin="0,0,0,22"><StackPanel><TextBlock Text="WELCOME BACK" Foreground="#7F8A9D" FontSize="11" FontWeight="Bold"/><TextBlock Text="Ready for the next drive?" Foreground="White" FontSize="28" FontWeight="Bold" Margin="0,4,0,0"/><TextBlock Text="Discover, install and manage mods for The Long Drive Beta 2024+." Foreground="{StaticResource Muted}" Margin="0,6,0,0"/></StackPanel><Button Style="{StaticResource AccentButton}" Width="220" Height="44" HorizontalAlignment="Right" Content="▶  Launch The Long Drive" Command="{Binding LaunchGameCommand}"/></Grid>
-       <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-        <Border Grid.Column="0" Style="{StaticResource Card}" Padding="18" Margin="0,0,8,0"><StackPanel><TextBlock Text="INSTALLED MODS" Foreground="#7F8A9D" FontSize="10" FontWeight="Bold"/><TextBlock Text="{Binding InstalledCount}" Foreground="White" FontSize="28" FontWeight="Bold" Margin="0,4"/><TextBlock Text="active in your library" Foreground="{StaticResource Muted}" FontSize="11"/></StackPanel></Border>
-        <Border Grid.Column="1" Style="{StaticResource Card}" Padding="18" Margin="8,0"><StackPanel><TextBlock Text="CATALOG" Foreground="#7F8A9D" FontSize="10" FontWeight="Bold"/><TextBlock Text="{Binding Mods.Count}" Foreground="White" FontSize="28" FontWeight="Bold" Margin="0,4"/><TextBlock Text="community entries" Foreground="{StaticResource Muted}" FontSize="11"/></StackPanel></Border>
-        <Border Grid.Column="2" Style="{StaticResource Card}" Padding="18" Margin="8,0,0,0"><StackPanel><TextBlock Text="CHANNEL" Foreground="#7F8A9D" FontSize="10" FontWeight="Bold"/><TextBlock Text="BETA 2024+" Foreground="#FBBF24" FontSize="20" FontWeight="Bold" Margin="0,8,0,9"/><TextBlock Text="Latest game branch" Foreground="{StaticResource Muted}" FontSize="11"/></StackPanel></Border>
+       <Grid Margin="0,0,0,20">
+        <StackPanel>
+         <TextBlock Text="HORIZON LOADER" Foreground="#F59E0B" FontSize="10" FontWeight="Bold"/>
+         <TextBlock Text="Ready for the next drive?" Foreground="White"
+                    FontSize="30" FontWeight="Bold" Margin="0,4,0,0"/>
+         <TextBlock Text="A polished mod hub for The Long Drive — built around the 2024 test branch."
+                    Foreground="{StaticResource Muted}" FontSize="13" Margin="0,6,0,0"/>
+        </StackPanel>
+        <Button Style="{StaticResource AccentButton}" Width="220" Height="44"
+                HorizontalAlignment="Right" Content="▶  Launch The Long Drive"
+                Command="{Binding LaunchGameCommand}"/>
        </Grid>
-       <TextBlock Text="Popular mods" Foreground="White" FontSize="18" FontWeight="Bold" Margin="0,26,0,12"/>
-       <ItemsControl ItemsSource="{Binding PopularMods}" ItemTemplate="{StaticResource ModCardTemplate}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel></ItemsControl>
-       <Border Style="{StaticResource Card}" Padding="18" Margin="0,8,0,0"><StackPanel><TextBlock Text="LATEST TLD BETA UPDATES" Foreground="#7F8A9D" FontSize="10" FontWeight="Bold"/><TextBlock Text="Keep your mod stack ready for the latest beta builds." Foreground="White" FontSize="15" FontWeight="SemiBold" Margin="0,7,0,2"/><TextBlock Text="HorizonLoader reads catalog.json from GitHub so new mods can be added without rebuilding the launcher." Foreground="{StaticResource Muted}" TextWrapping="Wrap"/></StackPanel></Border>
+
+       <Border Background="#151923" BorderBrush="#262C3A" BorderThickness="1"
+               CornerRadius="14" Padding="18" Margin="0,0,0,14">
+        <Grid>
+         <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+         </Grid.ColumnDefinitions>
+         <StackPanel>
+          <TextBlock Text="MOD LOADER STATUS" Foreground="#7F8A9D" FontSize="9" FontWeight="Bold"/>
+          <TextBlock Text="{Binding Config.ModLoaderStatus}" Foreground="White"
+                     FontSize="17" FontWeight="Bold" Margin="0,5,0,0"/>
+          <TextBlock Text="{Binding Config.DetectedLoaderFile}" Foreground="#697386"
+                     FontSize="10" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
+         </StackPanel>
+         <Border Grid.Column="1" Width="12" Height="12" CornerRadius="6"
+                 Background="#F59E0B" VerticalAlignment="Top">
+          <Border.Style>
+           <Style TargetType="Border">
+            <Setter Property="Background" Value="#EF4444"/>
+            <Style.Triggers>
+             <DataTrigger Binding="{Binding Config.ModLoaderDetected}" Value="True">
+              <Setter Property="Background" Value="#22C55E"/>
+             </DataTrigger>
+            </Style.Triggers>
+           </Style>
+          </Border.Style>
+         </Border>
+        </Grid>
+       </Border>
+
+       <Grid>
+        <Grid.ColumnDefinitions>
+         <ColumnDefinition Width="*"/>
+         <ColumnDefinition Width="*"/>
+         <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Style="{StaticResource SectionCard}" Padding="18" Margin="0,0,8,0">
+         <StackPanel>
+          <TextBlock Text="INSTALLED MODS" Foreground="#7F8A9D" FontSize="9" FontWeight="Bold"/>
+          <TextBlock Text="{Binding InstalledCount}" Foreground="White" FontSize="28" FontWeight="Bold" Margin="0,4"/>
+          <TextBlock Text="active in your library" Foreground="{StaticResource Muted}" FontSize="11"/>
+         </StackPanel>
+        </Border>
+
+        <Border Grid.Column="1" Style="{StaticResource SectionCard}" Padding="18" Margin="8,0">
+         <StackPanel>
+          <TextBlock Text="CATALOG" Foreground="#7F8A9D" FontSize="9" FontWeight="Bold"/>
+          <TextBlock Text="{Binding Mods.Count}" Foreground="White" FontSize="28" FontWeight="Bold" Margin="0,4"/>
+          <TextBlock Text="curated entries" Foreground="{StaticResource Muted}" FontSize="11"/>
+         </StackPanel>
+        </Border>
+
+        <Border Grid.Column="2" Style="{StaticResource SectionCard}" Padding="18" Margin="8,0,0,0">
+         <StackPanel>
+          <TextBlock Text="TARGET BUILD" Foreground="#7F8A9D" FontSize="9" FontWeight="Bold"/>
+          <TextBlock Text="{Binding Config.TargetGameVersion}" Foreground="#FBBF24"
+                     FontSize="16" FontWeight="Bold" Margin="0,8,0,9"/>
+          <TextBlock Text="Steam upcoming test branch" Foreground="{StaticResource Muted}" FontSize="11"/>
+         </StackPanel>
+        </Border>
+       </Grid>
+
+       <TextBlock Text="Featured mods" Foreground="White" FontSize="18"
+                  FontWeight="Bold" Margin="0,26,0,12"/>
+       <ItemsControl ItemsSource="{Binding PopularMods}"
+                     ItemTemplate="{StaticResource ModCardTemplate}">
+        <ItemsControl.ItemsPanel>
+         <ItemsPanelTemplate>
+          <WrapPanel/>
+         </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+       </ItemsControl>
       </StackPanel>
      </ScrollViewer>
 
-     <Grid Visibility="{Binding SelectedSection,Converter={StaticResource SectionVisibilityConverter},ConverterParameter=Catalog}">
-      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-      <Grid Margin="0,0,0,16"><StackPanel><TextBlock Text="Content Hub" Foreground="White" FontSize="27" FontWeight="Bold"/><TextBlock Text="Curated mods for The Long Drive Beta 2024+" Foreground="{StaticResource Muted}" Margin="0,4,0,0"/></StackPanel><Grid Width="370" HorizontalAlignment="Right"><TextBox Style="{StaticResource CatalogSearch}" Text="{Binding SearchText,UpdateSourceTrigger=PropertyChanged}" ToolTip="Search mods for The Long Drive..."/><TextBlock Text="⌕" Foreground="#7F8A9D" FontSize="18" Margin="14,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/></Grid></Grid>
-      <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"><ItemsControl ItemsSource="{Binding ModsView}" ItemTemplate="{StaticResource ModCardTemplate}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel></ItemsControl></ScrollViewer>
-     </Grid>
+     <!-- CATALOG -->
+     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                   Visibility="{Binding SelectedSection,Converter={StaticResource SectionVisibilityConverter},ConverterParameter=Catalog}">
+      <StackPanel>
+       <Grid Margin="0,0,0,18">
+        <StackPanel>
+         <TextBlock Text="CATALOG" Foreground="#F59E0B" FontSize="10" FontWeight="Bold"/>
+         <TextBlock Text="Find your next upgrade" Foreground="White" FontSize="28" FontWeight="Bold" Margin="0,4,0,0"/>
+         <TextBlock Text="Every entry carries an explicit game-build compatibility tag."
+                    Foreground="{StaticResource Muted}" Margin="0,6,0,0"/>
+        </StackPanel>
+        <Grid Width="300" HorizontalAlignment="Right">
+         <TextBox Style="{StaticResource CatalogSearch}" Text="{Binding SearchText,UpdateSourceTrigger=PropertyChanged}"
+                  VerticalAlignment="Center"/>
+         <TextBlock Text="⌕" Foreground="#7F8A9D" FontSize="18" Margin="14,0,0,0"
+                    VerticalAlignment="Center" HorizontalAlignment="Left"/>
+        </Grid>
+       </Grid>
 
-     <Grid Visibility="{Binding SelectedSection,Converter={StaticResource SectionVisibilityConverter},ConverterParameter=Installed}">
-      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-      <StackPanel Grid.Row="0"><TextBlock Text="Installed" Foreground="White" FontSize="27" FontWeight="Bold"/><TextBlock Text="Enable, disable or remove mods already on your system." Foreground="{StaticResource Muted}" Margin="0,4,0,18"/></StackPanel>
-      <Grid Grid.Row="1">
-       <ListBox ItemsSource="{Binding InstalledModsView}" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"><ListBox.ItemTemplate><DataTemplate><Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,10"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding Name}" Foreground="White" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="{Binding Author}" Foreground="{StaticResource Muted}" FontSize="11" Margin="0,4,0,0"/></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleCheckBox}" Content="Enabled" IsChecked="{Binding IsEnabled}" IsEnabled="{Binding IsInstalled}" Checked="Toggle_Checked" Unchecked="Toggle_Unchecked" VerticalAlignment="Center" Margin="20,0"/><Button Grid.Column="2" Style="{StaticResource DangerButton}" Content="Remove" Command="{Binding DataContext.RemoveCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" VerticalAlignment="Center"/></Grid></Border></DataTemplate></ListBox.ItemTemplate></ListBox>
-       <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding HasInstalledMods,Converter={StaticResource InverseBooleanToVisibilityConverter}}"><TextBlock Text="◌" Foreground="#4E596A" FontSize="42" HorizontalAlignment="Center"/><TextBlock Text="No installed mods yet" Foreground="White" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,10,0,4"/><TextBlock Text="Pick something from the catalog to get started." Foreground="{StaticResource Muted}" HorizontalAlignment="Center"/><Button Style="{StaticResource AccentButton}" Content="Browse catalog" Command="{Binding ShowCatalogCommand}" Margin="0,16,0,0"/></StackPanel>
-      </Grid>
-     </Grid>
+       <Border Background="#211A0D" BorderBrush="#7C5410" BorderThickness="1"
+               CornerRadius="10" Padding="12" Margin="0,0,0,16"
+               Visibility="{Binding IsCompatibilityWarningVisible,Converter={StaticResource BooleanToVisibilityConverter}}">
+        <Grid>
+         <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+         </Grid.ColumnDefinitions>
+         <StackPanel>
+          <TextBlock Text="COMPATIBILITY WARNING" Foreground="#FBBF24" FontSize="9" FontWeight="Bold"/>
+          <TextBlock Text="{Binding CompatibilityWarningText}" Foreground="#F3F4F6"
+                     TextWrapping="Wrap" FontSize="11" Margin="0,4,0,0"/>
+         </StackPanel>
+         <Button Grid.Column="1" Content="×" Width="32" Height="32"
+                 Margin="12,0,0,0" Click="DismissCompatibilityWarning_Click"/>
+        </Grid>
+       </Border>
 
-     <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding SelectedSection,Converter={StaticResource SectionVisibilityConverter},ConverterParameter=Settings}">
-      <StackPanel><TextBlock Text="Settings" Foreground="White" FontSize="27" FontWeight="Bold"/><TextBlock Text="Launcher paths and catalog source." Foreground="{StaticResource Muted}" Margin="0,4,0,20"/>
-       <Border Style="{StaticResource Card}" Padding="20"><StackPanel><TextBlock Text="GAME DIRECTORY" Foreground="#7F8A9D" FontSize="10" FontWeight="Bold"/><Grid Margin="0,8,0,0"><TextBox Text="{Binding Config.GamePath,UpdateSourceTrigger=PropertyChanged}" Margin="0,0,112,0"/><Button Content="Auto-detect" Width="102" HorizontalAlignment="Right" Command="{Binding AutoDetectGameCommand}"/></Grid><TextBlock Text="MODS DIRECTORY" Foreground="#7F8A9D" FontSize="10" FontWeight="Bold" Margin="0,18,0,0"/><TextBox Text="{Binding Config.ModsPath,UpdateSourceTrigger=PropertyChanged}" Margin="0,8,0,0"/><TextBlock Text="CATALOG URL" Foreground="#7F8A9D" FontSize="10" FontWeight="Bold" Margin="0,18,0,0"/><TextBox Text="{Binding Config.CatalogUrl,UpdateSourceTrigger=PropertyChanged}" Margin="0,8,0,0"/><StackPanel Orientation="Horizontal" Margin="0,18,0,0"><Button Style="{StaticResource AccentButton}" Content="Save settings" Width="140" Command="{Binding SaveSettingsCommand}"/><Button Content="Clear image cache" Width="150" Margin="10,0,0,0" Command="{Binding ClearCacheCommand}"/></StackPanel></StackPanel></Border>
+       <ItemsControl ItemsSource="{Binding Mods}"
+                     ItemTemplate="{StaticResource ModCardTemplate}">
+        <ItemsControl.ItemsPanel>
+         <ItemsPanelTemplate>
+          <WrapPanel/>
+         </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+       </ItemsControl>
+      </StackPanel>
+     </ScrollViewer>
+
+     <!-- INSTALLED -->
+     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                   Visibility="{Binding SelectedSection,Converter={StaticResource SectionVisibilityConverter},ConverterParameter=Installed}">
+      <StackPanel>
+       <TextBlock Text="INSTALLED" Foreground="#F59E0B" FontSize="10" FontWeight="Bold"/>
+       <TextBlock Text="Your mod library" Foreground="White" FontSize="28" FontWeight="Bold" Margin="0,4,0,0"/>
+       <TextBlock Text="Enable or disable individual packages without touching the catalog."
+                  Foreground="{StaticResource Muted}" Margin="0,6,0,18"/>
+       <ItemsControl ItemsSource="{Binding InstalledModsView}"
+                     ItemTemplate="{StaticResource InstalledModTemplate}"/>
+       <Border Background="#11151E" BorderBrush="#262C3A" BorderThickness="1"
+               CornerRadius="12" Padding="18" Margin="0,8,0,0"
+               Visibility="{Binding HasInstalledMods,Converter={StaticResource InverseBooleanToVisibilityConverter}}">
+        <TextBlock Text="No mods installed yet. Open Catalog to pick your first upgrade."
+                   Foreground="#8B93A5" FontSize="12"/>
+       </Border>
+      </StackPanel>
+     </ScrollViewer>
+
+     <!-- SETTINGS -->
+     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                   Visibility="{Binding SelectedSection,Converter={StaticResource SectionVisibilityConverter},ConverterParameter=Settings}">
+      <StackPanel>
+       <TextBlock Text="SETTINGS" Foreground="#F59E0B" FontSize="10" FontWeight="Bold"/>
+       <TextBlock Text="Launcher configuration" Foreground="White" FontSize="28"
+                  FontWeight="Bold" Margin="0,4,0,0"/>
+       <TextBlock Text="Everything is kept local; paths are only used to install and launch your game."
+                  Foreground="{StaticResource Muted}" Margin="0,6,0,20"/>
+
+       <Border Style="{StaticResource SectionCard}" Padding="20" Margin="0,0,0,14">
+        <Grid>
+         <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="46"/>
+          <ColumnDefinition Width="*"/>
+         </Grid.ColumnDefinitions>
+         <Border Width="36" Height="36" CornerRadius="10" Background="#F59E0B1A">
+          <TextBlock Text="⌂" Foreground="#FBBF24" FontSize="18"
+                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
+         </Border>
+         <StackPanel Grid.Column="1">
+          <TextBlock Text="Paths &amp; game" Foreground="White" FontSize="15" FontWeight="Bold"/>
+          <TextBlock Text="Point HorizonLoader at the Steam installation and its mod directory."
+                     Foreground="#7F8A9D" FontSize="11" Margin="0,3,0,8"/>
+          <TextBlock Text="Game Directory" Foreground="#AEB7C7" FontSize="10"/>
+          <TextBox Text="{Binding Config.GamePath,UpdateSourceTrigger=PropertyChanged}"/>
+          <TextBlock Text="Mods Directory" Foreground="#AEB7C7" FontSize="10" Margin="0,10,0,0"/>
+          <TextBox Text="{Binding Config.ModsPath,UpdateSourceTrigger=PropertyChanged}"/>
+          <Button Style="{StaticResource AccentButton}" Content="Auto-detect"
+                  Width="120" HorizontalAlignment="Left" Margin="0,12,0,0"
+                  Command="{Binding AutoDetectGameCommand}"/>
+         </StackPanel>
+        </Grid>
+       </Border>
+
+       <Border Style="{StaticResource SectionCard}" Padding="20" Margin="0,0,0,14">
+        <Grid>
+         <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="46"/>
+          <ColumnDefinition Width="*"/>
+         </Grid.ColumnDefinitions>
+         <Border Width="36" Height="36" CornerRadius="10" Background="#F59E0B1A">
+          <TextBlock Text="⚙" Foreground="#FBBF24" FontSize="17"
+                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
+         </Border>
+         <StackPanel Grid.Column="1">
+          <TextBlock Text="Performance &amp; network" Foreground="White" FontSize="15" FontWeight="Bold"/>
+          <TextBlock Text="Keep the catalog online and control the lightweight image cache."
+                     Foreground="#7F8A9D" FontSize="11" Margin="0,3,0,8"/>
+          <CheckBox IsChecked="{Binding Config.UseOnlineCatalog}" Content="Use online catalog"/>
+          <CheckBox IsChecked="{Binding Config.AutoCheckForUpdates}" Content="Check for catalog updates" Margin="0,8,0,0"/>
+          <TextBlock Text="Catalog URL" Foreground="#AEB7C7" FontSize="10" Margin="0,10,0,0"/>
+          <TextBox Text="{Binding Config.CatalogUrl,UpdateSourceTrigger=PropertyChanged}"/>
+          <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+           <TextBlock Text="Image cache: " Foreground="#7F8A9D" FontSize="11"/>
+           <TextBlock Text="{Binding Config.CacheSizeText}" Foreground="#FBBF24" FontSize="11" FontWeight="Bold"/>
+          </StackPanel>
+          <Button Content="Clear cache" Width="110" HorizontalAlignment="Left"
+                  Margin="0,10,0,0" Command="{Binding ClearCacheCommand}"/>
+         </StackPanel>
+        </Grid>
+       </Border>
+
+       <Border Style="{StaticResource SectionCard}" Padding="20" Margin="0,0,0,14">
+        <Grid>
+         <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="46"/>
+          <ColumnDefinition Width="*"/>
+         </Grid.ColumnDefinitions>
+         <Border Width="36" Height="36" CornerRadius="10" Background="#F59E0B1A">
+          <TextBlock Text="i" Foreground="#FBBF24" FontSize="18" FontWeight="Bold"
+                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
+         </Border>
+         <StackPanel Grid.Column="1">
+          <TextBlock Text="About HorizonLoader" Foreground="White" FontSize="15" FontWeight="Bold"/>
+          <TextBlock Text="HorizonLoader v1.0 • TLD mod management for the current test branch."
+                     Foreground="#7F8A9D" FontSize="11" Margin="0,3,0,8"/>
+          <Button Content="Open GitHub repository" Width="170"
+                  HorizontalAlignment="Left" Click="OpenGitHub_Click"/>
+         </StackPanel>
+        </Grid>
+       </Border>
+
+       <Border Background="#211A0D" BorderBrush="#7C5410" BorderThickness="1"
+               CornerRadius="12" Padding="14">
+        <StackPanel>
+         <TextBlock Text="TARGET COMPATIBILITY" Foreground="#FBBF24" FontSize="9" FontWeight="Bold"/>
+         <TextBlock Text="{Binding Config.TargetGameVersion}" Foreground="White" FontSize="15"
+                    FontWeight="Bold" Margin="0,5,0,0"/>
+         <TextBlock Text="{Binding Config.ModLoaderStatus}" Foreground="#AEB7C7"
+                    FontSize="11" Margin="0,4,0,0"/>
+        </StackPanel>
+       </Border>
+
+       <Button Style="{StaticResource AccentButton}" Content="Save settings"
+               Width="150" HorizontalAlignment="Left" Margin="0,18,0,24"
+               Command="{Binding SaveSettingsCommand}"/>
       </StackPanel>
      </ScrollViewer>
     </Grid>
-    <TextBlock Text="{Binding StatusText}" Foreground="#687386" FontSize="11" Margin="24,0,0,9" VerticalAlignment="Bottom"/>
    </Grid>
 
-   <Border Grid.Column="2" Background="{StaticResource Sidebar}" BorderBrush="#202735" BorderThickness="1,0,0,0" Padding="16" Visibility="{Binding SelectedSection,Converter={StaticResource SectionVisibilityConverter},ConverterParameter=Catalog}">
-    <StackPanel><TextBlock Text="FILTERS" Foreground="#7F8A9D" FontSize="10" FontWeight="Bold" Margin="0,6,0,12"/><TextBlock Text="Category" Foreground="White" FontWeight="SemiBold" Margin="0,0,0,9"/>
-     <ToggleButton Style="{StaticResource Chip}" Content="All" IsChecked="True" Click="CategoryChip_Click"/><ToggleButton Style="{StaticResource Chip}" Content="Gameplay" Click="CategoryChip_Click"/><ToggleButton Style="{StaticResource Chip}" Content="Vehicles" Click="CategoryChip_Click"/><ToggleButton Style="{StaticResource Chip}" Content="Graphics" Click="CategoryChip_Click"/><ToggleButton Style="{StaticResource Chip}" Content="Optimization" Click="CategoryChip_Click"/><ToggleButton Style="{StaticResource Chip}" Content="Weapons" Click="CategoryChip_Click"/>
-     <TextBlock Text="GAME VERSION" Foreground="#7F8A9D" FontSize="10" FontWeight="Bold" Margin="0,18,0,10"/><ToggleButton Style="{StaticResource Chip}" Content="TLD Beta 2024+" IsChecked="True"/><ToggleButton Style="{StaticResource Chip}" Content="Legacy"/>
-     <Border Background="#171C25" CornerRadius="10" Padding="12" Margin="0,16,0,0"><StackPanel><TextBlock Text="Catalog source" Foreground="#7F8A9D" FontSize="10" FontWeight="Bold"/><TextBlock Text="HorizonLoader / catalog.json" Foreground="White" FontSize="11" Margin="0,5,0,0" TextWrapping="Wrap"/><TextBlock Text="Edit the JSON in GitHub to add new mods." Foreground="{StaticResource Muted}" FontSize="10" Margin="0,5,0,0" TextWrapping="Wrap"/></StackPanel></Border>
-    </StackPanel>
+   <!-- RIGHT FILTERS -->
+   <Border Grid.Column="2" Background="#10131A" BorderBrush="#222834"
+           BorderThickness="1,0,0,0" Padding="16,20">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel>
+      <TextBlock Text="FILTERS" Foreground="#7F8A9D" FontSize="9" FontWeight="Bold"/>
+      <TextBlock Text="Categories" Foreground="White" FontSize="15"
+                 FontWeight="Bold" Margin="0,7,0,12"/>
+
+      <ToggleButton Content="All" Style="{StaticResource Chip}" IsChecked="True"
+                    Click="CategoryChip_Click"/>
+      <ToggleButton Content="Gameplay" Style="{StaticResource Chip}"
+                    Click="CategoryChip_Click"/>
+      <ToggleButton Content="Vehicles" Style="{StaticResource Chip}"
+                    Click="CategoryChip_Click"/>
+      <ToggleButton Content="Graphics" Style="{StaticResource Chip}"
+                    Click="CategoryChip_Click"/>
+      <ToggleButton Content="Optimization" Style="{StaticResource Chip}"
+                    Click="CategoryChip_Click"/>
+      <ToggleButton Content="Weapons" Style="{StaticResource Chip}"
+                    Click="CategoryChip_Click"/>
+
+      <TextBlock Text="Game build" Foreground="White" FontSize="15"
+                 FontWeight="Bold" Margin="0,18,0,12"/>
+
+      <ToggleButton Content="All versions" Style="{StaticResource Chip}" IsChecked="True"
+                    Click="GameVersionChip_Click"/>
+      <ToggleButton Content="V2024.11.26b_test" Style="{StaticResource Chip}"
+                    Click="GameVersionChip_Click"/>
+      <ToggleButton Content="2023 Legacy" Style="{StaticResource Chip}"
+                    Click="GameVersionChip_Click"/>
+
+      <Border Background="#151923" BorderBrush="#262C3A" BorderThickness="1"
+              CornerRadius="12" Padding="12" Margin="0,16,0,0">
+       <StackPanel>
+        <TextBlock Text="LOADER" Foreground="#7F8A9D" FontSize="9" FontWeight="Bold"/>
+        <TextBlock Text="{Binding Config.ModLoaderStatus}" Foreground="White"
+                   TextWrapping="Wrap" FontSize="11" FontWeight="SemiBold" Margin="0,6,0,0"/>
+        <TextBlock Text="Current target" Foreground="#596274" FontSize="9" Margin="0,10,0,0"/>
+        <TextBlock Text="{Binding Config.TargetGameVersion}" Foreground="#FBBF24"
+                   TextWrapping="Wrap" FontSize="10" FontWeight="Bold" Margin="0,3,0,0"/>
+       </StackPanel>
+      </Border>
+
+      <Border Background="#211A0D" BorderBrush="#7C5410" BorderThickness="1"
+              CornerRadius="12" Padding="12" Margin="0,10,0,0">
+       <TextBlock Text="Legacy mods are intentionally separated. Installing a 2023 mod on the 2024 test branch can cause a startup crash."
+                  Foreground="#D8C7A0" TextWrapping="Wrap" FontSize="10" LineHeight="15"/>
+      </Border>
+     </StackPanel>
+    </ScrollViewer>
    </Border>
 
-   <Border Grid.Column="1" Grid.ColumnSpan="2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,258,30" Background="#191F29" BorderBrush="#394354" BorderThickness="1" CornerRadius="11" Padding="14,10" Panel.ZIndex="50" Visibility="{Binding IsToastVisible,Converter={StaticResource BooleanToVisibilityConverter}}"><StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Fill="#F59E0B" Margin="0,0,9,0" VerticalAlignment="Center"/><TextBlock Text="{Binding ToastText}" Foreground="White" FontWeight="SemiBold" MaxWidth="430"/></StackPanel></Border>
+   <!-- TOAST -->
+   <Border Grid.Column="1" Grid.ColumnSpan="2"
+           HorizontalAlignment="Center" VerticalAlignment="Bottom"
+           Background="#171C26" BorderBrush="#3A4354" BorderThickness="1"
+           CornerRadius="10" Padding="14,9" Margin="0,0,0,18"
+           Panel.ZIndex="20"
+           Visibility="{Binding IsToastVisible,Converter={StaticResource BooleanToVisibilityConverter}}">
+    <TextBlock Text="{Binding ToastText}" Foreground="#F3F4F6" FontSize="11"/>
+   </Border>
   </Grid>
  </Border>
 </Window>
