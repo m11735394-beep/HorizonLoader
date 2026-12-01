@@ -9,6 +9,13 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <AssemblyName>HorizonLoader</AssemblyName>
     <RootNamespace>HorizonLoader</RootNamespace>
+    <Product>HorizonLoader</Product>
+    <Company>m11735394-beep</Company>
+    <Description>HorizonLoader — modern mod manager and launcher for The Long Drive.</Description>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <InformationalVersion>1.0.0</InformationalVersion>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="HorizonInGameMenu\HorizonInGameMenu.csproj" ReferenceOutputAssembly="false" />
