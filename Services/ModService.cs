@@ -316,7 +316,7 @@ public sealed class ModService
         return null;
     }
 
-    public ModLoaderInfo DetectModLoader(CancellationToken ct = default)
+    public async Task<IReadOnlyList<ModItem>> DiscoverLiveGitHubModsAsync(CancellationToken ct = default)
     {
         const string endpoint = "https://api.github.com/search/repositories?q=%22The%20Long%20Drive%22%20mod&sort=updated&per_page=12";
         var search = await Http.GetFromJsonAsync<GitHubSearchResponse>(endpoint, JsonOptions, ct);
