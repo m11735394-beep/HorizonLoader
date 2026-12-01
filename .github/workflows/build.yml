@@ -19,10 +19,10 @@ jobs:
           dotnet-version: "8.0.x"
 
       - name: Restore
-        run: dotnet restore HorizonLoader.csproj
+        run: dotnet restore HorizonLoader.sln
 
       - name: Build
-        run: dotnet build HorizonLoader.csproj --configuration Release --no-restore
+        run: dotnet build HorizonLoader.sln --configuration Release --no-restore
 
       - name: Publish self-contained single-file EXE
         run: >
@@ -37,6 +37,12 @@ jobs:
           -p:DebugSymbols=false
           --output publish
 
+      - name: Verify companion DLL
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "publish/HorizonInGameMenu.dll")) { throw "HorizonInGameMenu.dll was not bundled." }
+          Get-Item "publish/HorizonInGameMenu.dll"
+
       - name: Rename executable
         shell: pwsh
         run: |
@@ -48,6 +54,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: HorizonLoader-win-x64
-          path: publish/HorizonLoader.exe
+          path: publish/*
           if-no-files-found: error
           retention-days: 30
