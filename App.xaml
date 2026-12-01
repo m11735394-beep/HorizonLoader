@@ -4,6 +4,13 @@
  xmlns:local="clr-namespace:HorizonLoader">
  <Application.Resources>
   <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+  <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+  <Storyboard x:Key="PageEnterAnimation">
+   <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.18"/>
+   <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" From="10" To="0" Duration="0:0:0.18">
+    <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+   </DoubleAnimation>
+  </Storyboard>
   <local:InverseBooleanToVisibilityConverter x:Key="InverseBooleanToVisibilityConverter"/>
   <local:SectionVisibilityConverter x:Key="SectionVisibilityConverter"/>
 
@@ -226,7 +233,8 @@
    <Setter Property="Background" Value="#0F1219"/>
    <Setter Property="BorderBrush" Value="#262C3A"/>
    <Setter Property="BorderThickness" Value="1"/>
-   <Setter Property="Padding" Value="12,10"/>
+   <Setter Property="Padding" Value="12,0"/>
+   <Setter Property="VerticalContentAlignment" Value="Center"/>
    <Setter Property="Margin" Value="0,6,0,0"/>
    <Setter Property="Template">
     <Setter.Value>
