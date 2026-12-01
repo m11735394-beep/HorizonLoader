@@ -27,10 +27,13 @@ public sealed class ModService
 
         await using var stream = new FileStream(AppConfig.ConfigPath, FileMode.Open, FileAccess.Read, FileShare.Read, 40960, true);
         var config = await JsonSerializer.DeserializeAsync<AppConfig>(stream, JsonOptions) ?? CreateDefaultConfig();
+
         if (string.IsNullOrWhiteSpace(config.ModsPath))
             config.ModsPath = ResolveModsPath(config.GamePath);
+
         if (string.IsNullOrWhiteSpace(config.GamePath))
             config.GamePath = FindGamePath();
+
         return config;
     }
 
@@ -41,147 +44,316 @@ public sealed class ModService
         await JsonSerializer.SerializeAsync(stream, config, JsonOptions);
     }
 
-    public async Task<IReadOnlyList<ModItem>> LoadCatalogAsync(AppConfig config, CancellationToken ct = default)
+    public async Task<IReadOnlyList<ModItem>> LoadCatalogAsync(
+        AppConfig config,
+        CancellationToken ct = default)
     {
-        if (config.UseOnlineCatalog && Uri.TryCreate(config.CatalogUrl, UriKind.Absolute, out _))
+        if (config.UseOnlineCatalog &&
+            Uri.TryCreate(config.CatalogUrl, UriKind.Absolute, out _))
         {
             try
             {
                 var json = await Http.GetStringAsync(config.CatalogUrl, ct);
                 return JsonSerializer.Deserialize<List<ModItem>>(json, JsonOptions) ?? [];
             }
-            catch { }
+            catch
+            {
+            }
         }
-        return JsonSerializer.Deserialize<List<ModItem>>(FallbackCatalog, JsonOptions) ?? [];
+
+        return JsonSerializer.Deserialize<List<ModItem>>(
+                   FallbackCatalog,
+                   JsonOptions) ?? [];
     }
 
-    public async Task RefreshInstallationStateAsync(IEnumerable<ModItem> mods, string modsPath, CancellationToken ct = default)
+    public async Task RefreshInstallationStateAsync(
+        IEnumerable<ModItem> mods,
+        string modsPath,
+        CancellationToken ct = default)
     {
         await Task.Run(() =>
         {
             Directory.CreateDirectory(modsPath);
-            var files = Directory.EnumerateFiles(modsPath, "*", SearchOption.AllDirectories)
+
+            var files = Directory
+                .EnumerateFiles(
+                    modsPath,
+                    "*",
+                    SearchOption.AllDirectories)
                 .Select(Path.GetFileName)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             foreach (var mod in mods)
             {
                 ct.ThrowIfCancellationRequested();
-                mod.IsInstalled = files.Contains(mod.FileName) || files.Contains(mod.FileName + ".disabled");
-                mod.IsEnabled = files.Contains(mod.FileName);
+
+                mod.IsInstalled =
+                    files.Contains(mod.FileName) ||
+                    files.Contains(mod.FileName + ".disabled");
+
+                mod.IsEnabled =
+                    files.Contains(mod.FileName);
             }
         }, ct);
     }
 
-    public async Task DownloadModAsync(ModItem mod, string modsPath, CancellationToken ct = default)
+    public async Task DownloadModAsync(
+        ModItem mod,
+        string modsPath,
+        CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(mod.DownloadUrl))
-            throw new InvalidOperationException($"Mod "{mod.Name}" has no download URL.");
+            throw new InvalidOperationException(
+                $"Mod \"{mod.Name}\" has no download URL.");
 
         Directory.CreateDirectory(modsPath);
+
         mod.IsDownloading = true;
         mod.DownloadProgress = 0;
 
         try
         {
-            using var response = await Http.GetAsync(mod.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, ct);
+            using var response = await Http.GetAsync(
+                mod.DownloadUrl,
+                HttpCompletionOption.ResponseHeadersRead,
+                ct);
+
             response.EnsureSuccessStatusCode();
 
-            var total = response.Content.Headers.ContentLength ?? mod.FileSize;
-            await using var source = await response.Content.ReadAsStreamAsync(ct);
-            var temp = Path.Combine(Path.GetTempPath(), $"HorizonLoader_{Guid.NewGuid():N}.download");
+            var total =
+                response.Content.Headers.ContentLength ??
+                mod.FileSize;
+
+            await using var source =
+                await response.Content.ReadAsStreamAsync(ct);
+
+            var temp = Path.Combine(
+                Path.GetTempPath(),
+                $"HorizonLoader_{Guid.NewGuid():N}.download");
+
             var stopwatch = Stopwatch.StartNew();
 
             try
             {
-                await using (var destination = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 131072, true))
+                await using (var destination = new FileStream(
+                    temp,
+                    FileMode.CreateNew,
+                    FileAccess.Write,
+                    FileShare.None,
+                    131072,
+                    true))
                 {
                     var buffer = new byte[131072];
                     long current = 0;
                     int read;
-                    while ((read = await source.ReadAsync(buffer, ct)) > 0)
+
+                    while ((read = await source.ReadAsync(
+                               buffer,
+                               ct)) > 0)
                     {
-                        await destination.WriteAsync(buffer.AsMemory(0, read), ct);
+                        await destination.WriteAsync(
+                            buffer.AsMemory(0, read),
+                            ct);
+
                         current += read;
-                        var seconds = Math.Max(stopwatch.Elapsed.TotalSeconds, 0.001);
-                        mod.SetDownloadProgress(current, total, current / seconds);
+
+                        var seconds = Math.Max(
+                            stopwatch.Elapsed.TotalSeconds,
+                            0.001);
+
+                        mod.SetDownloadProgress(
+                            current,
+                            total,
+                            current / seconds);
                     }
                 }
 
-                if (Path.GetExtension(mod.DownloadUrl).StartsWith(".zip", StringComparison.OrdinalIgnoreCase) ||
-                    Path.GetExtension(temp).Equals(".zip", StringComparison.OrdinalIgnoreCase) ||
-                    mod.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-                    await InstallArchiveAsync(temp, modsPath, ct);
+                if (Path.GetExtension(mod.DownloadUrl)
+                        .StartsWith(
+                            ".zip",
+                            StringComparison.OrdinalIgnoreCase) ||
+                    Path.GetExtension(temp)
+                        .Equals(
+                            ".zip",
+                            StringComparison.OrdinalIgnoreCase) ||
+                    mod.FileName.EndsWith(
+                        ".zip",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    await InstallArchiveAsync(
+                        temp,
+                        modsPath,
+                        ct);
+                }
                 else
-                    File.Move(temp, GetSafeModPath(modsPath, mod.FileName), true);
+                {
+                    File.Move(
+                        temp,
+                        GetSafeModPath(
+                            modsPath,
+                            mod.FileName),
+                        true);
+                }
 
                 mod.IsInstalled = true;
                 mod.IsEnabled = true;
                 mod.DownloadProgress = 100;
             }
-            finally { try { File.Delete(temp); } catch { } }
+            finally
+            {
+                try
+                {
+                    File.Delete(temp);
+                }
+                catch
+                {
+                }
+            }
         }
-        finally { mod.IsDownloading = false; }
+        finally
+        {
+            mod.IsDownloading = false;
+        }
     }
 
-    private static async Task InstallArchiveAsync(string archivePath, string modsPath, CancellationToken ct)
+    private static async Task InstallArchiveAsync(
+        string archivePath,
+        string modsPath,
+        CancellationToken ct)
     {
         await Task.Run(() =>
         {
             var root = Path.GetFullPath(modsPath);
+
             using var archive = ZipFile.OpenRead(archivePath);
-            var entries = archive.Entries.Where(e => !string.IsNullOrEmpty(e.Name)).ToList();
+
+            var entries = archive.Entries
+                .Where(e => !string.IsNullOrEmpty(e.Name))
+                .ToList();
+
             var hasKnownRoot = entries.Any(e =>
-                e.FullName.StartsWith("Mods/", StringComparison.OrdinalIgnoreCase) ||
-                e.FullName.StartsWith("BepInEx/", StringComparison.OrdinalIgnoreCase) ||
-                e.FullName.StartsWith("Assets/", StringComparison.OrdinalIgnoreCase));
+                e.FullName.StartsWith(
+                    "Mods/",
+                    StringComparison.OrdinalIgnoreCase) ||
+                e.FullName.StartsWith(
+                    "BepInEx/",
+                    StringComparison.OrdinalIgnoreCase) ||
+                e.FullName.StartsWith(
+                    "Assets/",
+                    StringComparison.OrdinalIgnoreCase));
 
             foreach (var entry in entries)
             {
                 ct.ThrowIfCancellationRequested();
-                var relative = entry.FullName.Replace('/', Path.DirectorySeparatorChar).TrimStart(Path.DirectorySeparatorChar);
+
+                var relative = entry.FullName
+                    .Replace(
+                        '/',
+                        Path.DirectorySeparatorChar)
+                    .TrimStart(
+                        Path.DirectorySeparatorChar);
+
                 if (hasKnownRoot)
                 {
-                    var first = relative.Split(Path.DirectorySeparatorChar, 2)[0];
-                    if (first.Equals("Mods", StringComparison.OrdinalIgnoreCase) ||
-                        first.Equals("BepInEx", StringComparison.OrdinalIgnoreCase) ||
-                        first.Equals("Assets", StringComparison.OrdinalIgnoreCase))
-                        relative = relative[(first.Length + 1)..];
+                    var first = relative.Split(
+                        Path.DirectorySeparatorChar,
+                        2)[0];
+
+                    if (first.Equals(
+                            "Mods",
+                            StringComparison.OrdinalIgnoreCase) ||
+                        first.Equals(
+                            "BepInEx",
+                            StringComparison.OrdinalIgnoreCase) ||
+                        first.Equals(
+                            "Assets",
+                            StringComparison.OrdinalIgnoreCase))
+                    {
+                        relative = relative[
+                            (first.Length + 1)..];
+                    }
                 }
 
-                if (string.IsNullOrWhiteSpace(relative)) continue;
-                var target = Path.GetFullPath(Path.Combine(root, relative));
-                if (!target.StartsWith(root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("Archive contains an unsafe path.");
+                if (string.IsNullOrWhiteSpace(relative))
+                    continue;
 
-                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                entry.ExtractToFile(target, true);
+                var target = Path.GetFullPath(
+                    Path.Combine(root, relative));
+
+                if (!target.StartsWith(
+                        root.TrimEnd(
+                            Path.DirectorySeparatorChar) +
+                        Path.DirectorySeparatorChar,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidDataException(
+                        "Archive contains an unsafe path.");
+                }
+
+                Directory.CreateDirectory(
+                    Path.GetDirectoryName(target)!);
+
+                entry.ExtractToFile(
+                    target,
+                    true);
             }
         }, ct);
     }
 
-    public async Task RemoveModAsync(ModItem mod, string modsPath, CancellationToken ct = default)
+    public async Task RemoveModAsync(
+        ModItem mod,
+        string modsPath,
+        CancellationToken ct = default)
     {
         await Task.Run(() =>
         {
-            foreach (var path in new[] {
-                GetSafeModPath(modsPath, mod.FileName),
-                GetSafeModPath(modsPath, mod.FileName + ".disabled")
+            foreach (var path in new[]
+            {
+                GetSafeModPath(
+                    modsPath,
+                    mod.FileName),
+
+                GetSafeModPath(
+                    modsPath,
+                    mod.FileName + ".disabled")
             })
-                if (File.Exists(path)) File.Delete(path);
+            {
+                if (File.Exists(path))
+                    File.Delete(path);
+            }
+
             mod.IsInstalled = false;
             mod.IsEnabled = false;
         }, ct);
     }
 
-    public async Task SetModEnabledAsync(ModItem mod, string modsPath, bool enabled, CancellationToken ct = default)
+    public async Task SetModEnabledAsync(
+        ModItem mod,
+        string modsPath,
+        bool enabled,
+        CancellationToken ct = default)
     {
         await Task.Run(() =>
         {
-            var active = GetSafeModPath(modsPath, mod.FileName);
-            var disabled = GetSafeModPath(modsPath, mod.FileName + ".disabled");
-            if (enabled && File.Exists(disabled)) File.Move(disabled, active, true);
-            else if (!enabled && File.Exists(active)) File.Move(active, disabled, true);
+            var active = GetSafeModPath(
+                modsPath,
+                mod.FileName);
+
+            var disabled = GetSafeModPath(
+                modsPath,
+                mod.FileName + ".disabled");
+
+            if (enabled && File.Exists(disabled))
+                File.Move(
+                    disabled,
+                    active,
+                    true);
+            else if (!enabled && File.Exists(active))
+                File.Move(
+                    active,
+                    disabled,
+                    true);
+
             mod.IsEnabled = enabled;
         }, ct);
     }
@@ -189,13 +361,27 @@ public sealed class ModService
     public Task OpenModsFolderAsync(string modsPath)
     {
         Directory.CreateDirectory(modsPath);
-        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{modsPath}\"") { UseShellExecute = true });
+
+        Process.Start(
+            new ProcessStartInfo(
+                "explorer.exe",
+                $"\"{modsPath}\"")
+            {
+                UseShellExecute = true
+            });
+
         return Task.CompletedTask;
     }
 
     public Task LaunchGameAsync()
     {
-        Process.Start(new ProcessStartInfo("steam://run/1017180") { UseShellExecute = true });
+        Process.Start(
+            new ProcessStartInfo(
+                "steam://run/1017180")
+            {
+                UseShellExecute = true
+            });
+
         return Task.CompletedTask;
     }
 
@@ -203,10 +389,26 @@ public sealed class ModService
     {
         var candidates = new[]
         {
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Steam", "steamapps", "common", "The Long Drive"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Steam", "steamapps", "common", "The Long Drive")
+            Path.Combine(
+                Environment.GetFolderPath(
+                    Environment.SpecialFolder.ProgramFilesX86),
+                "Steam",
+                "steamapps",
+                "common",
+                "The Long Drive"),
+
+            Path.Combine(
+                Environment.GetFolderPath(
+                    Environment.SpecialFolder.ProgramFiles),
+                "Steam",
+                "steamapps",
+                "common",
+                "The Long Drive")
         };
-        return candidates.FirstOrDefault(Directory.Exists) ?? string.Empty;
+
+        return candidates.FirstOrDefault(
+                   Directory.Exists)
+               ?? string.Empty;
     }
 
     public static string ResolveModsPath(string gamePath) =>
@@ -217,16 +419,40 @@ public sealed class ModService
     private static AppConfig CreateDefaultConfig()
     {
         var gamePath = FindGamePath();
-        return new AppConfig { GamePath = gamePath, ModsPath = ResolveModsPath(gamePath) };
+
+        return new AppConfig
+        {
+            GamePath = gamePath,
+            ModsPath = ResolveModsPath(gamePath)
+        };
     }
 
-    private static string GetSafeModPath(string root, string fileName)
+    private static string GetSafeModPath(
+        string root,
+        string fileName)
     {
-        if (string.IsNullOrWhiteSpace(fileName)) throw new ArgumentException("Empty file name.", nameof(fileName));
+        if (string.IsNullOrWhiteSpace(fileName))
+            throw new ArgumentException(
+                "Empty file name.",
+                nameof(fileName));
+
         var fullRoot = Path.GetFullPath(root);
-        var full = Path.GetFullPath(Path.Combine(fullRoot, fileName));
-        if (!full.StartsWith(fullRoot.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Invalid mod path.");
+
+        var full = Path.GetFullPath(
+            Path.Combine(
+                fullRoot,
+                fileName));
+
+        if (!full.StartsWith(
+                fullRoot.TrimEnd(
+                    Path.DirectorySeparatorChar) +
+                Path.DirectorySeparatorChar,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "Invalid mod path.");
+        }
+
         return full;
     }
 
