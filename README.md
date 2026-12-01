@@ -1,17 +1,40 @@
-# HorizonLoader
+# 🌅 HorizonLoader
 
-High-performance WPF mod launcher for The Long Drive.
+![Platform](https://shields.io)
+![.NET](https://shields.io)
+![Game](https://shields.io)
 
-## Build locally
+**HorizonLoader** — це ультрашвидкий, сучасний та легкий менеджер модів (лаунчер) для гри **The Long Drive** (оптимізований під актуальну бета-версію 2024+). Проєкт створений як зручна, швидка та візуально приємна заміна застарілим утилітам майстерні.
 
-```powershell
-dotnet restore
-dotnet build -c Release
-dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
-```
+---
 
-## GitHub Actions
+## ✨ Головні особливості
 
-Every push and pull request runs `.github/workflows/build.yml` on `windows-latest`.
-The workflow publishes a self-contained Windows x64 single-file executable named `HorizonLoader.exe`
-and uploads it as the `HorizonLoader-win-x64` artifact.
+* ⚡ **Максимальна швидкодія (60+ FPS):** Асинхронне завантаження файлів, локальне кешування прев'ю-зображень та віртуалізація списків без жодних зависань інтерфейсу.
+* 🎨 **Сучасний інтерфейс:** Темна тема в стилі актуальних ігрових хабів із плавними анімаціями, зручними картками модів та швидкими фільтрами за категоріями.
+* 📦 **Встановлення в один клік:** Підтримка як окремих `.dll` файлів, так і `.zip` архівів з автоматичним розпакуванням у потрібну директорію.
+* 🔄 **Безпечне керування модами:** Миттєве ввімкнення та вимкнення встановлених модів без їхнього видалення з диска (`.dll` ↔ `.dll.disabled`).
+* 🚀 **Швидкий старт:** Автоматичне визначення папки гри в Steam та запуск *The Long Drive* прямо з головного вікна лаунчера.
+
+---
+
+## 📥 Як встановити та запустити
+
+1. Перейдіть у розділ **[Releases](https://github.com)** (або завантажте свіжий білд із вкладки **Actions**).
+2. Скачайте та розпакуйте архів **`HorizonLoader-win-x64.zip`** у будь-яку зручну папку.
+3. Запустіть **`HorizonLoader.exe`**.
+   > *Примітка: при першому запуску Windows SmartScreen може показати попередження, оскільки програма не має платного цифрового підпису. Натисніть **«Докладніше»** → **«Все одно виконати»**.*
+
+---
+
+## 🛠️ Технологічний стек
+
+* **Мова та фреймворк:** C# / .NET 8 (WPF)
+* **Архітектура:** MVVM (`CommunityToolkit.Mvvm`)
+* **Збірка:** Автоматична компіляція в один самодостатній `.exe` файл через **GitHub Actions**
+
+---
+
+## 📝 Додавання власних модів у каталог
+
+Список доступних модів підвантажується з файлу [`catalog.json`](./catalog.json) у цьому репозиторії. Ви можете легко додати власні моди або оновити посилання на завантаження, відредагувавши цей файл.
