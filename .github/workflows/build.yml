@@ -18,6 +18,12 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
+      - name: Restore
+        run: dotnet restore HorizonLoader.csproj
+
+      - name: Build
+        run: dotnet build HorizonLoader.csproj --configuration Release --no-restore
+
       - name: Publish self-contained single-file EXE
         run: >
           dotnet publish HorizonLoader.csproj
