@@ -115,13 +115,15 @@ public sealed class ModService
                 if (!string.IsNullOrWhiteSpace(screenshot))
                     return screenshot;
 
-                var keywords = GetImageSearchKeywords(mod);
-                if (!string.IsNullOrWhiteSpace(keywords))
-                {
-                    var commons = await SearchCommonsImageAsync(keywords, ct);
-                    if (!string.IsNullOrWhiteSpace(commons))
-                        return commons;
-                }
+            }
+
+            // Step 2 also applies to catalog entries that are not hosted on GitHub.
+            var keywords = GetImageSearchKeywords(mod);
+            if (!string.IsNullOrWhiteSpace(keywords))
+            {
+                var commons = await SearchCommonsImageAsync(keywords, ct);
+                if (!string.IsNullOrWhiteSpace(commons))
+                    return commons;
             }
         }
         catch (OperationCanceledException)
