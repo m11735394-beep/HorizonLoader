@@ -238,40 +238,66 @@ public static class ImageCache
         DependencyObject d,
         DependencyPropertyChangedEventArgs e)
     {
-        if (d is not Image image ||
-            e.NewValue is not string url ||
-            string.IsNullOrWhiteSpace(url))
+        if (d is not Image image)
+            return;
+
+        if (e.NewValue is not string url || string.IsNullOrWhiteSpace(url))
         {
+            image.BeginAnimation(UIElement.OpacityProperty, null);
+            image.Source = null;
+            image.Opacity = 0;
             return;
         }
 
         try
         {
-            var window = Window.GetWindow(image);
-
-            if (window?.DataContext is MainViewModel vm)
+            if (Window.GetWindow(image) is null)
             {
-                var bitmap = await vm.GetImageAsync(url);
-
-                if (bitmap is not null)
+                RoutedEventHandler? loaded = null;
+                loaded = async (_, _) =>
                 {
-                    image.Opacity = 0;
-                    image.Source = bitmap;
-                    image.BeginAnimation(
-                        UIElement.OpacityProperty,
-                        new DoubleAnimation
-                        {
-                            From = 0,
-                            To = 1,
-                            Duration = TimeSpan.FromSeconds(0.30),
-                            FillBehavior = FillBehavior.HoldEnd
-                        });
-                }
+                    image.Loaded -= loaded;
+                    await LoadRemoteImageAsync(image, url);
+                };
+                image.Loaded += loaded;
+                return;
             }
+
+            await LoadRemoteImageAsync(image, url);
         }
         catch
         {
             // Vector artwork remains visible when an optional remote preview fails.
+        }
+    }
+
+    private static async Task LoadRemoteImageAsync(Image image, string url)
+    {
+        try
+        {
+            var window = Window.GetWindow(image);
+            if (window?.DataContext is not MainViewModel vm)
+                return;
+
+            var bitmap = await vm.GetImageAsync(url);
+            if (bitmap is null)
+                return;
+
+            image.Opacity = 0;
+            image.Source = bitmap;
+            image.BeginAnimation(
+                UIElement.OpacityProperty,
+                new DoubleAnimation
+                {
+                    From = 0,
+                    To = 1,
+                    Duration = TimeSpan.FromSeconds(0.30),
+                    FillBehavior = FillBehavior.HoldEnd
+                });
+        }
+        catch
+        {
+            // Optional preview failures never hide the vector fallback.
         }
     }
 }
