@@ -65,7 +65,7 @@
           <TextBlock Text="{Binding FileSizeText}" Foreground="#777783" FontSize="11" Margin="0,2,0,0"/>
          </StackPanel>
          <StackPanel Grid.Column="2" VerticalAlignment="Center">
-          <CheckBox Content="Enabled" IsChecked="{Binding IsEnabled}" IsEnabled="{Binding IsInstalled}" Checked="Toggle_Checked" Unchecked="Toggle_Unchecked" Margin="0,0,0,9"/>
+          <CheckBox Style="{StaticResource ToggleCheckBox}" Content="Enabled" IsChecked="{Binding IsEnabled}" IsEnabled="{Binding IsInstalled}" Checked="Toggle_Checked" Unchecked="Toggle_Unchecked" Margin="0,0,0,9"/>
           <Button Style="{StaticResource AccentButton}" Content="{Binding DownloadButtonText}" Command="{Binding DataContext.DownloadCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" IsEnabled="{Binding IsDownloading,Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
           <Button Style="{StaticResource DangerButton}" Content="Remove" Command="{Binding DataContext.RemoveCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Margin="0,6,0,0"/>
           <ProgressBar Value="{Binding DownloadProgress}" Visibility="{Binding IsDownloading,Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,8,0,0"/>
