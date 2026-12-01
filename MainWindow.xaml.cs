@@ -1,8 +1,7 @@
 using System.Windows;
-using System.Windows.Input;
-using System.Windows.Media.Imaging;
 using System.Windows.Controls;
-using System.Windows.Data;
+using System.Windows.Input;
+using HorizonLoader.Models;
 using HorizonLoader.ViewModels;
 
 namespace HorizonLoader;
@@ -23,9 +22,27 @@ public partial class MainWindow : Window
     }
 
     private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
     private void Maximize_Click(object sender, RoutedEventArgs e) =>
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void Toggle_Checked(object sender, RoutedEventArgs e)
+    {
+        if (sender is CheckBox { DataContext: ModItem mod } &&
+            DataContext is MainViewModel vm &&
+            mod.IsInstalled && !mod.IsEnabled)
+            vm.ToggleModCommand.Execute(mod);
+    }
+
+    private void Toggle_Unchecked(object sender, RoutedEventArgs e)
+    {
+        if (sender is CheckBox { DataContext: ModItem mod } &&
+            DataContext is MainViewModel vm &&
+            mod.IsInstalled && mod.IsEnabled)
+            vm.ToggleModCommand.Execute(mod);
+    }
 }
 
 public static class ImageCache
@@ -39,14 +56,17 @@ public static class ImageCache
 
     private static async void OnUrlChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        if (d is not Image image || e.NewValue is not string url || string.IsNullOrWhiteSpace(url)) return;
-        if (image.DataContext is not Models.ModItem mod) return;
+        if (d is not Image image || e.NewValue is not string url || string.IsNullOrWhiteSpace(url))
+            return;
 
         try
         {
-            var vm = ((MainWindow)Window.GetWindow(image)!).DataContext as MainViewModel;
-            var bitmap = await vm!.GetImageAsync(url);
-            if (bitmap is not null) image.Source = bitmap;
+            var window = Window.GetWindow(image);
+            if (window?.DataContext is MainViewModel vm)
+            {
+                var bitmap = await vm.GetImageAsync(url);
+                if (bitmap is not null) image.Source = bitmap;
+            }
         }
         catch { }
     }
