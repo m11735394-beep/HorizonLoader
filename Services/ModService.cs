@@ -5,6 +5,7 @@ using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using HorizonLoader.Models;
 
 namespace HorizonLoader.Services;
@@ -86,10 +87,236 @@ public sealed class ModService
             }
             catch { }
         }
+        await ResolveCatalogBannerUrlsAsync(catalog, ct);
         return catalog;
     }
 
-    public async Task<IReadOnlyList<ModItem>> DiscoverLiveGitHubModsAsync(CancellationToken ct = default)
+    /// <summary>
+    /// Resolves a real preview image using three levels:
+    /// 1) the first non-badge screenshot/photo in the module README,
+    /// 2) a Wikimedia Commons bitmap search based on the module theme,
+    /// 3) an empty URL so the XAML category artwork remains the offline fallback.
+    /// </summary>
+    public async Task<string> ResolveModBannerUrlAsync(ModItem mod, CancellationToken ct = default)
+    {
+        if (mod is null) return string.Empty;
+
+        try
+        {
+            var repository = TryGetGitHubRepository(mod.SourceUrl, mod.Id);
+            if (repository is not null)
+            {
+                var readmeUrl = $"https://api.github.com/repos/{repository}/readme";
+                var readme = await Http.GetFromJsonAsync<GitHubReadmeResponse>(readmeUrl, JsonOptions, ct);
+                var markdown = DecodeGitHubContent(readme?.Content, readme?.Encoding);
+                var screenshot = ExtractFirstREADMEImage(markdown);
+                if (!string.IsNullOrWhiteSpace(screenshot))
+                    return screenshot;
+
+                var keywords = GetImageSearchKeywords(mod);
+                if (!string.IsNullOrWhiteSpace(keywords))
+                {
+                    var commons = await SearchCommonsImageAsync(keywords, ct);
+                    if (!string.IsNullOrWhiteSpace(commons))
+                        return commons;
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            // Network/API failures intentionally fall through to the vector fallback.
+        }
+
+        return string.Empty;
+    }
+
+    private async Task ResolveCatalogBannerUrlsAsync(IList<ModItem> catalog, CancellationToken ct)
+    {
+        if (catalog.Count == 0) return;
+
+        using var gate = new SemaphoreSlim(4, 4);
+        var tasks = catalog.Select(async mod =>
+        {
+            await gate.WaitAsync(ct);
+            try
+            {
+                var resolved = await ResolveModBannerUrlAsync(mod, ct);
+                mod.ImageUrl = resolved;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch
+            {
+                mod.ImageUrl = string.Empty;
+            }
+            finally
+            {
+                gate.Release();
+            }
+        }).ToArray();
+
+        await Task.WhenAll(tasks);
+    }
+
+    private static string? TryGetGitHubRepository(string? sourceUrl, string? id)
+    {
+        var candidate = sourceUrl;
+        if (string.IsNullOrWhiteSpace(candidate) && id?.StartsWith("github:", StringComparison.OrdinalIgnoreCase) == true)
+            candidate = id[7..];
+
+        if (string.IsNullOrWhiteSpace(candidate)) return null;
+
+        if (candidate.StartsWith("github:", StringComparison.OrdinalIgnoreCase))
+            candidate = candidate[7..];
+
+        if (!Uri.TryCreate(candidate, UriKind.Absolute, out var uri) ||
+            !uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        var parts = uri.AbsolutePath.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 2) return null;
+        if (parts[0].Equals("features", StringComparison.OrdinalIgnoreCase) ||
+            parts[0].Equals("topics", StringComparison.OrdinalIgnoreCase)) return null;
+
+        return Uri.UnescapeDataString(parts[0]) + "/" + Uri.UnescapeDataString(parts[1]);
+    }
+
+    private static string DecodeGitHubContent(string? content, string? encoding)
+    {
+        if (string.IsNullOrWhiteSpace(content)) return string.Empty;
+        if (!string.Equals(encoding, "base64", StringComparison.OrdinalIgnoreCase)) return content;
+
+        try
+        {
+            var normalized = Regex.Replace(content, @"\\s+", string.Empty);
+            return System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(normalized));
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+
+    private static string? ExtractFirstREADMEImage(string markdown)
+    {
+        if (string.IsNullOrWhiteSpace(markdown)) return null;
+
+        var patterns = new[]
+        {
+            @"!\\[[^\\]]*\\]\\((https?://[^)\\s]+)\\)",
+            @"<img\\b[^>]*\\bsrc\\s*=\\s*[\\\"'](https?://[^\\\"']+)[\\\"']"
+        };
+
+        foreach (var pattern in patterns)
+        {
+            foreach (Match match in Regex.Matches(markdown, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+            {
+                var url = match.Groups[1].Value.Trim();
+                if (IsUsableBannerUrl(url)) return url;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool IsUsableBannerUrl(string? url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+            return false;
+
+        var host = uri.Host.ToLowerInvariant();
+        if (host.Contains("shields.io") || host.Contains("badge.fury.io") ||
+            host.Contains("img.shields.io") || host.Contains("badgen.net"))
+            return false;
+
+        var absolute = uri.AbsoluteUri.ToLowerInvariant();
+        if (absolute.Contains("avatar_url") || absolute.Contains("avatar-") ||
+            absolute.Contains("/avatar/") || absolute.Contains("/badge") ||
+            absolute.Contains("/badges/"))
+            return false;
+
+        var extension = Path.GetExtension(uri.AbsolutePath);
+        return extension.Equals(".png", StringComparison.OrdinalIgnoreCase) ||
+               extension.Equals(".jpg", StringComparison.OrdinalIgnoreCase) ||
+               extension.Equals(".jpeg", StringComparison.OrdinalIgnoreCase) ||
+               extension.Equals(".webp", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string GetImageSearchKeywords(ModItem mod)
+    {
+        var key = mod.Name.Replace("-", string.Empty).Replace("_", string.Empty).Replace(" ", string.Empty).ToLowerInvariant();
+        if (key.Contains("busgut")) return "retro bus";
+        if (key.Contains("rossa88")) return "sports car";
+        if (key.Contains("terrainchoice")) return "desert highway";
+        if (key.Contains("worldmap")) return "vintage map";
+
+        var text = $"{mod.Name} {mod.Description}".ToLowerInvariant();
+        var stopWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "the", "and", "for", "with", "from", "this", "that", "mod", "mods", "plugin", "game",
+            "long", "drive", "bepinex", "loader", "version", "update", "support", "adds", "add", "new"
+        };
+
+        var words = Regex.Matches(text, @"[a-z0-9]{3,}")
+            .Select(m => m.Value)
+            .Where(w => !stopWords.Contains(w))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(5)
+            .ToArray();
+
+        return words.Length == 0 ? string.Empty : string.Join(" ", words);
+    }
+
+    private static async Task<string?> SearchCommonsImageAsync(string keywords, CancellationToken ct)
+    {
+        var query = "filetype:bitmap " + keywords;
+        var endpoint = "https://commons.wikimedia.org/w/api.php" +
+                       "?action=query&generator=search" +
+                       "&gsrnamespace=6&gsrlimit=8" +
+                       "&gsrsearch=" + Uri.EscapeDataString(query) +
+                       "&prop=imageinfo&iiprop=url&iiurlwidth=640&format=json";
+
+        using var response = await Http.GetAsync(endpoint, ct);
+        if (!response.IsSuccessStatusCode) return null;
+
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+        using var document = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+        if (!document.RootElement.TryGetProperty("query", out var queryElement) ||
+            !queryElement.TryGetProperty("pages", out var pages))
+            return null;
+
+        foreach (var page in pages.EnumerateObject())
+        {
+            if (!page.Value.TryGetProperty("title", out var titleElement)) continue;
+            var title = titleElement.GetString() ?? string.Empty;
+            var lowerTitle = title.ToLowerInvariant();
+            if (lowerTitle.Contains("logo") || lowerTitle.Contains("icon") || lowerTitle.Contains("flag") ||
+                lowerTitle.Contains("coat of arms") || lowerTitle.Contains("emblem")) continue;
+
+            if (!page.Value.TryGetProperty("imageinfo", out var imageInfo) || imageInfo.GetArrayLength() == 0) continue;
+            var info = imageInfo[0];
+            var candidates = new[] { "thumburl", "url" };
+            foreach (var field in candidates)
+            {
+                if (info.TryGetProperty(field, out var value))
+                {
+                    var url = value.GetString();
+                    if (IsUsableBannerUrl(url)) return url;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public ModLoaderInfo DetectModLoader(CancellationToken ct = default)
     {
         const string endpoint = "https://api.github.com/search/repositories?q=%22The%20Long%20Drive%22%20mod&sort=updated&per_page=12";
         var search = await Http.GetFromJsonAsync<GitHubSearchResponse>(endpoint, JsonOptions, ct);
@@ -115,7 +342,7 @@ public sealed class ModService
                     Author = repo.Owner?.Login ?? repo.FullName.Split('/')[0],
                     Description = string.IsNullOrWhiteSpace(repo.Description) ? "Discovered from GitHub. Review the release notes before installing." : repo.Description!,
                     Category = GuessCategory(repo.Name + " " + repo.Description),
-                    ImageUrl = repo.AvatarUrl ?? string.Empty,
+                    ImageUrl = string.Empty,
                     DownloadUrl = asset.BrowserDownloadUrl!,
                     SourceUrl = repo.HtmlUrl ?? "https://github.com/" + repo.FullName,
                     FileName = asset.Name!,
@@ -589,6 +816,12 @@ public sealed class ModService
         var target = Path.Combine(gamePath ?? string.Empty, "BepInEx", "plugins", "HorizonLoader", "HorizonInGameMenu.dll");
         if (File.Exists(target)) File.Delete(target);
     }, ct);
+
+    private sealed class GitHubReadmeResponse
+    {
+        [JsonPropertyName("content")] public string? Content { get; set; }
+        [JsonPropertyName("encoding")] public string? Encoding { get; set; }
+    }
 
     private sealed class GitHubSearchResponse { [JsonPropertyName("items")] public List<GitHubRepository> Items { get; set; } = []; }
     private sealed class GitHubRepository
