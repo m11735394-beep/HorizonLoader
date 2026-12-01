@@ -26,6 +26,7 @@ public partial class ModItem : ObservableObject
     [ObservableProperty] private bool isDownloading;
     [ObservableProperty] private double downloadProgress;
     [ObservableProperty] private double downloadSpeedBytesPerSecond;
+    [ObservableProperty] private string language = "UA";
 
     public string FileSizeText => FileSize <= 0
         ? "Size unknown"
@@ -39,7 +40,7 @@ public partial class ModItem : ObservableObject
     public string CompatibilityText => SupportedGameVersion;
     public bool IsCoreLoader => string.Equals(Category, "Core Loader", StringComparison.OrdinalIgnoreCase);
     public bool IsLegacy => string.Equals(SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase);
-    public string DownloadButtonText => IsDownloading ? DownloadProgressText : IsInstalled ? "Update" : "Install";
+    public string DownloadButtonText => IsDownloading ? DownloadProgressText : IsInstalled ? (Language == "EN" ? "Installed" : "Встановлено") : (Language == "EN" ? "Install" : "Встановити");
 
     partial void OnFileSizeChanged(long value) => OnPropertyChanged(nameof(FileSizeText));
     partial void OnSupportedGameVersionChanged(string value) => OnPropertyChanged(nameof(CompatibilityText));
@@ -47,6 +48,17 @@ public partial class ModItem : ObservableObject
     partial void OnIsInstalledChanged(bool value) => OnPropertyChanged(nameof(DownloadButtonText));
     partial void OnDownloadProgressChanged(double value) => OnPropertyChanged(nameof(DownloadProgressText));
     partial void OnDownloadSpeedBytesPerSecondChanged(double value) => OnPropertyChanged(nameof(DownloadProgressText));
+    partial void OnLanguageChanged(string value) => OnPropertyChanged(nameof(DownloadButtonText));
+
+    public string CategoryIconGeometry => Category switch
+    {
+        "Core Loader" => "M12,2 L14.2,7.1 L19.6,7.8 L15.7,11.5 L16.8,17 L12,14.4 L7.2,17 L8.3,11.5 L4.4,7.8 L9.8,7.1 Z M10,10 A2,2 0 1 0 14,10 A2,2 0 1 0 10,10",
+        "Vehicles" => "M3,15 L5,8 L7,6 L17,6 L19,8 L21,15 L21,18 L18,18 A2,2 0 1 1 14,18 L10,18 A2,2 0 1 1 6,18 L3,18 Z M7,9 L17,9 L18,13 L6,13 Z",
+        "Gameplay" => "M7,6 H17 A3,3 0 0 1 20,9 V15 A3,3 0 0 1 17,18 H7 A3,3 0 0 1 4,15 V9 A3,3 0 0 1 7,6 Z M8,9 V15 M5,12 H11 M14,10 A1,1 0 1 0 16,10 A1,1 0 1 0 14,10 M17,13 A1,1 0 1 0 19,13 A1,1 0 1 0 17,13",
+        "Graphics" => "M12,2 L14.5,8 L21,8.8 L16,13 L17.5,19.5 L12,16 L6.5,19.5 L8,13 L3,8.8 L9.5,8 Z",
+        "Optimization" => "M10,2 H14 L15,5 L18,6 L21,4 L24,7 L22,10 L23,13 L26,14 V18 L23,19 L22,22 L24,25 L21,28 L18,26 L15,27 L14,30 H10 L9,27 L6,26 L3,28 L0,25 L2,22 L1,19 L-2,18 V14 L1,13 L2,10 L0,7 L3,4 L6,6 L9,5 Z M10,11 A2,2 0 1 0 14,11 A2,2 0 1 0 10,11",
+        _ => "M12,2 L14.5,8 L21,8.8 L16,13 L17.5,19.5 L12,16 L6.5,19.5 L8,13 L3,8.8 L9.5,8 Z"
+    };
 
     public void SetDownloadProgress(long current, long total, double bytesPerSecond = 0)
     {
