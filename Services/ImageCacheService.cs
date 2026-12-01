@@ -18,13 +18,12 @@ public sealed class ImageCacheService
         Directory.CreateDirectory(_cacheDirectory);
     }
 
-    public async Task<BitmapImage?> GetImageAsync(string url, CancellationToken cancellationToken = default)
+    public async Task<BitmapImage?> GetImageAsync(string url, int decodePixelWidth = 640, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(url)) return null;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out _)) return null;
 
-        var extension = ".img";
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(url))).ToLowerInvariant();
-        var path = Path.Combine(_cacheDirectory, hash + extension);
+        var path = Path.Combine(_cacheDirectory, hash + ".img");
 
         try
         {
@@ -32,20 +31,17 @@ public sealed class ImageCacheService
             {
                 await using var source = await _httpClient.GetStreamAsync(url, cancellationToken);
                 var temp = path + ".tmp";
-                await using (var destination = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true))
+                await using (var destination = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None, 65536, true))
                     await source.CopyToAsync(destination, cancellationToken);
                 File.Move(temp, path, true);
             }
 
-            await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true);
-            using var memory = new MemoryStream();
-            await stream.CopyToAsync(memory, cancellationToken);
-            memory.Position = 0;
-
+            await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true);
             var image = new BitmapImage();
             image.BeginInit();
             image.CacheOption = BitmapCacheOption.OnLoad;
-            image.StreamSource = memory;
+            image.DecodePixelWidth = decodePixelWidth;
+            image.StreamSource = stream;
             image.EndInit();
             image.Freeze();
             return image;
@@ -56,15 +52,10 @@ public sealed class ImageCacheService
         }
     }
 
-    public Task ClearCacheAsync()
+    public Task ClearCacheAsync() => Task.Run(() =>
     {
-        return Task.Run(() =>
-        {
-            if (!Directory.Exists(_cacheDirectory)) return;
-            foreach (var file in Directory.EnumerateFiles(_cacheDirectory))
-            {
-                try { File.Delete(file); } catch { }
-            }
-        });
-    }
+        if (!Directory.Exists(_cacheDirectory)) return;
+        foreach (var file in Directory.EnumerateFiles(_cacheDirectory))
+            try { File.Delete(file); } catch { }
+    });
 }
