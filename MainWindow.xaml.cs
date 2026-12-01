@@ -254,7 +254,19 @@ public static class ImageCache
                 var bitmap = await vm.GetImageAsync(url);
 
                 if (bitmap is not null)
+                {
+                    image.Opacity = 0;
                     image.Source = bitmap;
+                    image.BeginAnimation(
+                        UIElement.OpacityProperty,
+                        new DoubleAnimation
+                        {
+                            From = 0,
+                            To = 1,
+                            Duration = TimeSpan.FromSeconds(0.30),
+                            FillBehavior = FillBehavior.HoldEnd
+                        });
+                }
             }
         }
         catch
