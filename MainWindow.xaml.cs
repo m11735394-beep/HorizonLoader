@@ -3,7 +3,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media.Animation;
+using System.ComponentModel;
 using HorizonLoader.Models;
+using HorizonLoader.Services;
 using HorizonLoader.ViewModels;
 
 namespace HorizonLoader;
@@ -15,10 +18,23 @@ public partial class MainWindow : Window
         InitializeComponent();
 
         Loaded += async (_, _) =>
-            await ((MainViewModel)DataContext).InitializeAsync();
+        {
+            if (DataContext is MainViewModel vm)
+            {
+                vm.PropertyChanged += ViewModel_PropertyChanged;
+                await vm.InitializeAsync();
+                AnimatePageEnter(vm.SelectedSection);
+            }
+        };
 
         Closed += (_, _) =>
-            ((MainViewModel)DataContext).Dispose();
+        {
+            if (DataContext is MainViewModel vm)
+            {
+                vm.PropertyChanged -= ViewModel_PropertyChanged;
+                vm.Dispose();
+            }
+        };
     }
 
     private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -43,6 +59,76 @@ public partial class MainWindow : Window
 
     private void Close_Click(object sender, RoutedEventArgs e) =>
         Close();
+
+    private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.SelectedSection) &&
+            sender is MainViewModel vm)
+        {
+            Dispatcher.BeginInvoke(new Action(() => AnimatePageEnter(vm.SelectedSection)));
+        }
+    }
+
+    private void AnimatePageEnter(string section)
+    {
+        var target = section switch
+        {
+            "Catalog" => CatalogPage,
+            "Installed" => InstalledPage,
+            "Settings" => SettingsPage,
+            _ => HomePage
+        };
+
+        var storyboard = (Storyboard)FindResource("PageEnterAnimation");
+        var animation = storyboard.Clone();
+        target.Opacity = 0;
+        if (target.RenderTransform is TranslateTransform translate)
+            translate.Y = 10;
+        animation.Begin(target, true);
+    }
+
+    private void BrowseGame_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        var dialog = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = "Оберіть папку гри The Long Drive",
+            Multiselect = false
+        };
+
+        if (dialog.ShowDialog(this) == true)
+        {
+            vm.Config.GamePath = dialog.FolderName;
+            vm.Config.ModsPath = ModService.ResolveModsPath(dialog.FolderName);
+            vm.SaveSettingsCommand.Execute(null);
+        }
+    }
+
+    private void BrowseMods_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        var dialog = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = "Оберіть папку модів",
+            Multiselect = false
+        };
+
+        if (dialog.ShowDialog(this) == true)
+        {
+            vm.Config.ModsPath = dialog.FolderName;
+            vm.SaveSettingsCommand.Execute(null);
+        }
+    }
+
+    private void OpenBackupFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+            vm.OpenBackupFolderCommand.Execute(null);
+    }
 
     private void CategoryChip_Click(object sender, RoutedEventArgs e)
     {
