@@ -100,7 +100,10 @@ public sealed class ModService
             try
             {
                 var release = await Http.GetFromJsonAsync<GitHubRelease>($"https://api.github.com/repos/{repo.FullName}/releases/latest", JsonOptions, ct);
-                var asset = release?.Assets?.FirstOrDefault(a => a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || a.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase));
+                var asset = release?.Assets?
+            .Where(a => a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || a.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(a => ScoreReleaseAsset(a.Name))
+            .FirstOrDefault();
                 if (asset is null || string.IsNullOrWhiteSpace(asset.BrowserDownloadUrl)) continue;
                 var isZip = asset.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
                 result.Add(new ModItem
