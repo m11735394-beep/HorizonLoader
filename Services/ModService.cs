@@ -358,6 +358,83 @@ public sealed class ModService
         }, ct);
     }
 
+    public async Task BackupSavesAsync(CancellationToken ct = default)
+    {
+        await Task.Run(() =>
+        {
+            ct.ThrowIfCancellationRequested();
+
+            var savesDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                "TheLongDrive",
+                "Saves");
+
+            if (!Directory.Exists(savesDir))
+                return;
+
+            var backupRoot = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "HorizonLoader",
+                "SaveBackups");
+
+            Directory.CreateDirectory(backupRoot);
+
+            var targetDir = Path.Combine(
+                backupRoot,
+                $"Backup_{DateTime.Now:yyyyMMdd_HHmmss}");
+
+            if (Directory.Exists(targetDir))
+                targetDir += "_" + Guid.NewGuid().ToString("N")[..6];
+
+            CopyDirectoryRecursive(savesDir, targetDir, ct);
+
+            var oldBackups = Directory.GetDirectories(backupRoot)
+                .OrderByDescending(d => d, StringComparer.OrdinalIgnoreCase)
+                .Skip(5)
+                .ToList();
+
+            foreach (var old in oldBackups)
+            {
+                ct.ThrowIfCancellationRequested();
+                Directory.Delete(old, true);
+            }
+        }, ct);
+    }
+
+    public Task OpenBackupFolderAsync()
+    {
+        var backupRoot = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "HorizonLoader",
+            "SaveBackups");
+
+        Directory.CreateDirectory(backupRoot);
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{backupRoot}\"")
+        {
+            UseShellExecute = true
+        });
+        return Task.CompletedTask;
+    }
+
+    private static void CopyDirectoryRecursive(string sourceDir, string targetDir, CancellationToken ct)
+    {
+        Directory.CreateDirectory(targetDir);
+
+        foreach (var directory in Directory.EnumerateDirectories(sourceDir))
+        {
+            ct.ThrowIfCancellationRequested();
+            var name = Path.GetFileName(directory);
+            CopyDirectoryRecursive(directory, Path.Combine(targetDir, name), ct);
+        }
+
+        foreach (var file in Directory.EnumerateFiles(sourceDir))
+        {
+            ct.ThrowIfCancellationRequested();
+            var target = Path.Combine(targetDir, Path.GetFileName(file));
+            File.Copy(file, target, true);
+        }
+    }
+
     public Task OpenModsFolderAsync(string modsPath)
     {
         Directory.CreateDirectory(modsPath);
