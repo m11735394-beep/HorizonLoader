@@ -35,11 +35,12 @@ public partial class ModItem : ObservableObject
             : $"{FileSize / 1024d / 1024d:0.0} MB";
 
     public string DownloadProgressText =>
-        DownloadProgress <= 0 ? "Install" : $"{DownloadProgress:0}% • {FormatSpeed(DownloadSpeedBytesPerSecond)}";
+        DownloadProgress <= 0 ? (Language == "EN" ? "Install" : "Встановити") : $"{DownloadProgress:0}% • {FormatSpeed(DownloadSpeedBytesPerSecond)}";
 
     public string CompatibilityText => SupportedGameVersion;
     public bool IsCoreLoader => string.Equals(Category, "Core Loader", StringComparison.OrdinalIgnoreCase);
     public bool IsLegacy => string.Equals(SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase);
+    public string EnabledText => Language == "EN" ? "Enabled" : "Увімкнено";
     public string DownloadButtonText => IsDownloading ? DownloadProgressText : IsInstalled ? (Language == "EN" ? "Installed" : "Встановлено") : (Language == "EN" ? "Install" : "Встановити");
 
     partial void OnFileSizeChanged(long value) => OnPropertyChanged(nameof(FileSizeText));
@@ -48,7 +49,7 @@ public partial class ModItem : ObservableObject
     partial void OnIsInstalledChanged(bool value) => OnPropertyChanged(nameof(DownloadButtonText));
     partial void OnDownloadProgressChanged(double value) => OnPropertyChanged(nameof(DownloadProgressText));
     partial void OnDownloadSpeedBytesPerSecondChanged(double value) => OnPropertyChanged(nameof(DownloadProgressText));
-    partial void OnLanguageChanged(string value) => OnPropertyChanged(nameof(DownloadButtonText));
+    partial void OnLanguageChanged(string value)\n    {\n        OnPropertyChanged(nameof(DownloadButtonText));\n        OnPropertyChanged(nameof(FileSizeText));\n        OnPropertyChanged(nameof(EnabledText));\n    }
 
     public string CategoryIconGeometry => Category switch
     {
