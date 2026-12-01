@@ -30,7 +30,7 @@ jobs:
       - name: Build HorizonLoader
         run: dotnet build HorizonLoader.csproj --configuration Release --no-restore
 
-      - name: Publish self-contained EXE
+      - name: Publish HorizonLoader
         run: >
           dotnet publish HorizonLoader.csproj
           --configuration Release
@@ -40,23 +40,47 @@ jobs:
           -p:DebugSymbols=false
           --output publish
 
-      - name: Verify companion DLL
+      - name: Bundle in-game companion DLL
         shell: pwsh
         run: |
-          if (-not (Test-Path "publish/HorizonInGameMenu.dll")) { throw "HorizonInGameMenu.dll was not bundled." }
-          Get-Item "publish/HorizonInGameMenu.dll"
+          $source = "HorizonInGameMenu/bin/Release/netstandard2.1/HorizonInGameMenu.dll"
+          $destination = "publish/HorizonInGameMenu.dll"
 
-      - name: Rename executable
+          if (-not (Test-Path $source)) {
+              throw "Companion DLL was not produced: $source"
+          }
+
+          New-Item -ItemType Directory -Force -Path "publish" | Out-Null
+          Copy-Item -Path $source -Destination $destination -Force
+
+          if (-not (Test-Path $destination)) {
+              throw "Failed to copy HorizonInGameMenu.dll to publish output."
+          }
+
+          Get-Item $destination
+
+      - name: Verify published files
         shell: pwsh
         run: |
-          $exe = Get-ChildItem -Path publish -Filter *.exe | Select-Object -First 1
-          if (-not $exe) { throw "Published executable was not found." }
-          Rename-Item -Path $exe.FullName -NewName "HorizonLoader.exe"
+          $exe = Get-ChildItem -Path "publish" -Filter "HorizonLoader.exe" -File | Select-Object -First 1
+          if (-not $exe) {
+              throw "HorizonLoader.exe was not found in publish output."
+          }
+
+          $companion = Get-Item "publish/HorizonInGameMenu.dll" -ErrorAction SilentlyContinue
+          if (-not $companion) {
+              throw "HorizonInGameMenu.dll was not found in publish output."
+          }
+
+          Write-Host "Executable: $($exe.FullName)"
+          Write-Host "Companion:  $($companion.FullName)"
+          Write-Host "Publish directory:"
+          Get-ChildItem -Path "publish" -File | Select-Object Name, Length
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: HorizonLoader-win-x64
-          path: publish/*
+          path: publish
           if-no-files-found: error
           retention-days: 30
