@@ -18,11 +18,17 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
-      - name: Restore
-        run: dotnet restore HorizonLoader.sln
+      - name: Restore HorizonInGameMenu
+        run: dotnet restore HorizonInGameMenu/HorizonInGameMenu.csproj
 
-      - name: Build
-        run: dotnet build HorizonLoader.sln --configuration Release --no-restore
+      - name: Restore HorizonLoader
+        run: dotnet restore HorizonLoader.csproj
+
+      - name: Build HorizonInGameMenu
+        run: dotnet build HorizonInGameMenu/HorizonInGameMenu.csproj --configuration Release --no-restore
+
+      - name: Build HorizonLoader
+        run: dotnet build HorizonLoader.csproj --configuration Release --no-restore
 
       - name: Publish self-contained EXE
         run: >
