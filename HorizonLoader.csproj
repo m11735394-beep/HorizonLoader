@@ -11,7 +11,15 @@
     <RootNamespace>HorizonLoader</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="HorizonInGameMenu\HorizonInGameMenu.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <ItemGroup>
     <Resource Include="Assets\app.ico" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
   </ItemGroup>
+  <Target Name="CopyInGameCompanion" AfterTargets="Build">
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\HorizonInGameMenu\bin\$(Configuration)\netstandard2.1\HorizonInGameMenu.dll"
+          DestinationFolder="$(TargetDir)"
+          SkipUnchangedFiles="true" />
+  </Target>
 </Project>
