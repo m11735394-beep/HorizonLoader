@@ -3,7 +3,7 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:local="clr-namespace:HorizonLoader"
  xmlns:vm="clr-namespace:HorizonLoader.ViewModels"
- Title="HorizonLoader" Icon="Assets/app.ico" Width="1440" Height="900" MinWidth="1120" MinHeight="700"
+ Title="HorizonLoader" Icon="pack://application:,,,/Assets/app.ico" Width="1440" Height="900" MinWidth="1120" MinHeight="700"
  WindowStyle="None" ResizeMode="CanResize" Background="Transparent" AllowsTransparency="True">
  <Window.DataContext><vm:MainViewModel/></Window.DataContext>
  <Window.Resources>
