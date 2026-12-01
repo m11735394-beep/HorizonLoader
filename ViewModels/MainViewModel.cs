@@ -43,6 +43,65 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string compatibilityWarningText = string.Empty;
     [ObservableProperty] private bool isCompatibilityWarningVisible;
     [ObservableProperty] private string customModUrl = string.Empty;
+    [ObservableProperty] private string language = "UA";
+
+    public bool IsCatalogActive => SelectedSection == "Catalog";
+    public string NavHomeText => Language == "EN" ? "Home" : "Головна";
+    public string NavCatalogText => Language == "EN" ? "Catalog" : "Каталог";
+    public string NavInstalledText => Language == "EN" ? "Installed" : "Встановлені";
+    public string NavSettingsText => Language == "EN" ? "Settings" : "Налаштування";
+    public string OpenModsText => Language == "EN" ? "Open mods folder" : "Відкрити папку модів";
+    public string HomeTitleText => Language == "EN" ? "Ready for the next drive?" : "Готовий до наступного заїзду?";
+    public string HomeSubtitleText => Language == "EN" ? "A polished mod hub for The Long Drive — built around the 2024 test branch." : "Зручний центр модів для The Long Drive — створений для тестової гілки 2024 року.";
+    public string LaunchGameText => Language == "EN" ? "▶  Launch The Long Drive" : "▶  Запустити The Long Drive";
+    public string LoaderStatusTitle => Language == "EN" ? "MOD LOADER STATUS" : "СТАН ЗАВАНТАЖУВАЧА МОДІВ";
+    public string InstalledModsLabel => Language == "EN" ? "INSTALLED MODS" : "ВСТАНОВЛЕНІ МОДИ";
+    public string ActiveLibraryText => Language == "EN" ? "active in your library" : "активних у твоїй бібліотеці";
+    public string CatalogLabel => Language == "EN" ? "CATALOG" : "КАТАЛОГ";
+    public string CuratedEntriesText => Language == "EN" ? "curated entries" : "підібраних модів";
+    public string TargetBuildLabel => Language == "EN" ? "TARGET BUILD" : "ЦІЛЬОВА ВЕРСІЯ";
+    public string TargetBuildDesc => Language == "EN" ? "Steam upcoming test branch" : "майбутня тестова гілка Steam";
+    public string FeaturedModsText => Language == "EN" ? "Featured mods" : "Рекомендовані моди";
+    public string CatalogTitleText => Language == "EN" ? "Find your next upgrade" : "Обери наступне покращення";
+    public string CatalogSubtitleText => Language == "EN" ? "Live GitHub discovery • one-click installs • explicit build compatibility." : "Живий пошук GitHub • встановлення в один клік • чітка сумісність із версією гри.";
+    public string AddByUrlText => Language == "EN" ? "+ Add by URL" : "+ Додати за URL";
+    public string UrlHintText => Language == "EN" ? "GitHub release, repository URL or direct .dll/.zip URL" : "GitHub-реліз, репозиторій або пряме посилання на .dll/.zip";
+    public string CompatibilityWarningTitle => Language == "EN" ? "COMPATIBILITY WARNING" : "ПОПЕРЕДЖЕННЯ ПРО СУМІСНІСТЬ";
+    public string InstalledTitleText => Language == "EN" ? "Your mod library" : "Твоя бібліотека модів";
+    public string InstalledSubtitleText => Language == "EN" ? "Enable or disable individual packages without touching the catalog." : "Вмикай або вимикай окремі пакети, не змінюючи каталог.";
+    public string NoModsText => Language == "EN" ? "No mods installed yet. Open Catalog to pick your first upgrade." : "Модів ще немає. Відкрий Каталог і обери своє перше покращення.";
+    public string SettingsTitleText => Language == "EN" ? "Launcher configuration" : "Налаштування лаунчера";
+    public string SettingsSubtitleText => Language == "EN" ? "Everything is kept local; paths are only used to install and launch your game." : "Усе зберігається локально; шляхи потрібні лише для встановлення та запуску гри.";
+    public string PathsTitleText => Language == "EN" ? "Paths & game" : "Шляхи та гра";
+    public string PathsDescText => Language == "EN" ? "Point HorizonLoader at the Steam installation and its mod directory." : "Вкажи HorizonLoader папку The Long Drive та каталог модів.";
+    public string GameDirectoryText => Language == "EN" ? "Game Directory" : "Папка гри";
+    public string ModsDirectoryText => Language == "EN" ? "Mods Directory" : "Папка модів";
+    public string BrowseText => Language == "EN" ? "Browse..." : "Огляд...";
+    public string AutoDetectText => Language == "EN" ? "Auto-detect" : "Автовизначення";
+    public string PerformanceTitleText => Language == "EN" ? "Performance & network" : "Продуктивність і мережа";
+    public string PerformanceDescText => Language == "EN" ? "Keep the catalog online and control the lightweight image cache." : "Керуй онлайн-каталогом і легким кешем зображень.";
+    public string UseOnlineCatalogText => Language == "EN" ? "Use online catalog" : "Використовувати онлайн-каталог";
+    public string UpdatesText => Language == "EN" ? "Check for catalog updates" : "Перевіряти оновлення каталогу";
+    public string CompanionText => Language == "EN" ? "Install in-game M companion menu" : "Встановити внутрішньоігрове меню M";
+    public string CompanionDescText => Language == "EN" ? "When enabled, HorizonLoader copies HorizonInGameMenu.dll into BepInEx/plugins at startup." : "Якщо ввімкнено, HorizonLoader копіює HorizonInGameMenu.dll у BepInEx/plugins під час запуску.";
+    public string CatalogUrlText => Language == "EN" ? "Catalog URL" : "URL каталогу";
+    public string ImageCacheText => Language == "EN" ? "Image cache: " : "Кеш зображень: ";
+    public string ClearCacheText => Language == "EN" ? "Clear cache" : "Очистити кеш";
+    public string BackupText => Language == "EN" ? "Open save backups folder" : "Відкрити папку бекапів";
+    public string AboutTitleText => Language == "EN" ? "About HorizonLoader" : "Про HorizonLoader";
+    public string AboutDescText => Language == "EN" ? "HorizonLoader v1.0 • TLD mod management for the current test branch." : "HorizonLoader v1.0 • керування модами TLD для поточної тестової гілки.";
+    public string GitHubText => Language == "EN" ? "Open GitHub repository" : "Відкрити репозиторій GitHub";
+    public string TargetCompatibilityText => Language == "EN" ? "TARGET COMPATIBILITY" : "ЦІЛЬОВА СУМІСНІСТЬ";
+    public string SaveSettingsText => Language == "EN" ? "Save settings" : "Зберегти налаштування";
+    public string FiltersText => Language == "EN" ? "FILTERS" : "ФІЛЬТРИ";
+    public string CategoriesText => Language == "EN" ? "Categories" : "Категорії";
+    public string GameBuildText => Language == "EN" ? "Game build" : "Версія гри";
+    public string LoaderText => Language == "EN" ? "LOADER" : "ЗАВАНТАЖУВАЧ";
+    public string CurrentTargetText => Language == "EN" ? "Current target" : "Поточна ціль";
+    public string LegacyWarningText => Language == "EN" ? "Legacy mods are intentionally separated. Installing a 2023 mod on the 2024 test branch can cause a startup crash." : "Моди Legacy навмисно відокремлені. Встановлення мода 2023 року на тестову гілку 2024 може спричинити збій під час запуску.";
+    public string LanguageText => Language == "EN" ? "Language" : "Мова";
+    public string BepInExInstallText => Language == "EN" ? $"Install BepInEx for {AppConfig.CurrentTestBuild}" : $"Встановити BepInEx для {AppConfig.CurrentTestBuild}";
+    public string BepInExInstallDescription => Language == "EN" ? "Install the first compatible Core Loader from the catalog in one click." : "Встанови перший сумісний Core Loader з каталогу в один клік.";
 
     public MainViewModel()
     {
@@ -61,11 +120,24 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         ModsView.Refresh();
         InstalledModsView.Refresh();
+        OnPropertyChanged(nameof(IsCatalogActive));
+    }
+
+    partial void OnLanguageChanged(string value)
+    {
+        Config.Language = value;
+        foreach (var mod in Mods) mod.Language = value;
+        RefreshLocalizedProperties();
     }
 
     partial void OnSelectedCategoryChanged(string value) => ModsView.Refresh();
 
     partial void OnSelectedGameVersionChanged(string value) => ModsView.Refresh();
+
+    private void RefreshLocalizedProperties()
+    {
+        foreach (var name in new[] { nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(BepInExInstallText), nameof(BepInExInstallDescription) }) OnPropertyChanged(name);
+    }
 
     private bool FilterMod(object obj)
     {
@@ -99,6 +171,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             Config = await _modService.LoadConfigAsync();
+            Language = Config.Language;
             Directory.CreateDirectory(Config.ModsPath);
 
             _modService.RefreshRuntimeStatus(Config);
@@ -110,7 +183,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
             Mods.Clear();
             foreach (var mod in catalog)
+            {
+                mod.Language = Language;
                 Mods.Add(mod);
+            }
 
             await _modService.RefreshInstallationStateAsync(
                 Mods, Config.ModsPath, Config.GamePath, _shutdown.Token);
@@ -170,8 +246,38 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _modService.OpenModsFolderAsync(Config.ModsPath);
 
     [RelayCommand]
-    private Task LaunchGame() =>
-        _modService.LaunchGameAsync();
+    private async Task LaunchGame()
+    {
+        try
+        {
+            await _modService.BackupSavesAsync(_shutdown.Token);
+            await _modService.LaunchGameAsync();
+            StatusText = Language == "EN" ? "Save backup created • launching game" : "Бекап сейвів створено • запускаю гру";
+        }
+        catch (Exception ex)
+        {
+            StatusText = Language == "EN" ? $"Launch failed • {ex.Message}" : $"Не вдалося запустити • {ex.Message}";
+            _ = ShowToastAsync(StatusText);
+        }
+    }
+
+    [RelayCommand]
+    private async Task InstallBepInEx()
+    {
+        var loader = Mods.FirstOrDefault(m => m.IsCoreLoader && !m.IsLegacy);
+        if (loader is null)
+        {
+            StatusText = Language == "EN" ? "No compatible Core Loader is available." : "Сумісний Core Loader у каталозі не знайдено.";
+            _ = ShowToastAsync(StatusText);
+            return;
+        }
+        await Download(loader);
+        _modService.RefreshRuntimeStatus(Config);
+    }
+
+    [RelayCommand]
+    private async Task OpenBackupFolder() =>
+        await _modService.OpenBackupFolderAsync();
 
     [RelayCommand]
     private async Task Download(ModItem? mod)
