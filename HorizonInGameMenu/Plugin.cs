@@ -62,9 +62,19 @@ public sealed class Plugin : BaseUnityPlugin
             var disabled = target + ".disabled";
 
             if (mod.Enabled && System.IO.File.Exists(target))
-                if (System.IO.File.Exists(disabled)) System.IO.File.Delete(disabled);\n                System.IO.File.Move(target, disabled);
+            {
+                if (System.IO.File.Exists(disabled))
+                    System.IO.File.Delete(disabled);
+
+                System.IO.File.Move(target, disabled);
+            }
             else if (!mod.Enabled && System.IO.File.Exists(disabled))
-                if (System.IO.File.Exists(target)) System.IO.File.Delete(target);\n                System.IO.File.Move(disabled, target);
+            {
+                if (System.IO.File.Exists(target))
+                    System.IO.File.Delete(target);
+
+                System.IO.File.Move(disabled, target);
+            }
 
             RefreshMods();
             Logger.LogInfo($"HorizonLoader: {(mod.Enabled ? "disabled" : "enabled")} {mod.Name} (restart the game to apply).");
