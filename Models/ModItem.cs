@@ -29,7 +29,7 @@ public partial class ModItem : ObservableObject
     [ObservableProperty] private string language = "UA";
 
     public string FileSizeText => FileSize <= 0
-        ? "Size unknown"
+        ? (Language == "EN" ? "Size unknown" : "Розмір невідомий")
         : FileSize < 1024 * 1024
             ? $"{FileSize / 1024d:0.0} KB"
             : $"{FileSize / 1024d / 1024d:0.0} MB";
