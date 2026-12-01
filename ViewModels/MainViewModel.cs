@@ -436,8 +436,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _modService.RefreshRuntimeStatus(Config);
 
         StatusText = string.IsNullOrWhiteSpace(Config.GamePath)
-            ? "Steam game folder not found"
-            : $"The Long Drive detected • {Config.ModLoaderStatus}";
+            ? (Language == "EN" ? "Steam game folder not found" : "Папку гри Steam не знайдено")
+            : (Language == "EN" ? $"The Long Drive detected • {Config.ModLoaderStatus}" : $"The Long Drive знайдено • {Config.ModLoaderStatus}");
 
         _ = ShowToastAsync(StatusText);
     }
