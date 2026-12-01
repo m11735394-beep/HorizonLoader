@@ -178,7 +178,7 @@ public sealed class ModService
         CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(mod.DownloadUrl))
-            throw new InvalidOperationException($"Mod "{mod.Name}" has no download URL.");
+            throw new InvalidOperationException($"Mod \"{mod.Name}\" has no download URL.");
 
         if (mod.InstallPath.StartsWith("BepInEx", StringComparison.OrdinalIgnoreCase))
         {
@@ -341,7 +341,7 @@ public sealed class ModService
     public Task OpenModsFolderAsync(string modsPath)
     {
         Directory.CreateDirectory(modsPath);
-        Process.Start(new ProcessStartInfo("explorer.exe", $""{modsPath}"")
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{modsPath}\"")
         {
             UseShellExecute = true
         });
@@ -417,7 +417,7 @@ public sealed class ModService
             : mod.FileName;
 
         if (string.IsNullOrWhiteSpace(relative))
-            throw new InvalidOperationException($"Mod "{mod.Name}" has no install path.");
+            throw new InvalidOperationException($"Mod \"{mod.Name}\" has no install path.");
 
         var target = Path.GetFullPath(Path.Combine(root, relative));
         var safeRoot = root.TrimEnd(Path.DirectorySeparatorChar) +
