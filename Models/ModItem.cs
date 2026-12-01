@@ -45,6 +45,12 @@ public partial class ModItem : ObservableObject
 
     partial void OnFileSizeChanged(long value) => OnPropertyChanged(nameof(FileSizeText));
     partial void OnSupportedGameVersionChanged(string value) => OnPropertyChanged(nameof(CompatibilityText));
+    partial void OnImageUrlChanged(string value)
+    {
+        // ImageUrl is intentionally empty when all remote sources fail.
+        // The card template then keeps the category vector artwork visible.
+    }
+
     partial void OnIsDownloadingChanged(bool value) => OnPropertyChanged(nameof(DownloadButtonText));
     partial void OnIsInstalledChanged(bool value) => OnPropertyChanged(nameof(DownloadButtonText));
     partial void OnDownloadProgressChanged(double value) => OnPropertyChanged(nameof(DownloadProgressText));
