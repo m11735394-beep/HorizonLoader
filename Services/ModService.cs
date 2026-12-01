@@ -439,7 +439,13 @@ public sealed class ModService
         if (!Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
             throw new InvalidOperationException("Enter a valid http:// or https:// URL.");
         var resolved = await ResolveDownloadUrlAsync(uri.ToString(), ct);
-        var fileName = Path.GetFileName(new Uri(resolved).AbsolutePath);
+        var sourcePath = new Uri(resolved).AbsolutePath;
+        var sourceExtension = Path.GetExtension(sourcePath);
+        if (!uri.Host.EndsWith("github.com", StringComparison.OrdinalIgnoreCase) &&
+            !sourceExtension.Equals(".dll", StringComparison.OrdinalIgnoreCase) &&
+            !sourceExtension.Equals(".zip", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Only .dll, .zip or GitHub release/repository URLs are supported.");
+        var fileName = Path.GetFileName(sourcePath);
         if (string.IsNullOrWhiteSpace(fileName)) fileName = "HorizonLoaderMod.zip";
         var isZip = fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
         fileName = SanitizeFileName(fileName);
