@@ -22,6 +22,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     private string _detectedLoaderFile = string.Empty;
     private long _cacheSizeBytes;
     private bool _enableInGameMenu = true;
+    private string _language = "UA";
 
     public string ModsPath { get => _modsPath; set => Set(ref _modsPath, value ?? string.Empty); }
     public string GamePath { get => _gamePath; set => Set(ref _gamePath, value ?? string.Empty); }
@@ -29,6 +30,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     public bool UseOnlineCatalog { get => _useOnlineCatalog; set => Set(ref _useOnlineCatalog, value); }
     public bool AutoCheckForUpdates { get => _autoCheckForUpdates; set => Set(ref _autoCheckForUpdates, value); }
     public bool EnableInGameMenu { get => _enableInGameMenu; set => Set(ref _enableInGameMenu, value); }
+    public string Language { get => _language; set => Set(ref _language, string.Equals(value, "EN", StringComparison.OrdinalIgnoreCase) ? "EN" : "UA"); }
 
     public string TargetGameVersion
     {
