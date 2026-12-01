@@ -24,7 +24,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public ICollectionView InstalledModsView { get; }
 
     public string[] Categories { get; } =
-        ["All", "Vehicles", "Gameplay", "Optimization", "Graphics", "Weapons"];
+        ["All", "Vehicles", "Gameplay", "Optimization", "Graphics", "Weapons", "Core Loader"];
 
     public string[] GameVersions { get; } =
         ["All versions", AppConfig.CurrentTestBuild, AppConfig.LegacyBuild];
@@ -42,6 +42,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool hasInstalledMods;
     [ObservableProperty] private string compatibilityWarningText = string.Empty;
     [ObservableProperty] private bool isCompatibilityWarningVisible;
+    [ObservableProperty] private string customModUrl = string.Empty;
 
     public MainViewModel()
     {
@@ -115,6 +116,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 Mods, Config.ModsPath, Config.GamePath, _shutdown.Token);
 
             RebuildDerivedLists();
+
+            if (Config.EnableInGameMenu && Config.ModLoaderDetected)
+            {
+                try { await _modService.InstallCompanionAsync(Config.GamePath, _shutdown.Token); }
+                catch (Exception ex) { StatusText = $"Companion unavailable • {ex.Message}"; }
+            }
 
             StatusText = Config.ModLoaderDetected
                 ? $"Ready • {Config.ModLoaderStatus}"
@@ -205,6 +212,32 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
+    private async Task AddModFromUrl()
+    {
+        var url = CustomModUrl.Trim();
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            StatusText = "Paste a GitHub release or direct .dll/.zip URL first";
+            return;
+        }
+
+        try
+        {
+            var mod = await _modService.AddModFromUrlAsync(url, Config.ModsPath, Config.GamePath, _shutdown.Token);
+            Mods.Add(mod);
+            CustomModUrl = string.Empty;
+            RebuildDerivedLists();
+            StatusText = $"Installed • {mod.Name}";
+            _ = ShowToastAsync($"Installed {mod.Name}");
+        }
+        catch (Exception ex)
+        {
+            StatusText = $"URL install failed • {ex.Message}";
+            _ = ShowToastAsync($"URL install failed: {ex.Message}");
+        }
+    }
+
+    [RelayCommand]
     private async Task Remove(ModItem? mod)
     {
         if (mod is null)
@@ -265,6 +298,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             Directory.CreateDirectory(Config.ModsPath);
 
             _modService.RefreshRuntimeStatus(Config);
+
+            if (Config.EnableInGameMenu && Config.ModLoaderDetected)
+                await _modService.InstallCompanionAsync(Config.GamePath, _shutdown.Token);
+            else if (!Config.EnableInGameMenu && !string.IsNullOrWhiteSpace(Config.GamePath))
+                await _modService.RemoveCompanionAsync(Config.GamePath, _shutdown.Token);
 
             await _modService.SaveConfigAsync(Config);
 
