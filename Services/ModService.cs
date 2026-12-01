@@ -88,7 +88,7 @@ public sealed class ModService
 
     public async Task DownloadModAsync(ModItem mod, string modsPath, string gamePath, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(mod.DownloadUrl)) throw new InvalidOperationException($"Mod "{mod.Name}" has no download URL.");
+        if (string.IsNullOrWhiteSpace(mod.DownloadUrl)) throw new InvalidOperationException($"Mod \"{mod.Name}\" has no download URL.");
         var root = GetInstallRoot(mod, modsPath, gamePath);
         Directory.CreateDirectory(root);
         mod.IsDownloading = true;
@@ -189,7 +189,7 @@ public sealed class ModService
     public Task OpenModsFolderAsync(string modsPath)
     {
         Directory.CreateDirectory(modsPath);
-        Process.Start(new ProcessStartInfo("explorer.exe", $""{modsPath}"") { UseShellExecute = true });
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{modsPath}\"") { UseShellExecute = true });
         return Task.CompletedTask;
     }
 
@@ -223,7 +223,7 @@ public sealed class ModService
         if (!string.IsNullOrWhiteSpace(mod.InstallPath) && mod.InstallPath.StartsWith("BepInEx", StringComparison.OrdinalIgnoreCase))
         {
             if (string.IsNullOrWhiteSpace(gamePath))
-                throw new InvalidOperationException($"Set the The Long Drive game directory before installing "{mod.Name}".");
+                throw new InvalidOperationException($"Set the The Long Drive game directory before installing \"{mod.Name}\".");
             return Path.GetFullPath(gamePath);
         }
         return Path.GetFullPath(modsPath);
@@ -233,7 +233,7 @@ public sealed class ModService
     {
         var root = GetInstallRoot(mod, modsPath, gamePath);
         var relative = !string.IsNullOrWhiteSpace(mod.InstallPath) ? mod.InstallPath : mod.FileName;
-        if (string.IsNullOrWhiteSpace(relative)) throw new InvalidOperationException($"Mod "{mod.Name}" has no install path.");
+        if (string.IsNullOrWhiteSpace(relative)) throw new InvalidOperationException($"Mod \"{mod.Name}\" has no install path.");
 
         var target = Path.GetFullPath(Path.Combine(root, relative));
         var safeRoot = root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
