@@ -1,4 +1,3 @@
-using System.IO;
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Net.Http;
@@ -9,121 +8,234 @@ namespace HorizonLoader.Services;
 
 public sealed class ModService
 {
+    public sealed record ModLoaderInfo(bool IsInstalled, string Status, string DetectedFile, bool IsBepInEx);
+
     private static readonly HttpClient Http = CreateHttpClient();
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
     private static HttpClient CreateHttpClient()
     {
         var client = new HttpClient { Timeout = TimeSpan.FromSeconds(90) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("HorizonLoader/3.0");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("HorizonLoader/1.0");
         return client;
     }
 
     public async Task<AppConfig> LoadConfigAsync()
     {
         Directory.CreateDirectory(AppConfig.AppDirectory);
-        if (!File.Exists(AppConfig.ConfigPath)) return CreateDefaultConfig();
+        if (!File.Exists(AppConfig.ConfigPath))
+            return CreateDefaultConfig();
 
-        await using var stream = new FileStream(AppConfig.ConfigPath, FileMode.Open, FileAccess.Read, FileShare.Read, 40960, true);
-        var config = await JsonSerializer.DeserializeAsync<AppConfig>(stream, JsonOptions) ?? CreateDefaultConfig();
+        await using var stream = new FileStream(
+            AppConfig.ConfigPath, FileMode.Open, FileAccess.Read, FileShare.Read, 40960, true);
 
-        if (string.IsNullOrWhiteSpace(config.CatalogUrl) || config.CatalogUrl.Contains("HorizonLoaderCatalog", StringComparison.OrdinalIgnoreCase))
-            config.CatalogUrl = "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader-/main/catalog.json";
-        if (string.IsNullOrWhiteSpace(config.GamePath)) config.GamePath = FindGamePath();
-        if (string.IsNullOrWhiteSpace(config.ModsPath)) config.ModsPath = ResolveModsPath(config.GamePath);
+        var config = await JsonSerializer.DeserializeAsync<AppConfig>(stream, JsonOptions)
+                     ?? CreateDefaultConfig();
+
+        if (string.IsNullOrWhiteSpace(config.CatalogUrl) ||
+            config.CatalogUrl.Contains("HorizonLoaderCatalog", StringComparison.OrdinalIgnoreCase) ||
+            config.CatalogUrl.Contains("HorizonLoader-/main", StringComparison.OrdinalIgnoreCase))
+        {
+            config.CatalogUrl = AppConfig.DefaultCatalogUrl;
+        }
+
+        if (string.IsNullOrWhiteSpace(config.GamePath))
+            config.GamePath = FindGamePath();
+
+        if (string.IsNullOrWhiteSpace(config.ModsPath))
+            config.ModsPath = ResolveModsPath(config.GamePath);
+
+        if (string.IsNullOrWhiteSpace(config.TargetGameVersion))
+            config.TargetGameVersion = AppConfig.CurrentTestBuild;
+
         return config;
     }
 
     public async Task SaveConfigAsync(AppConfig config)
     {
         Directory.CreateDirectory(AppConfig.AppDirectory);
-        await using var stream = new FileStream(AppConfig.ConfigPath, FileMode.Create, FileAccess.Write, FileShare.None, 40960, true);
+        await using var stream = new FileStream(
+            AppConfig.ConfigPath, FileMode.Create, FileAccess.Write, FileShare.None, 40960, true);
         await JsonSerializer.SerializeAsync(stream, config, JsonOptions);
     }
 
     public async Task<IReadOnlyList<ModItem>> LoadCatalogAsync(AppConfig config, CancellationToken ct = default)
     {
-        if (config.UseOnlineCatalog && Uri.TryCreate(config.CatalogUrl, UriKind.Absolute, out _))
+        if (config.UseOnlineCatalog &&
+            Uri.TryCreate(config.CatalogUrl, UriKind.Absolute, out _))
         {
             try
             {
                 var json = await Http.GetStringAsync(config.CatalogUrl, ct);
                 var catalog = JsonSerializer.Deserialize<List<ModItem>>(json, JsonOptions);
-                if (catalog is { Count: > 0 }) return catalog;
+                if (catalog is { Count: > 0 })
+                    return catalog;
             }
-            catch { }
+            catch
+            {
+                // Fall through to the embedded catalog so the launcher remains usable offline.
+            }
         }
+
         return JsonSerializer.Deserialize<List<ModItem>>(FallbackCatalog, JsonOptions) ?? [];
     }
 
-    private const string FallbackCatalog = """
-[
-  {"id":"head-unit","name":"Head Unit","version":"0.4.0","author":"Normal99","description":"Car head units with a radio and media player in the dash.","category":"Gameplay","imageUrl":"https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1017180/capsule_616x353.jpg","downloadUrl":"https://github.com/TLD-RevaMP/TLD-Mods/releases/download/headunit-v0.4.0/HeadUnit-0.4.0.zip","fileName":"BepInEx/plugins/HeadUnit/HeadUnit.dll","installPath":"BepInEx/plugins/HeadUnit/HeadUnit.dll","fileSize":76003},
-  {"id":"car-trailer","name":"Car Trailer","version":"0.1.2","author":"Normal99","description":"A compact car trailer for hauling vehicles across the desert.","category":"Vehicles","imageUrl":"https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1017180/capsule_616x353.jpg","downloadUrl":"https://github.com/TLD-RevaMP/TLD-Mods/releases/download/cartrailer-v0.1.2/CarTrailer-0.1.2.zip","fileName":"BepInEx/plugins/CarTrailer/CarTrailer.dll","installPath":"BepInEx/plugins/CarTrailer/CarTrailer.dll","fileSize":19771},
-  {"id":"busgut","name":"BusGut","version":"0.2.0","author":"YujiroX2","description":"Turns the buses into useful cargo space while keeping the driver area intact.","category":"Vehicles","imageUrl":"https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1017180/capsule_616x353.jpg","downloadUrl":"https://github.com/TLD-RevaMP/TLD-Mods/releases/download/busgut-v0.2.0/BusGut-0.2.0.zip","fileName":"BepInEx/plugins/BusGut/BusGut.dll","installPath":"BepInEx/plugins/BusGut/BusGut.dll","fileSize":11683},
-  {"id":"mount-anything","name":"MountAnything","version":"0.3.1","author":"YujiroX2","description":"Mount held items anywhere with a placement preview for precise builds.","category":"Gameplay","imageUrl":"https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1017180/capsule_616x353.jpg","downloadUrl":"https://github.com/TLD-RevaMP/TLD-Mods/releases/download/mountanything-v0.3.1/MountAnything-0.3.1.zip","fileName":"BepInEx/plugins/MountAnything/MountAnything.dll","installPath":"BepInEx/plugins/MountAnything/MountAnything.dll","fileSize":55996},
-  {"id":"terrain-choice","name":"TerrainChoice","version":"0.5.0","author":"YujiroX2","description":"Choose crossroads, main road only or the old 2023 terrain for a new game.","category":"Graphics","imageUrl":"https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1017180/capsule_616x353.jpg","downloadUrl":"https://github.com/TLD-RevaMP/TLD-Mods/releases/download/terrainchoice-v0.5.0/TerrainChoice-0.5.0.zip","fileName":"BepInEx/plugins/TerrainChoice/TerrainChoice.dll","installPath":"BepInEx/plugins/TerrainChoice/TerrainChoice.dll","fileSize":31025},
-  {"id":"world-map","name":"World Map","version":"0.2.2","author":"Normal99","description":"A carryable map with explored routes, visited places and live players.","category":"Gameplay","imageUrl":"https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1017180/capsule_616x353.jpg","downloadUrl":"https://github.com/Normal99/TLD-WorldMap/releases/download/v0.2.2/WorldMap-0.2.2.zip","fileName":"BepInEx/plugins/WorldMap/WorldMap.dll","installPath":"BepInEx/plugins/WorldMap/WorldMap.dll","fileSize":23366},
-  {"id":"trailer-hitches","name":"Trailer Hitches","version":"0.2.0","author":"Normal99","description":"Adds receiver hitches to cars that cannot use the stock trailer drawbar.","category":"Vehicles","imageUrl":"https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1017180/capsule_616x353.jpg","downloadUrl":"https://github.com/TLD-RevaMP/TLD-Mods/releases/download/trailerhitches-v0.2.0/TrailerHitches-0.2.0.zip","fileName":"BepInEx/plugins/TrailerHitches/TrailerHitches.dll","installPath":"BepInEx/plugins/TrailerHitches/TrailerHitches.dll","fileSize":16673},
-  {"id":"tv-browser","name":"TV Browser","version":"0.2.0","author":"Normal99","description":"A web browser on the in-game TV using keyboard and mouse controls.","category":"Gameplay","imageUrl":"https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1017180/capsule_616x353.jpg","downloadUrl":"https://github.com/TLD-RevaMP/TLD-Mods/releases/download/tvbrowser-v0.2.0/TvBrowser-0.2.0.zip","fileName":"BepInEx/plugins/TvBrowser/TvBrowser.dll","installPath":"BepInEx/plugins/TvBrowser/TvBrowser.dll","fileSize":864405},
-  {"id":"road-end","name":"Road End","version":"0.2.0","author":"Normal99","description":"Adds a selectable 5000 km road ending for a different long-drive objective.","category":"Optimization","imageUrl":"https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1017180/capsule_616x353.jpg","downloadUrl":"https://github.com/TLD-RevaMP/TLD-Mods/releases/download/roadend-v0.2.0/RoadEnd-0.2.0.zip","fileName":"BepInEx/plugins/RoadEnd/RoadEnd.dll","installPath":"BepInEx/plugins/RoadEnd/RoadEnd.dll","fileSize":23260}
-]
-""";
+    public ModLoaderInfo DetectModLoader(string gamePath)
+    {
+        if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath))
+            return new(false, "Game directory not found", string.Empty, false);
 
-    public async Task RefreshInstallationStateAsync(IEnumerable<ModItem> mods, string modsPath, string gamePath, CancellationToken ct = default)
+        var winHttp = Path.Combine(gamePath, "winhttp.dll");
+        var versionDll = Path.Combine(gamePath, "version.dll");
+        var tldLoaderFolder = Path.Combine(gamePath, "TLDModLoader");
+        var bepinExFolder = Path.Combine(gamePath, "BepInEx");
+
+        if (File.Exists(winHttp) && Directory.Exists(bepinExFolder))
+            return new(true, "BepInEx detected • winhttp.dll", winHttp, true);
+
+        if (Directory.Exists(bepinExFolder))
+            return new(true, "BepInEx detected", bepinExFolder, true);
+
+        if (File.Exists(winHttp))
+            return new(true, "winhttp.dll detected", winHttp, false);
+
+        if (File.Exists(versionDll))
+            return new(true, "version.dll detected • legacy loader", versionDll, false);
+
+        if (Directory.Exists(tldLoaderFolder))
+            return new(true, "TLDModLoader detected • legacy loader", tldLoaderFolder, false);
+
+        return new(false, "No compatible mod loader detected", string.Empty, false);
+    }
+
+    public void RefreshRuntimeStatus(AppConfig config)
+    {
+        var info = DetectModLoader(config.GamePath);
+        config.ModLoaderDetected = info.IsInstalled;
+        config.ModLoaderStatus = info.Status;
+        config.DetectedLoaderFile = info.DetectedFile;
+    }
+
+    public Task<long> GetCacheSizeBytesAsync(CancellationToken ct = default) =>
+        Task.Run(() =>
+        {
+            if (!Directory.Exists(AppConfig.CacheDirectory))
+                return 0L;
+
+            long total = 0;
+            foreach (var file in Directory.EnumerateFiles(AppConfig.CacheDirectory, "*", SearchOption.AllDirectories))
+            {
+                ct.ThrowIfCancellationRequested();
+                try { total += new FileInfo(file).Length; } catch { }
+            }
+
+            return total;
+        }, ct);
+
+    public async Task RefreshInstallationStateAsync(
+        IEnumerable<ModItem> mods,
+        string modsPath,
+        string gamePath,
+        CancellationToken ct = default)
     {
         await Task.Run(() =>
         {
             Directory.CreateDirectory(modsPath);
+
             foreach (var mod in mods)
             {
                 ct.ThrowIfCancellationRequested();
-                var target = ResolveInstallFilePath(mod, modsPath, gamePath);
+
+                string target;
+                try { target = ResolveInstallFilePath(mod, modsPath, gamePath); }
+                catch
+                {
+                    mod.IsInstalled = false;
+                    mod.IsEnabled = false;
+                    continue;
+                }
+
                 mod.IsInstalled = File.Exists(target);
                 var disabled = target + ".disabled";
-                if (File.Exists(disabled)) { mod.IsInstalled = true; mod.IsEnabled = false; }
-                else mod.IsEnabled = mod.IsInstalled;
+
+                if (File.Exists(disabled))
+                {
+                    mod.IsInstalled = true;
+                    mod.IsEnabled = false;
+                }
+                else
+                {
+                    mod.IsEnabled = mod.IsInstalled;
+                }
             }
         }, ct);
     }
 
-    public async Task DownloadModAsync(ModItem mod, string modsPath, string gamePath, CancellationToken ct = default)
+    public async Task DownloadModAsync(
+        ModItem mod,
+        string modsPath,
+        string gamePath,
+        CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(mod.DownloadUrl)) throw new InvalidOperationException($"Mod \"{mod.Name}\" has no download URL.");
+        if (string.IsNullOrWhiteSpace(mod.DownloadUrl))
+            throw new InvalidOperationException($"Mod "{mod.Name}" has no download URL.");
+
+        if (mod.InstallPath.StartsWith("BepInEx", StringComparison.OrdinalIgnoreCase))
+        {
+            var loader = DetectModLoader(gamePath);
+            if (!loader.IsBepInEx)
+            {
+                throw new InvalidOperationException(
+                    "This mod targets BepInEx on V2024.11.26b_test. Install the current BepInEx-based loader first.");
+            }
+        }
+
         var root = GetInstallRoot(mod, modsPath, gamePath);
         Directory.CreateDirectory(root);
+
         mod.IsDownloading = true;
         mod.DownloadProgress = 0;
 
         try
         {
-            using var response = await Http.GetAsync(mod.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, ct);
+            using var response = await Http.GetAsync(
+                mod.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, ct);
             response.EnsureSuccessStatusCode();
+
             var total = response.Content.Headers.ContentLength ?? mod.FileSize;
             await using var source = await response.Content.ReadAsStreamAsync(ct);
-            var temp = Path.Combine(Path.GetTempPath(), $"HorizonLoader_{Guid.NewGuid():N}.download");
+
+            var temp = Path.Combine(
+                Path.GetTempPath(), $"HorizonLoader_{Guid.NewGuid():N}.download");
+
             var stopwatch = Stopwatch.StartNew();
 
             try
             {
-                await using (var destination = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 131072, true))
+                await using (var destination = new FileStream(
+                    temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 131072, true))
                 {
                     var buffer = new byte[131072];
                     long current = 0;
                     int read;
+
                     while ((read = await source.ReadAsync(buffer, ct)) > 0)
                     {
                         await destination.WriteAsync(buffer.AsMemory(0, read), ct);
                         current += read;
+
                         var seconds = Math.Max(stopwatch.Elapsed.TotalSeconds, 0.001);
                         mod.SetDownloadProgress(current, total, current / seconds);
                     }
                 }
 
-                var isZip = Path.GetExtension(new Uri(mod.DownloadUrl).AbsolutePath).Equals(".zip", StringComparison.OrdinalIgnoreCase)
-                            || mod.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+                var isZip =
+                    Path.GetExtension(new Uri(mod.DownloadUrl).AbsolutePath)
+                        .Equals(".zip", StringComparison.OrdinalIgnoreCase)
+                    || mod.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
 
-                if (isZip) await InstallArchiveAsync(temp, root, ct);
+                if (isZip)
+                    await InstallArchiveAsync(temp, root, ct);
                 else
                 {
                     var target = ResolveInstallFilePath(mod, modsPath, gamePath);
@@ -135,54 +247,93 @@ public sealed class ModService
                 mod.IsEnabled = true;
                 mod.DownloadProgress = 100;
             }
-            finally { try { File.Delete(temp); } catch { } }
+            finally
+            {
+                try { File.Delete(temp); } catch { }
+            }
         }
-        finally { mod.IsDownloading = false; }
+        finally
+        {
+            mod.IsDownloading = false;
+        }
     }
 
-    private static async Task InstallArchiveAsync(string archivePath, string root, CancellationToken ct)
+    private static async Task InstallArchiveAsync(
+        string archivePath,
+        string root,
+        CancellationToken ct)
     {
         await Task.Run(() =>
         {
             using var archive = ZipFile.OpenRead(archivePath);
-            var entries = archive.Entries.Where(e => !string.IsNullOrEmpty(e.Name)).ToList();
+            var entries = archive.Entries
+                .Where(e => !string.IsNullOrEmpty(e.Name))
+                .ToList();
 
             foreach (var entry in entries)
             {
                 ct.ThrowIfCancellationRequested();
-                var relative = entry.FullName.Replace('/', Path.DirectorySeparatorChar).TrimStart(Path.DirectorySeparatorChar);
-                if (relative.StartsWith("Mods" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+
+                var relative = entry.FullName
+                    .Replace('/', Path.DirectorySeparatorChar)
+                    .TrimStart(Path.DirectorySeparatorChar);
+
+                if (relative.StartsWith(
+                    "Mods" + Path.DirectorySeparatorChar,
+                    StringComparison.OrdinalIgnoreCase))
+                {
                     relative = relative[5..];
+                }
+
                 var target = Path.GetFullPath(Path.Combine(root, relative));
-                var safeRoot = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                var safeRoot = Path.GetFullPath(root)
+                    .TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+
                 if (!target.StartsWith(safeRoot, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException("Archive contains an unsafe path.");
+
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 entry.ExtractToFile(target, true);
             }
         }, ct);
     }
 
-    public async Task RemoveModAsync(ModItem mod, string modsPath, string gamePath, CancellationToken ct = default)
+    public async Task RemoveModAsync(
+        ModItem mod,
+        string modsPath,
+        string gamePath,
+        CancellationToken ct = default)
     {
         await Task.Run(() =>
         {
             var active = ResolveInstallFilePath(mod, modsPath, gamePath);
+
             foreach (var path in new[] { active, active + ".disabled" })
-                if (File.Exists(path)) File.Delete(path);
+                if (File.Exists(path))
+                    File.Delete(path);
+
             mod.IsInstalled = false;
             mod.IsEnabled = false;
         }, ct);
     }
 
-    public async Task SetModEnabledAsync(ModItem mod, string modsPath, string gamePath, bool enabled, CancellationToken ct = default)
+    public async Task SetModEnabledAsync(
+        ModItem mod,
+        string modsPath,
+        string gamePath,
+        bool enabled,
+        CancellationToken ct = default)
     {
         await Task.Run(() =>
         {
             var active = ResolveInstallFilePath(mod, modsPath, gamePath);
             var disabled = active + ".disabled";
-            if (enabled && File.Exists(disabled)) File.Move(disabled, active, true);
-            else if (!enabled && File.Exists(active)) File.Move(active, disabled, true);
+
+            if (enabled && File.Exists(disabled))
+                File.Move(disabled, active, true);
+            else if (!enabled && File.Exists(active))
+                File.Move(active, disabled, true);
+
             mod.IsEnabled = enabled;
         }, ct);
     }
@@ -190,13 +341,19 @@ public sealed class ModService
     public Task OpenModsFolderAsync(string modsPath)
     {
         Directory.CreateDirectory(modsPath);
-        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{modsPath}\"") { UseShellExecute = true });
+        Process.Start(new ProcessStartInfo("explorer.exe", $""{modsPath}"")
+        {
+            UseShellExecute = true
+        });
         return Task.CompletedTask;
     }
 
     public Task LaunchGameAsync()
     {
-        Process.Start(new ProcessStartInfo("steam://run/1017180") { UseShellExecute = true });
+        Process.Start(new ProcessStartInfo("steam://run/1017180")
+        {
+            UseShellExecute = true
+        });
         return Task.CompletedTask;
     }
 
@@ -204,42 +361,85 @@ public sealed class ModService
     {
         var candidates = new[]
         {
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Steam", "steamapps", "common", "The Long Drive"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Steam", "steamapps", "common", "The Long Drive")
+            Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+                "Steam", "steamapps", "common", "The Long Drive"),
+
+            Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                "Steam", "steamapps", "common", "The Long Drive")
         };
+
         return candidates.FirstOrDefault(Directory.Exists) ?? string.Empty;
     }
 
     public static string ResolveModsPath(string gamePath) =>
-        !string.IsNullOrWhiteSpace(gamePath) ? Path.Combine(gamePath, "Mods") : AppConfig.DocumentsModsPath;
+        !string.IsNullOrWhiteSpace(gamePath)
+            ? Path.Combine(gamePath, "Mods")
+            : AppConfig.DocumentsModsPath;
 
     private static AppConfig CreateDefaultConfig()
     {
         var gamePath = FindGamePath();
-        return new AppConfig { GamePath = gamePath, ModsPath = ResolveModsPath(gamePath), CatalogUrl = "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader-/main/catalog.json" };
+
+        return new AppConfig
+        {
+            GamePath = gamePath,
+            ModsPath = ResolveModsPath(gamePath),
+            CatalogUrl = AppConfig.DefaultCatalogUrl,
+            TargetGameVersion = AppConfig.CurrentTestBuild
+        };
     }
 
     private static string GetInstallRoot(ModItem mod, string modsPath, string gamePath)
     {
-        if (!string.IsNullOrWhiteSpace(mod.InstallPath) && mod.InstallPath.StartsWith("BepInEx", StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(mod.InstallPath) &&
+            mod.InstallPath.StartsWith("BepInEx", StringComparison.OrdinalIgnoreCase))
         {
             if (string.IsNullOrWhiteSpace(gamePath))
-                throw new InvalidOperationException($"Set the The Long Drive game directory before installing \"{mod.Name}\".");
+                throw new InvalidOperationException(
+                    $"Set the The Long Drive game directory before installing "{mod.Name}".");
+
             return Path.GetFullPath(gamePath);
         }
+
         return Path.GetFullPath(modsPath);
     }
 
-    private static string ResolveInstallFilePath(ModItem mod, string modsPath, string gamePath)
+    private static string ResolveInstallFilePath(
+        ModItem mod,
+        string modsPath,
+        string gamePath)
     {
         var root = GetInstallRoot(mod, modsPath, gamePath);
-        var relative = !string.IsNullOrWhiteSpace(mod.InstallPath) ? mod.InstallPath : mod.FileName;
-        if (string.IsNullOrWhiteSpace(relative)) throw new InvalidOperationException($"Mod \"{mod.Name}\" has no install path.");
+        var relative = !string.IsNullOrWhiteSpace(mod.InstallPath)
+            ? mod.InstallPath
+            : mod.FileName;
+
+        if (string.IsNullOrWhiteSpace(relative))
+            throw new InvalidOperationException($"Mod "{mod.Name}" has no install path.");
 
         var target = Path.GetFullPath(Path.Combine(root, relative));
-        var safeRoot = root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        var safeRoot = root.TrimEnd(Path.DirectorySeparatorChar) +
+                       Path.DirectorySeparatorChar;
+
         if (!target.StartsWith(safeRoot, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Invalid mod install path.");
+
         return target;
     }
+
+    private const string FallbackCatalog = """
+[
+  {"id":"head-unit","name":"Head Unit","version":"0.4.0","author":"Normal99","description":"Car head units with a radio and media player in the dash.","category":"Gameplay","imageUrl":"","downloadUrl":"https://github.com/TLD-RevaMP/TLD-Mods/releases/download/headunit-v0.4.0/HeadUnit-0.4.0.zip","fileName":"BepInEx/plugins/HeadUnit/HeadUnit.dll","installPath":"BepInEx/plugins/HeadUnit/HeadUnit.dll","supportedGameVersion":"V2024.11.26b_test","fileSize":76003},
+  {"id":"car-trailer","name":"Car Trailer","version":"0.1.2","author":"Normal99","description":"A compact car trailer for hauling vehicles across the desert.","category":"Vehicles","imageUrl":"","downloadUrl":"https://github.com/TLD-RevaMP/TLD-Mods/releases/download/cartrailer-v0.1.2/CarTrailer-0.1.2.zip","fileName":"BepInEx/plugins/CarTrailer/CarTrailer.dll","installPath":"BepInEx/plugins/CarTrailer/CarTrailer.dll","supportedGameVersion":"V2024.11.26b_test","fileSize":19771},
+  {"id":"busgut","name":"BusGut","version":"0.2.0","author":"YujiroX2","description":"Turns the buses into useful cargo space while keeping the driver area intact.","category":"Vehicles","imageUrl":"","downloadUrl":"https://github.com/TLD-RevaMP/TLD-Mods/releases/download/busgut-v0.2.0/BusGut-0.2.0.zip","fileName":"BepInEx/plugins/BusGut/BusGut.dll","installPath":"BepInEx/plugins/BusGut/BusGut.dll","supportedGameVersion":"V2024.11.26b_test","fileSize":11683},
+  {"id":"mount-anything","name":"MountAnything","version":"0.3.1","author":"YujiroX2","description":"Mount held items anywhere with a placement preview for precise builds.","category":"Gameplay","imageUrl":"","downloadUrl":"https://github.com/TLD-RevaMP/TLD-Mods/releases/download/mountanything-v0.3.1/MountAnything-0.3.1.zip","fileName":"BepInEx/plugins/MountAnything/MountAnything.dll","installPath":"BepInEx/plugins/MountAnything/MountAnything.dll","supportedGameVersion":"V2024.11.26b_test","fileSize":55996},
+  {"id":"terrain-choice","name":"TerrainChoice","version":"0.5.0","author":"YujiroX2","description":"Choose crossroads, main road only or the old 2023 terrain for a new game.","category":"Graphics","imageUrl":"","downloadUrl":"https://github.com/TLD-RevaMP/TLD-Mods/releases/download/terrainchoice-v0.5.0/TerrainChoice-0.5.0.zip","fileName":"BepInEx/plugins/TerrainChoice/TerrainChoice.dll","installPath":"BepInEx/plugins/TerrainChoice/TerrainChoice.dll","supportedGameVersion":"V2024.11.26b_test","fileSize":31025},
+  {"id":"world-map","name":"World Map","version":"0.2.2","author":"Normal99","description":"A carryable map with explored routes, visited places and live players.","category":"Gameplay","imageUrl":"","downloadUrl":"https://github.com/Normal99/TLD-WorldMap/releases/download/v0.2.2/WorldMap-0.2.2.zip","fileName":"BepInEx/plugins/WorldMap/WorldMap.dll","installPath":"BepInEx/plugins/WorldMap/WorldMap.dll","supportedGameVersion":"2023 Legacy","fileSize":23366},
+  {"id":"trailer-hitches","name":"Trailer Hitches","version":"0.2.0","author":"Normal99","description":"Adds receiver hitches to cars that cannot use the stock trailer drawbar.","category":"Vehicles","imageUrl":"","downloadUrl":"https://github.com/TLD-RevaMP/TLD-Mods/releases/download/trailerhitches-v0.2.0/TrailerHitches-0.2.0.zip","fileName":"BepInEx/plugins/TrailerHitches/TrailerHitches.dll","installPath":"BepInEx/plugins/TrailerHitches/TrailerHitches.dll","supportedGameVersion":"V2024.11.26b_test","fileSize":16673},
+  {"id":"tv-browser","name":"TV Browser","version":"0.2.0","author":"Normal99","description":"A web browser on the in-game TV using keyboard and mouse controls.","category":"Gameplay","imageUrl":"","downloadUrl":"https://github.com/TLD-RevaMP/TLD-Mods/releases/download/tvbrowser-v0.2.0/TvBrowser-0.2.0.zip","fileName":"BepInEx/plugins/TvBrowser/TvBrowser.dll","installPath":"BepInEx/plugins/TvBrowser/TvBrowser.dll","supportedGameVersion":"V2024.11.26b_test","fileSize":864405},
+  {"id":"road-end","name":"Road End","version":"0.2.0","author":"Normal99","description":"Adds a selectable 5000 km road ending for a different long-drive objective.","category":"Optimization","imageUrl":"","downloadUrl":"https://github.com/TLD-RevaMP/TLD-Mods/releases/download/roadend-v0.2.0/RoadEnd-0.2.0.zip","fileName":"BepInEx/plugins/RoadEnd/RoadEnd.dll","installPath":"BepInEx/plugins/RoadEnd/RoadEnd.dll","supportedGameVersion":"V2024.11.26b_test","fileSize":23260}
+]
+""";
 }
