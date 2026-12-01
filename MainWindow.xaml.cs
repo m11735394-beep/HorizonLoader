@@ -28,19 +28,35 @@ public partial class MainWindow : Window
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
+    private void CategoryChip_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not ToggleButton selected || DataContext is not MainViewModel vm)
+            return;
+
+        var category = selected.Content?.ToString() ?? "All";
+        vm.SelectedCategory = category;
+
+        if (selected.Parent is Panel panel)
+        {
+            foreach (var child in panel.Children)
+            {
+                if (child is ToggleButton chip && vm.Categories.Contains(chip.Content?.ToString() ?? string.Empty))
+                    chip.IsChecked = ReferenceEquals(chip, selected);
+            }
+        }
+    }
+
     private void Toggle_Checked(object sender, RoutedEventArgs e)
     {
         if (sender is CheckBox { DataContext: ModItem mod } &&
-            DataContext is MainViewModel vm &&
-            mod.IsInstalled && !mod.IsEnabled)
+            DataContext is MainViewModel vm && mod.IsInstalled && !mod.IsEnabled)
             vm.ToggleModCommand.Execute(mod);
     }
 
     private void Toggle_Unchecked(object sender, RoutedEventArgs e)
     {
         if (sender is CheckBox { DataContext: ModItem mod } &&
-            DataContext is MainViewModel vm &&
-            mod.IsInstalled && mod.IsEnabled)
+            DataContext is MainViewModel vm && mod.IsInstalled && mod.IsEnabled)
             vm.ToggleModCommand.Execute(mod);
     }
 }

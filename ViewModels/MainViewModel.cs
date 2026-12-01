@@ -18,90 +18,42 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly CancellationTokenSource _shutdown = new();
 
     public ObservableCollection<ModItem> Mods { get; } = [];
+    public ObservableCollection<ModItem> PopularMods { get; } = [];
+    public ObservableCollection<ModItem> InstalledMods { get; } = [];
     public ICollectionView ModsView { get; }
+    public ICollectionView InstalledModsView { get; }
 
-    public string[] Categories { get; } =
-        ["All", "Vehicles", "Gameplay", "Optimization", "Graphics", "Weapons"];
-
-    public string[] SortOptions { get; } =
-        ["Popular", "Newest", "Installed", "Name"];
+    public string[] Categories { get; } = ["All","Vehicles","Gameplay","Optimization","Graphics","Weapons"];
 
     [ObservableProperty] private string searchText = string.Empty;
-    [ObservableProperty] private string selectedSection = "Catalog";
+    [ObservableProperty] private string selectedSection = "Home";
     [ObservableProperty] private AppConfig config = new();
     [ObservableProperty] private bool isLoading;
     [ObservableProperty] private string statusText = "Ready";
     [ObservableProperty] private string selectedCategory = "All";
-    [ObservableProperty] private string selectedSort = "Popular";
     [ObservableProperty] private int installedCount;
     [ObservableProperty] private string toastText = string.Empty;
     [ObservableProperty] private bool isToastVisible;
+    [ObservableProperty] private bool hasInstalledMods;
 
     public MainViewModel()
     {
-        _imageCache = new ImageCacheService(
-            new HttpClient(),
-            AppConfig.CacheDirectory);
-
+        _imageCache = new ImageCacheService(new HttpClient(), AppConfig.CacheDirectory);
         ModsView = CollectionViewSource.GetDefaultView(Mods);
         ModsView.Filter = FilterMod;
-
-        ApplySort();
+        InstalledModsView = CollectionViewSource.GetDefaultView(InstalledMods);
     }
 
-    partial void OnSearchTextChanged(string value) =>
-        ModsView.Refresh();
-
-    partial void OnSelectedSectionChanged(string value) =>
-        ModsView.Refresh();
-
-    partial void OnSelectedCategoryChanged(string value) =>
-        ModsView.Refresh();
-
-    partial void OnSelectedSortChanged(string value) =>
-        ApplySort();
-
-    private void ApplySort()
-    {
-        ModsView.SortDescriptions.Clear();
-
-        var property = SelectedSort switch
-        {
-            "Installed" => nameof(ModItem.IsInstalled),
-            "Newest" => nameof(ModItem.Version),
-            _ => nameof(ModItem.Name)
-        };
-
-        ModsView.SortDescriptions.Add(
-            new SortDescription(
-                property,
-                SelectedSort == "Installed"
-                    ? ListSortDirection.Descending
-                    : ListSortDirection.Ascending));
-
-        ModsView.Refresh();
-    }
+    partial void OnSearchTextChanged(string value) => ModsView.Refresh();
+    partial void OnSelectedSectionChanged(string value) { ModsView.Refresh(); InstalledModsView.Refresh(); }
+    partial void OnSelectedCategoryChanged(string value) => ModsView.Refresh();
 
     private bool FilterMod(object obj)
     {
-        if (obj is not ModItem mod)
-            return false;
-
-        if (SelectedSection == "Installed" && !mod.IsInstalled)
-            return false;
-
-        if (SelectedCategory != "All" &&
-            !string.Equals(
-                mod.Category,
-                SelectedCategory,
-                StringComparison.OrdinalIgnoreCase))
-            return false;
-
-        if (string.IsNullOrWhiteSpace(SearchText))
-            return true;
-
+        if (obj is not ModItem mod) return false;
+        if (SelectedCategory != "All" && !string.Equals(mod.Category, SelectedCategory, StringComparison.OrdinalIgnoreCase)) return false;
+        if (string.IsNullOrWhiteSpace(SearchText)) return true;
         var q = SearchText.Trim();
-
         return mod.Name.Contains(q, StringComparison.OrdinalIgnoreCase)
             || mod.Author.Contains(q, StringComparison.OrdinalIgnoreCase)
             || mod.Category.Contains(q, StringComparison.OrdinalIgnoreCase)
@@ -111,81 +63,53 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public async Task InitializeAsync()
     {
         IsLoading = true;
-
         try
         {
             Config = await _modService.LoadConfigAsync();
-
             Directory.CreateDirectory(Config.ModsPath);
-
-            var catalog = await _modService.LoadCatalogAsync(
-                Config,
-                _shutdown.Token);
-
+            var catalog = await _modService.LoadCatalogAsync(Config, _shutdown.Token);
             Mods.Clear();
-
-            foreach (var mod in catalog)
-                Mods.Add(mod);
-
-            await _modService.RefreshInstallationStateAsync(
-                Mods,
-                Config.ModsPath,
-                _shutdown.Token);
-
-            UpdateInstalledCount();
-
+            foreach (var mod in catalog) Mods.Add(mod);
+            await _modService.RefreshInstallationStateAsync(Mods, Config.ModsPath, Config.GamePath, _shutdown.Token);
+            RebuildDerivedLists();
             StatusText = $"Catalog ready • {Mods.Count} mods";
         }
-        catch (OperationCanceledException)
-        {
-        }
+        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            StatusText = $"Network error • {ex.Message}";
-            _ = ShowToastAsync($"Network error: {ex.Message}");
+            StatusText = $"Catalog error • {ex.Message}";
+            _ = ShowToastAsync($"Catalog error: {ex.Message}");
         }
-        finally
-        {
-            IsLoading = false;
-        }
+        finally { IsLoading = false; }
     }
 
-    [RelayCommand]
-    private void ShowCatalog() =>
-        SelectedSection = "Catalog";
+    private void RebuildDerivedLists()
+    {
+        InstalledMods.Clear();
+        foreach (var mod in Mods.Where(m => m.IsInstalled)) InstalledMods.Add(mod);
+        PopularMods.Clear();
+        foreach (var mod in Mods.Take(3)) PopularMods.Add(mod);
+        InstalledCount = InstalledMods.Count;
+        HasInstalledMods = InstalledMods.Count > 0;
+        ModsView.Refresh();
+        InstalledModsView.Refresh();
+    }
 
-    [RelayCommand]
-    private void ShowInstalled() =>
-        SelectedSection = "Installed";
-
-    [RelayCommand]
-    private void ShowSettings() =>
-        SelectedSection = "Settings";
-
-    [RelayCommand]
-    private Task OpenModsFolder() =>
-        _modService.OpenModsFolderAsync(Config.ModsPath);
-
-    [RelayCommand]
-    private Task LaunchGame() =>
-        _modService.LaunchGameAsync();
+    [RelayCommand] private void ShowHome() => SelectedSection = "Home";
+    [RelayCommand] private void ShowCatalog() => SelectedSection = "Catalog";
+    [RelayCommand] private void ShowInstalled() => SelectedSection = "Installed";
+    [RelayCommand] private void ShowSettings() => SelectedSection = "Settings";
+    [RelayCommand] private Task OpenModsFolder() => _modService.OpenModsFolderAsync(Config.ModsPath);
+    [RelayCommand] private Task LaunchGame() => _modService.LaunchGameAsync();
 
     [RelayCommand]
     private async Task Download(ModItem? mod)
     {
-        if (mod is null)
-            return;
-
+        if (mod is null) return;
         try
         {
-            await _modService.DownloadModAsync(
-                mod,
-                Config.ModsPath,
-                _shutdown.Token);
-
-            UpdateInstalledCount();
-            ModsView.Refresh();
-
+            await _modService.DownloadModAsync(mod, Config.ModsPath, Config.GamePath, _shutdown.Token);
+            RebuildDerivedLists();
             StatusText = $"Installed • {mod.Name}";
             _ = ShowToastAsync($"Installed {mod.Name}");
         }
@@ -197,77 +121,29 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private async Task UpdateAll()
-    {
-        var targets = Mods
-            .Where(m => m.IsInstalled)
-            .ToList();
-
-        if (targets.Count == 0)
-        {
-            StatusText = "No installed mods to update";
-            return;
-        }
-
-        foreach (var mod in targets)
-        {
-            if (_shutdown.IsCancellationRequested)
-                break;
-
-            await Download(mod);
-        }
-
-        StatusText = $"Updated {targets.Count} installed mods";
-    }
-
-    [RelayCommand]
     private async Task Remove(ModItem? mod)
     {
-        if (mod is null)
-            return;
-
+        if (mod is null) return;
         try
         {
-            await _modService.RemoveModAsync(
-                mod,
-                Config.ModsPath,
-                _shutdown.Token);
-
-            UpdateInstalledCount();
-            ModsView.Refresh();
-
+            await _modService.RemoveModAsync(mod, Config.ModsPath, Config.GamePath, _shutdown.Token);
+            RebuildDerivedLists();
             StatusText = $"Removed • {mod.Name}";
             _ = ShowToastAsync($"Removed {mod.Name}");
         }
-        catch (Exception ex)
-        {
-            StatusText = $"Remove failed • {ex.Message}";
-            _ = ShowToastAsync($"Remove failed: {ex.Message}");
-        }
+        catch (Exception ex) { StatusText = $"Remove failed • {ex.Message}"; _ = ShowToastAsync($"Remove failed: {ex.Message}"); }
     }
 
     [RelayCommand]
     private async Task ToggleMod(ModItem? mod)
     {
-        if (mod is null || !mod.IsInstalled)
-            return;
-
+        if (mod is null || !mod.IsInstalled) return;
         try
         {
-            await _modService.SetModEnabledAsync(
-                mod,
-                Config.ModsPath,
-                mod.IsEnabled,
-                _shutdown.Token);
-
-            StatusText = mod.IsEnabled
-                ? $"Enabled • {mod.Name}"
-                : $"Disabled • {mod.Name}";
+            await _modService.SetModEnabledAsync(mod, Config.ModsPath, Config.GamePath, mod.IsEnabled, _shutdown.Token);
+            StatusText = mod.IsEnabled ? $"Enabled • {mod.Name}" : $"Disabled • {mod.Name}";
         }
-        catch (Exception ex)
-        {
-            StatusText = ex.Message;
-        }
+        catch (Exception ex) { StatusText = ex.Message; _ = ShowToastAsync($"Toggle failed: {ex.Message}"); }
     }
 
     [RelayCommand]
@@ -275,29 +151,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         try
         {
-            Config.ModsPath = string.IsNullOrWhiteSpace(Config.ModsPath)
-                ? ModService.ResolveModsPath(Config.GamePath)
-                : Config.ModsPath;
-
+            if (string.IsNullOrWhiteSpace(Config.CatalogUrl))
+                Config.CatalogUrl = "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader-/main/catalog.json";
+            if (string.IsNullOrWhiteSpace(Config.ModsPath))
+                Config.ModsPath = ModService.ResolveModsPath(Config.GamePath);
             Directory.CreateDirectory(Config.ModsPath);
-
             await _modService.SaveConfigAsync(Config);
-
-            await _modService.RefreshInstallationStateAsync(
-                Mods,
-                Config.ModsPath,
-                _shutdown.Token);
-
-            UpdateInstalledCount();
-            ModsView.Refresh();
-
+            await _modService.RefreshInstallationStateAsync(Mods, Config.ModsPath, Config.GamePath, _shutdown.Token);
+            RebuildDerivedLists();
             StatusText = "Settings saved";
             _ = ShowToastAsync("Settings saved");
         }
-        catch (Exception ex)
-        {
-            StatusText = $"Save failed • {ex.Message}";
-        }
+        catch (Exception ex) { StatusText = $"Save failed • {ex.Message}"; _ = ShowToastAsync($"Save failed: {ex.Message}"); }
     }
 
     [RelayCommand]
@@ -305,10 +170,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         Config.GamePath = ModService.FindGamePath();
         Config.ModsPath = ModService.ResolveModsPath(Config.GamePath);
-
-        StatusText = string.IsNullOrWhiteSpace(Config.GamePath)
-            ? "Steam game folder not found"
-            : "The Long Drive folder detected";
+        StatusText = string.IsNullOrWhiteSpace(Config.GamePath) ? "Steam game folder not found" : "The Long Drive folder detected";
+        _ = ShowToastAsync(StatusText);
     }
 
     [RelayCommand]
@@ -316,35 +179,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         await _imageCache.ClearCacheAsync();
         StatusText = "Image cache cleared";
+        _ = ShowToastAsync(StatusText);
     }
 
-    public async Task<BitmapSource?> GetImageAsync(string url) =>
-        await _imageCache.GetImageAsync(
-            url,
-            640,
-            _shutdown.Token);
-
-    private void UpdateInstalledCount() =>
-        InstalledCount = Mods.Count(m => m.IsInstalled);
+    public async Task<BitmapSource?> GetImageAsync(string url) => await _imageCache.GetImageAsync(url, 640, _shutdown.Token);
 
     private async Task ShowToastAsync(string message)
     {
         ToastText = message;
         IsToastVisible = true;
-
-        try
-        {
-            await Task.Delay(2800, _shutdown.Token);
-        }
-        catch (OperationCanceledException)
-        {
-        }
-
-        if (!_shutdown.IsCancellationRequested)
-            IsToastVisible = false;
+        try { await Task.Delay(2800, _shutdown.Token); } catch (OperationCanceledException) { }
+        if (!_shutdown.IsCancellationRequested) IsToastVisible = false;
     }
 
-    public void Dispose() =>
-        _shutdown.Cancel();
+    public void Dispose() => _shutdown.Cancel();
 }
-
