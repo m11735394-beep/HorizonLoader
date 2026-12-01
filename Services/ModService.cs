@@ -397,8 +397,8 @@ public sealed class ModService
             mod.InstallPath.StartsWith("BepInEx", StringComparison.OrdinalIgnoreCase))
         {
             if (string.IsNullOrWhiteSpace(gamePath))
+                throw new InvalidOperationException(
                     $"Set the The Long Drive game directory before installing \"{mod.Name}\".");
-                    $"Set the The Long Drive game directory before installing "{mod.Name}".");
 
             return Path.GetFullPath(gamePath);
         }
