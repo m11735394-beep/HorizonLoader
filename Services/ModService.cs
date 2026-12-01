@@ -232,7 +232,7 @@ public sealed class ModService
         var patterns = new[]
         {
             @"!\[[^\]]*\]\((https?://[^)\s]+)\)",
-            @"<img\b[^>]*\bsrc\s*=\s*["'](https?://[^"']+)["']"
+            @"<img\b[^>]*\bsrc\s*=\s*[""'](https?://[^""']+)[""']"
         };
 
         foreach (var pattern in patterns)
