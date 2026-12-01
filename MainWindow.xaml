@@ -139,6 +139,16 @@
              </Setter.Value>
             </Setter>
            </DataTrigger>
+           <DataTrigger Binding="{Binding Category}" Value="Core Loader">
+            <Setter Property="Fill">
+             <Setter.Value>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+               <GradientStop Color="#B45309"/>
+               <GradientStop Color="#111827" Offset="1"/>
+              </LinearGradientBrush>
+             </Setter.Value>
+            </Setter>
+           </DataTrigger>
           </Style.Triggers>
          </Style>
         </Rectangle.Style>
@@ -171,6 +181,9 @@
            </DataTrigger>
            <DataTrigger Binding="{Binding Category}" Value="Weapons">
             <Setter Property="Data" Value="M12,2 L14,9 L21,9 L15.5,13 L17.5,20 L12,16 L6.5,20 L8.5,13 L3,9 L10,9 Z M12,5 V23 M5,12 H19"/>
+           </DataTrigger>
+           <DataTrigger Binding="{Binding Category}" Value="Core Loader">
+            <Setter Property="Data" Value="M4,5 H20 V19 H4 Z M7,8 H17 V11 H7 Z M7,14 H17 V16 H7 Z M9,2 H15 V5 H9 Z"/>
            </DataTrigger>
           </Style.Triggers>
          </Style>
@@ -517,18 +530,32 @@
                    Visibility="{Binding SelectedSection,Converter={StaticResource SectionVisibilityConverter},ConverterParameter=Catalog}">
       <StackPanel>
        <Grid Margin="0,0,0,18">
+        <Grid.ColumnDefinitions>
+         <ColumnDefinition Width="*"/>
+         <ColumnDefinition Width="420"/>
+        </Grid.ColumnDefinitions>
         <StackPanel>
          <TextBlock Text="CATALOG" Foreground="#F59E0B" FontSize="10" FontWeight="Bold"/>
          <TextBlock Text="Find your next upgrade" Foreground="White" FontSize="28" FontWeight="Bold" Margin="0,4,0,0"/>
-         <TextBlock Text="Every entry carries an explicit game-build compatibility tag."
+         <TextBlock Text="Live GitHub discovery • one-click installs • explicit build compatibility."
                     Foreground="{StaticResource Muted}" Margin="0,6,0,0"/>
         </StackPanel>
-        <Grid Width="300" HorizontalAlignment="Right">
+        <StackPanel Grid.Column="1" Margin="18,0,0,0">
          <TextBox Style="{StaticResource CatalogSearch}" Text="{Binding SearchText,UpdateSourceTrigger=PropertyChanged}"
-                  VerticalAlignment="Center"/>
-         <TextBlock Text="⌕" Foreground="#7F8A9D" FontSize="18" Margin="14,0,0,0"
-                    VerticalAlignment="Center" HorizontalAlignment="Left"/>
-        </Grid>
+                  Height="38"/>
+         <Grid Margin="0,8,0,0">
+          <Grid.ColumnDefinitions>
+           <ColumnDefinition Width="*"/>
+           <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <TextBox Text="{Binding CustomModUrl,UpdateSourceTrigger=PropertyChanged}"
+                   ToolTip="GitHub release, repository URL or direct .dll/.zip URL"
+                   Height="38"/>
+          <Button Grid.Column="1" Style="{StaticResource AccentButton}" Content="+ Add by URL"
+                  Margin="8,0,0,0" Padding="14,8"
+                  Command="{Binding AddModFromUrlCommand}"/>
+         </Grid>
+        </StackPanel>
        </Grid>
 
        <Border Background="#211A0D" BorderBrush="#7C5410" BorderThickness="1"
@@ -630,6 +657,8 @@
                      Foreground="#7F8A9D" FontSize="11" Margin="0,3,0,8"/>
           <CheckBox IsChecked="{Binding Config.UseOnlineCatalog}" Content="Use online catalog"/>
           <CheckBox IsChecked="{Binding Config.AutoCheckForUpdates}" Content="Check for catalog updates" Margin="0,8,0,0"/>
+          <CheckBox IsChecked="{Binding Config.EnableInGameMenu}" Content="Install in-game M companion menu" Margin="0,8,0,0"/>
+          <TextBlock Text="When enabled, HorizonLoader copies HorizonInGameMenu.dll into BepInEx/plugins at startup." Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
           <TextBlock Text="Catalog URL" Foreground="#AEB7C7" FontSize="10" Margin="0,10,0,0"/>
           <TextBox Text="{Binding Config.CatalogUrl,UpdateSourceTrigger=PropertyChanged}"/>
           <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
@@ -701,6 +730,8 @@
       <ToggleButton Content="Optimization" Style="{StaticResource Chip}"
                     Click="CategoryChip_Click"/>
       <ToggleButton Content="Weapons" Style="{StaticResource Chip}"
+                    Click="CategoryChip_Click"/>
+      <ToggleButton Content="Core Loader" Style="{StaticResource Chip}"
                     Click="CategoryChip_Click"/>
 
       <TextBlock Text="Game build" Foreground="White" FontSize="15"
