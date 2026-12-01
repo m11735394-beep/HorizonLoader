@@ -1,3 +1,5 @@
+using System.IO;
+
 namespace HorizonLoader.Models;
 
 public sealed class AppConfig
