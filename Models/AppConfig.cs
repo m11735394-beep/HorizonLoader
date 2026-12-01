@@ -1,17 +1,91 @@
+using System.ComponentModel;
 using System.IO;
+using System.Runtime.CompilerServices;
 
 namespace HorizonLoader.Models;
 
-public sealed class AppConfig
+public sealed class AppConfig : INotifyPropertyChanged
 {
-    public string ModsPath { get; set; } = string.Empty;
-    public string GamePath { get; set; } = string.Empty;
-    public string CatalogUrl { get; set; } = "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader-/main/catalog.json";
-    public bool UseOnlineCatalog { get; set; } = true;
-    public bool AutoCheckForUpdates { get; set; } = true;
+    public const string CurrentTestBuild = "V2024.11.26b_test";
+    public const string LegacyBuild = "2023 Legacy";
+    public const string DefaultCatalogUrl = "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/catalog.json";
+    public const string GitHubUrl = "https://github.com/m11735394-beep/HorizonLoader";
 
-    public static string AppDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "HorizonLoader");
+    private string _modsPath = string.Empty;
+    private string _gamePath = string.Empty;
+    private string _catalogUrl = DefaultCatalogUrl;
+    private bool _useOnlineCatalog = true;
+    private bool _autoCheckForUpdates = true;
+    private string _targetGameVersion = CurrentTestBuild;
+    private string _modLoaderStatus = "Not checked";
+    private bool _modLoaderDetected;
+    private string _detectedLoaderFile = string.Empty;
+    private long _cacheSizeBytes;
+
+    public string ModsPath { get => _modsPath; set => Set(ref _modsPath, value ?? string.Empty); }
+    public string GamePath { get => _gamePath; set => Set(ref _gamePath, value ?? string.Empty); }
+    public string CatalogUrl { get => _catalogUrl; set => Set(ref _catalogUrl, value ?? string.Empty); }
+    public bool UseOnlineCatalog { get => _useOnlineCatalog; set => Set(ref _useOnlineCatalog, value); }
+    public bool AutoCheckForUpdates { get => _autoCheckForUpdates; set => Set(ref _autoCheckForUpdates, value); }
+
+    public string TargetGameVersion
+    {
+        get => _targetGameVersion;
+        set => Set(ref _targetGameVersion, value ?? CurrentTestBuild);
+    }
+
+    public bool ModLoaderDetected
+    {
+        get => _modLoaderDetected;
+        set => Set(ref _modLoaderDetected, value);
+    }
+
+    public string ModLoaderStatus
+    {
+        get => _modLoaderStatus;
+        set => Set(ref _modLoaderStatus, value ?? "Not checked");
+    }
+
+    public string DetectedLoaderFile
+    {
+        get => _detectedLoaderFile;
+        set => Set(ref _detectedLoaderFile, value ?? string.Empty);
+    }
+
+    public long CacheSizeBytes
+    {
+        get => _cacheSizeBytes;
+        set
+        {
+            if (Set(ref _cacheSizeBytes, value))
+                OnPropertyChanged(nameof(CacheSizeText));
+        }
+    }
+
+    public string CacheSizeText =>
+        CacheSizeBytes <= 0 ? "0 MB" : $"{CacheSizeBytes / 1024d / 1024d:0.0} MB";
+
+    public static string AppDirectory =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "HorizonLoader");
+
     public static string ConfigPath => Path.Combine(AppDirectory, "config.json");
     public static string CacheDirectory => Path.Combine(AppDirectory, "cache");
-    public static string DocumentsModsPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "TheLongDrive", "Mods");
+
+    public static string DocumentsModsPath =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "TheLongDrive", "Mods");
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private bool Set<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
+    {
+        if (EqualityComparer<T>.Default.Equals(field, value))
+            return false;
+
+        field = value;
+        OnPropertyChanged(propertyName);
+        return true;
+    }
+
+    private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 }
