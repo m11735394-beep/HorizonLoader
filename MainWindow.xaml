@@ -315,7 +315,7 @@
      </Border>
 
      <StackPanel Grid.Row="1" Margin="12,8">
-      <Button Style="{StaticResource NavButton}" ToolTip="Home"
+      <Button ToolTip="Home"
               Command="{Binding ShowHomeCommand}">
        <Button.Style>
         <Style TargetType="Button" BasedOn="{StaticResource NavButton}">
@@ -332,7 +332,7 @@
              Data="M10,1 L18,8 L16.5,9.5 L16.5,18 L11.5,18 L11.5,12 L8.5,12 L8.5,18 L3.5,18 L3.5,9.5 L2,8 Z"/>
       </Button>
 
-      <Button Style="{StaticResource NavButton}" ToolTip="Catalog"
+      <Button ToolTip="Catalog"
               Command="{Binding ShowCatalogCommand}">
        <Button.Style>
         <Style TargetType="Button" BasedOn="{StaticResource NavButton}">
@@ -349,7 +349,7 @@
              Data="M3,3 H17 V7 H3 Z M3,9 H17 V13 H3 Z M3,15 H17 V19 H3 Z"/>
       </Button>
 
-      <Button Style="{StaticResource NavButton}" ToolTip="Installed"
+      <Button ToolTip="Installed"
               Command="{Binding ShowInstalledCommand}">
        <Button.Style>
         <Style TargetType="Button" BasedOn="{StaticResource NavButton}">
@@ -366,7 +366,7 @@
              Data="M2,5 H8 L10,7 H20 V19 H2 Z M6,10 H16 V12 H6 Z M6,14 H13 V16 H6 Z"/>
       </Button>
 
-      <Button Style="{StaticResource NavButton}" ToolTip="Settings"
+      <Button ToolTip="Settings"
               Command="{Binding ShowSettingsCommand}">
        <Button.Style>
         <Style TargetType="Button" BasedOn="{StaticResource NavButton}">
