@@ -1,4 +1,4 @@
-```csharp
+csharp
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
@@ -348,4 +348,4 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public void Dispose() =>
         _shutdown.Cancel();
 }
-```
+
