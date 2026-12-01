@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
+using System.Windows.Media;
 
 namespace HorizonLoader;
 
@@ -37,4 +38,9 @@ public sealed class InverseBooleanToVisibilityConverter : IValueConverter
 
 public partial class App : Application
 {
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.Default;
+        base.OnStartup(e);
+    }
 }
