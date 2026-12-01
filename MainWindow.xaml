@@ -16,7 +16,7 @@
     <Grid Margin="18">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <StackPanel>
-      <TextBlock Text="HORIZON" Foreground="#F59E0B" FontSize="12" FontWeight="Bold" LetterSpacing="2"/>
+      <TextBlock Text="HORIZON" Foreground="#F59E0B" FontSize="12" FontWeight="Bold"/>
       <TextBlock Text="Loader" Foreground="White" FontSize="28" FontWeight="Bold" Margin="0,0,0,28"/>
       <Button Style="{StaticResource NavButton}" Command="{Binding ShowCatalogCommand}"><StackPanel Orientation="Horizontal"><TextBlock Text="⌂" FontSize="18" Width="30"/><TextBlock Text="Catalog" VerticalAlignment="Center"/></StackPanel></Button>
       <Button Style="{StaticResource NavButton}" Command="{Binding ShowInstalledCommand}"><StackPanel Orientation="Horizontal"><TextBlock Text="✓" FontSize="18" Width="30"/><TextBlock Text="Installed" VerticalAlignment="Center"/></StackPanel></Button>
@@ -61,11 +61,11 @@
           <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding Name}" Foreground="White" FontSize="18" FontWeight="SemiBold"/><Border Background="#2A2011" CornerRadius="5" Padding="7,3" Margin="10,0,0,0"><TextBlock Text="{Binding CompatibilityText}" Foreground="#FBBF24" FontSize="10" FontWeight="Bold"/></Border></StackPanel>
           <TextBlock Text="{Binding Category}" Foreground="#F59E0B" FontSize="11" FontWeight="Bold" Margin="0,4,0,0"/>
           <TextBlock Text="{Binding Description}" Foreground="#B5B5BF" TextWrapping="Wrap" MaxHeight="40" Margin="0,7,0,0"/>
-          <TextBlock Text="{Binding Author, StringFormat={}{0}  •  {1}}" Foreground="#6F6F7A" Margin="0,6,0,0"/>
+          <TextBlock Text="{Binding Author, StringFormat={}{0}}" Foreground="#6F6F7A" Margin="0,6,0,0"/>
           <TextBlock Text="{Binding FileSizeText}" Foreground="#777783" FontSize="11" Margin="0,2,0,0"/>
          </StackPanel>
          <StackPanel Grid.Column="2" VerticalAlignment="Center">
-          <CheckBox Content="Enabled" IsChecked="{Binding IsEnabled}" IsEnabled="{Binding IsInstalled}" Command="{Binding DataContext.ToggleModCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Margin="0,0,0,9"/>
+          <CheckBox Content="Enabled" IsChecked="{Binding IsEnabled}" IsEnabled="{Binding IsInstalled}" Checked="Toggle_Checked" Unchecked="Toggle_Unchecked" Margin="0,0,0,9"/>
           <Button Style="{StaticResource AccentButton}" Content="{Binding DownloadButtonText}" Command="{Binding DataContext.DownloadCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" IsEnabled="{Binding IsDownloading,Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
           <Button Style="{StaticResource DangerButton}" Content="Remove" Command="{Binding DataContext.RemoveCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Margin="0,6,0,0"/>
           <ProgressBar Value="{Binding DownloadProgress}" Visibility="{Binding IsDownloading,Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,8,0,0"/>
@@ -74,7 +74,7 @@
        </Border>
       </DataTemplate></ListBox.ItemTemplate>
      </ListBox>
-     <StackPanel Grid.Row="2" Visibility="{Binding SelectedSection,Converter={StaticResource InverseBooleanToVisibilityConverter}}">
+     <StackPanel Grid.Row="2"><StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding SelectedSection}" Value="Settings"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
       <TextBlock Text="Settings" Foreground="White" FontSize="25" FontWeight="Bold"/>
       <TextBlock Text="Steam game directory" Foreground="{StaticResource Muted}" Margin="0,20,0,5"/>
       <Grid><TextBox Text="{Binding Config.GamePath,UpdateSourceTrigger=PropertyChanged}" Margin="0,0,120,0"/><Button Content="Auto-detect" Width="105" HorizontalAlignment="Right" Command="{Binding AutoDetectGameCommand}"/></Grid>
