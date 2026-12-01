@@ -21,12 +21,14 @@ public sealed class AppConfig : INotifyPropertyChanged
     private bool _modLoaderDetected;
     private string _detectedLoaderFile = string.Empty;
     private long _cacheSizeBytes;
+    private bool _enableInGameMenu = true;
 
     public string ModsPath { get => _modsPath; set => Set(ref _modsPath, value ?? string.Empty); }
     public string GamePath { get => _gamePath; set => Set(ref _gamePath, value ?? string.Empty); }
     public string CatalogUrl { get => _catalogUrl; set => Set(ref _catalogUrl, value ?? string.Empty); }
     public bool UseOnlineCatalog { get => _useOnlineCatalog; set => Set(ref _useOnlineCatalog, value); }
     public bool AutoCheckForUpdates { get => _autoCheckForUpdates; set => Set(ref _autoCheckForUpdates, value); }
+    public bool EnableInGameMenu { get => _enableInGameMenu; set => Set(ref _enableInGameMenu, value); }
 
     public string TargetGameVersion
     {
