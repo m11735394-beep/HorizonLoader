@@ -487,6 +487,94 @@ public sealed class ModService
         return target;
     }
 
+    public async Task<ModItem> AddModFromUrlAsync(string url, string modsPath, string gamePath, CancellationToken ct = default)
+    {
+        if (!Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+            throw new InvalidOperationException("Enter a valid http:// or https:// URL.");
+        var resolved = await ResolveDownloadUrlAsync(uri.ToString(), ct);
+        var fileName = Path.GetFileName(new Uri(resolved).AbsolutePath);
+        if (string.IsNullOrWhiteSpace(fileName)) fileName = "HorizonLoaderMod.zip";
+        var isZip = fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+        fileName = SanitizeFileName(fileName);
+        var mod = new ModItem
+        {
+            Id = "url:" + Guid.NewGuid().ToString("N"),
+            Name = Path.GetFileNameWithoutExtension(fileName),
+            Version = "URL",
+            Author = "External source",
+            Description = "Added manually from a GitHub release or direct download URL.",
+            Category = "Gameplay",
+            SourceUrl = url.Trim(),
+            DownloadUrl = resolved,
+            FileName = fileName,
+            InstallPath = isZip ? string.Empty : "BepInEx/plugins/" + fileName,
+            InstallMode = isZip ? "GameRoot" : "Plugin",
+            SupportedGameVersion = AppConfig.CurrentTestBuild,
+            IsLiveDiscovery = true
+        };
+        await DownloadModAsync(mod, modsPath, gamePath, ct);
+        return mod;
+    }
+
+    private static async Task<string> ResolveDownloadUrlAsync(string url, CancellationToken ct)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || !uri.Host.EndsWith("github.com", StringComparison.OrdinalIgnoreCase))
+            return url;
+        var parts = uri.AbsolutePath.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 2) return url;
+        var api = $"https://api.github.com/repos/{parts[0]}/{parts[1]}/releases/latest";
+        if (parts.Length >= 4 && !string.Equals(parts[2], "releases", StringComparison.OrdinalIgnoreCase)) return url;
+        var release = await Http.GetFromJsonAsync<GitHubRelease>(api, JsonOptions, ct);
+        var asset = release?.Assets?.FirstOrDefault(a => a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || a.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase));
+        if (string.IsNullOrWhiteSpace(asset?.BrowserDownloadUrl)) throw new InvalidOperationException("The GitHub release has no .dll or .zip asset.");
+        return asset.BrowserDownloadUrl!;
+    }
+
+    private static string SanitizeFileName(string fileName)
+    {
+        foreach (var invalid in Path.GetInvalidFileNameChars()) fileName = fileName.Replace(invalid, '_');
+        return fileName;
+    }
+
+    public async Task InstallCompanionAsync(string gamePath, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath)) throw new InvalidOperationException("The game directory is not configured.");
+        var source = Path.Combine(AppContext.BaseDirectory, "HorizonInGameMenu.dll");
+        if (!File.Exists(source)) throw new FileNotFoundException("HorizonInGameMenu.dll was not found next to HorizonLoader.exe.", source);
+        var targetDir = Path.Combine(gamePath, "BepInEx", "plugins", "HorizonLoader");
+        Directory.CreateDirectory(targetDir);
+        await using var sourceStream = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true);
+        await using var targetStream = new FileStream(Path.Combine(targetDir, "HorizonInGameMenu.dll"), FileMode.Create, FileAccess.Write, FileShare.None, 65536, true);
+        await sourceStream.CopyToAsync(targetStream, ct);
+    }
+
+    public Task RemoveCompanionAsync(string gamePath, CancellationToken ct = default) => Task.Run(() =>
+    {
+        var target = Path.Combine(gamePath ?? string.Empty, "BepInEx", "plugins", "HorizonLoader", "HorizonInGameMenu.dll");
+        if (File.Exists(target)) File.Delete(target);
+    }, ct);
+
+    private sealed class GitHubSearchResponse { [JsonPropertyName("items")] public List<GitHubRepository> Items { get; set; } = []; }
+    private sealed class GitHubRepository
+    {
+        [JsonPropertyName("full_name")] public string? FullName { get; set; }
+        [JsonPropertyName("name")] public string? Name { get; set; }
+        [JsonPropertyName("description")] public string? Description { get; set; }
+        [JsonPropertyName("html_url")] public string? HtmlUrl { get; set; }
+        [JsonPropertyName("avatar_url")] public string? AvatarUrl { get; set; }
+        [JsonPropertyName("owner")] public GitHubOwner? Owner { get; set; }
+    }
+    private sealed class GitHubOwner { [JsonPropertyName("login")] public string? Login { get; set; } }
+    private sealed class GitHubRelease
+    {
+        [JsonPropertyName("tag_name")] public string? TagName { get; set; }
+        [JsonPropertyName("assets")] public List<GitHubAsset> Assets { get; set; } = [];
+    }
+    private sealed class GitHubAsset
+    {
+        [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
+        [JsonPropertyName("browser_download_url")] public string? BrowserDownloadUrl { get; set; }
+    }
     private const string FallbackCatalog = """
 [
   {"id":"head-unit","name":"Head Unit","version":"0.4.0","author":"Normal99","description":"Car head units with a radio and media player in the dash.","category":"Gameplay","imageUrl":"","downloadUrl":"https://github.com/TLD-RevaMP/TLD-Mods/releases/download/headunit-v0.4.0/HeadUnit-0.4.0.zip","fileName":"BepInEx/plugins/HeadUnit/HeadUnit.dll","installPath":"BepInEx/plugins/HeadUnit/HeadUnit.dll","supportedGameVersion":"V2024.11.26b_test","fileSize":76003},
