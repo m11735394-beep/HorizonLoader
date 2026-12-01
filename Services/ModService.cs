@@ -194,7 +194,7 @@ public sealed class ModService
 
         try
         {
-            var normalized = Regex.Replace(content, @"\\s+", string.Empty);
+            var normalized = Regex.Replace(content, @"\s+", string.Empty);
             return System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(normalized));
         }
         catch
@@ -209,8 +209,8 @@ public sealed class ModService
 
         var patterns = new[]
         {
-            @"!\\[[^\\]]*\\]\\((https?://[^)\\s]+)\\)",
-            @"<img\\b[^>]*\\bsrc\\s*=\\s*[\\\"'](https?://[^\\\"']+)[\\\"']"
+            @"!\[[^\]]*\]\((https?://[^)\s]+)\)",
+            @"<img\b[^>]*\bsrc\s*=\s*["'](https?://[^"']+)["']"
         };
 
         foreach (var pattern in patterns)
