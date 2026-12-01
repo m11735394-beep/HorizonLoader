@@ -87,7 +87,9 @@ public sealed class ModService
             }
             catch { }
         }
-        await ResolveCatalogBannerUrlsAsync(catalog, ct);
+        // Do not block the catalog UI on optional image APIs. Cards are rendered immediately
+        // with their vector artwork; ImageUrl is filled in as remote previews resolve.
+        _ = ResolveCatalogBannerUrlsSafeAsync(catalog, ct);
         return catalog;
     }
 
@@ -134,16 +136,34 @@ public sealed class ModService
         return string.Empty;
     }
 
+    private async Task ResolveCatalogBannerUrlsSafeAsync(IList<ModItem> catalog, CancellationToken ct)
+    {
+        try
+        {
+            await ResolveCatalogBannerUrlsAsync(catalog, ct);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch
+        {
+            // Remote previews are optional; vector artwork remains the fallback.
+        }
+    }
+
     private async Task ResolveCatalogBannerUrlsAsync(IList<ModItem> catalog, CancellationToken ct)
     {
         if (catalog.Count == 0) return;
 
-        using var gate = new SemaphoreSlim(4, 4);
+        using var gate = new SemaphoreSlim(2, 2);
         var tasks = catalog.Select(async mod =>
         {
             await gate.WaitAsync(ct);
             try
             {
+                if (IsUsableBannerUrl(mod.ImageUrl))
+                    return;
+
                 var resolved = await ResolveModBannerUrlAsync(mod, ct);
                 mod.ImageUrl = resolved;
             }
