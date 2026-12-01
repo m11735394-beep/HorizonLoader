@@ -6,10 +6,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <AssemblyName>HorizonLoader</AssemblyName>
     <RootNamespace>HorizonLoader</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <Resource Include="Assets\app.ico" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
   </ItemGroup>
 </Project>
