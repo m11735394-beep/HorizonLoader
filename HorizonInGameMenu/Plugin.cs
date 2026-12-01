@@ -9,7 +9,7 @@ public sealed class Plugin : BaseUnityPlugin
     private bool _visible;
     private Rect _window = new Rect(40, 40, 520, 420);
     private Vector2 _scroll;
-    private readonly List<string> _mods = new();
+    private readonly List<ModEntry> _mods = new();
 
     private void Awake()
     {
@@ -30,7 +30,7 @@ public sealed class Plugin : BaseUnityPlugin
     private void RefreshMods()
     {
         _mods.Clear();
-        var plugins = System.IO.Path.Combine(Paths.PluginPath);
+        var plugins = Paths.PluginPath;
         if (!System.IO.Directory.Exists(plugins))
             return;
 
@@ -38,10 +38,44 @@ public sealed class Plugin : BaseUnityPlugin
         {
             var name = System.IO.Path.GetFileNameWithoutExtension(file);
             if (!name.Equals("HorizonInGameMenu", System.StringComparison.OrdinalIgnoreCase))
-                _mods.Add(name);
+                _mods.Add(new ModEntry(name, file, true));
         }
-        _mods.Sort(System.StringComparer.OrdinalIgnoreCase);
+
+        foreach (var file in System.IO.Directory.EnumerateFiles(plugins, "*.dll.disabled", System.IO.SearchOption.AllDirectories))
+        {
+            var name = System.IO.Path.GetFileNameWithoutExtension(System.IO.Path.GetFileNameWithoutExtension(file));
+            if (!name.Equals("HorizonInGameMenu", System.StringComparison.OrdinalIgnoreCase))
+                _mods.Add(new ModEntry(name, file, false));
+        }
+
+        _mods.Sort((a, b) => System.StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
     }
+
+    private void ToggleMod(ModEntry mod)
+    {
+        if (mod.Name.Equals("HorizonInGameMenu", System.StringComparison.OrdinalIgnoreCase))
+            return;
+
+        try
+        {
+            var target = mod.Enabled ? mod.Path : mod.Path.Substring(0, mod.Path.Length - ".disabled".Length);
+            var disabled = target + ".disabled";
+
+            if (mod.Enabled && System.IO.File.Exists(target))
+                System.IO.File.Move(target, disabled, true);
+            else if (!mod.Enabled && System.IO.File.Exists(disabled))
+                System.IO.File.Move(disabled, target, true);
+
+            RefreshMods();
+            Logger.LogInfo($"HorizonLoader: {(mod.Enabled ? "disabled" : "enabled")} {mod.Name} (restart the game to apply).");
+        }
+        catch (System.Exception ex)
+        {
+            Logger.LogWarning($"HorizonLoader: unable to toggle {mod.Name}: {ex.Message}");
+        }
+    }
+
+    private sealed record ModEntry(string Name, string Path, bool Enabled);
 
     private void OnGUI()
     {
@@ -73,9 +107,10 @@ public sealed class Plugin : BaseUnityPlugin
             foreach (var mod in _mods)
             {
                 GUILayout.BeginHorizontal("box");
-                GUILayout.Label(mod, GUILayout.Width(330));
-                GUILayout.FlexibleSpace();
-                GUILayout.Label("Installed");
+                GUILayout.Label(mod.Name, GUILayout.Width(290));
+                GUILayout.Label(mod.Enabled ? "Enabled" : "Disabled", GUILayout.Width(70));
+                if (GUILayout.Button(mod.Enabled ? "Disable" : "Enable", GUILayout.Width(80)))
+                    ToggleMod(mod);
                 GUILayout.EndHorizontal();
             }
         }
