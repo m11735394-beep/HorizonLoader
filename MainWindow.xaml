@@ -108,7 +108,7 @@
        <Image Stretch="UniformToFill"
               Opacity="0"
               Panel.ZIndex="1"
-              local:ImageCache.Url="{Binding ImageUrl}">       </Image>
+              local:ImageCache.Url="{Binding ImageUrl}"/>
        <Border VerticalAlignment="Bottom" Height="68" Panel.ZIndex="2">
         <Border.Background>
          <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
