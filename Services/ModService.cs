@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Net.Http;
+using System.Net.Http.Json;
 using System.Text.Json;
 using HorizonLoader.Models;
 
@@ -62,25 +63,81 @@ public sealed class ModService
 
     public async Task<IReadOnlyList<ModItem>> LoadCatalogAsync(AppConfig config, CancellationToken ct = default)
     {
-        if (config.UseOnlineCatalog &&
-            Uri.TryCreate(config.CatalogUrl, UriKind.Absolute, out _))
+        var catalog = new List<ModItem>();
+        if (config.UseOnlineCatalog && Uri.TryCreate(config.CatalogUrl, UriKind.Absolute, out _))
         {
             try
             {
                 var json = await Http.GetStringAsync(config.CatalogUrl, ct);
-                var catalog = JsonSerializer.Deserialize<List<ModItem>>(json, JsonOptions);
-                if (catalog is { Count: > 0 })
-                    return catalog;
+                catalog = JsonSerializer.Deserialize<List<ModItem>>(json, JsonOptions) ?? [];
             }
-            catch
-            {
-                // Fall through to the embedded catalog so the launcher remains usable offline.
-            }
+            catch { }
         }
-
-        return JsonSerializer.Deserialize<List<ModItem>>(FallbackCatalog, JsonOptions) ?? [];
+        if (catalog.Count == 0)
+            catalog = JsonSerializer.Deserialize<List<ModItem>>(FallbackCatalog, JsonOptions) ?? [];
+        if (config.AutoCheckForUpdates)
+        {
+            try
+            {
+                var live = await DiscoverLiveGitHubModsAsync(ct);
+                var known = catalog.Select(m => m.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                foreach (var mod in live) if (known.Add(mod.Id)) catalog.Add(mod);
+            }
+            catch { }
+        }
+        return catalog;
     }
 
+    public async Task<IReadOnlyList<ModItem>> DiscoverLiveGitHubModsAsync(CancellationToken ct = default)
+    {
+        const string endpoint = "https://api.github.com/search/repositories?q=%22The%20Long%20Drive%22%20mod&sort=updated&per_page=12";
+        var search = await Http.GetFromJsonAsync<GitHubSearchResponse>(endpoint, JsonOptions, ct);
+        var result = new List<ModItem>();
+        foreach (var repo in search?.Items ?? [])
+        {
+            ct.ThrowIfCancellationRequested();
+            if (string.IsNullOrWhiteSpace(repo.FullName) || !ContainsLongDrive(repo.Name) && !ContainsLongDrive(repo.Description)) continue;
+            try
+            {
+                var release = await Http.GetFromJsonAsync<GitHubRelease>($"https://api.github.com/repos/{repo.FullName}/releases/latest", JsonOptions, ct);
+                var asset = release?.Assets?.FirstOrDefault(a => a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || a.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase));
+                if (asset is null || string.IsNullOrWhiteSpace(asset.BrowserDownloadUrl)) continue;
+                var isZip = asset.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+                result.Add(new ModItem
+                {
+                    Id = "github:" + repo.FullName,
+                    Name = CleanDisplayName(repo.Name),
+                    Version = release?.TagName ?? "latest",
+                    Author = repo.Owner?.Login ?? repo.FullName.Split('/')[0],
+                    Description = string.IsNullOrWhiteSpace(repo.Description) ? "Discovered from GitHub. Review the release notes before installing." : repo.Description!,
+                    Category = GuessCategory(repo.Name + " " + repo.Description),
+                    ImageUrl = repo.AvatarUrl ?? string.Empty,
+                    DownloadUrl = asset.BrowserDownloadUrl!,
+                    SourceUrl = repo.HtmlUrl ?? "https://github.com/" + repo.FullName,
+                    FileName = asset.Name!,
+                    InstallPath = isZip ? string.Empty : "BepInEx/plugins/" + asset.Name,
+                    InstallMode = isZip ? "GameRoot" : "Plugin",
+                    SupportedGameVersion = AppConfig.CurrentTestBuild,
+                    IsLiveDiscovery = true,
+                    IsVerifiedCompatibility = false
+                });
+            }
+            catch { }
+        }
+        return result;
+    }
+
+    private static bool ContainsLongDrive(string? text) => !string.IsNullOrWhiteSpace(text) && text.Contains("The Long Drive", StringComparison.OrdinalIgnoreCase);
+    private static string CleanDisplayName(string name) => name.Replace('-', ' ').Replace('_', ' ').Trim();
+    private static string GuessCategory(string text)
+    {
+        if (text.Contains("loader", StringComparison.OrdinalIgnoreCase) || text.Contains("bepinex", StringComparison.OrdinalIgnoreCase)) return "Core Loader";
+        if (text.Contains("car", StringComparison.OrdinalIgnoreCase) || text.Contains("vehicle", StringComparison.OrdinalIgnoreCase) || text.Contains("trailer", StringComparison.OrdinalIgnoreCase)) return "Vehicles";
+        if (text.Contains("performance", StringComparison.OrdinalIgnoreCase) || text.Contains("optimization", StringComparison.OrdinalIgnoreCase)) return "Optimization";
+        if (text.Contains("graphics", StringComparison.OrdinalIgnoreCase) || text.Contains("terrain", StringComparison.OrdinalIgnoreCase)) return "Graphics";
+        if (text.Contains("weapon", StringComparison.OrdinalIgnoreCase)) return "Weapons";
+        return "Gameplay";
+    }
     public ModLoaderInfo DetectModLoader(string gamePath)
     {
         if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath))
