@@ -55,7 +55,12 @@ public partial class ModItem : ObservableObject
     partial void OnIsInstalledChanged(bool value) => OnPropertyChanged(nameof(DownloadButtonText));
     partial void OnDownloadProgressChanged(double value) => OnPropertyChanged(nameof(DownloadProgressText));
     partial void OnDownloadSpeedBytesPerSecondChanged(double value) => OnPropertyChanged(nameof(DownloadProgressText));
-    partial void OnLanguageChanged(string value)\n    {\n        OnPropertyChanged(nameof(DownloadButtonText));\n        OnPropertyChanged(nameof(FileSizeText));\n        OnPropertyChanged(nameof(EnabledText));\n    }
+    partial void OnLanguageChanged(string value)
+    {
+        OnPropertyChanged(nameof(DownloadButtonText));
+        OnPropertyChanged(nameof(FileSizeText));
+        OnPropertyChanged(nameof(EnabledText));
+    }
 
     public string CategoryIconGeometry => Category switch
     {
