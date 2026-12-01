@@ -105,7 +105,27 @@
       <Grid>
        <Path Data="{Binding CategoryIconGeometry}" Fill="#45FFFFFF" Width="52" Height="52" Stretch="Uniform"
              HorizontalAlignment="Center" VerticalAlignment="Center"/>
-       <Border VerticalAlignment="Bottom" Height="68">
+       <Image Stretch="UniformToFill"
+              Opacity="0"
+              Panel.ZIndex="1"
+              local:ImageCache.Url="{Binding ImageUrl}">
+        <Image.Style>
+         <Style TargetType="Image">
+          <Setter Property="Opacity" Value="0"/>
+         </Style>
+        </Image.Style>
+        <Image.Triggers>
+         <EventTrigger RoutedEvent="Image.Loaded">
+          <BeginStoryboard>
+           <Storyboard>
+            <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                             From="0" To="1" Duration="0:0:0.30"/>
+           </Storyboard>
+          </BeginStoryboard>
+         </EventTrigger>
+        </Image.Triggers>
+       </Image>
+       <Border VerticalAlignment="Bottom" Height="68" Panel.ZIndex="2">
         <Border.Background>
          <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
           <GradientStop Color="#00000000" Offset="0"/>
