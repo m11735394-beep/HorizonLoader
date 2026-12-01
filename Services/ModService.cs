@@ -466,6 +466,7 @@ public sealed class ModService
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || !uri.Host.EndsWith("github.com", StringComparison.OrdinalIgnoreCase)) return url;
         var parts = uri.AbsolutePath.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length < 2) return url;
+        if (parts.Length >= 5 && string.Equals(parts[2], "releases", StringComparison.OrdinalIgnoreCase) && string.Equals(parts[3], "download", StringComparison.OrdinalIgnoreCase)) return url;
         if (parts.Length == 2 || (parts.Length >= 4 && string.Equals(parts[2], "releases", StringComparison.OrdinalIgnoreCase)))
         {
             var api = $"https://api.github.com/repos/{parts[0]}/{parts[1]}/releases/latest";
