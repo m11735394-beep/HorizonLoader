@@ -1,3 +1,4 @@
+<img width="1280" height="420" alt="banner" src="https://github.com/user-attachments/assets/6d178315-cf9b-4117-9b20-b187bd596d69" />
 # 🌅 HorizonLoader
 
 **Платформа:** Windows 10/11 • **Технологія:** .NET 8 (WPF) • **Гра:** The Long Drive (Beta 2024+)
