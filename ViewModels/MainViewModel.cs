@@ -33,7 +33,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string selectedSection = "Home";
     [ObservableProperty] private AppConfig config = new();
     [ObservableProperty] private bool isLoading;
-    [ObservableProperty] private string statusText = "Ready";
+    [ObservableProperty] private string statusText = "Готовий";
     [ObservableProperty] private string selectedCategory = "All";
     [ObservableProperty] private string selectedGameVersion = "All versions";
     [ObservableProperty] private int installedCount;
@@ -200,8 +200,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             }
 
             StatusText = Config.ModLoaderDetected
-                ? $"Ready • {Config.ModLoaderStatus}"
-                : "Ready • install a compatible mod loader before installing mods";
+                ? (Language == "EN" ? $"Ready • {Config.ModLoaderStatus}" : $"Готовий • {Config.ModLoaderStatus}")
+                : (Language == "EN" ? "Ready • install a compatible mod loader before installing mods" : "Готовий • спочатку встанови сумісний завантажувач модів");
         }
         catch (OperationCanceledException)
         {
@@ -447,7 +447,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         await _imageCache.ClearCacheAsync();
         Config.CacheSizeBytes = 0;
-        StatusText = "Image cache cleared";
+        StatusText = Language == "EN" ? "Image cache cleared" : "Кеш зображень очищено";
         _ = ShowToastAsync(StatusText);
     }
 
