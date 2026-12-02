@@ -14,6 +14,8 @@ namespace HorizonLoader;
 
 public partial class MainWindow : Window
 {
+    private ModItem? _selectedMod;
+    private CancellationTokenSource? _detailsCts;
     public MainWindow()
     {
         InitializeComponent();
@@ -36,6 +38,141 @@ public partial class MainWindow : Window
                 vm.Dispose();
             }
         };
+    }
+
+    private async void ModCard_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (FindVisualParent<Button>(e.OriginalSource as DependencyObject) is not null)
+            return;
+
+        if (sender is FrameworkElement element && element.DataContext is ModItem mod)
+        {
+            e.Handled = true;
+            await OpenModDetailsAsync(mod);
+        }
+    }
+
+    private async void ModDetails_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: ModItem mod })
+            await OpenModDetailsAsync(mod);
+    }
+
+    private async Task OpenModDetailsAsync(ModItem mod)
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        _detailsCts?.Cancel();
+        _detailsCts?.Dispose();
+        _detailsCts = new CancellationTokenSource();
+        var ct = _detailsCts.Token;
+        _selectedMod = mod;
+
+        ModDetailsTitle.Text = mod.Name;
+        ModDetailsAuthor.Text = $"{mod.Author}  •  {mod.FileName}";
+        ModDetailsCategory.Text = mod.Category;
+        ModDetailsCompatibility.Text = mod.CompatibilityText;
+        ModDetailsStars.Text = mod.StarsText;
+        ModDetailsUpdated.Text = $"Оновлено: {mod.LastUpdatedText}";
+        ModDetailsDescription.Text = string.IsNullOrWhiteSpace(mod.Description)
+            ? "Опис README завантажується…"
+            : mod.Description;
+        ModDetailsLoading.Visibility = Visibility.Visible;
+        ModDetailsInstallButton.Content = mod.IsInstalled ? "Видалити" : "Встановити";
+        ModDetailsBanner.Source = null;
+        ModDetailsOverlay.Visibility = Visibility.Visible;
+
+        try
+        {
+            var readmeTask = vm.GetModReadmeTextAsync(mod, ct);
+            var bannerTask = _modService.ResolveModBannerUrlAsync(mod, ct);
+            await Task.WhenAll(readmeTask, bannerTask);
+
+            var readme = await readmeTask;
+            var bannerUrl = await bannerTask;
+            if (!string.IsNullOrWhiteSpace(bannerUrl))
+                mod.ImageUrl = bannerUrl;
+
+            if (!string.IsNullOrWhiteSpace(readme))
+                ModDetailsDescription.Text = readme;
+            else if (string.IsNullOrWhiteSpace(mod.Description))
+                ModDetailsDescription.Text = "Для цього репозиторію немає доступного README.";
+
+            if (!string.IsNullOrWhiteSpace(mod.ImageUrl))
+                ModDetailsBanner.Source = await vm.GetImageAsync(mod.ImageUrl);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch
+        {
+            ModDetailsDescription.Text = string.IsNullOrWhiteSpace(mod.Description)
+                ? "Не вдалося завантажити README цього репозиторію."
+                : mod.Description;
+        }
+        finally
+        {
+            if (!ct.IsCancellationRequested)
+                ModDetailsLoading.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void CloseModDetails_Click(object sender, RoutedEventArgs e) => CloseModDetails();
+
+    private void ModDetailsOverlay_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (ReferenceEquals(e.OriginalSource, ModDetailsOverlay))
+            CloseModDetails();
+    }
+
+    private void ModDetailsPanel_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) =>
+        e.Handled = true;
+
+    private async void ModDetailsInstall_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedMod is null || DataContext is not MainViewModel vm)
+            return;
+
+        if (_selectedMod.IsInstalled)
+            await vm.RemoveCommand.ExecuteAsync(_selectedMod);
+        else
+            await vm.DownloadCommand.ExecuteAsync(_selectedMod);
+
+        ModDetailsInstallButton.Content = _selectedMod.IsInstalled ? "Видалити" : "Встановити";
+    }
+
+    private void ModDetailsGitHub_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedMod is null || string.IsNullOrWhiteSpace(_selectedMod.SourceUrl))
+            return;
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(_selectedMod.SourceUrl) { UseShellExecute = true });
+        }
+        catch
+        {
+        }
+    }
+
+    private void CloseModDetails()
+    {
+        _detailsCts?.Cancel();
+        ModDetailsOverlay.Visibility = Visibility.Collapsed;
+        _selectedMod = null;
+    }
+
+    private static T? FindVisualParent<T>(DependencyObject? source) where T : DependencyObject
+    {
+        var current = source;
+        while (current is not null)
+        {
+            if (current is T match)
+                return match;
+            current = VisualTreeHelper.GetParent(current);
+        }
+        return null;
     }
 
     private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
