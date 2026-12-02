@@ -11,6 +11,7 @@ using System.Text;
 using System.Threading.Tasks;
 using BepInEx;
 using BepInEx.Logging;
+using BepInEx.Bootstrap;
 using UnityEngine;
 
 namespace HorizonInGameMenu;
@@ -24,6 +25,7 @@ public sealed class Plugin : BaseUnityPlugin
         host.hideFlags = HideFlags.HideAndDontSave;
         DontDestroyOnLoad(host);
         host.AddComponent<HorizonOverlayBehaviour>().Initialize(Logger);
+        PersistVerifiedPlugins();
         Logger.LogInfo("HorizonLoader Steam-style in-game overlay loaded. Press M to toggle.");
     }
 }
