@@ -18,6 +18,7 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _detailsCts;
     private string _detailsVideoUrl = string.Empty;
     private bool _startupInitializationStarted;
+    private Task? _startupInitializationTask;
     private Point? _dashboardDragStartPoint;
     private string? _dashboardDragTileId;
     public MainWindow()
@@ -36,15 +37,9 @@ public partial class MainWindow : Window
         // Let WPF paint the first frame before reading local caches or scanning mods.
         ContentRendered += async (_, _) =>
         {
-            if (_startupInitializationStarted)
-                return;
-
-            _startupInitializationStarted = true;
+            await InitializeBeforeDisplayAsync();
             if (DataContext is MainViewModel vm)
-            {
-                await vm.InitializeAsync();
                 AnimatePageEnter(vm.SelectedSection);
-            }
         };
 
         Closed += (_, _) =>
@@ -56,6 +51,18 @@ public partial class MainWindow : Window
                 vm.Dispose();
             }
         };
+    }
+
+    internal Task InitializeBeforeDisplayAsync()
+    {
+        if (_startupInitializationTask is not null)
+            return _startupInitializationTask;
+
+        _startupInitializationStarted = true;
+        _startupInitializationTask = DataContext is MainViewModel vm
+            ? vm.InitializeAsync()
+            : Task.CompletedTask;
+        return _startupInitializationTask;
     }
 
     private async void ModCard_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
