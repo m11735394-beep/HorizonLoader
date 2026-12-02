@@ -22,6 +22,7 @@ public partial class ModItem : ObservableObject
     [ObservableProperty] private bool isLiveDiscovery;
     [ObservableProperty] private bool isVerifiedCompatibility;
     [ObservableProperty] private bool isInstalled;
+    [ObservableProperty] private bool isLocalOnly;
     [ObservableProperty] private bool isEnabled;
     [ObservableProperty] private bool isDownloading;
     [ObservableProperty] private double downloadProgress;
@@ -53,6 +54,8 @@ public partial class ModItem : ObservableObject
     public bool IsLegacyCompatible => string.Equals(CompatibilityStatusKind, "Legacy", StringComparison.OrdinalIgnoreCase);
     public bool IsMissingRelease => string.Equals(CompatibilityStatusKind, "Missing", StringComparison.OrdinalIgnoreCase);
     public bool CanInstallOrRemove => CanInstall || IsInstalled;
+    public bool IsNexusMod => SourceUrl.Contains("nexusmods.com/thelongdrive/mods/", StringComparison.OrdinalIgnoreCase);
+    public bool IsExternalInstallOnly => IsNexusMod && string.IsNullOrWhiteSpace(DownloadUrl);
 
     public bool IsCoreLoader => string.Equals(Category, "Core Loader", StringComparison.OrdinalIgnoreCase);
     public bool IsLegacy => string.Equals(SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase);
