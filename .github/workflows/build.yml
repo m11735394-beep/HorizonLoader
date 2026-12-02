@@ -125,6 +125,8 @@ jobs:
           $service = Get-Content -Raw "Services/ModService.cs"
           $viewModel = Get-Content -Raw "ViewModels/MainViewModel.cs"
           $windowCode = Get-Content -Raw "MainWindow.xaml.cs"
+          $modService = Get-Content -Raw "Services/ModService.cs"
+          $mainWindowCode = $windowCode
           $project = Get-Content -Raw "HorizonLoader.csproj"
           $workflow = Get-Content -Raw ".github/workflows/build.yml"
 
@@ -400,6 +402,21 @@ jobs:
               $plugin -notmatch 'GUI\.GetNameOfFocusedControl' -or
               $plugin -notmatch 'TextClipping\.Clip') {
             throw "In-game overlay footer positioning or mod-search placeholder is missing."
+          }
+
+          if ($mainWindowCode -notmatch 'DashboardTile_MouseDown' -or
+              $mainWindowCode -notmatch 'MinimumHorizontalDragDistance' -or
+              $mainWindowCode -notmatch 'MinimumVerticalDragDistance' -or
+              $viewModel -notmatch 'Config\.AutoCheckForUpdates' -or
+              $viewModel -notmatch 'No local saves found' -or
+              $modService -notmatch 'Task<bool> BackupSavesAsync' -or
+              $modService -notmatch 'steam_appid\.txt' -or
+              $modService -notmatch 'steam://rungameid/1017180' -or
+              $modService -notmatch 'InstallCompanionAsync' -or
+              $modService -notmatch 'BackupDisabledPath' -or
+              $modService -notmatch 'maxExpandedArchiveBytes' -or
+              $modService -notmatch 'maxModDownloadBytes') {
+            throw "Functional safety audit failed for dashboard drag, update preference, saves, Steam launch or archive installation."
           }
 
           Write-Host "Static audit passed."
