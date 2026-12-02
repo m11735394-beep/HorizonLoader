@@ -578,7 +578,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
         var catalogContentHeight = Mathf.Max(
             catalogScrollHeight,
-            filtered.Count * 82f + (filtered.Count == 0 ? 70f : 12f));
+            filtered.Count * 116f + (filtered.Count == 0 ? 70f : 12f));
         var catalogViewRect = new Rect(
             0f, 0f, Mathf.Max(10f, catalogListRect.width - 14f), catalogContentHeight);
         _catalogScrollPos = GUI.BeginScrollView(
