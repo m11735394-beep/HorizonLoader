@@ -63,7 +63,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string InstalledModsLabel => Language == "EN" ? "INSTALLED MODS" : "ВСТАНОВЛЕНІ МОДИ";
     public string ActiveLibraryText => Language == "EN" ? "active in your library" : "активних у твоїй бібліотеці";
     public string CatalogLabel => Language == "EN" ? "CATALOG" : "КАТАЛОГ";
-    public string CuratedEntriesText => Language == "EN" ? "curated entries" : "підібраних модів";
+    public string CuratedEntriesText => Language == "EN" ? "mods in the library" : "модів у каталозі";
+    public string DetailsButtonText => Language == "EN" ? "Details" : "Детальніше";
     public string TargetBuildLabel => Language == "EN" ? "TARGET BUILD" : "ЦІЛЬОВА ВЕРСІЯ";
     public string TargetBuildDesc => Language == "EN" ? "Steam upcoming test branch" : "майбутня тестова гілка Steam";
     public string FeaturedModsText => Language == "EN" ? "Featured mods" : "Рекомендовані моди";
@@ -142,7 +143,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private void RefreshLocalizedProperties()
     {
-        foreach (var name in new[] { nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(BepInExInstallText), nameof(BepInExInstallDescription) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(BepInExInstallText), nameof(BepInExInstallDescription), nameof(DetailsButtonText) }) OnPropertyChanged(name);
     }
 
     private bool FilterMod(object obj)
@@ -588,6 +589,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public Task<string> GetModYouTubeUrlAsync(ModItem mod, CancellationToken ct = default) =>
         _modService.GetModYouTubeUrlAsync(mod, ct);
+
+    public Task<string> TranslateToUkrainianAsync(string text, CancellationToken ct = default) =>
+        _modService.TranslateToUkrainianAsync(text, ct);
 
     private async Task ShowToastAsync(string message)
     {
