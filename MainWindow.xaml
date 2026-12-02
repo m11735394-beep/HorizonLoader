@@ -30,18 +30,10 @@
      <EventTrigger RoutedEvent="MouseEnter">
       <BeginStoryboard>
        <Storyboard>
-        <DoubleAnimation Storyboard.TargetName="CardTransform"
-                         Storyboard.TargetProperty="Y"
+        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
                          To="-4" Duration="0:0:0.20"/>
-        <ColorAnimation Storyboard.TargetName="CardBorder"
-                        Storyboard.TargetProperty="BorderBrush.Color"
+        <ColorAnimation Storyboard.TargetProperty="BorderBrush.Color"
                         To="#F59E0B" Duration="0:0:0.20"/>
-        <DoubleAnimation Storyboard.TargetName="BannerScale"
-                         Storyboard.TargetProperty="ScaleX"
-                         To="1.03" Duration="0:0:0.20"/>
-        <DoubleAnimation Storyboard.TargetName="BannerScale"
-                         Storyboard.TargetProperty="ScaleY"
-                         To="1.03" Duration="0:0:0.20"/>
        </Storyboard>
       </BeginStoryboard>
      </EventTrigger>
@@ -49,18 +41,10 @@
      <EventTrigger RoutedEvent="MouseLeave">
       <BeginStoryboard>
        <Storyboard>
-        <DoubleAnimation Storyboard.TargetName="CardTransform"
-                         Storyboard.TargetProperty="Y"
+        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
                          To="0" Duration="0:0:0.20"/>
-        <ColorAnimation Storyboard.TargetName="CardBorder"
-                        Storyboard.TargetProperty="BorderBrush.Color"
+        <ColorAnimation Storyboard.TargetProperty="BorderBrush.Color"
                         To="#262C3A" Duration="0:0:0.20"/>
-        <DoubleAnimation Storyboard.TargetName="BannerScale"
-                         Storyboard.TargetProperty="ScaleX"
-                         To="1" Duration="0:0:0.20"/>
-        <DoubleAnimation Storyboard.TargetName="BannerScale"
-                         Storyboard.TargetProperty="ScaleY"
-                         To="1" Duration="0:0:0.20"/>
        </Storyboard>
       </BeginStoryboard>
      </EventTrigger>
@@ -73,6 +57,31 @@
      </Grid.RowDefinitions>
 
      <Border Grid.Row="0" Height="135" CornerRadius="14,14,0,0" ClipToBounds="True">
+      <Border.RenderTransform>
+       <ScaleTransform ScaleX="1" ScaleY="1"/>
+      </Border.RenderTransform>
+      <Border.Triggers>
+       <EventTrigger RoutedEvent="MouseEnter">
+        <BeginStoryboard>
+         <Storyboard>
+          <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                           To="1.03" Duration="0:0:0.20"/>
+          <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                           To="1.03" Duration="0:0:0.20"/>
+         </Storyboard>
+        </BeginStoryboard>
+       </EventTrigger>
+       <EventTrigger RoutedEvent="MouseLeave">
+        <BeginStoryboard>
+         <Storyboard>
+          <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                           To="1" Duration="0:0:0.20"/>
+          <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                           To="1" Duration="0:0:0.20"/>
+         </Storyboard>
+        </BeginStoryboard>
+       </EventTrigger>
+      </Border.Triggers>
       <Border.Style>
        <Style TargetType="Border">
         <Setter Property="Background">
