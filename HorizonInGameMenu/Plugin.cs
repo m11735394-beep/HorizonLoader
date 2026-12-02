@@ -22,9 +22,12 @@ public sealed class Plugin : BaseUnityPlugin
     {
         if (Input.GetKeyDown(KeyCode.M))
         {
-            _visible = !_visible;
+            SetOverlayVisible(!_visible);
             if (_visible) RefreshMods();
         }
+
+        if (_visible && Input.GetKeyDown(KeyCode.Escape))
+            SetOverlayVisible(false);
     }
 
     private void RefreshMods()
@@ -87,14 +90,37 @@ public sealed class Plugin : BaseUnityPlugin
 
     private sealed record ModEntry(string Name, string Path, bool Enabled);
 
+    private void OnDisable()
+    {
+        SetOverlayVisible(false);
+    }
+
+    private void SetOverlayVisible(bool visible)
+    {
+        _visible = visible;
+        Cursor.visible = visible;
+        Cursor.lockState = visible ? CursorLockMode.None : CursorLockMode.Locked;
+        if (!visible)
+            Cursor.lockState = CursorLockMode.None;
+    }
+
     private void OnGUI()
     {
         if (!_visible)
             return;
 
+        var previousBackground = GUI.backgroundColor;
+        var previousContent = GUI.contentColor;
+        var previousColor = GUI.color;
+
+        GUI.backgroundColor = new Color(0.07f, 0.09f, 0.12f, 0.98f);
+        GUI.contentColor = Color.white;
         GUI.color = new Color(0.96f, 0.62f, 0.05f, 1f);
         _window = GUI.Window(73194, _window, DrawWindow, "HORIZON LOADER");
-        GUI.color = Color.white;
+
+        GUI.backgroundColor = previousBackground;
+        GUI.contentColor = previousContent;
+        GUI.color = previousColor;
     }
 
     private void DrawWindow(int id)
@@ -129,7 +155,7 @@ public sealed class Plugin : BaseUnityPlugin
         GUILayout.BeginHorizontal();
         GUILayout.FlexibleSpace();
         if (GUILayout.Button("Close", GUILayout.Width(100)))
-            _visible = false;
+            SetOverlayVisible(false);
         GUILayout.EndHorizontal();
 
         GUI.DragWindow(new Rect(0, 0, 10000, 24));
