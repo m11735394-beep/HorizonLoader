@@ -113,7 +113,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string PerformanceTitleText => Language == "EN" ? "Performance & network" : "Продуктивність і мережа";
     public string PerformanceDescText => Language == "EN" ? "Keep the catalog online and control the lightweight image cache." : "Керуй онлайн-каталогом і легким кешем зображень.";
     public string UseOnlineCatalogText => Language == "EN" ? "Use online catalog" : "Використовувати онлайн-каталог";
-    public string UpdatesText => Language == "EN" ? "Check for catalog updates" : "Перевіряти оновлення каталогу";
+    public string UpdatesText => Language == "EN" ? "Automatically check installed mod updates" : "Автоматично перевіряти оновлення встановлених модів";
     public string CompanionText => Language == "EN" ? "Install in-game M companion menu" : "Встановити внутрішньоігрове меню M";
     public string CompanionDescText => Language == "EN" ? "When enabled, HorizonLoader copies HorizonInGameMenu.dll into BepInEx/plugins at startup." : "Якщо ввімкнено, HorizonLoader копіює HorizonInGameMenu.dll у BepInEx/plugins під час запуску.";
     public string CatalogUrlText => Language == "EN" ? "Catalog URL" : "URL каталогу";
@@ -219,6 +219,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Config.Language = value;
         foreach (var mod in Mods) mod.Language = value;
         RefreshLocalizedProperties();
+        RebuildDashboardTiles();
     }
 
     partial void OnSelectedCategoryChanged(string value)
@@ -373,8 +374,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 RebuildDerivedLists();
                 RebuildDashboardTiles();
             });
-            var updateTask = await Application.Current.Dispatcher.InvokeAsync(CheckForModUpdatesAsync);
-            await updateTask;
+            if (Config.AutoCheckForUpdates)
+            {
+                var updateTask = await Application.Current.Dispatcher.InvokeAsync(CheckForModUpdatesAsync);
+                await updateTask;
+            }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -608,13 +612,24 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        await _modService.SetModEnabledAsync(
-            mod, Config.ModsPath, Config.GamePath, !mod.IsEnabled, _shutdown.Token);
-        await _modService.SaveConfigAsync(Config);
-        RebuildDerivedLists();
-        StatusText = mod.IsEnabled
-            ? $"Enabled • {mod.Name}"
-            : $"Disabled • {mod.Name}";
+        try
+        {
+            await _modService.SetModEnabledAsync(
+                mod, Config.ModsPath, Config.GamePath, !mod.IsEnabled, _shutdown.Token);
+            await _modService.SaveConfigAsync(Config);
+            RebuildDerivedLists();
+            StatusText = mod.IsEnabled
+                ? $"Enabled • {mod.Name}"
+                : $"Disabled • {mod.Name}";
+            _ = ShowToastAsync(StatusText);
+        }
+        catch (Exception ex)
+        {
+            StatusText = Language == "EN"
+                ? $"Could not toggle {mod.Name}: {ex.Message}"
+                : $"Не вдалося перемкнути {mod.Name}: {ex.Message}";
+            _ = ShowToastAsync(StatusText);
+        }
     }
 
     [RelayCommand]
@@ -622,8 +637,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         try
         {
-            await _modService.BackupSavesAsync(_shutdown.Token);
-            StatusText = Language == "EN" ? "Save backup created." : "Бекап сейвів створено.";
+            var created = await _modService.BackupSavesAsync(_shutdown.Token);
+            StatusText = created
+                ? (Language == "EN" ? "Save backup created." : "Бекап сейвів створено.")
+                : (Language == "EN" ? "No save folder found; the game has no local saves to back up." : "Папку сейвів не знайдено — локальних сейвів для копіювання немає.");
             _ = ShowToastAsync(StatusText);
         }
         catch (Exception ex)
@@ -850,9 +867,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
             _modService.ApplyBepInExLoggingOptimization(Config.GamePath, Config);
             await _modService.SaveConfigAsync(Config);
-            await _modService.BackupSavesAsync(_shutdown.Token);
+            var backupCreated = await _modService.BackupSavesAsync(_shutdown.Token);
             await _modService.LaunchGameAsync(Config.GamePath, Config.EnableUnityPerformanceMode);
-            StatusText = Language == "EN" ? "Save backup created • launching game" : "Бекап сейвів створено • запускаю гру";
+            StatusText = backupCreated
+                ? (Language == "EN" ? "Save backup created • launching game" : "Бекап сейвів створено • запускаю гру")
+                : (Language == "EN" ? "No local saves found • launching game" : "Локальних сейвів не знайдено • запускаю гру");
         }
         catch (Exception ex)
         {
@@ -882,7 +901,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task Download(ModItem? mod)
     {
-        if (mod is null)
+        if (mod is null || mod.IsExternalInstallOnly)
             return;
 
         if (!mod.CanInstall)
