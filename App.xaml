@@ -102,8 +102,6 @@
          <Storyboard>
           <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1.02" Duration="0:0:0.15"/>
           <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1.02" Duration="0:0:0.15"/>
-          <ColorAnimation Storyboard.TargetName="B" Storyboard.TargetProperty="Background.Color" To="#242A37" Duration="0:0:0.15"/>
-          <ColorAnimation Storyboard.TargetName="B" Storyboard.TargetProperty="BorderBrush.Color" To="#3A4354" Duration="0:0:0.15"/>
          </Storyboard>
         </BeginStoryboard>
        </EventTrigger>
@@ -112,8 +110,6 @@
          <Storyboard>
           <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.15"/>
           <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.15"/>
-          <ColorAnimation Storyboard.TargetName="B" Storyboard.TargetProperty="Background.Color" To="#181D27" Duration="0:0:0.15"/>
-          <ColorAnimation Storyboard.TargetName="B" Storyboard.TargetProperty="BorderBrush.Color" To="#2A3140" Duration="0:0:0.15"/>
          </Storyboard>
         </BeginStoryboard>
        </EventTrigger>
@@ -135,6 +131,9 @@
        </EventTrigger>
        <Trigger Property="IsEnabled" Value="False">
         <Setter TargetName="B" Property="Opacity" Value="0.35"/>
+       </Trigger>
+             <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="B" Property="Opacity" Value="0.88"/>
        </Trigger>
       </ControlTemplate.Triggers>
      </ControlTemplate>
@@ -163,12 +162,10 @@
        <EventTrigger RoutedEvent="MouseEnter"><BeginStoryboard><Storyboard>
         <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1.02" Duration="0:0:0.15"/>
         <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1.02" Duration="0:0:0.15"/>
-        <ColorAnimation Storyboard.TargetName="B" Storyboard.TargetProperty="Background.Color" To="#FFFFFF" Duration="0:0:0.15"/>
        </Storyboard></BeginStoryboard></EventTrigger>
        <EventTrigger RoutedEvent="MouseLeave"><BeginStoryboard><Storyboard>
         <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.15"/>
         <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.15"/>
-        <ColorAnimation Storyboard.TargetName="B" Storyboard.TargetProperty="Background.Color" To="#F59E0B" Duration="0:0:0.15"/>
        </Storyboard></BeginStoryboard></EventTrigger>
        <EventTrigger RoutedEvent="PreviewMouseDown"><BeginStoryboard><Storyboard>
         <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="0:0:0.08"/>
@@ -178,6 +175,9 @@
         <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1.02" Duration="0:0:0.08"/>
         <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1.02" Duration="0:0:0.08"/>
        </Storyboard></BeginStoryboard></EventTrigger>
+             <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="B" Property="Opacity" Value="0.88"/>
+       </Trigger>
       </ControlTemplate.Triggers>
      </ControlTemplate>
     </Setter.Value>
