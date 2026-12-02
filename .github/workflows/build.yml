@@ -26,15 +26,15 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
-      - name: Read release version from project
+      - name: Set automatic micro-release version
         id: version
         shell: pwsh
         run: |
-          [xml]$projectXml = Get-Content -Raw "HorizonLoader.csproj"
-          $version = [string]($projectXml.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -First 1)
-          if ($version -notmatch '^[0-9]+[.][0-9]+[.][0-9]+$') {
-            throw "HorizonLoader.csproj must define a numeric three-part Version."
+          if ($env:GITHUB_RUN_NUMBER -notmatch '^[0-9]+$') {
+            throw "GitHub Actions run number is not a valid patch version."
           }
+          $version = "1.0.$env:GITHUB_RUN_NUMBER"
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "release_tag=v$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
       - name: Static project audit
@@ -158,19 +158,24 @@ jobs:
 
           if ($service -notmatch 'releases/latest' -or
               $service -notmatch 'CheckForLauncherUpdateAsync' -or
-              $service -notmatch 'HorizonLoader-win-x64\.zip' -or
+              $service -notmatch 'HorizonLoader-win-x64\\.zip' -or
               $service -notmatch 'DownloadAndStageLauncherUpdateAsync' -or
-              $service -notmatch 'Environment\.SpecialFolder\.LocalApplicationData' -or
+              $service -notmatch 'Environment\\.SpecialFolder\\.LocalApplicationData' -or
               $service -notmatch 'UpdateStaging' -or
-              $service -notmatch 'ZipFile\.OpenRead' -or
+              $service -notmatch 'ZipFile\\.OpenRead' -or
               $service -notmatch 'ExtractToDirectory' -or
+              $service -notmatch 'StartRobocopyLauncherUpdate' -or
+              $service -notmatch 'robocopy\\.exe' -or
+              $service -notmatch 'ArgumentList\\.Add' -or
               $service -notmatch 'OpenLauncherUpdateFolderAsync' -or
-              $service -match '\.cmd|\.bat|EscapeBatchValue|ComSpec') {
-            throw "The launcher updater must stage the official ZIP under LocalAppData and must not create scripts."
+              $service -match '\\.cmd|\\.bat|EscapeBatchValue|ComSpec') {
+            throw "The launcher updater must extract under LocalAppData and copy with Robocopy without scripts."
           }
 
           if ($viewModel -notmatch 'CheckForLauncherUpdate' -or
               $viewModel -notmatch 'UpdateLauncherNow' -or
+              $viewModel -notmatch 'StartRobocopyLauncherUpdate' -or
+              $viewModel -notmatch 'Application\\.Current\\?\\.Shutdown' -or
               $viewModel -notmatch 'OpenLauncherUpdateFolder' -or
               $viewModel -notmatch 'HasStagedLauncherUpdate' -or
               $viewModel -notmatch 'Assembly\.GetExecutingAssembly\(\)\.GetName\(\)\.Version' -or
@@ -183,16 +188,12 @@ jobs:
           }
 
           if ($workflow -notmatch 'softprops/action-gh-release@v2' -or
-              $workflow -notmatch 'contents:\s+write' -or
-              $workflow -notmatch 'make_latest:\s+true' -or
-              $workflow -notmatch 'needs\.build\.outputs\.release_tag') {
-            throw "Automatic publishing of the current project release is incomplete."
-          }
-
-          if ($workflow -notmatch '--self-contained true' -or
-              $workflow -notmatch '-p:PublishReadyToRun=true' -or
-              $workflow -notmatch '-p:PublishSingleFile=false') {
-            throw "Release publishing must remain self-contained, ReadyToRun, and non-single-file."
+              $workflow -notmatch 'contents:\\s+write' -or
+              $workflow -notmatch 'make_latest:\\s+true' -or
+              $workflow -notmatch 'needs\\.build\\.outputs\\.release_tag' -or
+              $workflow -notmatch '\\$env:GITHUB_RUN_NUMBER' -or
+              $workflow -notmatch '-p:Version=1\\.0\\.\\$\\{\\{ github\\.run_number \\}\\}') {
+            throw "Automatic 1.0.x run-number releases and publishing are incomplete."
           }
 
           $selfSigningCommand = 'New' + '-SelfSignedCertificate'
@@ -359,6 +360,7 @@ jobs:
           --configuration Release
           --runtime win-x64
           --self-contained true
+          -p:Version=1.0.${{ github.run_number }}
           -p:PublishReadyToRun=true
           -p:PublishSingleFile=false
           -p:TieredCompilation=true

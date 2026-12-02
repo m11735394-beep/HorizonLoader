@@ -455,11 +455,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 update,
                 _shutdown.Token);
 
+            var robocopyLog = _modService.StartRobocopyLauncherUpdate(stagingDirectory);
             HasLauncherUpdate = false;
             HasStagedLauncherUpdate = true;
             LauncherUpdateStatus = Language == "EN"
-                ? $"Update downloaded. Close HorizonLoader, then copy the files from the update folder over the current installation.{Environment.NewLine}{stagingDirectory}"
-                : $"Оновлення завантажено! Закрийте лаунчер і скопіюйте файли з папки оновлення поверх поточної папки програми.{Environment.NewLine}{stagingDirectory}";
+                ? $"Update files are being copied with Windows Robocopy. HorizonLoader will close now; wait a few seconds before reopening it.{Environment.NewLine}Log: {robocopyLog}"
+                : $"Файли оновлення копіюються системною утилітою Robocopy. Лаунчер зараз закриється; зачекайте кілька секунд і запустіть його знову.{Environment.NewLine}Журнал: {robocopyLog}";
+
+            // Robocopy retries locked files; closing this process releases them.
+            await Task.Delay(750);
+            Application.Current?.Shutdown();
         }
         catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
         {
