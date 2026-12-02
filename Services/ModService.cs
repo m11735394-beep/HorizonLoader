@@ -694,7 +694,7 @@ public sealed class ModService
         await _githubDiscoveryGate.WaitAsync(ct);
         try
         {
-            var cachePath = Path.Combine(AppConfig.CacheDirectory, "github-mod-discovery.json");
+            var cachePath = Path.Combine(AppConfig.CacheDirectory, "github-mod-discovery-v2.json");
             GitHubDiscoveryCache? cached = null;
 
             if (File.Exists(cachePath))
