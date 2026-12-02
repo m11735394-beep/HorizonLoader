@@ -127,7 +127,7 @@ public partial class MainWindow : Window
         if (DataContext is MainViewModel vm)
         {
             vm.IsUpdateToastVisible = false;
-            vm.UpdateToastMod = null;
+            vm.ToastUpdateMod = null;
         }
     }
 
