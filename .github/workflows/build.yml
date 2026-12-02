@@ -6,11 +6,15 @@ on:
   pull_request:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: windows-latest
+    permissions:
+      contents: read
+    outputs:
+      create_release: ${{ steps.release-check.outputs.create_release }}
 
     steps:
       - name: Checkout
@@ -360,8 +364,38 @@ jobs:
             throw "Could not check v1.0.0 release. GitHub API returned HTTP $($response.StatusCode)."
           }
 
-      - name: Publish GitHub Release v1.0.0
+      - name: Upload release ZIP
         if: steps.release-check.outputs.create_release == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: HorizonLoader-release-zip
+          path: HorizonLoader-win-x64.zip
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HorizonLoader-win-x64
+          path: publish
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Publish GitHub Release v1.0.0
+    needs: build
+    if: needs.build.outputs.create_release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download release ZIP
+        uses: actions/download-artifact@v4
+        with:
+          name: HorizonLoader-release-zip
+          path: release
+
+      - name: Publish GitHub Release v1.0.0
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.0
@@ -372,17 +406,10 @@ jobs:
 
             Self-contained Windows x64 release. Extract the ZIP to a folder and run `HorizonLoader.exe` from that folder; keep the adjacent runtime files and `HorizonInGameMenu.dll` together.
 
-            This release is not Authenticode-signed. Verify the SHA-256 checksum shown in the GitHub Actions build log before redistributing the archive.
-          files: HorizonLoader-win-x64.zip
+            This release is not Authenticode-signed. Verify the SHA-256 checksum published with the release before redistributing the archive.
+          files: release/HorizonLoader-win-x64.zip
           draft: false
           prerelease: false
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: HorizonLoader-win-x64
-          path: publish
-          if-no-files-found: error
-          retention-days: 30
