@@ -458,8 +458,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             HasLauncherUpdate = false;
             HasStagedLauncherUpdate = true;
             LauncherUpdateStatus = Language == "EN"
-                ? $"Update downloaded. Close HorizonLoader, then copy the files from the update folder over the current installation.\\n{stagingDirectory}"
-                : $"Оновлення завантажено! Закрийте лаунчер і скопіюйте файли з папки оновлення поверх поточної папки програми.\\n{stagingDirectory}";
+                ? $"Update downloaded. Close HorizonLoader, then copy the files from the update folder over the current installation.{Environment.NewLine}{stagingDirectory}"
+                : $"Оновлення завантажено! Закрийте лаунчер і скопіюйте файли з папки оновлення поверх поточної папки програми.{Environment.NewLine}{stagingDirectory}";
         }
         catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
         {
