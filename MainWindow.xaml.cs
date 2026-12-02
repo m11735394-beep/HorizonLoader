@@ -79,7 +79,9 @@ public partial class MainWindow : Window
     {
         if (sender is not Button { DataContext: ModItem mod } || !mod.IsExternalInstallOnly ||
             !Uri.TryCreate(mod.SourceUrl, UriKind.Absolute, out var sourceUri) ||
-            sourceUri.Scheme != Uri.UriSchemeHttps)
+            (sourceUri.Scheme != Uri.UriSchemeHttps && sourceUri.Scheme != Uri.UriSchemeHttp) ||
+            (!sourceUri.Host.Equals("nexusmods.com", StringComparison.OrdinalIgnoreCase) &&
+             !sourceUri.Host.EndsWith(".nexusmods.com", StringComparison.OrdinalIgnoreCase)))
         {
             return;
         }
@@ -264,8 +266,16 @@ public partial class MainWindow : Window
                     _selectedMod, _detailsCts?.Token ?? CancellationToken.None);
             }
 
-            if (!string.IsNullOrWhiteSpace(_detailsVideoUrl))
-                Process.Start(new ProcessStartInfo(_detailsVideoUrl) { UseShellExecute = true });
+            if (!Uri.TryCreate(_detailsVideoUrl, UriKind.Absolute, out var videoUri) ||
+                videoUri.Scheme != Uri.UriSchemeHttps ||
+                !(videoUri.Host.Equals("youtube.com", StringComparison.OrdinalIgnoreCase) ||
+                  videoUri.Host.EndsWith(".youtube.com", StringComparison.OrdinalIgnoreCase) ||
+                  videoUri.Host.Equals("youtu.be", StringComparison.OrdinalIgnoreCase)))
+            {
+                return;
+            }
+
+            Process.Start(new ProcessStartInfo(videoUri.AbsoluteUri) { UseShellExecute = true });
         }
         catch
         {
