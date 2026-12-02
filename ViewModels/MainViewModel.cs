@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
 using System.Net.Http;
+using System.Reflection;
 using System.Windows.Data;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -47,6 +48,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string language = "UA";
     [ObservableProperty] private ModItem? toastUpdateMod;
     [ObservableProperty] private bool isUpdateToastVisible;
+    [ObservableProperty] private bool isCheckingLauncherUpdate;
+    [ObservableProperty] private bool isDownloadingLauncherUpdate;
+    [ObservableProperty] private bool hasLauncherUpdate;
+    [ObservableProperty] private string launcherUpdateStatus = string.Empty;
+    private ModService.LauncherUpdateInfo? _availableLauncherUpdate;
+
+    public string CurrentLauncherVersion { get; } = GetCurrentLauncherVersion();
+    public bool IsLauncherUpdateActionEnabled => !IsCheckingLauncherUpdate && !IsDownloadingLauncherUpdate;
+
+    private static string GetCurrentLauncherVersion()
+    {
+        var version = Assembly.GetExecutingAssembly().GetName().Version ?? new Version(1, 0, 0, 0);
+        return $"v{version.Major}.{version.Minor}.{Math.Max(0, version.Build)}";
+    }
     public string UpdateToastText => ToastUpdateMod is null ? string.Empty : $"Оновлення моду: {ToastUpdateMod.Name}";
 
     public event Action<ModItem>? ModDetailsRequested;
@@ -98,6 +113,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string AboutTitleText => Language == "EN" ? "About HorizonLoader" : "Про HorizonLoader";
     public string AboutDescText => Language == "EN" ? "HorizonLoader v1.0 • TLD mod management for the current test branch." : "HorizonLoader v1.0 • керування модами TLD для поточної тестової гілки.";
     public string GitHubText => Language == "EN" ? "Open GitHub repository" : "Відкрити репозиторій GitHub";
+    public string CurrentLauncherVersionText => Language == "EN"
+        ? $"Current version: {CurrentLauncherVersion}"
+        : $"Поточна версія: {CurrentLauncherVersion}";
+    public string CheckLauncherUpdateText => Language == "EN" ? "Check for updates" : "Перевірити оновлення";
+    public string UpdateLauncherNowText => Language == "EN" ? "Update now" : "Оновити зараз";
     public string TargetCompatibilityText => Language == "EN" ? "TARGET COMPATIBILITY" : "ЦІЛЬОВА СУМІСНІСТЬ";
     public string SaveSettingsText => Language == "EN" ? "Save settings" : "Зберегти налаштування";
     public string FiltersText => Language == "EN" ? "FILTERS" : "ФІЛЬТРИ";
@@ -147,7 +167,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private void RefreshLocalizedProperties()
     {
-        foreach (var name in new[] { nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(BepInExInstallText), nameof(BepInExInstallDescription), nameof(DetailsButtonText) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(CurrentLauncherVersionText), nameof(CheckLauncherUpdateText), nameof(UpdateLauncherNowText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(BepInExInstallText), nameof(BepInExInstallDescription), nameof(DetailsButtonText) }) OnPropertyChanged(name);
     }
 
     private bool FilterMod(object obj)
@@ -370,6 +390,96 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand] private void ShowCatalog() => SelectedSection = "Catalog";
     [RelayCommand] private void ShowInstalled() => SelectedSection = "Installed";
     [RelayCommand] private void ShowSettings() => SelectedSection = "Settings";
+
+    [RelayCommand]
+    private async Task CheckForLauncherUpdate()
+    {
+        IsCheckingLauncherUpdate = true;
+        HasLauncherUpdate = false;
+        _availableLauncherUpdate = null;
+        LauncherUpdateStatus = Language == "EN"
+            ? "Checking the official GitHub release..."
+            : "Перевіряю офіційний реліз GitHub...";
+
+        try
+        {
+            var update = await _modService.CheckForLauncherUpdateAsync(_shutdown.Token);
+            if (update.IsUpdateAvailable)
+            {
+                _availableLauncherUpdate = update;
+                HasLauncherUpdate = true;
+                LauncherUpdateStatus = Language == "EN"
+                    ? $"Available new version: {update.LatestVersion}"
+                    : $"Доступна нова версія: {update.LatestVersion}";
+            }
+            else
+            {
+                LauncherUpdateStatus = Language == "EN"
+                    ? $"You are using the latest version ({update.CurrentVersion})."
+                    : $"У тебе найновіша версія ({update.CurrentVersion}).";
+            }
+        }
+        catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            HasLauncherUpdate = false;
+            LauncherUpdateStatus = Language == "EN"
+                ? $"Update check failed: {ex.Message}"
+                : $"Не вдалося перевірити оновлення: {ex.Message}";
+        }
+        finally
+        {
+            IsCheckingLauncherUpdate = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task UpdateLauncherNow()
+    {
+        var update = _availableLauncherUpdate;
+        if (update is null || !update.IsUpdateAvailable || IsDownloadingLauncherUpdate)
+            return;
+
+        IsDownloadingLauncherUpdate = true;
+        LauncherUpdateStatus = Language == "EN"
+            ? $"Downloading {update.LatestVersion}..."
+            : $"Завантажую {update.LatestVersion}...";
+
+        try
+        {
+            await _modService.StartLauncherUpdateAsync(
+                update,
+                Environment.ProcessId,
+                _shutdown.Token);
+
+            LauncherUpdateStatus = Language == "EN"
+                ? "Update is ready. Closing HorizonLoader..."
+                : "Оновлення підготовлено. Закриваю HorizonLoader...";
+            Application.Current?.Shutdown();
+        }
+        catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            LauncherUpdateStatus = Language == "EN"
+                ? $"Update failed: {ex.Message}"
+                : $"Помилка оновлення: {ex.Message}";
+            _ = ShowToastAsync(LauncherUpdateStatus);
+        }
+        finally
+        {
+            IsDownloadingLauncherUpdate = false;
+        }
+    }
+
+    partial void OnIsCheckingLauncherUpdateChanged(bool value) =>
+        OnPropertyChanged(nameof(IsLauncherUpdateActionEnabled));
+
+    partial void OnIsDownloadingLauncherUpdateChanged(bool value) =>
+        OnPropertyChanged(nameof(IsLauncherUpdateActionEnabled));
 
     [RelayCommand]
     private Task OpenModsFolder() =>
