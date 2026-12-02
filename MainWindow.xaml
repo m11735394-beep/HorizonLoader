@@ -780,6 +780,8 @@
       <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
        <Button x:Name="ModDetailsInstallButton" Style="{StaticResource AccentButton}"
                Content="Встановити" Padding="18,10" Click="ModDetailsInstall_Click"/>
+       <Button x:Name="ModDetailsRemoveButton" Content="Видалити" Padding="16,10" Margin="8,0,0,0"
+               Click="ModDetailsRemove_Click" IsEnabled="False"/> 
        <Button Content="Відкрити сторінку на GitHub" Padding="16,10" Margin="8,0,0,0"
                Click="ModDetailsGitHub_Click"/>
        <Button Content="Закрити" Padding="16,10" Margin="8,0,0,0" Click="CloseModDetails_Click"/>
