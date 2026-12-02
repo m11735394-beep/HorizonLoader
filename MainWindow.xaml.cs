@@ -412,7 +412,7 @@ public partial class MainWindow : Window
 
     private void AnimatePageEnter(string section)
     {
-        var target = section switch
+        FrameworkElement target = section switch
         {
             "Catalog" => CatalogPage,
             "Installed" => InstalledPage,
