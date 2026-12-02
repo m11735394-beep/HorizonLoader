@@ -18,6 +18,8 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _detailsCts;
     private string _detailsVideoUrl = string.Empty;
     private bool _startupInitializationStarted;
+    private Point? _dashboardDragStartPoint;
+    private string? _dashboardDragTileId;
     public MainWindow()
     {
         InitializeComponent();
@@ -75,15 +77,16 @@ public partial class MainWindow : Window
 
     private void ModDownload_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { DataContext: ModItem mod })
+        if (sender is not Button { DataContext: ModItem mod } || !mod.IsExternalInstallOnly ||
+            !Uri.TryCreate(mod.SourceUrl, UriKind.Absolute, out var sourceUri) ||
+            sourceUri.Scheme != Uri.UriSchemeHttps)
+        {
             return;
-
-        if (!mod.IsExternalInstallOnly)
-            return;
+        }
 
         try
         {
-            Process.Start(new ProcessStartInfo(mod.SourceUrl) { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(sourceUri.AbsoluteUri) { UseShellExecute = true });
         }
         catch { }
     }
@@ -571,17 +574,49 @@ public partial class MainWindow : Window
         catch { }
     }
 
+    private void DashboardTile_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        _dashboardDragStartPoint = null;
+        _dashboardDragTileId = null;
+
+        var originalSource = e.OriginalSource as DependencyObject;
+        if (FindVisualParent<Button>(originalSource) is not null)
+            return;
+
+        var tileElement = FindVisualParent<FrameworkElement>(originalSource);
+        if (tileElement?.DataContext is not MainViewModel.DashboardTile tile)
+            return;
+
+        _dashboardDragStartPoint = e.GetPosition(DashboardTilesPanel);
+        _dashboardDragTileId = tile.Id;
+    }
+
+    private void DashboardTile_MouseUp(object sender, MouseButtonEventArgs e)
+    {
+        _dashboardDragStartPoint = null;
+        _dashboardDragTileId = null;
+    }
+
     private void DashboardTile_MouseMove(object sender, MouseEventArgs e)
     {
-        if (e.LeftButton != MouseButtonState.Pressed)
+        if (e.LeftButton != MouseButtonState.Pressed ||
+            _dashboardDragStartPoint is not Point startPoint ||
+            string.IsNullOrWhiteSpace(_dashboardDragTileId))
+        {
             return;
+        }
 
-        var source = FindVisualParent<FrameworkElement>(e.OriginalSource as DependencyObject);
-        var tile = source?.DataContext as MainViewModel.DashboardTile;
-        if (tile is null)
+        var currentPosition = e.GetPosition(DashboardTilesPanel);
+        if (Math.Abs(currentPosition.X - startPoint.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(currentPosition.Y - startPoint.Y) < SystemParameters.MinimumVerticalDragDistance)
+        {
             return;
+        }
 
-        DragDrop.DoDragDrop(source, tile.Id, DragDropEffects.Move);
+        var tileId = _dashboardDragTileId;
+        _dashboardDragStartPoint = null;
+        _dashboardDragTileId = null;
+        DragDrop.DoDragDrop(DashboardTilesPanel, tileId, DragDropEffects.Move);
     }
 
     private async void DashboardTiles_Drop(object sender, DragEventArgs e)
@@ -606,7 +641,9 @@ public partial class MainWindow : Window
 
         var item = vm.DashboardTiles[sourceIndex];
         vm.DashboardTiles.RemoveAt(sourceIndex);
-        targetIndex = Math.Min(targetIndex, vm.DashboardTiles.Count);
+        if (sourceIndex < targetIndex)
+            targetIndex--;
+        targetIndex = Math.Clamp(targetIndex, 0, vm.DashboardTiles.Count);
         vm.DashboardTiles.Insert(targetIndex, item);
         await vm.SaveDashboardTileOrderAsync();
         e.Handled = true;
