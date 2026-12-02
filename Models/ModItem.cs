@@ -42,7 +42,9 @@ public partial class ModItem : ObservableObject
     public string DownloadProgressText =>
         DownloadProgress <= 0 ? (Language == "EN" ? "Install" : "Встановити") : $"{DownloadProgress:0}% • {FormatSpeed(DownloadSpeedBytesPerSecond)}";
 
-    public string CompatibilityText => SupportedGameVersion;
+    public string CompatibilityText => string.Equals(SupportedGameVersion, "Unverified", StringComparison.OrdinalIgnoreCase)
+        ? (Language == "EN" ? "Unverified" : "Не перевірено")
+        : SupportedGameVersion;
     public string StarsText => Stars > 0 ? $"★ {Stars:N0}" : "★ —";
     public string LastUpdatedText => LastUpdated.HasValue
         ? LastUpdated.Value.LocalDateTime.ToString("dd.MM.yyyy")
@@ -90,6 +92,7 @@ public partial class ModItem : ObservableObject
         OnPropertyChanged(nameof(DownloadButtonText));
         OnPropertyChanged(nameof(FileSizeText));
         OnPropertyChanged(nameof(EnabledText));
+        OnPropertyChanged(nameof(CompatibilityText));
     }
 
     public string CategoryIconGeometry => Category switch
