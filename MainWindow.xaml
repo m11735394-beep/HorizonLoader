@@ -361,34 +361,76 @@
         </ItemsControl.ItemsPanel>
        </ItemsControl>
        </StackPanel>
-       <Border Background="#0F1219" BorderBrush="#252C39" BorderThickness="1" CornerRadius="14"
-               Padding="12" AllowDrop="True"
-               Visibility="{Binding IsClassicDashboard,Converter={StaticResource InverseBooleanToVisibilityConverter}}">
-        <ItemsControl x:Name="DashboardTilesPanel" ItemsSource="{Binding DashboardTiles}"
-                      AllowDrop="True" PreviewMouseMove="DashboardTile_MouseMove" Drop="DashboardTiles_Drop">
-         <ItemsControl.ItemsPanel>
-          <ItemsPanelTemplate>
-           <WrapPanel Orientation="Horizontal"/>
-          </ItemsPanelTemplate>
-         </ItemsControl.ItemsPanel>
-         <ItemsControl.ItemTemplate>
-          <DataTemplate>
-           <Button Width="220" Height="130" Margin="6" Padding="14"
-                   Background="#161B26" BorderBrush="#2A3445" BorderThickness="1"
-                   Command="{Binding DataContext.OpenDashboardTileCommand,RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
-                   CommandParameter="{Binding Id}">
-            <StackPanel HorizontalAlignment="Left">
-             <TextBlock Text="{Binding Title}" Foreground="#8F9AAF" FontSize="9" FontWeight="Bold"/>
-             <TextBlock Text="{Binding Value}" Foreground="White" FontSize="24" FontWeight="Bold" Margin="0,7,0,2"/>
-             <TextBlock Text="{Binding Description}" Foreground="#657187" FontSize="10" TextWrapping="Wrap" MaxHeight="35"/>
-             <TextBlock Text="↕ перетягніть" Foreground="#F59E0B" FontSize="8" Margin="0,8,0,0"/>
-            </StackPanel>
-           </Button>
-          </DataTemplate>
-         </ItemsControl.ItemTemplate>
-        </ItemsControl>
-       </Border>
+       <StackPanel Visibility="{Binding IsClassicDashboard,Converter={StaticResource InverseBooleanToVisibilityConverter}}">
+        <Border Background="#111722" BorderBrush="#2C394C" BorderThickness="1" CornerRadius="16"
+                Padding="20" Margin="0,0,0,16">
+         <Grid>
+          <Grid.ColumnDefinitions>
+           <ColumnDefinition Width="*"/>
+           <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0" VerticalAlignment="Center">
+           <TextBlock Text="ПЛИТКОВИЙ ДАШБОРД" Foreground="{DynamicResource AccentBrush}" FontSize="10" FontWeight="Bold"/>
+           <TextBlock Text="{Binding HomeTitleText}" Foreground="White" FontSize="28" FontWeight="Bold" Margin="0,3,0,0"/>
+           <TextBlock Text="{Binding Config.ModLoaderStatus}" Foreground="#AEB7C7" FontSize="12" Margin="0,6,0,0"/>
+           <TextBlock Text="{Binding Config.TargetGameVersion}" Foreground="#707B8F" FontSize="10" Margin="0,3,0,0"/>
+          </StackPanel>
+          <Button Grid.Column="1" Style="{StaticResource AccentButton}" MinWidth="250" Height="54"
+                  Padding="20,10" Margin="18,0,0,0"
+                  Content="{Binding LaunchGameText}" Command="{Binding LaunchGameCommand}"/>
+         </Grid>
+        </Border>
+
+        <Border Background="#0F1219" BorderBrush="#252C39" BorderThickness="1" CornerRadius="16" Padding="10">
+         <ItemsControl x:Name="DashboardTilesPanel" ItemsSource="{Binding DashboardTiles}"
+                       AllowDrop="True" PreviewMouseMove="DashboardTile_MouseMove" Drop="DashboardTiles_Drop">
+          <ItemsControl.ItemsPanel>
+           <ItemsPanelTemplate>
+            <WrapPanel Orientation="Horizontal" HorizontalAlignment="Left"/>
+           </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+           <DataTemplate>
+            <Border Width="330" MinWidth="320" Height="155" Margin="6" Padding="16"
+                    Background="#151B26" BorderBrush="#2A3445" BorderThickness="1" CornerRadius="14"
+                    AllowDrop="True">
+             <Grid>
+              <Grid.RowDefinitions>
+               <RowDefinition Height="Auto"/>
+               <RowDefinition Height="*"/>
+               <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+              <Grid Grid.Row="0">
+               <StackPanel Orientation="Horizontal">
+                <Border Background="{DynamicResource AccentBrush}" Width="5" Height="22" CornerRadius="3" Margin="0,0,9,0"/>
+                <TextBlock Text="{Binding Title}" Foreground="#F3F4F6" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+               </StackPanel>
+               <TextBlock Text="{Binding Value}" Foreground="{DynamicResource AccentBrush}" FontSize="18" FontWeight="Bold"
+                          HorizontalAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+              </Grid>
+
+              <TextBlock Grid.Row="1" Text="{Binding Description}" Foreground="#B7BFCE" FontSize="11"
+                         TextWrapping="Wrap" Margin="0,12,0,10" MaxHeight="58"/>
+
+              <StackPanel Grid.Row="2" Orientation="Horizontal">
+               <Button Content="{Binding PrimaryAction}"
+                       Command="{Binding DataContext.DashboardActionCommand,RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                       CommandParameter="{Binding Id}" Padding="10,7" Margin="0,0,7,0"/>
+               <Button Content="{Binding SecondaryAction}"
+                       Command="{Binding DataContext.DashboardActionCommand,RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                       CommandParameter="{Binding SecondaryAction}" Padding="10,7"/>
+              </StackPanel>
+             </Grid>
+            </Border>
+           </DataTemplate>
+          </ItemsControl.ItemTemplate>
+         </ItemsControl>
+        </Border>
+       </StackPanel>
       </StackPanel>
+     </ScrollViewer>
+
+     <!-- CATALOG -->      </StackPanel>
      </ScrollViewer>
 
      <!-- CATALOG -->
@@ -549,18 +591,70 @@
        <Border Style="{StaticResource SectionCard}" Padding="20" Margin="0,0,0,14">
         <StackPanel>
          <TextBlock Text="Кастомізація інтерфейсу" Foreground="White" FontSize="15" FontWeight="Bold"/>
-         <TextBlock Text="Акцент застосовується миттєво без перезапуску."
-                    Foreground="#7F8A9D" FontSize="11" Margin="0,3,0,12"/>
-         <TextBlock Text="Акцентний колір" Foreground="#AEB7C7" FontSize="10"/>
-         <StackPanel Orientation="Horizontal" Margin="0,7,0,12">
-          <Button Tag="#F59E0B" Content="Бурштиновий" Background="#F59E0B" Foreground="#111722" Padding="10,7" Margin="0,0,6,0" Click="AccentPreset_Click"/>
-          <Button Tag="#10B981" Content="Смарагдовий" Background="#10B981" Foreground="#07130E" Padding="10,7" Margin="0,0,6,0" Click="AccentPreset_Click"/>
-          <Button Tag="#3B82F6" Content="Неоново-синій" Background="#3B82F6" Foreground="White" Padding="10,7" Margin="0,0,6,0" Click="AccentPreset_Click"/>
-          <Button Tag="#8B5CF6" Content="Фіолетовий" Background="#8B5CF6" Foreground="White" Padding="10,7" Margin="0,0,6,0" Click="AccentPreset_Click"/>
-          <Button Tag="#EC4899" Content="Малиновий" Background="#EC4899" Foreground="White" Padding="10,7" Click="AccentPreset_Click"/>
+         <TextBlock Text="Комбіновані теми або власний відтінок застосовуються одразу та зберігаються автоматично."
+                    Foreground="#7F8A9D" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,12"/>
+
+         <TextBlock Text="Комбіновані теми" Foreground="#AEB7C7" FontSize="10"/>
+         <WrapPanel Margin="0,8,0,14">
+          <Button Tag="#FF7A18" Content="Захід сонця" Foreground="#F3F4F6" Padding="11,8" Margin="0,0,7,7" Click="AccentPreset_Click">
+           <Button.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+             <GradientStop Color="#F97316" Offset="0"/>
+             <GradientStop Color="#EC4899" Offset="1"/>
+            </LinearGradientBrush>
+           </Button.Background>
+          </Button>
+          <Button Tag="#A855F7" Content="Кіберпанк" Foreground="#F3F4F6" Padding="11,8" Margin="0,0,7,7" Click="AccentPreset_Click">
+           <Button.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+             <GradientStop Color="#8B5CF6" Offset="0"/>
+             <GradientStop Color="#06B6D4" Offset="1"/>
+            </LinearGradientBrush>
+           </Button.Background>
+          </Button>
+          <Button Tag="#10B981" Content="Смарагдовий ліс" Foreground="#F3F4F6" Padding="11,8" Margin="0,0,7,7" Click="AccentPreset_Click">
+           <Button.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+             <GradientStop Color="#064E3B" Offset="0"/>
+             <GradientStop Color="#10B981" Offset="1"/>
+            </LinearGradientBrush>
+           </Button.Background>
+          </Button>
+          <Button Tag="#F59E0B" Content="Бурштиновий стандарт" Foreground="#F3F4F6" Padding="11,8" Margin="0,0,7,7" Click="AccentPreset_Click">
+           <Button.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+             <GradientStop Color="#92400E" Offset="0"/>
+             <GradientStop Color="#F59E0B" Offset="1"/>
+            </LinearGradientBrush>
+           </Button.Background>
+          </Button>
+          <Button Tag="#06B6D4" Content="Неоновий океан" Foreground="#F3F4F6" Padding="11,8" Margin="0,0,7,7" Click="AccentPreset_Click">
+           <Button.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+             <GradientStop Color="#0F172A" Offset="0"/>
+             <GradientStop Color="#06B6D4" Offset="1"/>
+            </LinearGradientBrush>
+           </Button.Background>
+          </Button>
+         </WrapPanel>
+
+         <TextBlock Text="Власний відтінок" Foreground="#AEB7C7" FontSize="10"/>
+         <Grid Margin="0,8,0,0">
+          <Grid.RowDefinitions>
+           <RowDefinition Height="28"/>
+           <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <Slider Grid.Row="0" Style="{StaticResource HueSlider}"
+                  Value="{Binding Config.AccentHue,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+          <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
+           <Border Background="{DynamicResource AccentBrush}" BorderBrush="#FFFFFF33" BorderThickness="1" Width="34" Height="24" CornerRadius="6"/>
+           <TextBlock Text="{Binding Config.AccentHue,StringFormat=Hue: {0:0}°}" Foreground="#D5D9E2" FontSize="11" VerticalAlignment="Center" Margin="9,0,0,0"/>
+           <TextBlock Text="{Binding Config.AccentColor}" Foreground="#F3F4F6" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="14,0,0,0"/>
          </StackPanel>
-         <CheckBox IsChecked="{Binding Config.TileDashboardMode}" Content="Плитковий дашборд" Margin="0,4,0,0"/>
-         <TextBlock Text="У плитковому режимі шість блоків Головної можна перетягувати мишкою; порядок зберігається у конфігурації."
+         </Grid>
+
+         <CheckBox IsChecked="{Binding Config.TileDashboardMode}" Content="Плитковий дашборд" Margin="0,14,0,0"/>
+         <TextBlock Text="У плитковому режимі зверху залишається запуск гри, а нижче — великі перетягувані плитки з реальними діями."
                     Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
         </StackPanel>
        </Border>
