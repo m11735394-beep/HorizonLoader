@@ -1116,7 +1116,12 @@ public sealed class ModService
     public Task<int> ClearGameTemporaryCacheAsync(string gamePath, CancellationToken ct = default) =>
         Task.Run(() =>
         {
-            if (Process.GetProcessesByName("TheLongDrive").Length > 0)
+            var runningProcesses = Process.GetProcessesByName("TheLongDrive");
+            var gameIsRunning = runningProcesses.Length > 0;
+            foreach (var process in runningProcesses)
+                process.Dispose();
+
+            if (gameIsRunning)
                 throw new InvalidOperationException("Закрий The Long Drive перед очищенням кешу.");
 
             var directories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -1135,6 +1140,32 @@ public sealed class ModService
             {
                 directories.Add(Path.Combine(localAppData, "D3DSCache"));
                 directories.Add(Path.Combine(localAppData, "Unity", "cache"));
+            }
+
+            // Unity Player logs usually live below LocalLow/<Company>/<Product>.
+            var localLow = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                "AppData", "LocalLow");
+            if (Directory.Exists(localLow))
+            {
+                try
+                {
+                    foreach (var companyDirectory in Directory.EnumerateDirectories(localLow))
+                    {
+                        foreach (var productDirectory in Directory.EnumerateDirectories(companyDirectory))
+                        {
+                            var productName = Path.GetFileName(productDirectory);
+                            if (!productName.Contains("The Long Drive", StringComparison.OrdinalIgnoreCase) &&
+                                !productName.Contains("TheLongDrive", StringComparison.OrdinalIgnoreCase))
+                                continue;
+
+                            files.Add(Path.Combine(productDirectory, "Player.log"));
+                            files.Add(Path.Combine(productDirectory, "Player-prev.log"));
+                            files.Add(Path.Combine(productDirectory, "output_log.txt"));
+                        }
+                    }
+                }
+                catch { }
             }
 
             var removed = 0;
