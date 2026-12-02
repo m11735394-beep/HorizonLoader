@@ -1023,6 +1023,76 @@ public sealed class ModService
             return total;
         }, ct);
 
+    public async Task<IReadOnlyList<ModItem>> ScanLocalModsAsync(string gamePath, CancellationToken ct = default)
+    {
+        return await Task.Run(() =>
+        {
+            var roots = new List<string>();
+            if (!string.IsNullOrWhiteSpace(gamePath))
+            {
+                roots.Add(Path.Combine(gamePath, "BepInEx", "plugins"));
+                roots.Add(Path.Combine(gamePath, "Mods"));
+            }
+
+            roots.Add(Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                "TheLongDrive", "Mods"));
+
+            var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var root in roots.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                ct.ThrowIfCancellationRequested();
+                if (!Directory.Exists(root)) continue;
+
+                foreach (var file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var lower = file.ToLowerInvariant();
+                    if (lower.EndsWith(".dll") || lower.EndsWith(".dll.disabled"))
+                        files.Add(Path.GetFullPath(file));
+                }
+            }
+
+            var result = new List<ModItem>();
+            foreach (var file in files.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+            {
+                ct.ThrowIfCancellationRequested();
+
+                var activePath = file.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase)
+                    ? file[..^".disabled".Length]
+                    : file;
+                var fileName = Path.GetFileName(activePath);
+                var disabled = File.Exists(activePath + ".disabled");
+
+                result.Add(new ModItem
+                {
+                    Id = "local:" + activePath.ToLowerInvariant(),
+                    Name = Path.GetFileNameWithoutExtension(fileName),
+                    Version = "Local",
+                    Author = "Local mod",
+                    Description = "Локальний мод, знайдений HorizonLoader на диску.",
+                    Category = "Local",
+                    SourceUrl = "local:" + activePath,
+                    DownloadUrl = string.Empty,
+                    FileName = fileName,
+                    InstallPath = activePath,
+                    InstallMode = "Local",
+                    SupportedGameVersion = "Local",
+                    IsLiveDiscovery = false,
+                    IsVerifiedCompatibility = false,
+                    IsLocalOnly = true,
+                    IsInstalled = true,
+                    IsEnabled = !disabled,
+                    CompatibilityStatus = "Локальний файл",
+                    CompatibilityStatusKind = "Unknown",
+                    CanInstall = true
+                });
+            }
+
+            return (IReadOnlyList<ModItem>)result;
+        }, ct);
+    }
+
     public async Task RefreshInstallationStateAsync(
         IEnumerable<ModItem> mods,
         string modsPath,
@@ -1517,7 +1587,10 @@ public sealed class ModService
     }
 
     private string ResolveInstallFilePath(ModItem mod, string modsPath, string gamePath)
-    {
+    {        if (mod.IsLocalOnly && !string.IsNullOrWhiteSpace(mod.InstallPath))
+            return Path.GetFullPath(mod.InstallPath);
+
+
         var root = GetInstallRoot(mod, modsPath, gamePath);
         string relative;
 
