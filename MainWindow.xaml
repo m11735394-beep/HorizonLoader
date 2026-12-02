@@ -667,7 +667,7 @@
        </Grid>
       </Border>
       <StackPanel x:Name="ModDetailsTextHeader" Grid.Row="0" Margin="0,0,0,12">
-       <TextBlock x:Name="ModDetailsFallbackTitle" Text="{Binding Name}" Foreground="White"
+       <TextBlock x:Name="ModDetailsFallbackTitle" Foreground="White"
                   FontSize="23" FontWeight="SemiBold"/>
        <TextBlock x:Name="ModDetailsFallbackAuthor" Foreground="#AEB7C7"
                   FontSize="10" Margin="0,4,0,0"/>
