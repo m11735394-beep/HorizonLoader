@@ -85,6 +85,11 @@ jobs:
             throw "Lazy, cached release lookup is missing."
           }
 
+          if ($service -notmatch 'github-mod-discovery\.json' -or
+              $service -notmatch 'TimeSpan\.FromHours\(1\)') {
+            throw "One-hour persistent GitHub search cache is missing."
+          }
+
           if ($service -notmatch 'HideManagerGameObject = true') {
             throw "BepInEx Chainloader persistence setting is missing."
           }
