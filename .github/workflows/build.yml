@@ -89,6 +89,7 @@ jobs:
           if ($app -match 'CatalogSearch') {
             throw "The obsolete, separately templated CatalogSearch style must not be used."
           }
+          $service = Get-Content -Raw "Services/ModService.cs"
           $viewModel = Get-Content -Raw "ViewModels/MainViewModel.cs"
           $windowCode = Get-Content -Raw "MainWindow.xaml.cs"
           $project = Get-Content -Raw "HorizonLoader.csproj"
