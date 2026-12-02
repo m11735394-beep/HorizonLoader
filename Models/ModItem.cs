@@ -50,6 +50,7 @@ public partial class ModItem : ObservableObject
     public bool IsCurrentBuildCompatible => string.Equals(CompatibilityStatusKind, "Current", StringComparison.OrdinalIgnoreCase);
     public bool IsLegacyCompatible => string.Equals(CompatibilityStatusKind, "Legacy", StringComparison.OrdinalIgnoreCase);
     public bool IsMissingRelease => string.Equals(CompatibilityStatusKind, "Missing", StringComparison.OrdinalIgnoreCase);
+    public bool CanInstallOrRemove => CanInstall || IsInstalled;
 
     public bool IsCoreLoader => string.Equals(Category, "Core Loader", StringComparison.OrdinalIgnoreCase);
     public bool IsLegacy => string.Equals(SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase);
@@ -65,7 +66,7 @@ public partial class ModItem : ObservableObject
     }
 
     partial void OnIsDownloadingChanged(bool value) => OnPropertyChanged(nameof(DownloadButtonText));
-    partial void OnIsInstalledChanged(bool value) => OnPropertyChanged(nameof(DownloadButtonText));
+
     partial void OnDownloadProgressChanged(double value) => OnPropertyChanged(nameof(DownloadProgressText));
     partial void OnDownloadSpeedBytesPerSecondChanged(double value) => OnPropertyChanged(nameof(DownloadProgressText));
     partial void OnStarsChanged(int value) => OnPropertyChanged(nameof(StarsText));
@@ -77,7 +78,12 @@ public partial class ModItem : ObservableObject
         OnPropertyChanged(nameof(IsLegacyCompatible));
         OnPropertyChanged(nameof(IsMissingRelease));
     }
-    partial void OnCanInstallChanged(bool value) => OnPropertyChanged(nameof(CanInstall));
+    partial void OnCanInstallChanged(bool value) => OnPropertyChanged(nameof(CanInstallOrRemove));
+    partial void OnIsInstalledChanged(bool value)
+    {
+        OnPropertyChanged(nameof(DownloadButtonText));
+        OnPropertyChanged(nameof(CanInstallOrRemove));
+    }
 
     partial void OnLanguageChanged(string value)
     {
