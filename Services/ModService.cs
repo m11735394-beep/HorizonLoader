@@ -1971,9 +1971,9 @@ public sealed class ModService
         }, ct);
     }
 
-    public async Task BackupSavesAsync(CancellationToken ct = default)
+    public async Task<bool> BackupSavesAsync(CancellationToken ct = default)
     {
-        await Task.Run(() =>
+        return await Task.Run(() =>
         {
             ct.ThrowIfCancellationRequested();
 
@@ -1983,7 +1983,7 @@ public sealed class ModService
                 "Saves");
 
             if (!Directory.Exists(savesDir))
-                return;
+                return false;
 
             var backupRoot = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -2011,6 +2011,8 @@ public sealed class ModService
                 ct.ThrowIfCancellationRequested();
                 Directory.Delete(old, true);
             }
+
+            return true;
         }, ct);
     }
 
@@ -2380,6 +2382,8 @@ public sealed class ModService
                 startInfo.ArgumentList.Add("-gc-max-time-slice");
                 startInfo.ArgumentList.Add("3");
                 startInfo.ArgumentList.Add("-force-d3d11");
+                startInfo.ArgumentList.Add("-window-mode");
+                startInfo.ArgumentList.Add("exclusive");
             }
 
             var process = Process.Start(startInfo);
@@ -2421,7 +2425,7 @@ public sealed class ModService
     private static void LaunchThroughSteam(bool enableUnityPerformanceMode = false)
     {
         var url = enableUnityPerformanceMode
-            ? "steam://rungameid/1017180//-high%20-gc-max-time-slice%203%20-force-d3d11"
+            ? "steam://rungameid/1017180//-high%20-gc-max-time-slice%203%20-force-d3d11%20-window-mode%20exclusive"
             : "steam://rungameid/1017180";
 
         Process.Start(new ProcessStartInfo(url)
@@ -2600,7 +2604,9 @@ public sealed class ModService
         var resolved = await ResolveDownloadUrlAsync(uri.ToString(), ct);
         var sourcePath = new Uri(resolved).AbsolutePath;
         var sourceExtension = Path.GetExtension(sourcePath);
-        if (!uri.Host.EndsWith("github.com", StringComparison.OrdinalIgnoreCase) &&
+        var isGitHubHost = uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) ||
+                           uri.Host.Equals("www.github.com", StringComparison.OrdinalIgnoreCase);
+        if (!isGitHubHost &&
             !sourceExtension.Equals(".dll", StringComparison.OrdinalIgnoreCase) &&
             !sourceExtension.Equals(".zip", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Only .dll, .zip or GitHub release/repository URLs are supported.");
@@ -2882,10 +2888,11 @@ public sealed class ModService
         {
             var endpoint = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=uk&dt=t&q=" +
                            Uri.EscapeDataString(text);
-            using var response = await Http.GetAsync(endpoint, HttpCompletionOption.ResponseContentRead, ct);
+            using var response = await Http.GetAsync(endpoint, HttpCompletionOption.ResponseContentRead, ct)
+                .ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
 
-            var json = await response.Content.ReadAsStringAsync(ct);
+            var json = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             using var document = JsonDocument.Parse(json);
             var translated = new StringBuilder();
 
