@@ -140,6 +140,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private GUIStyle? _dangerButtonStyle;
     private GUIStyle? _disabledButtonStyle;
     private GUIStyle? _inputStyle;
+    private GUIStyle? _placeholderStyle;
+    private GUIStyle? _footerStatusStyle;
     private GUIStyle? _notesStyle;
     private GUIStyle? _cardStyle;
     private GUIStyle? _titleStyle;
@@ -337,17 +339,84 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             GUILayout.EndArea();
         }
 
-        GUILayout.Space(8f);
-        GUILayout.BeginHorizontal();
-        GUILayout.Label(
-            string.IsNullOrWhiteSpace(_operationMessage) ? "M — закрити оверлей" : _operationMessage,
-            _mutedStyle,
-            GUILayout.ExpandWidth(true));
-        GUILayout.Label("HorizonLoader", _mutedStyle, GUILayout.Width(110f));
-        GUILayout.EndHorizontal();
         GUILayout.EndVertical();
+        DrawOverlayFooter(panelRect);
 
         GUI.DragWindow(new Rect(0f, 0f, WindowWidth, 48f));
+    }
+
+    private void DrawOverlayFooter(Rect panelRect)
+    {
+        const float sidePadding = 18f;
+        const float buttonWidth = 235f;
+        const float brandWidth = 110f;
+        const float gap = 10f;
+
+        var footerY = panelRect.yMax - 28f;
+        var backupButtonRect = new Rect(
+            panelRect.xMax - sidePadding - buttonWidth,
+            footerY - 5f,
+            buttonWidth,
+            32f);
+        var brandRect = new Rect(
+            backupButtonRect.xMin - gap - brandWidth,
+            footerY,
+            brandWidth,
+            22f);
+        var statusWidth = Mathf.Max(80f, brandRect.xMin - sidePadding - gap);
+        var statusRect = new Rect(sidePadding, footerY, statusWidth, 22f);
+
+        var fullStatus = string.IsNullOrWhiteSpace(_operationMessage)
+            ? "M — закрити оверлей"
+            : _operationMessage;
+        var visibleStatus = FitStatusMessage(fullStatus, statusWidth);
+
+        GUI.Label(statusRect, new GUIContent(visibleStatus, fullStatus), _footerStatusStyle!);
+        GUI.Label(brandRect, "HorizonLoader", _mutedStyle!);
+
+        if (GUI.Button(
+                backupButtonRect,
+                _operationBusy ? "Створюю..." : "Зробити швидкий бекап сейву",
+                _accentButtonStyle!) && !_operationBusy)
+        {
+            _ = BackupSavesAsync();
+        }
+    }
+
+    private string FitStatusMessage(string message, float maxWidth)
+    {
+        if (string.IsNullOrEmpty(message))
+            return string.Empty;
+
+        var style = _footerStatusStyle!;
+        if (style.CalcSize(new GUIContent(message)).x <= maxWidth)
+            return message;
+
+        const string ellipsis = "...";
+        var low = 0;
+        var high = message.Length;
+
+        while (low < high)
+        {
+            var keepCount = (low + high + 1) / 2;
+            var keepLeft = (keepCount + 1) / 2;
+            var keepRight = keepCount / 2;
+            var candidate = message.Substring(0, keepLeft) + ellipsis +
+                (keepRight > 0 ? message.Substring(message.Length - keepRight, keepRight) : string.Empty);
+
+            if (style.CalcSize(new GUIContent(candidate)).x <= maxWidth)
+                low = keepCount;
+            else
+                high = keepCount - 1;
+        }
+
+        if (low <= 0)
+            return ellipsis;
+
+        var leftCount = (low + 1) / 2;
+        var rightCount = low / 2;
+        return message.Substring(0, leftCount) + ellipsis +
+            (rightCount > 0 ? message.Substring(message.Length - rightCount, rightCount) : string.Empty);
     }
 
     private void DrawStatusBar()
@@ -408,14 +477,21 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         GUILayout.Label("Мої моди", _titleStyle);
         GUILayout.Label("BepInEx\\plugins • увімкнення/вимкнення без виходу з гри", _mutedStyle);
         GUILayout.Space(7f);
-        _modSearch = GUILayout.TextField(_modSearch, _inputStyle, GUILayout.Height(34f));
+        GUI.SetNextControlName("HorizonModSearch");
+        var searchRect = GUILayoutUtility.GetRect(0f, 34f, GUILayout.ExpandWidth(true));
+        _modSearch = GUI.TextField(searchRect, _modSearch, _inputStyle!);
+        if (string.IsNullOrEmpty(_modSearch) &&
+            GUI.GetNameOfFocusedControl() != "HorizonModSearch")
+        {
+            GUI.Label(searchRect, "Пошук модів...", _placeholderStyle!);
+        }
         GUILayout.Space(7f);
 
         var filtered = _mods.Where(m =>
             string.IsNullOrWhiteSpace(_modSearch) ||
             m.Name.IndexOf(_modSearch, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
 
-        GUILayout.BeginScrollView(Vector2.zero, false, true, GUILayout.Height(Mathf.Max(205f, height - 135f)));
+        GUILayout.BeginScrollView(Vector2.zero, false, true, GUILayout.Height(Mathf.Max(205f, height - 105f)));
         foreach (var mod in filtered)
         {
             GUILayout.BeginHorizontal(_cardStyle!);
@@ -433,12 +509,6 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             GUILayout.Label(_mods.Count == 0 ? "У BepInEx\\plugins модів не знайдено." : "Нічого не знайдено.", _statusStyle);
         }
         GUILayout.EndScrollView();
-
-        GUILayout.BeginHorizontal();
-        GUILayout.Label(_operationMessage, _statusStyle, GUILayout.ExpandWidth(true));
-        if (GUILayout.Button(_operationBusy ? "Створюю..." : "Зробити швидкий бекап сейву", _accentButtonStyle, GUILayout.Width(235f), GUILayout.Height(34f)) && !_operationBusy)
-            _ = BackupSavesAsync();
-        GUILayout.EndHorizontal();
         GUILayout.EndArea();
     }
 
@@ -990,6 +1060,22 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         _inputStyle.normal.textColor = TextPrimary;
         _inputStyle.focused.textColor = Color.white;
 
+        _placeholderStyle = new GUIStyle(_inputStyle)
+        {
+            alignment = TextAnchor.MiddleLeft,
+            wordWrap = false,
+            clipping = TextClipping.Clip
+        };
+        _placeholderStyle.normal.background = null;
+        _placeholderStyle.hover.background = null;
+        _placeholderStyle.active.background = null;
+        _placeholderStyle.focused.background = null;
+        var placeholderColor = new Color(0.48f, 0.53f, 0.62f, 1f);
+        _placeholderStyle.normal.textColor = placeholderColor;
+        _placeholderStyle.hover.textColor = placeholderColor;
+        _placeholderStyle.active.textColor = placeholderColor;
+        _placeholderStyle.focused.textColor = placeholderColor;
+
         _notesStyle = new GUIStyle(_inputStyle)
         {
             alignment = TextAnchor.UpperLeft,
@@ -1012,6 +1098,12 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         _mutedStyle!.wordWrap = true;
         _statusStyle = LabelStyle(11, FontStyle.Normal, TextSecondary, TextAnchor.MiddleLeft);
         _statusStyle!.wordWrap = true;
+        _footerStatusStyle = new GUIStyle(_statusStyle)
+        {
+            alignment = TextAnchor.MiddleLeft,
+            wordWrap = false,
+            clipping = TextClipping.Clip
+        };
         _closeStyle = ButtonStyle(_dangerButton!, _dangerHover!, _dangerActive!, TextPrimary, 16);
     }
 
