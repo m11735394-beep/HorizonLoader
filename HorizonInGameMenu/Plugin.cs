@@ -631,5 +631,5 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             UnityEngine.Object.Destroy(texture);
     }
 
-    private sealed record ModEntry(string Name, string Path, bool Enabled);
+
 }
