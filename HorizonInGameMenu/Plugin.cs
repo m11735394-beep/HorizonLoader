@@ -404,7 +404,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         {
             fontSize = 14,
             alignment = TextAnchor.MiddleLeft,
-            clipping = TextClipping.Ellipsis,
+            clipping = TextClipping.Clip,
             wordWrap = false
         };
         _modNameStyle.normal.textColor = new Color(0.93f, 0.95f, 0.98f, 1f);
