@@ -123,7 +123,7 @@
        <EventTrigger RoutedEvent="MouseLeave"><BeginStoryboard><Storyboard>
         <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.15"/>
         <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.15"/>
-        <ColorAnimation Storyboard.TargetName="B" Storyboard.TargetProperty="Background.Color" To="{DynamicResource AccentBrush}" Duration="0:0:0.15"/>
+        <ColorAnimation Storyboard.TargetName="B" Storyboard.TargetProperty="Background.Color" To="#F59E0B" Duration="0:0:0.15"/>
        </Storyboard></BeginStoryboard></EventTrigger>
        <EventTrigger RoutedEvent="PreviewMouseDown"><BeginStoryboard><Storyboard>
         <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="0:0:0.08"/>
