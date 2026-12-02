@@ -445,10 +445,6 @@
 
        <Border Style="{StaticResource SectionCard}" Padding="20" Margin="0,0,0,14">
         <Grid>
-         <Border Width="36" Height="36" CornerRadius="10" Background="#F59E0B1A">
-          <TextBlock Text="⌂" Foreground="#FBBF24" FontSize="18"
-                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
-         </Border>
          <StackPanel>
           <TextBlock Text="{Binding PathsTitleText}" Foreground="White" FontSize="15" FontWeight="Bold"/>
           <TextBlock Text="{Binding PathsDescText}"
@@ -474,10 +470,6 @@
 
        <Border Style="{StaticResource SectionCard}" Padding="20" Margin="0,0,0,14">
         <Grid>
-         <Border Width="36" Height="36" CornerRadius="10" Background="#F59E0B1A">
-          <TextBlock Text="⚙" Foreground="#FBBF24" FontSize="17"
-                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
-         </Border>
          <StackPanel>
           <TextBlock Text="{Binding PerformanceTitleText}" Foreground="White" FontSize="15" FontWeight="Bold"/>
           <TextBlock Text="{Binding PerformanceDescText}"
@@ -505,10 +497,6 @@
 
        <Border Style="{StaticResource SectionCard}" Padding="20" Margin="0,0,0,14">
         <Grid>
-         <Border Width="36" Height="36" CornerRadius="10" Background="#F59E0B1A">
-          <TextBlock Text="i" Foreground="#FBBF24" FontSize="18" FontWeight="Bold"
-                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
-         </Border>
          <StackPanel>
           <TextBlock Text="{Binding AboutTitleText}" Foreground="White" FontSize="15" FontWeight="Bold"/>
           <TextBlock Text="{Binding AboutDescText}"
