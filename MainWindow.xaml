@@ -15,8 +15,8 @@
  <Window.Resources>
   <DataTemplate x:Key="ModCardTemplate">
    <Border x:Name="CardBorder"
-           Width="340"
-           Margin="0,0,14,16"
+           Width="290"
+           Margin="0,0,16,16"
            Background="#151923"
            BorderBrush="#262C3A"
            BorderThickness="1"
@@ -196,7 +196,9 @@
                 CommandParameter="{Binding}"
                 IsEnabled="{Binding CanInstallOrRemove}"/>
         <Button Padding="11,8" Margin="7,0,0,0"
-                Content="Детальніше" Click="ModDetails_Click" Tag="{Binding}"/>
+                Content="Детальніше"
+                Command="{Binding DataContext.OpenModDetailsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                CommandParameter="{Binding}"/>
        </StackPanel>
       </Grid>
      </Grid>
@@ -512,13 +514,10 @@
 
        <ItemsControl ItemsSource="{Binding Mods}"
                      ItemTemplate="{StaticResource ModCardTemplate}"
-                     VirtualizingPanel.IsVirtualizing="True"
-                     VirtualizingPanel.VirtualizationMode="Recycling"
-                     VirtualizingPanel.IsVirtualizingWhenGrouping="True"
-                     ScrollViewer.CanContentScroll="True">
+                     ScrollViewer.CanContentScroll="False">
         <ItemsControl.ItemsPanel>
          <ItemsPanelTemplate>
-          <VirtualizingStackPanel/>
+          <WrapPanel Orientation="Horizontal" HorizontalAlignment="Left"/>
          </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
        </ItemsControl>
@@ -633,7 +632,7 @@
           <TextBlock Text="{Binding AboutTitleText}" Foreground="White" FontSize="15" FontWeight="Bold"/>
           <TextBlock Text="{Binding AboutDescText}"
                      Foreground="#7F8A9D" FontSize="11" Margin="0,3,0,8"/>
-          <Button Content="{Binding GitHubText}" Width="170"
+          <Button Content="{Binding GitHubText}" MinWidth="180" Padding="18,10"
                   HorizontalAlignment="Left" Click="OpenGitHub_Click"/>
          </StackPanel>
         </Grid>
@@ -651,7 +650,7 @@
        </Border>
 
        <StackPanel Orientation="Horizontal" Margin="0,18,0,24">
-        <Button Style="{StaticResource AccentButton}" Content="{Binding SaveSettingsText}" Width="150" Command="{Binding SaveSettingsCommand}"/>
+        <Button Style="{StaticResource AccentButton}" Content="{Binding SaveSettingsText}" MinWidth="180" Padding="18,10" Command="{Binding SaveSettingsCommand}"/>
         <StackPanel Margin="18,0,0,0">
          <TextBlock Text="{Binding LanguageText}" Foreground="#AEB7C7" FontSize="10"/>
          <ComboBox SelectedValue="{Binding Language,UpdateSourceTrigger=PropertyChanged}" SelectedValuePath="Tag" Width="150" Margin="0,5,0,0">
@@ -775,6 +774,32 @@
                    LineHeight="19" TextWrapping="Wrap" Margin="0,8,0,0"/>
         <TextBlock x:Name="ModDetailsLoading" Text="Завантаження README…"
                    Foreground="#FBBF24" FontSize="11" Margin="0,12,0,0" Visibility="Collapsed"/>
+        <Border Background="#151923" BorderBrush="#262C3A" BorderThickness="1" CornerRadius="12"
+                Padding="12" Margin="0,16,0,0">
+         <Grid>
+          <Grid.ColumnDefinitions>
+           <ColumnDefinition Width="250"/>
+           <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <Border Grid.Column="0" Height="140" CornerRadius="9" ClipToBounds="True" Background="#0B0D12">
+           <Grid>
+            <Image x:Name="ModDetailsVideoPreview" Stretch="UniformToFill"/>
+            <Border Background="#99000000">
+             <TextBlock Text="▶" Foreground="White" FontSize="32" FontWeight="Bold"
+                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+           </Grid>
+          </Border>
+          <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+           <TextBlock Text="ВІДЕО-ОГЛЯД / ГЕЙМПЛЕЙ" Foreground="#F59E0B" FontSize="10" FontWeight="Bold"/>
+           <TextBlock x:Name="ModDetailsVideoStatus" Text="Пошук відео в README…"
+                      Foreground="#D6DAE3" FontSize="12" TextWrapping="Wrap" Margin="0,7,0,10"/>
+           <Button x:Name="ModDetailsVideoButton" Style="{StaticResource AccentButton}"
+                   Content="Дивитись відео-огляд на YouTube" Padding="18,10"
+                   Click="ModDetailsVideo_Click"/>
+          </StackPanel>
+         </Grid>
+        </Border>
        </StackPanel>
       </ScrollViewer>
       <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">

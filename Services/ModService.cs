@@ -150,6 +150,10 @@ public sealed class ModService
                 if (!string.IsNullOrWhiteSpace(commons))
                     return commons;
             }
+
+            var socialPreview = await SearchGitHubSocialPreviewAsync(repository, ct);
+            if (!string.IsNullOrWhiteSpace(socialPreview))
+                return socialPreview;
         }
         catch (OperationCanceledException)
         {
@@ -290,10 +294,19 @@ public sealed class ModService
             return false;
 
         var extension = Path.GetExtension(uri.AbsolutePath);
-        return extension.Equals(".png", StringComparison.OrdinalIgnoreCase) ||
-               extension.Equals(".jpg", StringComparison.OrdinalIgnoreCase) ||
-               extension.Equals(".jpeg", StringComparison.OrdinalIgnoreCase) ||
-               extension.Equals(".webp", StringComparison.OrdinalIgnoreCase);
+        if (extension.Equals(".png", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".jpg", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".jpeg", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".webp", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        return host.Contains("githubusercontent.com") ||
+               host.Contains("github.com") ||
+               host.Contains("githubassets.com") ||
+               host.Contains("user-images.githubusercontent.com") ||
+               host.Contains("wikimedia.org") ||
+               host.Contains("upload.wikimedia.org") ||
+               host.Contains("opengraph.githubassets.com");
     }
 
     private static string GetImageSearchKeywords(ModItem mod)
@@ -319,6 +332,88 @@ public sealed class ModService
             .ToArray();
 
         return words.Length == 0 ? string.Empty : string.Join(" ", words);
+    }
+
+    private static async Task<string?> SearchGitHubSocialPreviewAsync(string? repository, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(repository))
+            return null;
+
+        var endpoint = $"https://opengraph.githubassets.com/1/{repository}";
+        try
+        {
+            using var response = await Http.GetAsync(endpoint, HttpCompletionOption.ResponseHeadersRead, ct);
+            return response.IsSuccessStatusCode ? endpoint : null;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public async Task<string> GetModYouTubeUrlAsync(ModItem mod, CancellationToken ct = default)
+    {
+        if (mod is null)
+            return string.Empty;
+
+        try
+        {
+            var repository = TryGetGitHubRepository(mod.SourceUrl, mod.Id);
+            if (repository is not null)
+            {
+                var readmeUrl = $"https://api.github.com/repos/{repository}/readme";
+                var readme = await Http.GetFromJsonAsync<GitHubReadmeResponse>(readmeUrl, JsonOptions, ct);
+                var markdown = DecodeGitHubContent(readme?.Content, readme?.Encoding);
+                var youtube = ExtractFirstYouTubeUrl(markdown);
+                if (!string.IsNullOrWhiteSpace(youtube))
+                    return youtube;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+        }
+
+        return "https://www.youtube.com/results?search_query=" +
+               Uri.EscapeDataString($"The Long Drive {mod.Name} mod").Replace("%20", "+");
+    }
+
+    private static string? ExtractFirstYouTubeUrl(string markdown)
+    {
+        if (string.IsNullOrWhiteSpace(markdown))
+            return null;
+
+        var patterns = new[]
+        {
+            @"https?://(?:www\.)?youtube\.com/watch\?v=[^\s<>\)\]]+",
+            @"https?://(?:www\.)?youtube\.com/shorts/[^\s<>\)\]]+",
+            @"https?://youtu\.be/[^\s<>\)\]]+"
+        };
+
+        foreach (var pattern in patterns)
+        {
+            foreach (Match match in Regex.Matches(markdown, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+            {
+                var url = match.Value.TrimEnd('.', ',', ';', ')', ']', '"', '\'');
+                if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
+                {
+                    var host = uri.Host;
+                    if (host.Equals("youtube.com", StringComparison.OrdinalIgnoreCase) ||
+                        host.Equals("www.youtube.com", StringComparison.OrdinalIgnoreCase) ||
+                        host.Equals("youtu.be", StringComparison.OrdinalIgnoreCase))
+                        return uri.ToString();
+                }
+            }
+        }
+
+        return null;
     }
 
     private static async Task<string?> SearchCommonsImageAsync(string keywords, CancellationToken ct)

@@ -48,6 +48,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool isUpdateToastVisible;
     public string UpdateToastText => ToastUpdateMod is null ? string.Empty : $"Оновлення моду: {ToastUpdateMod.Name}";
 
+    public event Action<ModItem>? ModDetailsRequested;
+
     public bool IsCatalogActive => SelectedSection == "Catalog";
     public string NavHomeText => Language == "EN" ? "Home" : "Головна";
     public string NavCatalogText => Language == "EN" ? "Catalog" : "Каталог";
@@ -239,6 +241,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         ModsView.Refresh();
         InstalledModsView.Refresh();
+    }
+
+    [RelayCommand]
+    private void OpenModDetails(ModItem? mod)
+    {
+        if (mod is not null)
+            ModDetailsRequested?.Invoke(mod);
     }
 
     [RelayCommand] private void ShowHome() => SelectedSection = "Home";
@@ -576,6 +585,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public Task<string> ResolveModBannerUrlAsync(ModItem mod, CancellationToken ct = default) =>
         _modService.ResolveModBannerUrlAsync(mod, ct);
+
+    public Task<string> GetModYouTubeUrlAsync(ModItem mod, CancellationToken ct = default) =>
+        _modService.GetModYouTubeUrlAsync(mod, ct);
 
     private async Task ShowToastAsync(string message)
     {

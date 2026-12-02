@@ -25,6 +25,7 @@ public partial class MainWindow : Window
             if (DataContext is MainViewModel vm)
             {
                 vm.PropertyChanged += ViewModel_PropertyChanged;
+                vm.ModDetailsRequested += Vm_ModDetailsRequested;
                 await vm.InitializeAsync();
                 AnimatePageEnter(vm.SelectedSection);
             }
@@ -35,6 +36,7 @@ public partial class MainWindow : Window
             if (DataContext is MainViewModel vm)
             {
                 vm.PropertyChanged -= ViewModel_PropertyChanged;
+                vm.ModDetailsRequested -= Vm_ModDetailsRequested;
                 vm.Dispose();
             }
         };
@@ -50,6 +52,11 @@ public partial class MainWindow : Window
             e.Handled = true;
             await OpenModDetailsAsync(mod);
         }
+    }
+
+    private async void Vm_ModDetailsRequested(ModItem mod)
+    {
+        await OpenModDetailsAsync(mod);
     }
 
     private async void ModDetails_Click(object sender, RoutedEventArgs e)
@@ -91,16 +98,21 @@ public partial class MainWindow : Window
         ModDetailsLoading.Visibility = Visibility.Visible;
         ModDetailsInstallButton.Content = mod.IsInstalled ? "Оновити" : "Встановити";
         ModDetailsBanner.Source = null;
+        ModDetailsVideoPreview.Source = null;
+        ModDetailsVideoStatus.Text = "Пошук відео в README…";
+        ModDetailsVideoButton.IsEnabled = false;
         ModDetailsOverlay.Visibility = Visibility.Visible;
 
         try
         {
             var readmeTask = vm.GetModReadmeTextAsync(mod, ct);
             var bannerTask = vm.ResolveModBannerUrlAsync(mod, ct);
-            await Task.WhenAll(readmeTask, bannerTask);
+            var videoTask = vm.GetModYouTubeUrlAsync(mod, ct);
+            await Task.WhenAll(readmeTask, bannerTask, videoTask);
 
             var readme = await readmeTask;
             var bannerUrl = await bannerTask;
+            var videoUrl = await videoTask;
             if (!string.IsNullOrWhiteSpace(bannerUrl))
                 mod.ImageUrl = bannerUrl;
 
@@ -111,6 +123,23 @@ public partial class MainWindow : Window
 
             if (!string.IsNullOrWhiteSpace(mod.ImageUrl))
                 ModDetailsBanner.Source = await vm.GetImageAsync(mod.ImageUrl);
+
+            if (!string.IsNullOrWhiteSpace(videoUrl))
+            {
+                ModDetailsVideoButton.IsEnabled = true;
+                var isSearch = videoUrl.Contains("/results?search_query=", StringComparison.OrdinalIgnoreCase);
+                ModDetailsVideoStatus.Text = isSearch
+                    ? "Автор не додав відео в README — відкриється точний пошук на YouTube."
+                    : "Знайдено відео в README моду.";
+
+                var videoId = ExtractYouTubeVideoId(videoUrl);
+                if (!string.IsNullOrWhiteSpace(videoId))
+                {
+                    var thumbnail = await vm.GetImageAsync($"https://img.youtube.com/vi/{videoId}/hqdefault.jpg");
+                    if (thumbnail is not null)
+                        ModDetailsVideoPreview.Source = thumbnail;
+                }
+            }
         }
         catch (OperationCanceledException)
         {
@@ -126,6 +155,48 @@ public partial class MainWindow : Window
             if (!ct.IsCancellationRequested)
                 ModDetailsLoading.Visibility = Visibility.Collapsed;
         }
+    }
+
+    private async void ModDetailsVideo_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedMod is null || DataContext is not MainViewModel vm)
+            return;
+
+        try
+        {
+            var url = await vm.GetModYouTubeUrlAsync(
+                _selectedMod, _detailsCts?.Token ?? CancellationToken.None);
+
+            if (!string.IsNullOrWhiteSpace(url))
+                Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch
+        {
+        }
+    }
+
+    private static string? ExtractYouTubeVideoId(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            return null;
+
+        if (uri.Host.Equals("youtu.be", StringComparison.OrdinalIgnoreCase))
+            return uri.AbsolutePath.Trim('/').Split('/')[0];
+
+        if (uri.AbsolutePath.Equals("/watch", StringComparison.OrdinalIgnoreCase))
+        {
+            foreach (var part in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var pieces = part.Split('=', 2);
+                if (pieces.Length == 2 && pieces[0].Equals("v", StringComparison.OrdinalIgnoreCase))
+                    return Uri.UnescapeDataString(pieces[1]);
+            }
+        }
+
+        if (uri.AbsolutePath.StartsWith("/shorts/", StringComparison.OrdinalIgnoreCase))
+            return uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries).Skip(1).FirstOrDefault();
+
+        return null;
     }
 
     private void DismissUpdateToast_Click(object sender, RoutedEventArgs e)
