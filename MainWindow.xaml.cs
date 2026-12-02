@@ -118,6 +118,15 @@ public partial class MainWindow : Window
         }
     }
 
+    private void DismissUpdateToast_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+        {
+            vm.IsUpdateToastVisible = false;
+            vm.UpdateToastMod = null;
+        }
+    }
+
     private void CloseModDetails_Click(object sender, RoutedEventArgs e) => CloseModDetails();
 
     private void ModDetailsOverlay_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
