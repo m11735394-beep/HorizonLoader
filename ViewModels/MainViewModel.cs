@@ -173,7 +173,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (Application.Current is null) return;
         try
         {
-            var color = (Color)new ColorConverter().ConvertFromString(Config.AccentColor);
+            var color = (Color)System.Windows.Media.ColorConverter.ConvertFromString(Config.AccentColor);
             Application.Current.Resources["AccentBrush"] = new SolidColorBrush(color);
         }
         catch { }
