@@ -1176,6 +1176,58 @@ public sealed class ModService
         catch { return string.Empty; }
     }
 
+    public async Task<string> TranslateToUkrainianAsync(string text, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return text;
+
+        lock (_translationCache)
+        {
+            if (_translationCache.TryGetValue(text, out var cached))
+                return cached;
+        }
+
+        try
+        {
+            var endpoint = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=uk&dt=t&q=" +
+                           Uri.EscapeDataString(text);
+            using var response = await Http.GetAsync(endpoint, HttpCompletionOption.ResponseContentRead, ct);
+            response.EnsureSuccessStatusCode();
+
+            var json = await response.Content.ReadAsStringAsync(ct);
+            using var document = JsonDocument.Parse(json);
+            var translated = new StringBuilder();
+
+            if (document.RootElement.ValueKind == JsonValueKind.Array &&
+                document.RootElement.GetArrayLength() > 0 &&
+                document.RootElement[0].ValueKind == JsonValueKind.Array)
+            {
+                foreach (var part in document.RootElement[0].EnumerateArray())
+                {
+                    if (part.ValueKind == JsonValueKind.Array && part.GetArrayLength() > 0)
+                        translated.Append(part[0].GetString());
+                }
+            }
+
+            var result = translated.ToString().Trim();
+            if (string.IsNullOrWhiteSpace(result))
+                return text;
+
+            lock (_translationCache)
+                _translationCache[text] = result;
+
+            return result;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            return text;
+        }
+    }
+
     private static string CleanReadmeMarkdown(string markdown)
     {
         if (string.IsNullOrWhiteSpace(markdown)) return string.Empty;
