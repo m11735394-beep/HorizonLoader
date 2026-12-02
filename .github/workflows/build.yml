@@ -2,7 +2,7 @@ name: Build HorizonLoader
 
 on:
   push:
-    branches: ["**"]
+    branches: ["main"]
   pull_request:
 
 permissions:
@@ -16,6 +16,7 @@ jobs:
     outputs:
       create_release: ${{ steps.release-check.outputs.create_release }}
       release_tag: ${{ steps.version.outputs.release_tag }}
+      release_changelog: ${{ steps.changelog.outputs.body }}
 
     steps:
       - name: Checkout
@@ -33,9 +34,20 @@ jobs:
           if ($env:GITHUB_RUN_NUMBER -notmatch '^[0-9]+$') {
             throw "GitHub Actions run number is not a valid patch version."
           }
-          $version = "1.0.$env:GITHUB_RUN_NUMBER"
+          $version = "1.1.$env:GITHUB_RUN_NUMBER"
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "release_tag=v$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Build release changelog
+        id: changelog
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: |
+          $lines = git log -n 5 --pretty=format:"- %s"
+          if ([string]::IsNullOrWhiteSpace($lines)) { $lines = "- Automated build" }
+          "body<<CHANGELOG" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          $lines | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "CHANGELOG" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
       - name: Static project audit
         shell: pwsh
@@ -194,7 +206,7 @@ jobs:
               $workflow -notmatch 'needs\.build\.outputs\.release_tag' -or
               $workflow -notmatch '\$env:GITHUB_RUN_NUMBER' -or
               $workflow -notmatch '-p:Version=1\.0\.\$\{\{ github\.run_number \}\}') {
-            throw "Automatic 1.0.x run-number releases and publishing are incomplete."
+            throw "Automatic 1.1.x run-number releases and publishing are incomplete."
           }
 
           $selfSigningCommand = 'New' + '-SelfSignedCertificate'
@@ -358,8 +370,11 @@ jobs:
             }
           }
 
-          if ($main -notmatch '<WrapPanel Orientation="Horizontal" HorizontalAlignment="Left"/>') {
-            throw "Adaptive catalog WrapPanel is missing."
+          if ($main -notmatch 'CatalogRows' -or
+              $main -notmatch 'VirtualizingPanel.IsVirtualizing="True"' -or
+              $main -notmatch 'VirtualizingPanel.VirtualizationMode="Recycling"' -or
+              $main -notmatch 'ScrollViewer.CanContentScroll="True"') {
+            throw "Virtualized catalog rows are missing."
           }
 
           if ($main -notmatch 'Width="344"' -or
@@ -388,7 +403,10 @@ jobs:
           --configuration Release
           --runtime win-x64
           --self-contained true
-          -p:Version=1.0.${{ github.run_number }}
+          -p:Version=1.1.${{ github.run_number }}
+          -p:AssemblyVersion=1.1.${{ github.run_number }}.0
+          -p:FileVersion=1.1.${{ github.run_number }}.0
+          -p:InformationalVersion=1.1.${{ github.run_number }}
           -p:PublishReadyToRun=true
           -p:PublishSingleFile=false
           -p:TieredCompilation=true
@@ -528,7 +546,10 @@ jobs:
           body: |
             ## HorizonLoader ${{ needs.build.outputs.release_tag }}
 
-            Self-contained Windows x64 release. Extract the ZIP to a folder and run `HorizonLoader.exe` from that folder; keep the adjacent runtime files and `HorizonInGameMenu.dll` together.
+            ### Останні зміни
+            ${{ needs.build.outputs.release_changelog }}
+
+            Self-contained Windows x64 release. Extract the ZIP to a folder and run HorizonLoader.exe from that folder; keep the adjacent runtime files and HorizonInGameMenu.dll together.
 
             This release is not Authenticode-signed. Verify the SHA-256 checksum published with the release before redistributing the archive.
           files: |
