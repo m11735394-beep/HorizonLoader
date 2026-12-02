@@ -78,6 +78,52 @@ public sealed class ModService
         await JsonSerializer.SerializeAsync(stream, config, JsonOptions);
     }
 
+    private static async Task<List<ModItem>?> TryLoadCatalogCacheAsync(CancellationToken ct)
+    {
+        var cachePath = Path.Combine(AppConfig.CacheDirectory, "catalog-cache.json");
+        if (!File.Exists(cachePath)) return null;
+
+        try
+        {
+            var json = await File.ReadAllTextAsync(cachePath, ct);
+            var cached = JsonSerializer.Deserialize<List<ModItem>>(json, JsonOptions);
+            return cached is { Count: > 0 } ? cached : null;
+        }
+        catch (OperationCanceledException) { throw; }
+        catch { return null; }
+    }
+
+    public async Task<IReadOnlyList<ModItem>> LoadCatalogCacheAsync(CancellationToken ct = default)
+    {
+        var cached = await TryLoadCatalogCacheAsync(ct);
+        if (cached is { Count: > 0 }) return cached;
+        return JsonSerializer.Deserialize<List<ModItem>>(FallbackCatalog, JsonOptions) ?? [];
+    }
+
+    private static async Task SaveCatalogCacheAsync(IReadOnlyList<ModItem> catalog, CancellationToken ct)
+    {
+        try
+        {
+            Directory.CreateDirectory(AppConfig.CacheDirectory);
+            var path = Path.Combine(AppConfig.CacheDirectory, "catalog-cache.json");
+            var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                await File.WriteAllTextAsync(temporary, JsonSerializer.Serialize(catalog, JsonOptions), ct);
+                File.Move(temporary, path, true);
+            }
+            finally
+            {
+                try { if (File.Exists(temporary)) File.Delete(temporary); } catch { }
+            }
+        }
+        catch (OperationCanceledException) { throw; }
+        catch
+        {
+            // A catalog cache is an optimization; the live catalog remains usable.
+        }
+    }
+
     public async Task<IReadOnlyList<ModItem>> LoadCatalogAsync(AppConfig config, CancellationToken ct = default)
     {
         var catalog = new List<ModItem>();
@@ -95,7 +141,8 @@ public sealed class ModService
         }
 
         if (catalog.Count == 0)
-            catalog = JsonSerializer.Deserialize<List<ModItem>>(FallbackCatalog, JsonOptions) ?? [];
+            catalog = await TryLoadCatalogCacheAsync(ct)
+                ?? (JsonSerializer.Deserialize<List<ModItem>>(FallbackCatalog, JsonOptions) ?? []);
 
         // Online discovery combines the old community TLDModLoader registry
         // with paged GitHub discovery. Legacy entries are kept as 2023 Legacy.
@@ -177,6 +224,7 @@ public sealed class ModService
             }
         }
 
+        await SaveCatalogCacheAsync(catalog, ct);
         return catalog;
     }
 
@@ -1065,6 +1113,71 @@ public sealed class ModService
             return total;
         }, ct);
 
+    public Task<int> ClearGameTemporaryCacheAsync(string gamePath, CancellationToken ct = default) =>
+        Task.Run(() =>
+        {
+            if (Process.GetProcessesByName("TheLongDrive").Length > 0)
+                throw new InvalidOperationException("Закрий The Long Drive перед очищенням кешу.");
+
+            var directories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            if (!string.IsNullOrWhiteSpace(gamePath) && Directory.Exists(gamePath))
+            {
+                var dataDirectory = Path.Combine(gamePath, "TheLongDrive_Data");
+                directories.Add(Path.Combine(dataDirectory, "Temp"));
+                directories.Add(Path.Combine(dataDirectory, "Logs"));
+                files.Add(Path.Combine(dataDirectory, "output_log.txt"));
+            }
+
+            var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            if (!string.IsNullOrWhiteSpace(localAppData))
+            {
+                directories.Add(Path.Combine(localAppData, "D3DSCache"));
+                directories.Add(Path.Combine(localAppData, "Unity", "cache"));
+            }
+
+            var removed = 0;
+            foreach (var directory in directories)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (!Directory.Exists(directory)) continue;
+
+                try
+                {
+                    foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+                    {
+                        ct.ThrowIfCancellationRequested();
+                        try { File.Delete(file); removed++; } catch { }
+                    }
+
+                    foreach (var child in Directory.EnumerateDirectories(directory, "*", SearchOption.AllDirectories)
+                                 .OrderByDescending(path => path.Length))
+                    {
+                        ct.ThrowIfCancellationRequested();
+                        try { if (Directory.Exists(child)) Directory.Delete(child, false); } catch { }
+                    }
+                }
+                catch { }
+            }
+
+            foreach (var file in files)
+            {
+                ct.ThrowIfCancellationRequested();
+                try
+                {
+                    if (File.Exists(file))
+                    {
+                        File.Delete(file);
+                        removed++;
+                    }
+                }
+                catch { }
+            }
+
+            return removed;
+        }, ct);
+
     public async Task<IReadOnlyList<ModItem>> ScanLocalModsAsync(string gamePath, CancellationToken ct = default)
     {
         return await Task.Run(() =>
@@ -1557,8 +1670,40 @@ public sealed class ModService
         return Task.CompletedTask;
     }
 
-    public Task LaunchGameAsync()
+    public Task LaunchGameAsync(string gamePath, bool enableUnityPerformanceMode)
     {
+        var executable = string.IsNullOrWhiteSpace(gamePath)
+            ? string.Empty
+            : Path.Combine(gamePath, "TheLongDrive.exe");
+
+        if (!string.IsNullOrWhiteSpace(executable) && File.Exists(executable))
+        {
+            var startInfo = new ProcessStartInfo(executable)
+            {
+                WorkingDirectory = gamePath,
+                UseShellExecute = false
+            };
+
+            if (enableUnityPerformanceMode)
+            {
+                // This is a documented Unity Standalone Player option.
+                startInfo.ArgumentList.Add("-window-mode");
+                startInfo.ArgumentList.Add("exclusive");
+                startInfo.ArgumentList.Add("-screen-fullscreen");
+                startInfo.ArgumentList.Add("1");
+            }
+
+            var process = Process.Start(startInfo);
+            if (process is not null && enableUnityPerformanceMode)
+            {
+                try { process.PriorityClass = ProcessPriorityClass.High; }
+                catch { /* Elevated process priority is optional on restricted systems. */ }
+            }
+
+            return Task.CompletedTask;
+        }
+
+        // Keep the Steam protocol fallback for installations without a configured EXE path.
         Process.Start(new ProcessStartInfo("steam://run/1017180")
         {
             UseShellExecute = true
@@ -1769,6 +1914,101 @@ public sealed class ModService
         await using var sourceStream = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true);
         await using var targetStream = new FileStream(Path.Combine(targetDir, "HorizonInGameMenu.dll"), FileMode.Create, FileAccess.Write, FileShare.None, 65536, true);
         await sourceStream.CopyToAsync(targetStream, ct);
+    }
+
+    public bool ApplyBepInExLoggingOptimization(string gamePath, AppConfig config)
+    {
+        if (string.IsNullOrWhiteSpace(gamePath))
+            return false;
+
+        var configPath = Path.Combine(gamePath, "BepInEx", "config", "BepInEx.cfg");
+        if (!File.Exists(configPath))
+            return false;
+
+        var lines = File.ReadAllLines(configPath).ToList();
+        var sectionStart = lines.FindIndex(line =>
+            string.Equals(line.Trim(), "[Logging.Disk]", StringComparison.OrdinalIgnoreCase));
+
+        if (sectionStart < 0)
+        {
+            if (!config.OptimizeBepInExLogging)
+            {
+                config.HasOriginalBepInExDiskLogLevels = false;
+                config.OriginalBepInExDiskLogLevels = string.Empty;
+                return true;
+            }
+
+            if (lines.Count > 0 && !string.IsNullOrWhiteSpace(lines[^1]))
+                lines.Add(string.Empty);
+            lines.Add("[Logging.Disk]");
+            lines.Add("LogLevels = Error");
+            config.HasOriginalBepInExDiskLogLevels = true;
+            config.OriginalBepInExDiskLogLevels = string.Empty;
+            File.WriteAllLines(configPath, lines);
+            return true;
+        }
+
+        var sectionEnd = lines.Count;
+        for (var i = sectionStart + 1; i < lines.Count; i++)
+        {
+            var trimmed = lines[i].Trim();
+            if (trimmed.StartsWith("[", StringComparison.Ordinal) &&
+                trimmed.EndsWith("]", StringComparison.Ordinal))
+            {
+                sectionEnd = i;
+                break;
+            }
+        }
+
+        var settingIndex = -1;
+        for (var i = sectionStart + 1; i < sectionEnd; i++)
+        {
+            var trimmed = lines[i].Trim();
+            if (trimmed.StartsWith("LogLevels", StringComparison.OrdinalIgnoreCase) &&
+                (trimmed.Length == "LogLevels".Length ||
+                 char.IsWhiteSpace(trimmed["LogLevels".Length]) ||
+                 trimmed["LogLevels".Length] == '='))
+            {
+                settingIndex = i;
+                break;
+            }
+        }
+
+        if (config.OptimizeBepInExLogging)
+        {
+            if (!config.HasOriginalBepInExDiskLogLevels)
+            {
+                config.OriginalBepInExDiskLogLevels = settingIndex >= 0
+                    ? lines[settingIndex].Substring(lines[settingIndex].IndexOf('=') + 1).Trim()
+                    : string.Empty;
+                config.HasOriginalBepInExDiskLogLevels = true;
+            }
+
+            if (settingIndex >= 0)
+                lines[settingIndex] = "LogLevels = Error";
+            else
+                lines.Insert(sectionEnd, "LogLevels = Error");
+        }
+        else if (config.HasOriginalBepInExDiskLogLevels)
+        {
+            if (settingIndex >= 0)
+            {
+                if (string.IsNullOrWhiteSpace(config.OriginalBepInExDiskLogLevels))
+                    lines.RemoveAt(settingIndex);
+                else
+                    lines[settingIndex] = "LogLevels = " + config.OriginalBepInExDiskLogLevels;
+            }
+
+            config.HasOriginalBepInExDiskLogLevels = false;
+            config.OriginalBepInExDiskLogLevels = string.Empty;
+        }
+        else
+        {
+            return true;
+        }
+
+        File.WriteAllLines(configPath, lines);
+        return true;
     }
 
     private static void EnsureBepInExHideManagerGameObject(string gamePath)
