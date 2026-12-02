@@ -618,8 +618,15 @@ public sealed class ModService
 
     private static string GetCatalogIdentity(ModItem item)
     {
+        if (item.Id.StartsWith("tldloader:", StringComparison.OrdinalIgnoreCase))
+            return "tldloader-name:" + item.Name.Trim();
+
+        if (item.Id.StartsWith("github:", StringComparison.OrdinalIgnoreCase))
+            return item.Id[7..].Trim().TrimEnd('/');
+
         if (!string.IsNullOrWhiteSpace(item.SourceUrl))
             return item.SourceUrl.Trim().TrimEnd('/');
+
         return item.Id?.Trim() ?? item.Name.Trim();
     }
 
