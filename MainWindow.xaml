@@ -544,6 +544,10 @@
            </StackPanel>
            <TextBlock Text="{Binding LauncherUpdateStatus}" Foreground="#FBBF24"
                       FontSize="11" TextWrapping="Wrap" Margin="0,9,0,0"/>
+            <Button Content="{Binding OpenLauncherUpdateFolderText}" Padding="13,8"
+                    HorizontalAlignment="Left" Margin="0,10,0,0"
+                    Command="{Binding OpenLauncherUpdateFolderCommand}"
+                    Visibility="{Binding HasStagedLauncherUpdate,Converter={StaticResource BoolToVis}}"/>
           </StackPanel>
          </StackPanel>
         </Grid>
