@@ -35,6 +35,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     private bool _hasOriginalBepInExDiskLogLevels;
     private string _originalBepInExDiskLogLevels = string.Empty;
     private string _accentColor = "#F59E0B";
+    private double _accentHue = 38.4d;
     private bool _tileDashboardMode;
     private List<string> _dashboardTileOrder = new()
     {
@@ -53,7 +54,47 @@ public sealed class AppConfig : INotifyPropertyChanged
     public bool OptimizeBepInExLogging { get => _optimizeBepInExLogging; set => Set(ref _optimizeBepInExLogging, value); }
     public bool HasOriginalBepInExDiskLogLevels { get => _hasOriginalBepInExDiskLogLevels; set => Set(ref _hasOriginalBepInExDiskLogLevels, value); }
     public string OriginalBepInExDiskLogLevels { get => _originalBepInExDiskLogLevels; set => Set(ref _originalBepInExDiskLogLevels, value ?? string.Empty); }
-    public string AccentColor { get => _accentColor; set => Set(ref _accentColor, NormalizeAccent(value)); }
+    public string AccentColor
+    {
+        get => _accentColor;
+        set
+        {
+            var normalized = NormalizeAccent(value);
+            if (string.Equals(_accentColor, normalized, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            _accentColor = normalized;
+            OnPropertyChanged();
+
+            var hue = HexToHue(normalized);
+            if (Math.Abs(_accentHue - hue) > 0.01d)
+            {
+                _accentHue = hue;
+                OnPropertyChanged(nameof(AccentHue));
+            }
+        }
+    }
+
+    public double AccentHue
+    {
+        get => _accentHue;
+        set
+        {
+            var normalized = Math.Clamp(value, 0d, 360d);
+            if (Math.Abs(_accentHue - normalized) < 0.01d)
+                return;
+
+            _accentHue = normalized;
+            OnPropertyChanged();
+
+            var hex = HueToHex(normalized);
+            if (!string.Equals(_accentColor, hex, StringComparison.OrdinalIgnoreCase))
+            {
+                _accentColor = hex;
+                OnPropertyChanged(nameof(AccentColor));
+            }
+        }
+    }
     public bool TileDashboardMode { get => _tileDashboardMode; set => Set(ref _tileDashboardMode, value); }
     public List<string> DashboardTileOrder { get => _dashboardTileOrder; set => _dashboardTileOrder = value ?? new List<string>(); }
 
@@ -110,11 +151,70 @@ public sealed class AppConfig : INotifyPropertyChanged
 
     private static string NormalizeAccent(string? value)
     {
-        var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        if (string.IsNullOrWhiteSpace(value))
+            return "#F59E0B";
+
+        var text = value.Trim();
+        if (!text.StartsWith("#", StringComparison.Ordinal))
+            text = "#" + text;
+
+        if (text.Length == 7 &&
+            int.TryParse(text[1..], System.Globalization.NumberStyles.HexNumber, null, out _))
         {
-            "#F59E0B", "#10B981", "#3B82F6", "#8B5CF6", "#EC4899"
+            return text.ToUpperInvariant();
+        }
+
+        return "#F59E0B";
+    }
+
+    private static double HexToHue(string hex)
+    {
+        if (!int.TryParse(hex.TrimStart('#'), System.Globalization.NumberStyles.HexNumber, null, out var rgb))
+            return 38.4d;
+
+        var r = ((rgb >> 16) & 0xFF) / 255d;
+        var g = ((rgb >> 8) & 0xFF) / 255d;
+        var b = (rgb & 0xFF) / 255d;
+        var max = Math.Max(r, Math.Max(g, b));
+        var min = Math.Min(r, Math.Min(g, b));
+        var delta = max - min;
+
+        if (delta < 0.00001d)
+            return 0d;
+
+        var hue = max switch
+        {
+            var m when Math.Abs(m - r) < 0.00001d => 60d * (((g - b) / delta) % 6d),
+            var m when Math.Abs(m - g) < 0.00001d => 60d * (((b - r) / delta) + 2d),
+            _ => 60d * (((r - g) / delta) + 4d)
         };
-        return value is not null && allowed.Contains(value) ? value.ToUpperInvariant() : "#F59E0B";
+
+        return hue < 0d ? hue + 360d : hue;
+    }
+
+    private static string HueToHex(double hue)
+    {
+        var h = Math.Clamp(hue, 0d, 360d) / 60d;
+        var s = 0.86d;
+        var v = 0.96d;
+        var c = v * s;
+        var x = c * (1d - Math.Abs(h % 2d - 1d));
+        var m = v - c;
+
+        (double r, double g, double b) = h switch
+        {
+            < 1d => (c, x, 0d),
+            < 2d => (x, c, 0d),
+            < 3d => (0d, c, x),
+            < 4d => (0d, x, c),
+            < 5d => (x, 0d, c),
+            _ => (c, 0d, x)
+        };
+
+        var ri = (int)Math.Round((r + m) * 255d);
+        var gi = (int)Math.Round((g + m) * 255d);
+        var bi = (int)Math.Round((b + m) * 255d);
+        return $"#{ri:X2}{gi:X2}{bi:X2}";
     }
 
     private bool Set<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
