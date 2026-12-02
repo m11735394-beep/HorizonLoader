@@ -767,7 +767,6 @@
        <Border Background="#16803CCC" BorderThickness="0" CornerRadius="8" Padding="10,6" Margin="0,0,8,6">
         <TextBlock x:Name="ModDetailsStatus" Foreground="White" FontSize="10" FontWeight="Bold"/>
        </Border>
-       </Border>
       </WrapPanel>
       <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
        <StackPanel>
