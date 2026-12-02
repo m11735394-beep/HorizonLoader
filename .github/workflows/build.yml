@@ -145,32 +145,41 @@ jobs:
             throw "The game FPS boost and temporary-cache maintenance are incomplete."
           }
 
+          $obsoleteAppId = '705' + '970'
           if ($service -notmatch 'steam_appid\.txt' -or
-              $service -notmatch 'File\.WriteAllText\(steamAppIdPath, "705970"' -or
+              $service -notmatch 'File\.WriteAllText\(steamAppIdPath, "1017180"' -or
+              $service -notmatch 'File\.ReadAllText\(steamAppIdPath\)' -or
               $service -notmatch 'IsSteamLibraryPath\(gamePath\)' -or
-              $service -notmatch 'steam://rungameid/705970' -or
-              $service -notmatch 'UseShellExecute = true') {
-            throw "Steam AppID creation or the official Steam launch protocol is missing."
+              $service -notmatch 'steam://rungameid/1017180' -or
+              $service -notmatch 'UseShellExecute = true' -or
+              $service.Contains($obsoleteAppId)) {
+            throw "Steam AppID creation, stale-ID repair, or the official Steam launch protocol is incorrect."
           }
 
           if ($service -notmatch 'releases/latest' -or
               $service -notmatch 'CheckForLauncherUpdateAsync' -or
               $service -notmatch 'HorizonLoader-win-x64\.zip' -or
+              $service -notmatch 'DownloadAndStageLauncherUpdateAsync' -or
+              $service -notmatch 'Environment\.SpecialFolder\.LocalApplicationData' -or
+              $service -notmatch 'UpdateStaging' -or
               $service -notmatch 'ZipFile\.OpenRead' -or
               $service -notmatch 'ExtractToDirectory' -or
-              $service -notmatch 'update_horizon\.cmd' -or
-              $service -notmatch 'xcopy.* /E /Y /I') {
-            throw "The user-triggered launcher updater or its staged update script is incomplete."
+              $service -notmatch 'OpenLauncherUpdateFolderAsync' -or
+              $service -match '\.cmd|\.bat|EscapeBatchValue|ComSpec') {
+            throw "The launcher updater must stage the official ZIP under LocalAppData and must not create scripts."
           }
 
           if ($viewModel -notmatch 'CheckForLauncherUpdate' -or
               $viewModel -notmatch 'UpdateLauncherNow' -or
+              $viewModel -notmatch 'OpenLauncherUpdateFolder' -or
+              $viewModel -notmatch 'HasStagedLauncherUpdate' -or
               $viewModel -notmatch 'Assembly\.GetExecutingAssembly\(\)\.GetName\(\)\.Version' -or
               $main -notmatch 'CheckForLauncherUpdateCommand' -or
               $main -notmatch 'UpdateLauncherNowCommand' -or
+              $main -notmatch 'OpenLauncherUpdateFolderCommand' -or
               $main -notmatch 'CurrentLauncherVersionText' -or
-              $main -notmatch 'HasLauncherUpdate') {
-            throw "The About card is missing the user-triggered launcher update workflow."
+              $main -notmatch 'HasStagedLauncherUpdate') {
+            throw "The About card is missing user-triggered checking, staging status, or the open-update-folder action."
           }
 
           if ($workflow -notmatch 'softprops/action-gh-release@v2' -or
@@ -178,6 +187,19 @@ jobs:
               $workflow -notmatch 'make_latest:\s+true' -or
               $workflow -notmatch 'needs\.build\.outputs\.release_tag') {
             throw "Automatic publishing of the current project release is incomplete."
+          }
+
+          if ($workflow -notmatch '--self-contained true' -or
+              $workflow -notmatch '-p:PublishReadyToRun=true' -or
+              $workflow -notmatch '-p:PublishSingleFile=false') {
+            throw "Release publishing must remain self-contained, ReadyToRun, and non-single-file."
+          }
+
+          $selfSigningCommand = 'New' + '-SelfSignedCertificate'
+          $genericSelfSigningCommand = 'New' + '-SelfSigned'
+          if ($workflow.Contains($selfSigningCommand) -or
+              $workflow.Contains($genericSelfSigningCommand)) {
+            throw "Temporary self-signed certificate generation must not be part of the release workflow."
           }
 
           if ($main -notmatch 'Config\.EnableUnityPerformanceMode' -or
