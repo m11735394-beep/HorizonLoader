@@ -2849,7 +2849,7 @@ public sealed class ModService
 
     public static string FindGamePath()
     {
-        var steamRoots = new[]
+        var steamRoots = new List<string>
         {
             Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
@@ -2857,10 +2857,31 @@ public sealed class ModService
             Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
                 "Steam")
+        };
+
+        foreach (var registryKey in new[]
+        {
+            @"HKEY_CURRENT_USER\Software\Valve\Steam",
+            @"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Valve\Steam",
+            @"HKEY_LOCAL_MACHINE\SOFTWARE\Valve\Steam"
+        })
+        {
+            try
+            {
+                var registeredPath = Microsoft.Win32.Registry.GetValue(registryKey, "SteamPath", null) as string;
+                if (!string.IsNullOrWhiteSpace(registeredPath))
+                    steamRoots.Add(registeredPath.Replace('/', Path.DirectorySeparatorChar));
+            }
+            catch
+            {
+                // Registry access is optional; default and VDF library paths remain available.
+            }
         }
-        .Where(Directory.Exists)
-        .Distinct(StringComparer.OrdinalIgnoreCase)
-        .ToList();
+
+        steamRoots = steamRoots
+            .Where(Directory.Exists)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
         var candidates = new List<string>();
         foreach (var steamRoot in steamRoots)
