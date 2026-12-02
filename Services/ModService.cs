@@ -780,9 +780,8 @@ public sealed class ModService
                     SourceUrl = LegacyTldRegistrySource,
                     FileName = fileName,
                     InstallPath = direct && uri.AbsolutePath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
-                        ? "Mods/" + fileName : string.Empty,
-                    InstallMode = direct && uri.AbsolutePath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
-                        ? "Plugin" : "ModsFolder",
+                        ? fileName : string.Empty,
+                    InstallMode = "ModsFolder",
                     SupportedGameVersion = AppConfig.LegacyBuild,
                     IsLiveDiscovery = true,
                     IsVerifiedCompatibility = false,
