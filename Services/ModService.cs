@@ -159,10 +159,9 @@ public sealed class ModService
     }
 
     /// <summary>
-    /// Resolves a real preview image using three levels:
-    /// 1) the first non-badge screenshot/photo in the module README,
-    /// 2) a Wikimedia Commons bitmap search based on the module theme,
-    /// 3) an empty URL so the XAML category artwork remains the offline fallback.
+    /// Resolves a real preview image from the first usable README screenshot,
+    /// then falls back to the repository's GitHub OpenGraph artwork.
+    /// Returns an empty URL when neither remote image is available.
     /// </summary>
     public async Task<string> ResolveModBannerUrlAsync(ModItem mod, CancellationToken ct = default)
     {
