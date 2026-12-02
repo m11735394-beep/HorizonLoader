@@ -385,7 +385,11 @@
 
         <Border Background="#0F1219" BorderBrush="#252C39" BorderThickness="1" CornerRadius="16" Padding="10">
          <ItemsControl x:Name="DashboardTilesPanel" ItemsSource="{Binding DashboardTiles}"
-                       AllowDrop="True" PreviewMouseMove="DashboardTile_MouseMove" Drop="DashboardTiles_Drop">
+                       AllowDrop="True"
+                       PreviewMouseLeftButtonDown="DashboardTile_MouseDown"
+                       PreviewMouseLeftButtonUp="DashboardTile_MouseUp"
+                       PreviewMouseMove="DashboardTile_MouseMove"
+                       Drop="DashboardTiles_Drop">
           <ItemsControl.ItemsPanel>
            <ItemsPanelTemplate>
             <WrapPanel Orientation="Horizontal" HorizontalAlignment="Left"/>
@@ -707,7 +711,7 @@
                     Foreground="#7F8A9D" FontSize="11" Margin="0,3,0,10"/>
          <CheckBox IsChecked="{Binding Config.EnableUnityPerformanceMode}"
                    Content="Високий пріоритет процесу та Exclusive Fullscreen"/>
-         <TextBlock Text="HorizonLoader виставляє High priority та передає Unity -window-mode exclusive."
+         <TextBlock Text="HorizonLoader виставляє High priority і передає Unity -high -force-d3d11 -window-mode exclusive."
                     Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,8"/>
          <CheckBox IsChecked="{Binding Config.OptimizeBepInExLogging}"
                    Content="Зменшити дискове логування BepInEx до Error"/>
