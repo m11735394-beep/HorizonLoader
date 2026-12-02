@@ -60,7 +60,9 @@ public partial class ModItem : ObservableObject
     public bool IsCoreLoader => string.Equals(Category, "Core Loader", StringComparison.OrdinalIgnoreCase);
     public bool IsLegacy => string.Equals(SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase);
     public string EnabledText => Language == "EN" ? "Enabled" : "Увімкнено";
-    public string DownloadButtonText => IsDownloading ? DownloadProgressText : IsInstalled ? (Language == "EN" ? "Installed" : "Встановлено") : (Language == "EN" ? "Install" : "Встановити");
+    public string DownloadButtonText => IsExternalInstallOnly
+        ? (Language == "EN" ? "Open on Nexus Mods" : "Відкрити на Nexus Mods")
+        : IsDownloading ? DownloadProgressText : IsInstalled ? (Language == "EN" ? "Installed" : "Встановлено") : (Language == "EN" ? "Install" : "Встановити");
 
     partial void OnFileSizeChanged(long value) => OnPropertyChanged(nameof(FileSizeText));
     partial void OnSupportedGameVersionChanged(string value) => OnPropertyChanged(nameof(CompatibilityText));
