@@ -1,4 +1,5 @@
 using BepInEx;
+using BepInEx.Logging;
 using UnityEngine;
 
 namespace HorizonInGameMenu;
@@ -6,28 +7,65 @@ namespace HorizonInGameMenu;
 [BepInPlugin("m11735394-beep.horizonloader.ingame", "HorizonLoader In-Game Menu", "1.0.0")]
 public sealed class Plugin : BaseUnityPlugin
 {
-    private bool _visible;
+    private void Awake()
+    {
+        var host = new GameObject("HorizonInGameMenuHost");
+        host.hideFlags = HideFlags.HideAndDontSave;
+        DontDestroyOnLoad(host);
+        host.AddComponent<HorizonOverlayBehaviour>().Initialize(Logger);
+
+        Logger.LogInfo("HorizonLoader in-game companion loaded. Press M to toggle.");
+    }
+}
+
+/// <summary>
+/// Lives on its own persistent GameObject so scene changes cannot remove the
+/// overlay along with BepInEx's manager/plugin host object.
+/// </summary>
+public sealed class HorizonOverlayBehaviour : MonoBehaviour
+{
+    private ManualLogSource? _logger;
+    private bool _isOpen;
+    private int _lastToggleFrame = -1;
     private Rect _window = new Rect(40, 40, 520, 420);
     private Vector2 _scroll;
     private readonly List<ModEntry> _mods = new();
 
-    private void Awake()
+    internal void Initialize(ManualLogSource logger)
     {
-        DontDestroyOnLoad(gameObject);
+        _logger = logger;
         RefreshMods();
-        Logger.LogInfo("HorizonLoader in-game companion loaded. Press M to toggle.");
     }
 
     private void Update()
     {
         if (Input.GetKeyDown(KeyCode.M))
-        {
-            SetOverlayVisible(!_visible);
-            if (_visible) RefreshMods();
-        }
+            ToggleOverlay();
 
-        if (_visible && Input.GetKeyDown(KeyCode.Escape))
+        if (_isOpen && Input.GetKeyDown(KeyCode.Escape))
             SetOverlayVisible(false);
+
+        // The game may re-lock or hide the cursor while the overlay is open.
+        // Re-apply the desired state every frame until the menu is closed.
+        if (_isOpen)
+        {
+            Cursor.visible = true;
+            Cursor.lockState = CursorLockMode.None;
+        }
+    }
+
+    private void ToggleOverlay()
+    {
+        // Update and OnGUI can both receive the same M key press in one frame.
+        // Debounce them so one physical press only toggles the menu once.
+        if (_lastToggleFrame == Time.frameCount)
+            return;
+
+        _lastToggleFrame = Time.frameCount;
+        SetOverlayVisible(!_isOpen);
+
+        if (_isOpen)
+            RefreshMods();
     }
 
     private void RefreshMods()
@@ -80,11 +118,11 @@ public sealed class Plugin : BaseUnityPlugin
             }
 
             RefreshMods();
-            Logger.LogInfo($"HorizonLoader: {(mod.Enabled ? "disabled" : "enabled")} {mod.Name} (restart the game to apply).");
+            _logger?.LogInfo($"HorizonLoader: {(mod.Enabled ? "disabled" : "enabled")} {mod.Name} (restart the game to apply).");
         }
         catch (System.Exception ex)
         {
-            Logger.LogWarning($"HorizonLoader: unable to toggle {mod.Name}: {ex.Message}");
+            _logger?.LogWarning($"HorizonLoader: unable to toggle {mod.Name}: {ex.Message}");
         }
     }
 
@@ -97,16 +135,23 @@ public sealed class Plugin : BaseUnityPlugin
 
     private void SetOverlayVisible(bool visible)
     {
-        _visible = visible;
+        _isOpen = visible;
         Cursor.visible = visible;
-        Cursor.lockState = visible ? CursorLockMode.None : CursorLockMode.Locked;
-        if (!visible)
-            Cursor.lockState = CursorLockMode.None;
+        Cursor.lockState = CursorLockMode.None;
     }
 
     private void OnGUI()
     {
-        if (!_visible)
+        var currentEvent = Event.current;
+        if (currentEvent != null &&
+            currentEvent.type == EventType.KeyDown &&
+            currentEvent.keyCode == KeyCode.M)
+        {
+            ToggleOverlay();
+            currentEvent.Use();
+        }
+
+        if (!_isOpen)
             return;
 
         var previousBackground = GUI.backgroundColor;
