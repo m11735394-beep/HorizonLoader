@@ -1839,6 +1839,9 @@ public sealed class ModService
         {
             using var response = await Http.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead, ct);
             response.EnsureSuccessStatusCode();
+            const long maxModDownloadBytes = 1024L * 1024L * 1024L;
+            if (response.Content.Headers.ContentLength is > maxModDownloadBytes)
+                throw new InvalidDataException("The mod download exceeds the 1 GB safety limit.");
             var total = response.Content.Headers.ContentLength ?? mod.FileSize;
             await using var source = await response.Content.ReadAsStreamAsync(ct);
             var temp = Path.Combine(Path.GetTempPath(), $"HorizonLoader_{Guid.NewGuid():N}.download");
@@ -1847,11 +1850,18 @@ public sealed class ModService
             {
                 await using (var destination = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 131072, true))
                 {
-                    var buffer = new byte[131072]; long current = 0; int read;
+                    var buffer = new byte[131072];
+                    long current = 0;
+                    int read;
                     while ((read = await source.ReadAsync(buffer, ct)) > 0)
                     {
-                        await destination.WriteAsync(buffer.AsMemory(0, read), ct); current += read;
-                        var seconds = Math.Max(stopwatch.Elapsed.TotalSeconds, 0.001); mod.SetDownloadProgress(current, total, current / seconds);
+                        current += read;
+                        if (current > maxModDownloadBytes)
+                            throw new InvalidDataException("The mod download exceeded the 1 GB safety limit.");
+
+                        await destination.WriteAsync(buffer.AsMemory(0, read), ct);
+                        var seconds = Math.Max(stopwatch.Elapsed.TotalSeconds, 0.001);
+                        mod.SetDownloadProgress(current, total, current / seconds);
                     }
                 }
                 var isZip = Path.GetExtension(new Uri(downloadUrl).AbsolutePath).Equals(".zip", StringComparison.OrdinalIgnoreCase) ||
@@ -2114,10 +2124,19 @@ public sealed class ModService
                     }
                 }
 
+                if (entries.Count > 20000)
+                    throw new InvalidDataException("Archive contains too many files.");
+
+                const long maxExpandedArchiveBytes = 2L * 1024L * 1024L * 1024L;
+                long expandedArchiveBytes = 0;
+                var extractedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var fileIndex = 0;
                 foreach (var entry in entries)
                 {
                     ct.ThrowIfCancellationRequested();
+                    expandedArchiveBytes += entry.Length;
+                    if (expandedArchiveBytes > maxExpandedArchiveBytes)
+                        throw new InvalidDataException("Archive expands beyond the 2 GB safety limit.");
 
                     var relative = entry.FullName
                         .Replace('/', Path.DirectorySeparatorChar)
@@ -2135,6 +2154,9 @@ public sealed class ModService
                     {
                         relative = relative[wrapperRoot.Length..];
                     }
+
+                    if (!extractedPaths.Add(relative))
+                        throw new InvalidDataException("Archive contains duplicate file paths.");
 
                     var target = ResolveArchiveFilePath(root, relative);
                     Directory.CreateDirectory(Path.GetDirectoryName(target)!);
