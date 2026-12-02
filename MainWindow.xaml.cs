@@ -17,16 +17,29 @@ public partial class MainWindow : Window
     private ModItem? _selectedMod;
     private CancellationTokenSource? _detailsCts;
     private string _detailsVideoUrl = string.Empty;
+    private bool _startupInitializationStarted;
     public MainWindow()
     {
         InitializeComponent();
 
-        Loaded += async (_, _) =>
+        Loaded += (_, _) =>
         {
             if (DataContext is MainViewModel vm)
             {
                 vm.PropertyChanged += ViewModel_PropertyChanged;
                 vm.ModDetailsRequested += Vm_ModDetailsRequested;
+            }
+        };
+
+        // Let WPF paint the first frame before reading local caches or scanning mods.
+        ContentRendered += async (_, _) =>
+        {
+            if (_startupInitializationStarted)
+                return;
+
+            _startupInitializationStarted = true;
+            if (DataContext is MainViewModel vm)
+            {
                 await vm.InitializeAsync();
                 AnimatePageEnter(vm.SelectedSection);
             }
