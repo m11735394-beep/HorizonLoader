@@ -388,6 +388,15 @@ jobs:
             throw "Compact catalog cards or lazy details previews are missing."
           }
 
+          if ($plugin -notmatch 'DrawOverlayFooter' -or
+              $plugin -notmatch 'panelRect\.yMax - 28f' -or
+              $plugin -notmatch 'FitStatusMessage' -or
+              $plugin -notmatch 'Пошук модів\.\.\.' -or
+              $plugin -notmatch 'GUI\.GetNameOfFocusedControl' -or
+              $plugin -notmatch 'TextClipping\.Clip') {
+            throw "In-game overlay footer positioning or mod-search placeholder is missing."
+          }
+
           Write-Host "Static audit passed."
 
       - name: Restore HorizonInGameMenu
