@@ -32,7 +32,12 @@ jobs:
         run: |
           [xml]$projectXml = Get-Content -Raw "HorizonLoader.csproj"
           $version = [string]($projectXml.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -First 1)
-          if ($version -notmatch '^\d+\.\d+\.\d+(?:\.\d+)?      - name: Static project audit
+          if ($version -notmatch '^[0-9]+[.][0-9]+[.][0-9]+(?:[.][0-9]+)?$') {
+            throw "HorizonLoader.csproj must define a numeric three- or four-part Version."
+          }
+          "release_tag=v$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Static project audit
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
