@@ -87,6 +87,31 @@ public sealed class ModService
             }
             catch { }
         }
+        foreach (var mod in catalog)
+        {
+            if (mod.IsLiveDiscovery)
+                continue;
+
+            if (mod.IsVerifiedCompatibility)
+            {
+                mod.CompatibilityStatus = "Робочий • V2024.11.26b";
+                mod.CompatibilityStatusKind = "Current";
+                mod.CanInstall = !string.IsNullOrWhiteSpace(mod.DownloadUrl);
+            }
+            else if (string.Equals(mod.SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase))
+            {
+                mod.CompatibilityStatus = "Застарілий (2023)";
+                mod.CompatibilityStatusKind = "Legacy";
+                mod.CanInstall = !string.IsNullOrWhiteSpace(mod.DownloadUrl);
+            }
+            else if (string.IsNullOrWhiteSpace(mod.DownloadUrl))
+            {
+                mod.CompatibilityStatus = "Немає файлів релізу";
+                mod.CompatibilityStatusKind = "Missing";
+                mod.CanInstall = false;
+            }
+        }
+
         // Do not block the catalog UI on optional image APIs. Cards are rendered immediately
         // with their vector artwork; ImageUrl is filled in as remote previews resolve.
         _ = ResolveCatalogBannerUrlsSafeAsync(catalog, ct);
