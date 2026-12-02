@@ -76,6 +76,12 @@ public partial class MainWindow : Window
         ModDetailsStars.Text = mod.StarsText;
         ModDetailsUpdated.Text = $"Оновлено: {mod.LastUpdatedText}";
         ModDetailsStatus.Text = mod.CompatibilityStatus;
+        ModDetailsStatusBadge.Background = mod.CompatibilityStatusKind switch
+        {
+            "Current" => new SolidColorBrush(Color.FromArgb(0xCC, 0x16, 0x80, 0x3C)),
+            "Legacy" => new SolidColorBrush(Color.FromArgb(0xCC, 0xA6, 0x6A, 0x00)),
+            _ => new SolidColorBrush(Color.FromArgb(0xCC, 0x4B, 0x55, 0x63))
+        };
         ModDetailsInstallButton.IsEnabled = mod.CanInstall;
         ModDetailsInstallButton.Content = mod.IsInstalled ? "Оновити" : "Встановити";
         ModDetailsRemoveButton.IsEnabled = mod.IsInstalled;
@@ -83,7 +89,7 @@ public partial class MainWindow : Window
             ? "Опис README завантажується…"
             : mod.Description;
         ModDetailsLoading.Visibility = Visibility.Visible;
-        ModDetailsInstallButton.Content = mod.IsInstalled ? "Оновити / Видалити" : "Встановити";
+        ModDetailsInstallButton.Content = mod.IsInstalled ? "Оновити" : "Встановити";
         ModDetailsBanner.Source = null;
         ModDetailsOverlay.Visibility = Visibility.Visible;
 
@@ -147,12 +153,12 @@ public partial class MainWindow : Window
         if (_selectedMod is null || DataContext is not MainViewModel vm)
             return;
 
-        if (_selectedMod.IsInstalled)
-            await vm.RemoveCommand.ExecuteAsync(_selectedMod);
-        else
-            await vm.DownloadCommand.ExecuteAsync(_selectedMod);
+        if (!_selectedMod.CanInstall)
+            return;
 
-        ModDetailsInstallButton.Content = _selectedMod.IsInstalled ? "Видалити" : "Встановити";
+        await vm.DownloadCommand.ExecuteAsync(_selectedMod);
+        ModDetailsInstallButton.Content = _selectedMod.IsInstalled ? "Оновити" : "Встановити";
+        ModDetailsRemoveButton.IsEnabled = _selectedMod.IsInstalled;
     }
 
     private async void ModDetailsRemove_Click(object sender, RoutedEventArgs e)

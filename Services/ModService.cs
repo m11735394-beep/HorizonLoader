@@ -373,7 +373,7 @@ public sealed class ModService
         };
 
         var responses = await Task.WhenAll(endpoints.Select(endpoint =>
-            Http.GetFromJsonAsync<GitHubSearchResponse>(endpoint, JsonOptions, ct)));
+            SearchGitHubRepositoriesSafeAsync(endpoint, ct)));
 
         var repositories = responses
             .SelectMany(response => response?.Items ?? [])
@@ -548,6 +548,29 @@ public sealed class ModService
         if (string.IsNullOrWhiteSpace(text)) return false;
         return text.Contains("2023", StringComparison.OrdinalIgnoreCase) ||
                text.Contains("legacy", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static async Task<GitHubSearchResponse?> SearchGitHubRepositoriesSafeAsync(
+        string endpoint,
+        CancellationToken ct)
+    {
+        try
+        {
+            return await Http.GetFromJsonAsync<GitHubSearchResponse>(
+                endpoint, JsonOptions, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     private static bool IsRelevantGitHubMod(GitHubRepository repo)

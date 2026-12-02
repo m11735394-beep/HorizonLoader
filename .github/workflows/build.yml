@@ -18,6 +18,62 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
+      - name: Static project audit
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          [xml](Get-Content -Raw "App.xaml") | Out-Null
+          [xml](Get-Content -Raw "MainWindow.xaml") | Out-Null
+
+          $app = Get-Content -Raw "App.xaml"
+          $main = Get-Content -Raw "MainWindow.xaml"
+          $plugin = Get-Content -Raw "HorizonInGameMenu/Plugin.cs"
+          $loaderProject = Get-Content -Raw "HorizonLoader.csproj"
+          $companionProject = Get-Content -Raw "HorizonInGameMenu/HorizonInGameMenu.csproj"
+          $service = Get-Content -Raw "Services/ModService.cs"
+
+          if ($app -match "BannerScale" -or $main -match "BannerScale") {
+            throw "BannerScale reference remains in XAML."
+          }
+
+          $templates = [regex]::Matches($main, "(?s)<DataTemplate\b.*?</DataTemplate>")
+          foreach ($template in $templates) {
+            if ($template.Value -match "Storyboard\.TargetName") {
+              throw "Storyboard.TargetName found inside a DataTemplate."
+            }
+          }
+
+          if ($loaderProject -notmatch 'Compile Remove="HorizonInGameMenu') {
+            throw "HorizonLoader.csproj does not exclude HorizonInGameMenu sources."
+          }
+
+          if ($plugin -match "File\.Move\([^,]+,[^,]+,[^\)]*\)") {
+            throw "Unsupported three-argument File.Move detected in companion."
+          }
+
+          if ($plugin -match "\binit\s*;") {
+            throw "init-only property detected in netstandard2.1 companion."
+          }
+
+          if ($companionProject -notmatch 'UnityEngine\.Modules" Version="2021\.3\.33" IncludeAssets="compile"') {
+            throw "UnityEngine.Modules compile-only reference is missing."
+          }
+
+          if ($companionProject -notmatch 'BepInEx\.Core" Version="5\.4\.21" IncludeAssets="compile"') {
+            throw "BepInEx.Core compile-only reference is missing."
+          }
+
+          if ($service -notmatch 'per_page=50' -or $service -notmatch 'topic:the-long-drive') {
+            throw "Broad GitHub catalog search configuration is missing."
+          }
+
+          if ($main -notmatch 'VirtualizingStackPanel') {
+            throw "Catalog virtualization is missing."
+          }
+
+          Write-Host "Static audit passed."
+
       - name: Restore HorizonInGameMenu
         run: dotnet restore HorizonInGameMenu/HorizonInGameMenu.csproj
 

@@ -764,7 +764,7 @@
        <Border Background="#1B202C" BorderBrush="#303849" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,8,6">
         <TextBlock x:Name="ModDetailsUpdated" Foreground="#B8C0CF" FontSize="10"/>
        </Border>
-       <Border Background="#16803CCC" BorderThickness="0" CornerRadius="8" Padding="10,6" Margin="0,0,8,6">
+       <Border x:Name="ModDetailsStatusBadge" Background="#16803CCC" BorderThickness="0" CornerRadius="8" Padding="10,6" Margin="0,0,8,6">
         <TextBlock x:Name="ModDetailsStatus" Foreground="White" FontSize="10" FontWeight="Bold"/>
        </Border>
       </WrapPanel>
@@ -795,6 +795,25 @@
            Background="#171C26" BorderBrush="#3A4354" BorderThickness="1"
            CornerRadius="12" Padding="14,11" Margin="0,0,22,22" Panel.ZIndex="30"
            Visibility="{Binding IsUpdateToastVisible,Converter={StaticResource BooleanToVisibilityConverter}}">
+    <Border.RenderTransform>
+     <TranslateTransform X="20"/>
+    </Border.RenderTransform>
+    <Border.Style>
+     <Style TargetType="Border">
+      <Style.Triggers>
+       <DataTrigger Binding="{Binding IsUpdateToastVisible}" Value="True">
+        <DataTrigger.EnterActions>
+         <BeginStoryboard>
+          <Storyboard>
+           <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.22"/>
+           <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" From="20" To="0" Duration="0:0:0.22"/>
+          </Storyboard>
+         </BeginStoryboard>
+        </DataTrigger.EnterActions>
+       </DataTrigger>
+      </Style.Triggers>
+     </Style>
+    </Border.Style>
     <Grid MinWidth="330">
      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
      <StackPanel Grid.Column="0">
