@@ -79,7 +79,8 @@ public partial class MainWindow : Window
         _detailsVideoUrl = string.Empty;
 
         ModDetailsTitle.Text = mod.Name;
-        ModDetailsAuthor.Text = $"{mod.Author}  •  {mod.FileName}";
+        ModDetailsAuthor.Text = $"{mod.Author}  •  {(string.IsNullOrWhiteSpace(mod.FileName) ? mod.Version : mod.FileName)}";
+        ModDetailsFallbackAuthor.Text = ModDetailsAuthor.Text;
         ModDetailsCategory.Text = mod.Category;
         ModDetailsCompatibility.Text = mod.CompatibilityText;
         ModDetailsStars.Text = mod.StarsText;
@@ -100,6 +101,8 @@ public partial class MainWindow : Window
         ModDetailsLoading.Visibility = Visibility.Visible;
         ModDetailsBanner.Source = null;
         ModDetailsBannerHost.Visibility = Visibility.Collapsed;
+        ModDetailsTextHeader.Visibility = Visibility.Visible;
+        ModDetailsFallbackTitle.Text = mod.Name;
         ModDetailsVideoPreview.Source = null;
         ModDetailsVideoPreviewButton.IsEnabled = false;
         ModDetailsVideoPanel.Visibility = Visibility.Collapsed;
@@ -146,6 +149,7 @@ public partial class MainWindow : Window
                 {
                     ModDetailsBanner.Source = bannerImage;
                     ModDetailsBannerHost.Visibility = Visibility.Visible;
+                    ModDetailsTextHeader.Visibility = Visibility.Collapsed;
                     mod.ImageUrl = bannerUrl;
                 }
             }
