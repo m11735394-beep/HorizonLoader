@@ -113,7 +113,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string PerformanceTitleText => Language == "EN" ? "Performance & network" : "Продуктивність і мережа";
     public string PerformanceDescText => Language == "EN" ? "Keep the catalog online and control the lightweight image cache." : "Керуй онлайн-каталогом і легким кешем зображень.";
     public string UseOnlineCatalogText => Language == "EN" ? "Use online catalog" : "Використовувати онлайн-каталог";
-    public string UpdatesText => Language == "EN" ? "Automatically check installed mod updates" : "Автоматично перевіряти оновлення встановлених модів";
+    public string UpdatesText => Language == "EN" ? "Check installed mod updates after catalog refresh" : "Перевіряти оновлення модів після оновлення каталогу";
     public string CompanionText => Language == "EN" ? "Install in-game M companion menu" : "Встановити внутрішньоігрове меню M";
     public string CompanionDescText => Language == "EN" ? "When enabled, HorizonLoader copies HorizonInGameMenu.dll into BepInEx/plugins at startup." : "Якщо ввімкнено, HorizonLoader копіює HorizonInGameMenu.dll у BepInEx/plugins під час запуску.";
     public string CatalogUrlText => Language == "EN" ? "Catalog URL" : "URL каталогу";
@@ -268,11 +268,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         var q = SearchText.Trim();
 
-        return mod.Name.Contains(q, StringComparison.OrdinalIgnoreCase)
-            || mod.Author.Contains(q, StringComparison.OrdinalIgnoreCase)
-            || mod.Category.Contains(q, StringComparison.OrdinalIgnoreCase)
-            || mod.Description.Contains(q, StringComparison.OrdinalIgnoreCase)
-            || mod.SupportedGameVersion.Contains(q, StringComparison.OrdinalIgnoreCase);
+        return (mod.Name ?? string.Empty).Contains(q, StringComparison.OrdinalIgnoreCase)
+            || (mod.Author ?? string.Empty).Contains(q, StringComparison.OrdinalIgnoreCase)
+            || (mod.Category ?? string.Empty).Contains(q, StringComparison.OrdinalIgnoreCase)
+            || (mod.Description ?? string.Empty).Contains(q, StringComparison.OrdinalIgnoreCase)
+            || (mod.SupportedGameVersion ?? string.Empty).Contains(q, StringComparison.OrdinalIgnoreCase);
     }
 
     public async Task InitializeAsync()
@@ -488,8 +488,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 InstalledCount.ToString(),
                 latestInstalled is null
                     ? (Language == "EN" ? "No installed mods yet." : "Встановлених модів поки немає.")
-                    : (Language == "EN" ? $"Latest: {latestInstalled.Name}" : $"Останній: {latestInstalled.Name}"),
-                Language == "EN" ? "Toggle latest" : "Перемкнути останній",
+                    : (Language == "EN" ? $"First in library: {latestInstalled.Name}" : $"Перший у бібліотеці: {latestInstalled.Name}"),
+                Language == "EN" ? "Toggle first" : "Перемкнути перший",
                 "ToggleLatest",
                 Language == "EN" ? "Backup saves" : "Бекап сейвів",
                 "BackupSaves"),
@@ -1190,16 +1190,36 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private void AutoDetectGame()
+    private async Task AutoDetectGame()
     {
         Config.GamePath = ModService.FindGamePath();
         Config.ModsPath = ModService.ResolveModsPath(Config.GamePath);
 
         _modService.RefreshRuntimeStatus(Config);
 
-        StatusText = string.IsNullOrWhiteSpace(Config.GamePath)
-            ? (Language == "EN" ? "Steam game folder not found" : "Папку гри Steam не знайдено")
-            : (Language == "EN" ? $"The Long Drive detected • {Config.ModLoaderStatus}" : $"The Long Drive знайдено • {Config.ModLoaderStatus}");
+        if (string.IsNullOrWhiteSpace(Config.GamePath))
+        {
+            StatusText = Language == "EN"
+                ? "Steam game folder not found in the default or configured Steam libraries."
+                : "Папку гри не знайдено у стандартній або додаткових бібліотеках Steam.";
+            _ = ShowToastAsync(StatusText);
+            return;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(Config.ModsPath);
+            await _modService.SaveConfigAsync(Config);
+            StatusText = Language == "EN"
+                ? $"The Long Drive detected and saved • {Config.ModLoaderStatus}"
+                : $"The Long Drive знайдено й шлях збережено • {Config.ModLoaderStatus}";
+        }
+        catch (Exception ex)
+        {
+            StatusText = Language == "EN"
+                ? $"Game detected, but the path could not be saved: {ex.Message}"
+                : $"Гру знайдено, але шлях не вдалося зберегти: {ex.Message}";
+        }
 
         _ = ShowToastAsync(StatusText);
     }
