@@ -86,7 +86,7 @@ public partial class MainWindow : Window
         try
         {
             var readmeTask = vm.GetModReadmeTextAsync(mod, ct);
-            var bannerTask = _modService.ResolveModBannerUrlAsync(mod, ct);
+            var bannerTask = vm.ResolveModBannerUrlAsync(mod, ct);
             await Task.WhenAll(readmeTask, bannerTask);
 
             var readme = await readmeTask;
