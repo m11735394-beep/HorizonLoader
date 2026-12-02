@@ -84,6 +84,9 @@ jobs:
 
           $app = Get-Content -Raw "App.xaml"
           $main = Get-Content -Raw "MainWindow.xaml"
+          $splash = Get-Content -Raw "SplashWindow.xaml"
+          $appCode = Get-Content -Raw "App.xaml.cs"
+          $plugin = Get-Content -Raw "HorizonInGameMenu/Plugin.cs"
 
           if ($app -match '<ColorAnimation\b' -or $main -match '<ColorAnimation\b') {
             throw "ColorAnimation is not allowed in launcher XAML because runtime brushes may be gradients."
@@ -142,8 +145,21 @@ jobs:
 
           if ($windowCode -notmatch 'ContentRendered' -or
               $windowCode -notmatch '_startupInitializationStarted' -or
+              $windowCode -notmatch 'InitializeBeforeDisplayAsync' -or
               $windowCode -match 'Loaded\s*\+=\s*async') {
-            throw "Main window must defer expensive startup until after ContentRendered."
+            throw "Main window must share deferred startup initialization with the splash screen."
+          }
+
+          if ($splash -notmatch 'Width="420"' -or
+              $splash -notmatch 'Height="220"' -or
+              $splash -notmatch 'WindowStyle="None"' -or
+              $splash -notmatch 'Background="#0B0E14"' -or
+              $splash -notmatch 'Ініціалізація каталогу та перевірка BepInEx' -or
+              $splash -notmatch 'IsIndeterminate="True"' -or
+              $appCode -notmatch 'TimeSpan\.FromMilliseconds\(1200\)' -or
+              $appCode -notmatch 'TimeSpan\.FromSeconds\(0\.25\)' -or
+              $appCode -notmatch 'InitializeBeforeDisplayAsync') {
+            throw "The 420x220 splash, 1.2 second minimum and 0.25 second main-window fade are incomplete."
           }
 
           if ($viewModel -notmatch 'LoadCatalogCacheAsync' -or
@@ -401,8 +417,25 @@ jobs:
               $viewModel -notmatch 'filtered\.Skip\(i\)\.Take\(5\)' -or
               $main -notmatch 'Padding="10,6"' -or
               $main -notmatch 'ModDetailsBannerHost' -or
-              $main -notmatch 'ModDetailsVideoPreview_Click') {
-            throw "Five-column responsive catalog cards or compact actions are missing."
+              $main -notmatch 'ModDetailsVideoPreview_Click' -or
+              $main -notmatch 'CategoryAccentBrush' -or
+              $main -notmatch 'CategoryIconGeometry' -or
+              $main -notmatch 'ImageCache\.Url' -or
+              $main -notmatch 'CatalogSearchBox') {
+            throw "Five-column catalog, category/banner preview or pinned search UI is missing."
+          }
+
+          if ($main -notmatch 'Height="32"' -or
+              $main -notmatch 'ActiveDownloadName' -or
+              $main -notmatch 'ActiveDownloadProgress' -or
+              $main -notmatch 'ActiveDownloadStatus' -or
+              $main -notmatch 'IsDownloadProgressIndeterminate' -or
+              $viewModel -notmatch 'BeginDownloadTracking' -or
+              $viewModel -notmatch 'EndDownloadTracking' -or
+              $viewModel -notmatch 'PropertyChanged \+= TrackedDownload_PropertyChanged' -or
+              $modService -notmatch 'Extracting archive' -or
+              $modService -notmatch 'onDownloadStarted') {
+            throw "Steam-style module download bar or live download/extraction tracking is missing."
           }
 
           if ($plugin -notmatch 'DrawOverlayFooter' -or
@@ -412,6 +445,16 @@ jobs:
               $plugin -notmatch 'GUI\.GetNameOfFocusedControl' -or
               $plugin -notmatch 'TextClipping\.Clip') {
             throw "In-game overlay footer positioning or mod-search placeholder is missing."
+          }
+
+          if ($plugin -notmatch 'private void LateUpdate\(' -or
+              $plugin -notmatch 'Cursor\.visible = true' -or
+              $plugin -notmatch 'Cursor\.lockState = CursorLockMode\.None' -or
+              $plugin -notmatch 'EventType\.ScrollWheel && listRect\.Contains' -or
+              $plugin -notmatch 'Event\.current\.delta\.y \* 28f' -or
+              $plugin -notmatch 'fixedWidth = 14f' -or
+              $plugin -notmatch 'catalogListRect\.Contains') {
+            throw "In-game overlay cursor unlock and scroll-wheel handling are missing."
           }
 
           if ($mainWindowCode -notmatch 'DashboardTile_MouseDown' -or
