@@ -275,10 +275,12 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             var e = Event.current;
             if (e != null)
             {
-                if ((e.type == EventType.MouseDown || e.type == EventType.MouseUp ||
-                     e.type == EventType.MouseDrag || e.type == EventType.ScrollWheel) &&
-                    !_window.Contains(e.mousePosition))
+                if (e.type != EventType.Used &&
+                    (e.type == EventType.MouseDown || e.type == EventType.MouseUp ||
+                     e.type == EventType.MouseDrag || e.type == EventType.ScrollWheel))
                 {
+                    // Consume unhandled clicks inside the panel too, so blank
+                    // overlay space never leaks mouse input into the game.
                     e.Use();
                 }
 
@@ -685,8 +687,25 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         Directory.CreateDirectory(backupRoot);
 
         var target = Path.Combine(backupRoot, DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture));
-        CopyDirectory(source, target);
-        return target;
+        if (Directory.Exists(target))
+            target += "_" + Guid.NewGuid().ToString("N")[..6];
+
+        try
+        {
+            CopyDirectory(source, target);
+            return target;
+        }
+        catch
+        {
+            try
+            {
+                if (Directory.Exists(target))
+                    Directory.Delete(target, true);
+            }
+            catch { }
+
+            throw;
+        }
     }
 
     private static void CopyDirectory(string source, string destination)
