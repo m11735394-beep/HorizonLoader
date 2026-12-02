@@ -29,6 +29,9 @@ public partial class ModItem : ObservableObject
     [ObservableProperty] private string language = "UA";
     [ObservableProperty] private int stars;
     [ObservableProperty] private DateTimeOffset? lastUpdated;
+    [ObservableProperty] private string compatibilityStatus = "Немає файлів релізу";
+    [ObservableProperty] private string compatibilityStatusKind = "Missing";
+    [ObservableProperty] private bool canInstall = true;
 
     public string FileSizeText => FileSize <= 0
         ? (Language == "EN" ? "Size unknown" : "Розмір невідомий")
@@ -44,6 +47,10 @@ public partial class ModItem : ObservableObject
     public string LastUpdatedText => LastUpdated.HasValue
         ? LastUpdated.Value.LocalDateTime.ToString("dd.MM.yyyy")
         : (Language == "EN" ? "Unknown" : "Невідомо");
+    public bool IsCurrentBuildCompatible => string.Equals(CompatibilityStatusKind, "Current", StringComparison.OrdinalIgnoreCase);
+    public bool IsLegacyCompatible => string.Equals(CompatibilityStatusKind, "Legacy", StringComparison.OrdinalIgnoreCase);
+    public bool IsMissingRelease => string.Equals(CompatibilityStatusKind, "Missing", StringComparison.OrdinalIgnoreCase);
+
     public bool IsCoreLoader => string.Equals(Category, "Core Loader", StringComparison.OrdinalIgnoreCase);
     public bool IsLegacy => string.Equals(SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase);
     public string EnabledText => Language == "EN" ? "Enabled" : "Увімкнено";
@@ -63,6 +70,14 @@ public partial class ModItem : ObservableObject
     partial void OnDownloadSpeedBytesPerSecondChanged(double value) => OnPropertyChanged(nameof(DownloadProgressText));
     partial void OnStarsChanged(int value) => OnPropertyChanged(nameof(StarsText));
     partial void OnLastUpdatedChanged(DateTimeOffset? value) => OnPropertyChanged(nameof(LastUpdatedText));
+    partial void OnCompatibilityStatusChanged(string value) => OnPropertyChanged(nameof(CompatibilityStatus));
+    partial void OnCompatibilityStatusKindChanged(string value)
+    {
+        OnPropertyChanged(nameof(IsCurrentBuildCompatible));
+        OnPropertyChanged(nameof(IsLegacyCompatible));
+        OnPropertyChanged(nameof(IsMissingRelease));
+    }
+    partial void OnCanInstallChanged(bool value) => OnPropertyChanged(nameof(CanInstall));
 
     partial void OnLanguageChanged(string value)
     {
