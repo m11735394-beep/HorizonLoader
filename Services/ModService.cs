@@ -20,6 +20,7 @@ public sealed class ModService
     private static readonly Dictionary<string, Task<GitHubRelease?>> _githubReleaseCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly SemaphoreSlim _githubDiscoveryGate = new(1, 1);
     private static readonly SemaphoreSlim _legacyRegistryGate = new(1, 1);
+    private static readonly SemaphoreSlim _companionInstallGate = new(1, 1);
     private static readonly TimeSpan GitHubDiscoveryCacheDuration = TimeSpan.FromHours(1);
     private static readonly TimeSpan LegacyTldRegistryCacheDuration = TimeSpan.FromHours(1);
     private static readonly TimeSpan CommunityTldJsonCacheDuration = TimeSpan.FromHours(1);
@@ -3110,17 +3111,28 @@ public sealed class ModService
 
     public async Task InstallCompanionAsync(string gamePath, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath)) throw new InvalidOperationException("The game directory is not configured.");
-        var source = Path.Combine(AppContext.BaseDirectory, "HorizonInGameMenu.dll");
-        if (!File.Exists(source)) throw new FileNotFoundException("HorizonInGameMenu.dll was not found next to HorizonLoader.exe.", source);
+        await _companionInstallGate.WaitAsync(ct);
+        try
+        {
+            if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath))
+                throw new InvalidOperationException("The game directory is not configured.");
 
-        EnsureBepInExHideManagerGameObject(gamePath);
+            var source = Path.Combine(AppContext.BaseDirectory, "HorizonInGameMenu.dll");
+            if (!File.Exists(source))
+                throw new FileNotFoundException("HorizonInGameMenu.dll was not found next to HorizonLoader.exe.", source);
 
-        var targetDir = Path.Combine(gamePath, "BepInEx", "plugins", "HorizonLoader");
-        Directory.CreateDirectory(targetDir);
-        await using var sourceStream = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true);
-        await using var targetStream = new FileStream(Path.Combine(targetDir, "HorizonInGameMenu.dll"), FileMode.Create, FileAccess.Write, FileShare.None, 65536, true);
-        await sourceStream.CopyToAsync(targetStream, ct);
+            EnsureBepInExHideManagerGameObject(gamePath);
+
+            var targetDir = Path.Combine(gamePath, "BepInEx", "plugins", "HorizonLoader");
+            Directory.CreateDirectory(targetDir);
+            await using var sourceStream = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true);
+            await using var targetStream = new FileStream(Path.Combine(targetDir, "HorizonInGameMenu.dll"), FileMode.Create, FileAccess.Write, FileShare.None, 65536, true);
+            await sourceStream.CopyToAsync(targetStream, ct);
+        }
+        finally
+        {
+            _companionInstallGate.Release();
+        }
     }
 
     public bool ApplyBepInExLoggingOptimization(string gamePath, AppConfig config)
@@ -3287,11 +3299,26 @@ public sealed class ModService
         File.WriteAllLines(configPath, lines);
     }
 
-    public Task RemoveCompanionAsync(string gamePath, CancellationToken ct = default) => Task.Run(() =>
+    public async Task RemoveCompanionAsync(string gamePath, CancellationToken ct = default)
     {
-        var target = Path.Combine(gamePath ?? string.Empty, "BepInEx", "plugins", "HorizonLoader", "HorizonInGameMenu.dll");
-        if (File.Exists(target)) File.Delete(target);
-    }, ct);
+        await _companionInstallGate.WaitAsync(ct);
+        try
+        {
+            await Task.Run(() =>
+            {
+                if (string.IsNullOrWhiteSpace(gamePath))
+                    return;
+
+                var target = Path.Combine(gamePath, "BepInEx", "plugins", "HorizonLoader", "HorizonInGameMenu.dll");
+                if (File.Exists(target))
+                    File.Delete(target);
+            }, ct);
+        }
+        finally
+        {
+            _companionInstallGate.Release();
+        }
+    }
 
     private sealed class GitHubReadmeResponse
     {
