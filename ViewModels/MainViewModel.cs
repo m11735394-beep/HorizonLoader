@@ -20,6 +20,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly ModService _modService = new();
     private readonly ImageCacheService _imageCache;
     private readonly CancellationTokenSource _shutdown = new();
+    private readonly SemaphoreSlim _downloadOperationGate = new(1, 1);
+    private ModItem? _trackedDownloadMod;
     private CancellationTokenSource? _searchDebounceCts;
     private CancellationTokenSource? _accentSaveCts;
     private bool _configReady;
@@ -58,6 +60,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool isUpdateToastVisible;
     [ObservableProperty] private bool isCheckingLauncherUpdate;
     [ObservableProperty] private bool isDownloadingLauncherUpdate;
+    [ObservableProperty] private bool isDownloadBarVisible;
+    [ObservableProperty] private string activeDownloadName = string.Empty;
+    [ObservableProperty] private string activeDownloadStatus = string.Empty;
+    [ObservableProperty] private double activeDownloadProgress;
+    [ObservableProperty] private bool isDownloadProgressIndeterminate;
+    [ObservableProperty] private string activeDownloadProgressText = string.Empty;
     [ObservableProperty] private bool hasLauncherUpdate;
     [ObservableProperty] private bool hasStagedLauncherUpdate;
     [ObservableProperty] private string launcherUpdateStatus = string.Empty;
@@ -369,6 +377,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 installedSnapshot, Config.ModsPath, Config.GamePath, _shutdown.Token);
 
             await ApplyVerifiedModsAsync(_shutdown.Token);
+            await _modService.ResolveCatalogBannerUrlsSafeAsync(
+                installedSnapshot.Where(mod => !mod.IsLocalOnly).Take(30).ToList(),
+                _shutdown.Token);
             await Application.Current.Dispatcher.InvokeAsync(() =>
             {
                 RebuildDerivedLists();
@@ -944,13 +955,23 @@ public partial class MainViewModel : ObservableObject, IDisposable
             CompatibilityWarningText =
                 $"“{mod.Name}” is marked {AppConfig.LegacyBuild}. " +
                 $"The selected target is {AppConfig.CurrentTestBuild}; " +
-                "the engine and file layout changed, so installing this legacy mod may crash the game. " +
-                "Switch the compatibility filter to 2023 Legacy or choose a confirmed 2024 build.";
+                "the engine and file layout changed, so this legacy package is blocked for the current target. " +
+                "Choose a mod explicitly verified for the current 2024 test build.";
 
             IsCompatibilityWarningVisible = true;
             return;
         }
 
+        if (!_downloadOperationGate.Wait(0))
+        {
+            StatusText = Language == "EN"
+                ? "Another mod download is already running."
+                : "Інше завантаження мода вже виконується.";
+            _ = ShowToastAsync(StatusText);
+            return;
+        }
+
+        BeginDownloadTracking(mod);
         try
         {
             await _modService.DownloadModAsync(
@@ -967,6 +988,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             StatusText = $"Install failed • {ex.Message}";
             _ = ShowToastAsync($"Install failed: {ex.Message}");
         }
+        finally
+        {
+            EndDownloadTracking();
+            _downloadOperationGate.Release();
+        }
     }
 
     [RelayCommand]
@@ -979,9 +1005,28 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
+        if (!_downloadOperationGate.Wait(0))
+        {
+            StatusText = Language == "EN"
+                ? "Another mod download is already running."
+                : "Інше завантаження мода вже виконується.";
+            _ = ShowToastAsync(StatusText);
+            return;
+        }
+
+        BeginDownloadTracking(null, Language == "EN" ? "Preparing URL download..." : "Підготовка завантаження за URL...");
         try
         {
-            var mod = await _modService.AddModFromUrlAsync(url, Config.ModsPath, Config.GamePath, _shutdown.Token);
+            var mod = await _modService.AddModFromUrlAsync(
+                url,
+                Config.ModsPath,
+                Config.GamePath,
+                _shutdown.Token,
+                resolvedMod =>
+                {
+                    resolvedMod.Language = Language;
+                    BeginDownloadTracking(resolvedMod);
+                });
             Mods.Add(mod);
             CustomModUrl = string.Empty;
             RebuildDerivedLists();
@@ -1004,6 +1049,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             StatusText = $"URL install failed • {ex.Message}";
             _ = ShowToastAsync($"URL install failed: {ex.Message}");
+        }
+        finally
+        {
+            EndDownloadTracking();
+            _downloadOperationGate.Release();
         }
     }
 
@@ -1260,6 +1310,80 @@ public partial class MainViewModel : ObservableObject, IDisposable
         CompatibilityWarningText = string.Empty;
     }
 
+    private void BeginDownloadTracking(ModItem? mod, string? fallbackName = null)
+    {
+        if (_trackedDownloadMod is not null)
+            _trackedDownloadMod.PropertyChanged -= TrackedDownload_PropertyChanged;
+
+        _trackedDownloadMod = mod;
+        if (_trackedDownloadMod is not null)
+            _trackedDownloadMod.PropertyChanged += TrackedDownload_PropertyChanged;
+
+        IsDownloadBarVisible = true;
+        ActiveDownloadName = mod?.Name ??
+            fallbackName ??
+            (Language == "EN" ? "Preparing download..." : "Підготовка завантаження...");
+        ActiveDownloadProgress = mod?.DownloadProgress ?? 0;
+        IsDownloadProgressIndeterminate = mod is null || !mod.HasKnownDownloadSize;
+        ActiveDownloadProgressText = mod?.HasKnownDownloadSize == true
+            ? $"{mod.DownloadProgress:0}%"
+            : "—";
+        ActiveDownloadStatus = string.IsNullOrWhiteSpace(mod?.DownloadStatus)
+            ? (Language == "EN" ? "Preparing..." : "Підготовка...")
+            : mod.DownloadStatus;
+    }
+
+    private void TrackedDownload_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is not ModItem mod || !ReferenceEquals(mod, _trackedDownloadMod))
+            return;
+
+        void Update()
+        {
+            if (!ReferenceEquals(mod, _trackedDownloadMod))
+                return;
+
+            if (e.PropertyName is null ||
+                e.PropertyName == nameof(ModItem.Name))
+                ActiveDownloadName = mod.Name;
+
+            if (e.PropertyName is null ||
+                e.PropertyName == nameof(ModItem.DownloadProgress) ||
+                e.PropertyName == nameof(ModItem.HasKnownDownloadSize))
+            {
+                ActiveDownloadProgress = Math.Clamp(mod.DownloadProgress, 0, 100);
+                IsDownloadProgressIndeterminate = !mod.HasKnownDownloadSize;
+                ActiveDownloadProgressText = mod.HasKnownDownloadSize
+                    ? $"{mod.DownloadProgress:0}%"
+                    : "—";
+            }
+
+            if (e.PropertyName is null ||
+                e.PropertyName == nameof(ModItem.DownloadStatus))
+                ActiveDownloadStatus = mod.DownloadStatus;
+        }
+
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null || dispatcher.CheckAccess())
+            Update();
+        else
+            _ = dispatcher.InvokeAsync(Update);
+    }
+
+    private void EndDownloadTracking()
+    {
+        if (_trackedDownloadMod is not null)
+            _trackedDownloadMod.PropertyChanged -= TrackedDownload_PropertyChanged;
+
+        _trackedDownloadMod = null;
+        IsDownloadBarVisible = false;
+        ActiveDownloadName = string.Empty;
+        ActiveDownloadStatus = string.Empty;
+        ActiveDownloadProgress = 0;
+        ActiveDownloadProgressText = string.Empty;
+        IsDownloadProgressIndeterminate = false;
+    }
+
     public async Task<BitmapSource?> GetImageAsync(
         string url) =>
         await _imageCache.GetImageAsync(
@@ -1301,6 +1425,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _accentSaveCts?.Cancel();
         _accentSaveCts?.Dispose();
         _shutdown.Cancel();
+        _downloadOperationGate.Dispose();
     }
 
     public sealed record DashboardTile(
