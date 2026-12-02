@@ -355,6 +355,34 @@
          </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
        </ItemsControl>
+       </StackPanel>
+       <Border Background="#0F1219" BorderBrush="#252C39" BorderThickness="1" CornerRadius="14"
+               Padding="12" AllowDrop="True"
+               Visibility="{Binding IsClassicDashboard,Converter={StaticResource InverseBooleanToVisibilityConverter}}">
+        <ItemsControl x:Name="DashboardTilesPanel" ItemsSource="{Binding DashboardTiles}"
+                      AllowDrop="True" PreviewMouseMove="DashboardTile_MouseMove" Drop="DashboardTiles_Drop">
+         <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+           <WrapPanel Orientation="Horizontal"/>
+          </ItemsPanelTemplate>
+         </ItemsControl.ItemsPanel>
+         <ItemsControl.ItemTemplate>
+          <DataTemplate>
+           <Button Width="220" Height="130" Margin="6" Padding="14"
+                   Background="#161B26" BorderBrush="#2A3445" BorderThickness="1"
+                   Command="{Binding DataContext.OpenDashboardTileCommand,RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                   CommandParameter="{Binding Id}">
+            <StackPanel HorizontalAlignment="Left">
+             <TextBlock Text="{Binding Title}" Foreground="#8F9AAF" FontSize="9" FontWeight="Bold"/>
+             <TextBlock Text="{Binding Value}" Foreground="White" FontSize="24" FontWeight="Bold" Margin="0,7,0,2"/>
+             <TextBlock Text="{Binding Description}" Foreground="#657187" FontSize="10" TextWrapping="Wrap" MaxHeight="35"/>
+             <TextBlock Text="↕ перетягніть" Foreground="#F59E0B" FontSize="8" Margin="0,8,0,0"/>
+            </StackPanel>
+           </Button>
+          </DataTemplate>
+         </ItemsControl.ItemTemplate>
+        </ItemsControl>
+       </Border>
       </StackPanel>
      </ScrollViewer>
 
