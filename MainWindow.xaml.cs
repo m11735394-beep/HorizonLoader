@@ -4,8 +4,6 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Input;
-using System.Windows.Controls;
 using System.Windows.Media.Animation;
 using System.ComponentModel;
 using HorizonLoader.Models;
@@ -559,6 +557,72 @@ public partial class MainWindow : Window
             vm.ToggleModCommand.Execute(mod);
         }
     }
+    private void AccentPreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm || sender is not Button button || button.Tag is not string color)
+            return;
+
+        vm.Config.AccentColor = color;
+        try
+        {
+            var parsed = (Color)System.Windows.Media.ColorConverter.ConvertFromString(color);
+            Application.Current.Resources["AccentBrush"] = new SolidColorBrush(parsed);
+        }
+        catch { }
+    }
+
+    private void DashboardTile_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed)
+            return;
+
+        var source = FindVisualParent<FrameworkElement>(e.OriginalSource as DependencyObject);
+        var tile = source?.DataContext as MainViewModel.DashboardTile;
+        if (tile is null)
+            return;
+
+        DragDrop.DoDragDrop(source, tile.Id, DragDropEffects.Move);
+    }
+
+    private async void DashboardTiles_Drop(object sender, DragEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm || !e.Data.GetDataPresent(typeof(string)))
+            return;
+
+        var id = e.Data.GetData(typeof(string)) as string;
+        if (string.IsNullOrWhiteSpace(id))
+            return;
+
+        var target = FindVisualParent<FrameworkElement>(e.OriginalSource as DependencyObject);
+        var targetTile = target?.DataContext as MainViewModel.DashboardTile;
+        if (targetTile is null || string.Equals(targetTile.Id, id, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        var items = vm.DashboardTiles.ToList();
+        var sourceIndex = items.FindIndex(t => string.Equals(t.Id, id, StringComparison.OrdinalIgnoreCase));
+        var targetIndex = items.FindIndex(t => string.Equals(t.Id, targetTile.Id, StringComparison.OrdinalIgnoreCase));
+        if (sourceIndex < 0 || targetIndex < 0)
+            return;
+
+        var item = vm.DashboardTiles[sourceIndex];
+        vm.DashboardTiles.RemoveAt(sourceIndex);
+        targetIndex = Math.Min(targetIndex, vm.DashboardTiles.Count);
+        vm.DashboardTiles.Insert(targetIndex, item);
+        await vm.SaveDashboardTileOrderAsync();
+        e.Handled = true;
+    }
+
+    private static T? FindVisualParent<T>(DependencyObject? child) where T : DependencyObject
+    {
+        while (child is not null)
+        {
+            if (child is T result)
+                return result;
+            child = VisualTreeHelper.GetParent(child);
+        }
+        return null;
+    }
+
 }
 
 public static class ImageCache
