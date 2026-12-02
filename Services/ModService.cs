@@ -1,4 +1,5 @@
 using System.Text;
+using System.Security.Cryptography;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
@@ -32,6 +33,19 @@ public sealed class ModService
     private static string _githubToken = string.Empty;
     public sealed record ModLoaderInfo(bool IsInstalled, string Status, string DetectedFile, bool IsBepInEx);
     public sealed record LauncherUpdateInfo(string CurrentVersion, string LatestVersion, string DownloadUrl, bool IsUpdateAvailable);
+
+    private sealed class ArchiveInstallManifest
+    {
+        public string ModId { get; set; } = string.Empty;
+        public string InstallRoot { get; set; } = string.Empty;
+        public List<ArchiveInstallFile> Files { get; set; } = new();
+    }
+
+    private sealed class ArchiveInstallFile
+    {
+        public string RelativePath { get; set; } = string.Empty;
+        public string? BackupPath { get; set; }
+    }
 
     private static readonly HttpClient Http = CreateHttpClient();
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
@@ -1653,7 +1667,14 @@ public sealed class ModService
 
                 try
                 {
-                    var target = ResolveInstallFilePath(mod, modsPath, gamePath);
+                    if (IsArchivePackage(mod))
+                {
+                    var archiveState = GetArchiveInstallState(mod, gamePath);
+                    result.Add((mod, archiveState.IsInstalled, archiveState.IsEnabled));
+                    continue;
+                }
+
+                var target = ResolveInstallFilePath(mod, modsPath, gamePath);
                     var active = File.Exists(target);
                     var disabled = File.Exists(target + ".disabled");
                     result.Add((mod, active || disabled, active && !disabled));
@@ -1832,7 +1853,7 @@ public sealed class ModService
                     }
                 }
                 var isZip = Path.GetExtension(new Uri(downloadUrl).AbsolutePath).Equals(".zip", StringComparison.OrdinalIgnoreCase) || mod.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || response.Content.Headers.ContentType?.MediaType?.Contains("zip", StringComparison.OrdinalIgnoreCase) == true;
-                if (isZip) await InstallArchiveAsync(temp, root, ct);
+                if (isZip) await InstallArchiveAsync(temp, root, mod, ct);
                 else
                 {
                     var target = ResolveInstallFilePath(mod, modsPath, gamePath); Directory.CreateDirectory(Path.GetDirectoryName(target)!); File.Move(temp, target, true);
@@ -1844,91 +1865,343 @@ public sealed class ModService
         finally { mod.IsDownloading = false; }
     }
 
-    private static async Task InstallArchiveAsync(
+    private static bool IsArchivePackage(ModItem mod) =>
+        string.Equals(mod.InstallMode, "GameRoot", StringComparison.OrdinalIgnoreCase) &&
+        (mod.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ||
+         mod.DownloadUrl.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
+
+    private static string GetArchiveManifestDirectory(ModItem mod)
+    {
+        var key = string.IsNullOrWhiteSpace(mod.Id) ? mod.Name : mod.Id;
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)));
+        return Path.Combine(AppConfig.AppDirectory, "InstallManifests", hash);
+    }
+
+    private static bool TryReadArchiveManifest(ModItem mod, out ArchiveInstallManifest? manifest)
+    {
+        manifest = null;
+        var manifestPath = Path.Combine(GetArchiveManifestDirectory(mod), "manifest.json");
+        if (!File.Exists(manifestPath))
+            return false;
+
+        try
+        {
+            var candidate = JsonSerializer.Deserialize<ArchiveInstallManifest>(
+                File.ReadAllText(manifestPath), JsonOptions);
+            if (candidate is null ||
+                !string.Equals(candidate.ModId, mod.Id, StringComparison.Ordinal) ||
+                string.IsNullOrWhiteSpace(candidate.InstallRoot) ||
+                candidate.Files.Count == 0)
+            {
+                return false;
+            }
+
+            manifest = candidate;
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static string ResolveArchiveFilePath(string root, string relativePath)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath) || Path.IsPathRooted(relativePath))
+            throw new InvalidDataException("Archive manifest contains an invalid relative path.");
+
+        var fullRoot = Path.GetFullPath(root)
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var target = Path.GetFullPath(Path.Combine(
+            fullRoot,
+            relativePath.Replace('/', Path.DirectorySeparatorChar)));
+
+        if (!target.StartsWith(
+            fullRoot + Path.DirectorySeparatorChar,
+            StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidDataException("Archive manifest points outside the install directory.");
+        }
+
+        return target;
+    }
+
+    private static bool RemoveArchiveInstall(ModItem mod)
+    {
+        if (!TryReadArchiveManifest(mod, out var manifest) || manifest is null)
+            return false;
+
+        var manifestDirectory = GetArchiveManifestDirectory(mod);
+        var root = Path.GetFullPath(manifest.InstallRoot);
+        var directoriesToClean = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var item in manifest.Files.AsEnumerable().Reverse())
+        {
+            var target = ResolveArchiveFilePath(root, item.RelativePath);
+            var parent = Path.GetDirectoryName(target);
+            if (!string.IsNullOrWhiteSpace(parent))
+                directoriesToClean.Add(parent);
+
+            var backupPath = string.IsNullOrWhiteSpace(item.BackupPath)
+                ? null
+                : Path.GetFullPath(Path.Combine(manifestDirectory, item.BackupPath));
+
+            if (backupPath is not null &&
+                backupPath.StartsWith(
+                    Path.GetFullPath(manifestDirectory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar,
+                    StringComparison.OrdinalIgnoreCase) &&
+                File.Exists(backupPath))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                File.Copy(backupPath, target, true);
+            }
+            else if (File.Exists(target))
+            {
+                File.Delete(target);
+            }
+        }
+
+        foreach (var directory in directoriesToClean
+            .OrderByDescending(value => value.Length))
+        {
+            var current = directory;
+            while (!string.Equals(current, root, StringComparison.OrdinalIgnoreCase) &&
+                   current.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) &&
+                   Directory.Exists(current) &&
+                   !Directory.EnumerateFileSystemEntries(current).Any())
+            {
+                Directory.Delete(current);
+                current = Path.GetDirectoryName(current) ?? root;
+            }
+        }
+
+        if (Directory.Exists(manifestDirectory))
+            Directory.Delete(manifestDirectory, true);
+
+        return true;
+    }
+
+    private static (bool IsInstalled, bool IsEnabled) GetArchiveInstallState(
+        ModItem mod,
+        string gamePath)
+    {
+        if (!TryReadArchiveManifest(mod, out var manifest) || manifest is null)
+        {
+            if (mod.IsCoreLoader && DetectModLoaderStatic(gamePath).IsInstalled)
+                return (true, true);
+
+            return (false, false);
+        }
+
+        var currentRoot = Path.GetFullPath(GetArchiveRoot(mod, gamePath));
+        if (!string.Equals(
+            currentRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+            Path.GetFullPath(manifest.InstallRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+            StringComparison.OrdinalIgnoreCase))
+        {
+            return (false, false);
+        }
+
+        var allFilesPresent = manifest.Files.All(file =>
+        {
+            var activePath = ResolveArchiveFilePath(currentRoot, file.RelativePath);
+            return File.Exists(activePath) || File.Exists(activePath + ".disabled");
+        });
+
+        var dllFiles = manifest.Files
+            .Where(file => file.RelativePath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var enabled = dllFiles.Count == 0 || dllFiles.All(file =>
+        {
+            var activePath = ResolveArchiveFilePath(currentRoot, file.RelativePath);
+            return File.Exists(activePath) && !File.Exists(activePath + ".disabled");
+        });
+
+        return (manifest.Files.Count > 0 && allFilesPresent, enabled);
+    }
+
+    private static string GetArchiveRoot(ModItem mod, string gamePath)
+    {
+        if (string.IsNullOrWhiteSpace(gamePath))
+            throw new InvalidOperationException("Set the The Long Drive game directory first.");
+
+        return Path.GetFullPath(gamePath);
+    }
+
+    private static ModLoaderInfo DetectModLoaderStatic(string gamePath)
+    {
+        if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath))
+            return new(false, "Game directory not found", string.Empty, false);
+
+        var winHttp = Path.Combine(gamePath, "winhttp.dll");
+        var versionDll = Path.Combine(gamePath, "version.dll");
+        var tldLoaderFolder = Path.Combine(gamePath, "TLDModLoader");
+
+        if (File.Exists(winHttp))
+            return new(true, "BepInEx detected • winhttp.dll", winHttp, true);
+        if (File.Exists(versionDll))
+            return new(true, "version.dll detected • legacy loader", versionDll, false);
+        if (Directory.Exists(tldLoaderFolder))
+            return new(true, "TLDModLoader detected • legacy loader", tldLoaderFolder, false);
+
+        return new(false, "No compatible mod loader detected", string.Empty, false);
+    }
+
+    private async Task InstallArchiveAsync(
         string archivePath,
         string root,
+        ModItem mod,
         CancellationToken ct)
     {
         await Task.Run(() =>
         {
-            // Reject HTML error pages and other non-archive responses before opening the ZIP.
-            using (var signatureStream = File.OpenRead(archivePath))
+            var manifestDirectory = GetArchiveManifestDirectory(mod);
+            var pendingDirectory = manifestDirectory + ".pending-" + Guid.NewGuid().ToString("N");
+            var manifest = new ArchiveInstallManifest
             {
-                var firstByte = signatureStream.ReadByte();
-                var secondByte = signatureStream.ReadByte();
-                if (firstByte != 0x50 || secondByte != 0x4B)
+                ModId = mod.Id,
+                InstallRoot = Path.GetFullPath(root)
+            };
+
+            // Remove only files previously installed by this same package, restoring
+            // any files that the earlier archive version had replaced.
+            RemoveArchiveInstall(mod);
+            Directory.CreateDirectory(Path.Combine(pendingDirectory, "backups"));
+
+            try
+            {
+                using (var signatureStream = File.OpenRead(archivePath))
                 {
-                    throw new InvalidDataException(
-                        "Помилка: завантажений файл пошкоджений або посилання застаріло (не ZIP-архів)");
+                    var firstByte = signatureStream.ReadByte();
+                    var secondByte = signatureStream.ReadByte();
+                    if (firstByte != 0x50 || secondByte != 0x4B)
+                    {
+                        throw new InvalidDataException(
+                            "Помилка: завантажений файл пошкоджений або посилання застаріло (не ZIP-архів)");
+                    }
                 }
-            }
 
-            using var archive = ZipFile.OpenRead(archivePath);
-            var entries = archive.Entries
-                .Where(e => !string.IsNullOrEmpty(e.Name))
-                .ToList();
-
-            // Some loader releases wrap every file in one extra top-level
-            // directory (for example "BepInEx_x64/..."). The loader files must
-            // end up directly in GamePath, so remove that single wrapper level.
-            // Do not strip real installation folders such as BepInEx itself.
-            var normalizedNames = entries
-                .Select(e => e.FullName.Replace('/', Path.DirectorySeparatorChar)
-                    .TrimStart(Path.DirectorySeparatorChar))
-                .ToList();
-
-            string? wrapperRoot = null;
-            if (normalizedNames.Count > 0)
-            {
-                var firstComponents = normalizedNames
-                    .Select(path => path.Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
-                    .Where(parts => parts.Length > 1)
-                    .Select(parts => parts[0])
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                using var archive = ZipFile.OpenRead(archivePath);
+                var entries = archive.Entries
+                    .Where(entry => !string.IsNullOrEmpty(entry.Name))
                     .ToList();
 
-                if (firstComponents.Count == 1 &&
-                    !firstComponents[0].Equals("BepInEx", StringComparison.OrdinalIgnoreCase) &&
-                    !firstComponents[0].Equals("Mods", StringComparison.OrdinalIgnoreCase))
-                {
-                    var candidate = firstComponents[0] + Path.DirectorySeparatorChar;
-                    if (normalizedNames.All(path => path.StartsWith(candidate, StringComparison.OrdinalIgnoreCase)))
-                        wrapperRoot = candidate;
-                }
-            }
+                var normalizedNames = entries
+                    .Select(entry => entry.FullName.Replace('/', Path.DirectorySeparatorChar)
+                        .TrimStart(Path.DirectorySeparatorChar))
+                    .ToList();
 
-            foreach (var entry in entries)
+                string? wrapperRoot = null;
+                if (normalizedNames.Count > 0)
+                {
+                    var firstComponents = normalizedNames
+                        .Select(path => path.Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
+                        .Where(parts => parts.Length > 1)
+                        .Select(parts => parts[0])
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .ToList();
+
+                    if (firstComponents.Count == 1 &&
+                        !firstComponents[0].Equals("BepInEx", StringComparison.OrdinalIgnoreCase) &&
+                        !firstComponents[0].Equals("Mods", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var candidate = firstComponents[0] + Path.DirectorySeparatorChar;
+                        if (normalizedNames.All(path => path.StartsWith(candidate, StringComparison.OrdinalIgnoreCase)))
+                            wrapperRoot = candidate;
+                    }
+                }
+
+                var fileIndex = 0;
+                foreach (var entry in entries)
+                {
+                    ct.ThrowIfCancellationRequested();
+
+                    var relative = entry.FullName
+                        .Replace('/', Path.DirectorySeparatorChar)
+                        .TrimStart(Path.DirectorySeparatorChar);
+
+                    if (relative.StartsWith(
+                        "Mods" + Path.DirectorySeparatorChar,
+                        StringComparison.OrdinalIgnoreCase))
+                    {
+                        relative = relative[5..];
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(wrapperRoot) &&
+                        relative.StartsWith(wrapperRoot, StringComparison.OrdinalIgnoreCase))
+                    {
+                        relative = relative[wrapperRoot.Length..];
+                    }
+
+                    var target = ResolveArchiveFilePath(root, relative);
+                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+
+                    string? backupRelativePath = null;
+                    if (File.Exists(target))
+                    {
+                        backupRelativePath = Path.Combine("backups", fileIndex.ToString("D6", CultureInfo.InvariantCulture) + ".bak");
+                        var backup = Path.Combine(pendingDirectory, backupRelativePath);
+                        File.Copy(target, backup, true);
+                    }
+
+                    manifest.Files.Add(new ArchiveInstallFile
+                    {
+                        RelativePath = relative,
+                        BackupPath = backupRelativePath
+                    });
+
+                    entry.ExtractToFile(target, true);
+                    fileIndex++;
+                }
+
+                if (manifest.Files.Count == 0)
+                    throw new InvalidDataException("Archive contains no files.");
+
+                File.WriteAllText(
+                    Path.Combine(pendingDirectory, "manifest.json"),
+                    JsonSerializer.Serialize(manifest, JsonOptions),
+                    Encoding.UTF8);
+
+                if (Directory.Exists(manifestDirectory))
+                    Directory.Delete(manifestDirectory, true);
+
+                Directory.CreateDirectory(Path.GetDirectoryName(manifestDirectory)!);
+                Directory.Move(pendingDirectory, manifestDirectory);
+            }
+            catch
             {
-                ct.ThrowIfCancellationRequested();
-
-                var relative = entry.FullName
-                    .Replace('/', Path.DirectorySeparatorChar)
-                    .TrimStart(Path.DirectorySeparatorChar);
-
-                if (relative.StartsWith(
-                    "Mods" + Path.DirectorySeparatorChar,
-                    StringComparison.OrdinalIgnoreCase))
+                foreach (var item in manifest.Files.AsEnumerable().Reverse())
                 {
-                    relative = relative[5..];
+                    try
+                    {
+                        var target = ResolveArchiveFilePath(root, item.RelativePath);
+                        if (!string.IsNullOrWhiteSpace(item.BackupPath))
+                        {
+                            var backup = Path.Combine(pendingDirectory, item.BackupPath);
+                            if (File.Exists(backup))
+                            {
+                                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                                File.Copy(backup, target, true);
+                            }
+                        }
+                        else if (File.Exists(target))
+                        {
+                            File.Delete(target);
+                        }
+                    }
+                    catch { }
                 }
 
-                if (!string.IsNullOrWhiteSpace(wrapperRoot) &&
-                    relative.StartsWith(wrapperRoot, StringComparison.OrdinalIgnoreCase))
+                try
                 {
-                    relative = relative[wrapperRoot.Length..];
+                    if (Directory.Exists(pendingDirectory))
+                        Directory.Delete(pendingDirectory, true);
                 }
+                catch { }
 
-                var target = Path.GetFullPath(Path.Combine(root, relative));
-                var safeRoot = Path.GetFullPath(root)
-                    .TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-
-                if (!target.StartsWith(safeRoot, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("Archive contains an unsafe path.");
-
-                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                entry.ExtractToFile(target, true);
+                throw;
             }
-        }, ct);
+        }, ct).ConfigureAwait(false);
     }
 
     public async Task RemoveModAsync(
@@ -1939,6 +2212,13 @@ public sealed class ModService
     {
         await Task.Run(() =>
         {
+            if (IsArchivePackage(mod) && RemoveArchiveInstall(mod))
+            {
+                mod.IsInstalled = false;
+                mod.IsEnabled = false;
+                return;
+            }
+
             var active = ResolveInstallFilePath(mod, modsPath, gamePath);
 
             foreach (var path in new[] { active, active + ".disabled" })
@@ -1959,6 +2239,30 @@ public sealed class ModService
     {
         await Task.Run(() =>
         {
+            if (IsArchivePackage(mod) && TryReadArchiveManifest(mod, out var manifest) && manifest is not null)
+            {
+                var dllFiles = manifest.Files
+                    .Where(file => file.RelativePath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                if (dllFiles.Count == 0)
+                    throw new InvalidOperationException("This archive does not contain DLL files that can be enabled or disabled.");
+
+                foreach (var file in dllFiles)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var activePath = ResolveArchiveFilePath(manifest.InstallRoot, file.RelativePath);
+                    var disabledPath = activePath + ".disabled";
+
+                    if (enabled && File.Exists(disabledPath) && !File.Exists(activePath))
+                        File.Move(disabledPath, activePath);
+                    else if (!enabled && File.Exists(activePath) && !File.Exists(disabledPath))
+                        File.Move(activePath, disabledPath);
+                }
+
+                mod.IsEnabled = enabled;
+                return;
+            }
+
             var active = ResolveInstallFilePath(mod, modsPath, gamePath);
             var disabled = active + ".disabled";
 
