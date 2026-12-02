@@ -3125,9 +3125,30 @@ public sealed class ModService
 
             var targetDir = Path.Combine(gamePath, "BepInEx", "plugins", "HorizonLoader");
             Directory.CreateDirectory(targetDir);
-            await using var sourceStream = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true);
-            await using var targetStream = new FileStream(Path.Combine(targetDir, "HorizonInGameMenu.dll"), FileMode.Create, FileAccess.Write, FileShare.None, 65536, true);
-            await sourceStream.CopyToAsync(targetStream, ct);
+
+            var destination = Path.Combine(targetDir, "HorizonInGameMenu.dll");
+            var temporary = Path.Combine(targetDir, "HorizonInGameMenu.dll." + Guid.NewGuid().ToString("N") + ".tmp");
+            try
+            {
+                await using (var sourceStream = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true))
+                await using (var targetStream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, true))
+                {
+                    await sourceStream.CopyToAsync(targetStream, ct);
+                    await targetStream.FlushAsync(ct);
+                }
+
+                ct.ThrowIfCancellationRequested();
+                File.Move(temporary, destination, true);
+            }
+            finally
+            {
+                try
+                {
+                    if (File.Exists(temporary))
+                        File.Delete(temporary);
+                }
+                catch { }
+            }
         }
         finally
         {
