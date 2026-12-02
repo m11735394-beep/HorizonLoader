@@ -30,6 +30,45 @@ public sealed class Plugin : BaseUnityPlugin
     }
 }
 
+    private void PersistVerifiedPlugins()
+    {
+        try
+        {
+            var directory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "HorizonLoader");
+            Directory.CreateDirectory(directory);
+
+            var entries = Chainloader.PluginInfos.Values
+                .Select(info => new VerifiedPlugin
+                {
+                    Guid = info.Metadata.GUID,
+                    Name = info.Metadata.Name,
+                    Version = info.Metadata.Version.ToString(),
+                    VerifiedAtUtc = DateTimeOffset.UtcNow
+                })
+                .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            var path = Path.Combine(directory, "verified_mods.json");
+            using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read);
+            var serializer = new DataContractJsonSerializer(typeof(List<VerifiedPlugin>));
+            serializer.WriteObject(stream, entries);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning("Could not persist verified mod list: " + ex.Message);
+        }
+    }
+
+    [DataContract]
+    private sealed class VerifiedPlugin
+    {
+        [DataMember(Name = "Guid")] public string Guid { get; set; } = string.Empty;
+        [DataMember(Name = "Name")] public string Name { get; set; } = string.Empty;
+        [DataMember(Name = "Version")] public string Version { get; set; } = string.Empty;
+        [DataMember(Name = "VerifiedAtUtc")] public DateTimeOffset VerifiedAtUtc { get; set; }
+    }
 public sealed class HorizonOverlayBehaviour : MonoBehaviour
 {
     private const int WindowId = 73194;
