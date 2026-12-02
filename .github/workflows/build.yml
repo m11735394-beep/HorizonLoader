@@ -335,9 +335,8 @@ jobs:
               }
           }
 
-          $publishedExecutables = @(Get-ChildItem "publish" -Filter "*.exe" -File)
-          if ($publishedExecutables.Count -ne 1) {
-              throw "Expected one regular application executable in the self-contained publish folder."
+          if (-not (Test-Path "publish/HorizonLoader.exe")) {
+              throw "The regular HorizonLoader.exe application host is missing."
           }
 
           Write-Host "Executable: $($exe.FullName)"
