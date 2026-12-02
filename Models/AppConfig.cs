@@ -4,6 +4,12 @@ using System.Runtime.CompilerServices;
 
 namespace HorizonLoader.Models;
 
+public sealed class InstalledModMeta
+{
+    public string Version { get; set; } = string.Empty;
+    public DateTimeOffset? UpdatedAt { get; set; }
+}
+
 public sealed class AppConfig : INotifyPropertyChanged
 {
     public const string CurrentTestBuild = "V2024.11.26b_test";
@@ -31,6 +37,9 @@ public sealed class AppConfig : INotifyPropertyChanged
     public bool AutoCheckForUpdates { get => _autoCheckForUpdates; set => Set(ref _autoCheckForUpdates, value); }
     public bool EnableInGameMenu { get => _enableInGameMenu; set => Set(ref _enableInGameMenu, value); }
     public string Language { get => _language; set => Set(ref _language, string.Equals(value, "EN", StringComparison.OrdinalIgnoreCase) ? "EN" : "UA"); }
+
+    public Dictionary<string, InstalledModMeta> InstalledModsMeta { get; set; } =
+        new(StringComparer.OrdinalIgnoreCase);
 
     public string TargetGameVersion
     {
