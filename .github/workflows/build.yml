@@ -5,6 +5,9 @@ on:
     branches: ["**"]
   pull_request:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -131,6 +134,20 @@ jobs:
             throw "FPS Boost settings card or its commands are missing."
           }
 
+          if ($project -notmatch '<PublishSingleFile>false</PublishSingleFile>' -or
+              $project -match '<PublishSingleFile>true</PublishSingleFile>' -or
+              $project -notmatch '<AssemblyTitle>HorizonLoader</AssemblyTitle>' -or
+              $project -notmatch '<Product>HorizonLoader — Mod Manager for The Long Drive</Product>' -or
+              $project -notmatch '<Company>HorizonLoader Open Source</Company>' -or
+              $project -notmatch '<Copyright>Copyright © 2024-2026 HorizonLoader</Copyright>' -or
+              $project -notmatch '<Description>Open-source mod manager and launcher for The Long Drive</Description>') {
+            throw "Non-single-file publishing or requested assembly metadata is missing."
+          }
+
+          if ($service -match '-p:PublishSingleFile=true' -or
+              $project -match '<PublishSingleFile>true</PublishSingleFile>') {
+            throw "Single-file publishing must remain disabled."
+          }
           $plugin = Get-Content -Raw "HorizonInGameMenu/Plugin.cs"
           $loaderProject = Get-Content -Raw "HorizonLoader.csproj"
           $companionProject = Get-Content -Raw "HorizonInGameMenu/HorizonInGameMenu.csproj"
@@ -265,6 +282,7 @@ jobs:
           --runtime win-x64
           --self-contained true
           -p:PublishReadyToRun=true
+          -p:PublishSingleFile=false
           -p:TieredCompilation=true
           -p:EnableCompressionInSingleFile=false
           -p:DebugType=None
@@ -308,6 +326,59 @@ jobs:
           Write-Host "Publish directory:"
           Get-ChildItem -Path "publish" -File | Select-Object Name, Length
 
+      - name: Create release ZIP
+        shell: pwsh
+        run: |
+          $archive = "HorizonLoader-win-x64.zip"
+          if (Test-Path $archive) { Remove-Item $archive -Force }
+          Compress-Archive -Path "publish\\*" -DestinationPath $archive -CompressionLevel Optimal
+          if (-not (Test-Path $archive)) { throw "Release ZIP was not created." }
+          Get-FileHash $archive -Algorithm SHA256 | Format-List
+
+      - name: Check whether v1.0.0 release already exists
+        id: release-check
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $headers = @{
+            Authorization = "Bearer $env:GITHUB_TOKEN"
+            Accept = "application/vnd.github+json"
+            "X-GitHub-Api-Version" = "2022-11-28"
+          }
+          $uri = "https://api.github.com/repos/${{ github.repository }}/releases/tags/v1.0.0"
+          $response = Invoke-WebRequest -Uri $uri -Headers $headers -Method Get -SkipHttpErrorCheck
+          if ($response.StatusCode -eq 404) {
+            "create_release=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          }
+          elseif ($response.StatusCode -eq 200) {
+            "create_release=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            Write-Host "Release v1.0.0 already exists; leaving the published release unchanged."
+          }
+          else {
+            throw "Could not check v1.0.0 release. GitHub API returned HTTP $($response.StatusCode)."
+          }
+
+      - name: Publish GitHub Release v1.0.0
+        if: steps.release-check.outputs.create_release == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          target_commitish: main
+          name: HorizonLoader v1.0.0
+          body: |
+            ## HorizonLoader v1.0.0
+
+            Self-contained Windows x64 release. Extract the ZIP to a folder and run `HorizonLoader.exe` from that folder; keep the adjacent runtime files and `HorizonInGameMenu.dll` together.
+
+            This release is not Authenticode-signed. Verify the SHA-256 checksum shown in the GitHub Actions build log before redistributing the archive.
+          files: HorizonLoader-win-x64.zip
+          draft: false
+          prerelease: false
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
