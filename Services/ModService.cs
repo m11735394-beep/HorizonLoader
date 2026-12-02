@@ -1296,11 +1296,83 @@ public sealed class ModService
         if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath)) throw new InvalidOperationException("The game directory is not configured.");
         var source = Path.Combine(AppContext.BaseDirectory, "HorizonInGameMenu.dll");
         if (!File.Exists(source)) throw new FileNotFoundException("HorizonInGameMenu.dll was not found next to HorizonLoader.exe.", source);
+
+        EnsureBepInExHideManagerGameObject(gamePath);
+
         var targetDir = Path.Combine(gamePath, "BepInEx", "plugins", "HorizonLoader");
         Directory.CreateDirectory(targetDir);
         await using var sourceStream = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true);
         await using var targetStream = new FileStream(Path.Combine(targetDir, "HorizonInGameMenu.dll"), FileMode.Create, FileAccess.Write, FileShare.None, 65536, true);
         await sourceStream.CopyToAsync(targetStream, ct);
+    }
+
+    private static void EnsureBepInExHideManagerGameObject(string gamePath)
+    {
+        var configPath = Path.Combine(gamePath, "BepInEx", "config", "BepInEx.cfg");
+        if (!File.Exists(configPath))
+            return;
+
+        var lines = File.ReadAllLines(configPath).ToList();
+        var chainloaderSection = lines.FindIndex(line =>
+            string.Equals(line.Trim(), "[Chainloader]", StringComparison.OrdinalIgnoreCase));
+
+        if (chainloaderSection < 0)
+        {
+            if (lines.Count > 0 && !string.IsNullOrWhiteSpace(lines[^1]))
+                lines.Add(string.Empty);
+
+            lines.Add("[Chainloader]");
+            lines.Add("HideManagerGameObject = true");
+            File.WriteAllLines(configPath, lines);
+            return;
+        }
+
+        var sectionEnd = lines.Count;
+        for (var i = chainloaderSection + 1; i < lines.Count; i++)
+        {
+            var trimmed = lines[i].Trim();
+            if (trimmed.StartsWith("[", StringComparison.Ordinal) &&
+                trimmed.EndsWith("]", StringComparison.Ordinal))
+            {
+                sectionEnd = i;
+                break;
+            }
+        }
+
+        var settingLine = -1;
+        const string settingName = "HideManagerGameObject";
+        for (var i = chainloaderSection + 1; i < sectionEnd; i++)
+        {
+            var trimmed = lines[i].Trim();
+            if (trimmed.StartsWith(settingName, StringComparison.OrdinalIgnoreCase) &&
+                (trimmed.Length == settingName.Length ||
+                 char.IsWhiteSpace(trimmed[settingName.Length]) ||
+                 trimmed[settingName.Length] == '='))
+            {
+                settingLine = i;
+                break;
+            }
+        }
+
+        if (settingLine >= 0)
+        {
+            var line = lines[settingLine];
+            var equalsIndex = line.IndexOf('=');
+            var replacement = equalsIndex >= 0
+                ? line.Substring(0, equalsIndex + 1) + " true"
+                : "HideManagerGameObject = true";
+
+            if (string.Equals(line, replacement, StringComparison.Ordinal))
+                return;
+
+            lines[settingLine] = replacement;
+        }
+        else
+        {
+            lines.Insert(sectionEnd, "HideManagerGameObject = true");
+        }
+
+        File.WriteAllLines(configPath, lines);
     }
 
     public Task RemoveCompanionAsync(string gamePath, CancellationToken ct = default) => Task.Run(() =>
