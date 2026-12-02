@@ -678,6 +678,12 @@
         </StackPanel>
        </Grid>
       </Border>
+      <StackPanel x:Name="ModDetailsTextHeader" Grid.Row="0" Margin="0,0,0,12">
+       <TextBlock x:Name="ModDetailsFallbackTitle" Text="{Binding Name}" Foreground="White"
+                  FontSize="23" FontWeight="SemiBold"/>
+       <TextBlock x:Name="ModDetailsFallbackAuthor" Foreground="#AEB7C7"
+                  FontSize="10" Margin="0,4,0,0"/>
+      </StackPanel>
       <WrapPanel Grid.Row="1" Margin="0,14,0,12">
        <Border Background="#1B202C" BorderBrush="#303849" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,8,6">
         <TextBlock x:Name="ModDetailsCategory" Foreground="#D7DCE5" FontSize="10" FontWeight="Bold"/>
@@ -712,7 +718,7 @@
            <ColumnDefinition Width="*"/>
           </Grid.ColumnDefinitions>
           <Button x:Name="ModDetailsVideoPreviewButton" Grid.Column="0"
-                  Height="140" CornerRadius="9" ClipToBounds="True"
+                  Height="140" ClipToBounds="True"
                   Background="#171C27" BorderBrush="#1E2430" BorderThickness="1"
                   Padding="0" Click="ModDetailsVideoPreview_Click" IsEnabled="False">
            <Grid>
