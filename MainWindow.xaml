@@ -85,6 +85,7 @@
                Content="{Binding DownloadButtonText}"
                Command="{Binding DataContext.DownloadCommand,RelativeSource={RelativeSource AncestorType=Window}}"
                CommandParameter="{Binding}"
+               Click="ModDownload_Click"
                IsEnabled="{Binding CanInstallOrRemove}"/>
        <Button Padding="11,7" Margin="7,0,0,0" FontSize="11"
                Content="{Binding DataContext.DetailsButtonText, RelativeSource={RelativeSource AncestorType=Window}}"
@@ -732,7 +733,7 @@
                Content="Встановити" Padding="18,10" Click="ModDetailsInstall_Click"/>
        <Button x:Name="ModDetailsRemoveButton" Content="Видалити" Padding="16,10" Margin="8,0,0,0"
                Click="ModDetailsRemove_Click" IsEnabled="False"/> 
-       <Button Content="Відкрити сторінку на GitHub" Padding="16,10" Margin="8,0,0,0"
+       <Button Content="Відкрити сторінку" Padding="16,10" Margin="8,0,0,0"
                Click="ModDetailsGitHub_Click"/>
        <Button Content="Закрити" Padding="16,10" Margin="8,0,0,0" Click="CloseModDetails_Click"/>
       </StackPanel>
