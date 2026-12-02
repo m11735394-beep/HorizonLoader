@@ -1,11 +1,21 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Net.Http;
+using System.Runtime.Serialization;
+using System.Runtime.Serialization.Json;
+using System.Text;
+using System.Threading.Tasks;
 using BepInEx;
 using BepInEx.Logging;
 using UnityEngine;
 
 namespace HorizonInGameMenu;
 
-[BepInPlugin("m11735394-beep.horizonloader.ingame", "HorizonLoader In-Game Menu", "1.0.0")]
+[BepInPlugin("m11735394-beep.horizonloader.ingame", "HorizonLoader In-Game Overlay", "1.1.0")]
 public sealed class Plugin : BaseUnityPlugin
 {
     private void Awake()
@@ -14,24 +24,32 @@ public sealed class Plugin : BaseUnityPlugin
         host.hideFlags = HideFlags.HideAndDontSave;
         DontDestroyOnLoad(host);
         host.AddComponent<HorizonOverlayBehaviour>().Initialize(Logger);
-
-        Logger.LogInfo("HorizonLoader in-game companion loaded. Press M to toggle.");
+        Logger.LogInfo("HorizonLoader Steam-style in-game overlay loaded. Press M to toggle.");
     }
 }
 
-/// <summary>
-/// Persistent in-game mod menu. The overlay takes temporary ownership of the
-/// cursor while open and restores the exact game cursor state when it closes.
-/// </summary>
 public sealed class HorizonOverlayBehaviour : MonoBehaviour
 {
     private const int WindowId = 73194;
-    private const float WindowWidth = 540f;
-    private const float WindowHeight = 420f;
+    private const float WindowWidth = 760f;
+    private const float WindowHeight = 520f;
+    private const long MaxDownloadBytes = 512L * 1024L * 1024L;
+    private const string RemoteCatalogUrl = "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/catalog.json";
 
-    private static readonly Color WindowColor = new Color(0.06f, 0.08f, 0.11f, 0.96f);
-    private static readonly Color BorderColor = new Color(0.17f, 0.21f, 0.27f, 1f);
-    private static readonly Color AccentColor = new Color(0.96f, 0.62f, 0.04f, 1f);
+    private static readonly Color OverlayColor = new Color(0.03f, 0.04f, 0.06f, 0.78f);
+    private static readonly Color WindowColor = new Color(0.0588f, 0.0706f, 0.0980f, 1f);
+    private static readonly Color CardColor = new Color(0.0863f, 0.1059f, 0.1490f, 1f);
+    private static readonly Color AccentColor = new Color(0.9608f, 0.6157f, 0.0431f, 1f);
+    private static readonly Color TextPrimary = new Color(0.94f, 0.96f, 0.99f, 1f);
+    private static readonly Color TextSecondary = new Color(0.60f, 0.66f, 0.75f, 1f);
+    private static readonly Color GreenColor = new Color(0.34f, 0.84f, 0.57f, 1f);
+    private static readonly Color YellowColor = new Color(0.98f, 0.78f, 0.22f, 1f);
+    private static readonly Color RedColor = new Color(0.96f, 0.30f, 0.27f, 1f);
+    private static readonly Color BorderColor = new Color(0.16f, 0.19f, 0.25f, 1f);
+
+    private readonly HttpClient _http = CreateHttpClient();
+    private readonly List<ModEntry> _mods = new List<ModEntry>();
+    private readonly List<CatalogItem> _catalog = new List<CatalogItem>();
 
     private ManualLogSource? _logger;
     private bool _isOpen;
@@ -40,58 +58,99 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private bool _windowPositionInitialized;
     private int _lastToggleFrame = -1;
 
-    private Rect _window = new Rect(0f, 0f, WindowWidth, WindowHeight);
-    private Vector2 _scroll;
-    private readonly List<ModEntry> _mods = new List<ModEntry>();
+    private OverlayTab _tab = OverlayTab.MyMods;
+    private Rect _window;
+    private string _modSearch = string.Empty;
+    private string _catalogSearch = string.Empty;
+    private string _notes = string.Empty;
+    private string _lastPersistedNotes = string.Empty;
+    private string _operationMessage = string.Empty;
+    private string _catalogMessage = string.Empty;
+    private bool _catalogLoading;
+    private bool _operationBusy;
+    private float _fps = 60f;
+    private float _sessionSeconds;
 
     private Texture2D? _windowTexture;
-    private Texture2D? _rowTexture;
-    private Texture2D? _accentLineTexture;
-    private Texture2D? _buttonNormalTexture;
-    private Texture2D? _buttonHoverTexture;
-    private Texture2D? _buttonActiveTexture;
-    private Texture2D? _accentNormalTexture;
-    private Texture2D? _accentHoverTexture;
-    private Texture2D? _accentActiveTexture;
-    private Texture2D? _dangerNormalTexture;
-    private Texture2D? _dangerHoverTexture;
-    private Texture2D? _dangerActiveTexture;
-    private Texture2D? _scrollTrackTexture;
-    private Texture2D? _scrollThumbTexture;
+    private Texture2D? _cardTexture;
+    private Texture2D? _buttonNormal;
+    private Texture2D? _buttonHover;
+    private Texture2D? _buttonActive;
+    private Texture2D? _accentButton;
+    private Texture2D? _accentHover;
+    private Texture2D? _accentActive;
+    private Texture2D? _dangerButton;
+    private Texture2D? _dangerHover;
+    private Texture2D? _dangerActive;
+    private Texture2D? _inputTexture;
+    private Texture2D? _tabSelectedTexture;
 
     private GUIStyle? _windowStyle;
-    private GUIStyle? _titleStyle;
-    private GUIStyle? _gameLabelStyle;
-    private GUIStyle? _subtitleStyle;
+    private GUIStyle? _logoStyle;
+    private GUIStyle? _clockStyle;
+    private GUIStyle? _sessionStyle;
+    private GUIStyle? _fpsStyle;
+    private GUIStyle? _tabStyle;
+    private GUIStyle? _tabSelectedStyle;
     private GUIStyle? _buttonStyle;
     private GUIStyle? _accentButtonStyle;
     private GUIStyle? _dangerButtonStyle;
-    private GUIStyle? _rowStyle;
-    private GUIStyle? _modNameStyle;
-    private GUIStyle? _enabledStyle;
-    private GUIStyle? _disabledStyle;
-    private GUIStyle? _emptyStyle;
-    private GUIStyle? _footerStyle;
-    private GUIStyle? _scrollbarStyle;
+    private GUIStyle? _disabledButtonStyle;
+    private GUIStyle? _inputStyle;
+    private GUIStyle? _notesStyle;
+    private GUIStyle? _cardStyle;
+    private GUIStyle? _titleStyle;
+    private GUIStyle? _bodyStyle;
+    private GUIStyle? _mutedStyle;
+    private GUIStyle? _statusStyle;
+    private GUIStyle? _closeStyle;
+
+    private enum OverlayTab
+    {
+        MyMods,
+        Catalog,
+        Notes
+    }
 
     internal void Initialize(ManualLogSource logger)
     {
         _logger = logger;
+        _window = new Rect((Screen.width - WindowWidth) / 2f, (Screen.height - WindowHeight) / 2f, WindowWidth, WindowHeight);
+        _windowPositionInitialized = true;
         RefreshMods();
+        _notes = LoadNotes();
+        _lastPersistedNotes = _notes;
+        _ = LoadCatalogInBackground(false);
+    }
+
+    private static HttpClient CreateHttpClient()
+    {
+        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(90) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("HorizonLoader-InGameOverlay/1.1");
+        return client;
     }
 
     private void Update()
     {
+        var delta = Time.unscaledDeltaTime;
+        if (delta > 0.0001f)
+        {
+            var instantFps = 1f / delta;
+            _fps = Mathf.Lerp(_fps, instantFps, 1f - Mathf.Exp(-delta * 6f));
+        }
+
+        _sessionSeconds += Mathf.Max(0f, delta);
+
         if (Input.GetKeyDown(KeyCode.M))
             ToggleOverlay();
-
-        if (_isOpen && Input.GetKeyDown(KeyCode.Escape))
-            SetOverlayVisible(false);
 
         if (_isOpen)
         {
             Cursor.visible = true;
             Cursor.lockState = CursorLockMode.None;
+
+            if (Input.GetKeyDown(KeyCode.Escape))
+                SetOverlayVisible(false);
         }
     }
 
@@ -107,6 +166,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         {
             EnsureWindowPosition();
             RefreshMods();
+            _ = LoadCatalogInBackground(false);
         }
     }
 
@@ -120,28 +180,279 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             _wasCursorVisible = Cursor.visible;
             _prevLockState = Cursor.lockState;
             _isOpen = true;
-
             Cursor.visible = true;
             Cursor.lockState = CursorLockMode.None;
-            return;
         }
-
-        _isOpen = false;
-        Cursor.visible = _wasCursorVisible;
-        Cursor.lockState = _prevLockState;
+        else
+        {
+            _isOpen = false;
+            Cursor.visible = _wasCursorVisible;
+            Cursor.lockState = _prevLockState;
+        }
     }
 
     private void EnsureWindowPosition()
     {
-        if (_windowPositionInitialized)
+        if (!_windowPositionInitialized)
+        {
+            _window = new Rect((Screen.width - WindowWidth) / 2f, (Screen.height - WindowHeight) / 2f, WindowWidth, WindowHeight);
+            _windowPositionInitialized = true;
+        }
+
+        _window.x = Mathf.Clamp(_window.x, 0f, Mathf.Max(0f, Screen.width - WindowWidth));
+        _window.y = Mathf.Clamp(_window.y, 0f, Mathf.Max(0f, Screen.height - WindowHeight));
+    }
+
+    private void OnGUI()
+    {
+        if (!_isOpen)
             return;
 
-        _window = new Rect(
-            (Screen.width - WindowWidth) / 2f,
-            (Screen.height - WindowHeight) / 2f,
-            WindowWidth,
-            WindowHeight);
-        _windowPositionInitialized = true;
+        EnsureStyles();
+        EnsureWindowPosition();
+
+        var oldDepth = GUI.depth;
+        var oldColor = GUI.color;
+        var oldBackground = GUI.backgroundColor;
+        var oldContent = GUI.contentColor;
+
+        try
+        {
+            GUI.depth = -1000;
+            GUI.color = OverlayColor;
+            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+
+            GUI.color = Color.white;
+            GUI.backgroundColor = Color.white;
+            GUI.contentColor = Color.white;
+            _window = GUI.Window(WindowId, _window, DrawWindow, GUIContent.none, _windowStyle!);
+
+            var e = Event.current;
+            if (e != null)
+            {
+                if ((e.type == EventType.MouseDown || e.type == EventType.MouseUp ||
+                     e.type == EventType.MouseDrag || e.type == EventType.ScrollWheel) &&
+                    !_window.Contains(e.mousePosition))
+                {
+                    e.Use();
+                }
+
+                if (e.type == EventType.KeyDown || e.type == EventType.KeyUp)
+                    e.Use();
+            }
+        }
+        finally
+        {
+            GUI.depth = oldDepth;
+            GUI.color = oldColor;
+            GUI.backgroundColor = oldBackground;
+            GUI.contentColor = oldContent;
+        }
+    }
+
+    private void DrawWindow(int id)
+    {
+        GUILayout.BeginVertical();
+        DrawStatusBar();
+        GUILayout.Space(8f);
+        DrawTabs();
+        GUILayout.Space(9f);
+
+        var content = GUILayoutUtility.GetRect(1f, 370f, GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
+        GUI.BeginGroup(content);
+        switch (_tab)
+        {
+            case OverlayTab.MyMods:
+                DrawMyMods(content.width, content.height);
+                break;
+            case OverlayTab.Catalog:
+                DrawCatalog(content.width, content.height);
+                break;
+            case OverlayTab.Notes:
+                DrawNotes(content.width, content.height);
+                break;
+        }
+        GUI.EndGroup();
+
+        GUILayout.Space(8f);
+        GUILayout.BeginHorizontal();
+        GUILayout.Label(string.IsNullOrWhiteSpace(_operationMessage) ? "M — закрити оверлей" : _operationMessage, _mutedStyle, GUILayout.ExpandWidth(true));
+        GUILayout.Label("HorizonLoader", _mutedStyle, GUILayout.Width(110f));
+        GUILayout.EndHorizontal();
+        GUILayout.EndVertical();
+
+        GUI.DragWindow(new Rect(0f, 0f, WindowWidth - 48f, 48f));
+    }
+
+    private void DrawStatusBar()
+    {
+        GUILayout.BeginHorizontal();
+        GUILayout.Label("HORIZON OVERLAY", _logoStyle, GUILayout.Width(235f));
+        GUILayout.FlexibleSpace();
+        GUILayout.Label(DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture), _clockStyle, GUILayout.Width(58f));
+
+        var session = TimeSpan.FromSeconds(_sessionSeconds);
+        var sessionText = session.TotalHours >= 1
+            ? string.Format(CultureInfo.InvariantCulture, "{0}h {1:00}m", (int)session.TotalHours, session.Minutes)
+            : string.Format(CultureInfo.InvariantCulture, "{0:00}m", session.Minutes);
+
+        GUILayout.Label("Сесія " + sessionText, _sessionStyle, GUILayout.Width(92f));
+
+        var fpsStyle = new GUIStyle(_fpsStyle!);
+        fpsStyle.normal.textColor = GetFpsColor(Mathf.RoundToInt(_fps));
+        GUILayout.Label("FPS " + Mathf.RoundToInt(_fps).ToString(CultureInfo.InvariantCulture), fpsStyle, GUILayout.Width(78f));
+
+        if (GUILayout.Button("✕", _closeStyle, GUILayout.Width(36f), GUILayout.Height(30f)))
+            SetOverlayVisible(false);
+
+        GUILayout.EndHorizontal();
+    }
+
+    private static Color GetFpsColor(int fps)
+    {
+        if (fps >= 60) return GreenColor;
+        if (fps >= 30) return YellowColor;
+        return RedColor;
+    }
+
+    private void DrawTabs()
+    {
+        GUILayout.BeginHorizontal(_cardStyle!);
+        if (DrawTab("Мої моди", OverlayTab.MyMods))
+            _tab = OverlayTab.MyMods;
+        if (DrawTab("Каталог (Встановити в грі)", OverlayTab.Catalog))
+        {
+            _tab = OverlayTab.Catalog;
+            _ = LoadCatalogInBackground(false);
+        }
+        if (DrawTab("Нотатки", OverlayTab.Notes))
+            _tab = OverlayTab.Notes;
+        GUILayout.FlexibleSpace();
+        GUILayout.EndHorizontal();
+    }
+
+    private bool DrawTab(string title, OverlayTab tab)
+    {
+        return GUILayout.Button(title, _tab == tab ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f));
+    }
+
+    private void DrawMyMods(float width, float height)
+    {
+        GUILayout.BeginArea(new Rect(0f, 0f, width, height));
+        GUILayout.Label("Мої моди", _titleStyle);
+        GUILayout.Label("BepInEx\\plugins • увімкнення/вимкнення без виходу з гри", _mutedStyle);
+        GUILayout.Space(7f);
+        _modSearch = GUILayout.TextField(_modSearch, _inputStyle, GUILayout.Height(34f));
+        GUILayout.Space(7f);
+
+        var filtered = _mods.Where(m =>
+            string.IsNullOrWhiteSpace(_modSearch) ||
+            m.Name.IndexOf(_modSearch, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+
+        GUILayout.BeginScrollView(Vector2.zero, false, true, GUILayout.Height(Mathf.Max(205f, height - 135f)));
+        foreach (var mod in filtered)
+        {
+            GUILayout.BeginHorizontal(_cardStyle!);
+            GUILayout.Label(mod.Name, _bodyStyle, GUILayout.ExpandWidth(true));
+            GUILayout.Label(mod.Enabled ? "Увімкнено" : "Вимкнено", mod.Enabled ? _fpsStyle : _mutedStyle, GUILayout.Width(90f));
+            if (GUILayout.Button(mod.Enabled ? "Вимкнути" : "Увімкнути", mod.Enabled ? _dangerButtonStyle : _accentButtonStyle, GUILayout.Width(112f), GUILayout.Height(31f)))
+                ToggleMod(mod);
+            GUILayout.EndHorizontal();
+            GUILayout.Space(5f);
+        }
+
+        if (filtered.Count == 0)
+        {
+            GUILayout.Space(30f);
+            GUILayout.Label(_mods.Count == 0 ? "У BepInEx\\plugins модів не знайдено." : "Нічого не знайдено.", _statusStyle);
+        }
+        GUILayout.EndScrollView();
+
+        GUILayout.BeginHorizontal();
+        GUILayout.Label(_operationMessage, _statusStyle, GUILayout.ExpandWidth(true));
+        if (GUILayout.Button(_operationBusy ? "Створюю..." : "Зробити швидкий бекап сейву", _accentButtonStyle, GUILayout.Width(235f), GUILayout.Height(34f)) && !_operationBusy)
+            _ = BackupSavesAsync();
+        GUILayout.EndHorizontal();
+        GUILayout.EndArea();
+    }
+
+    private void DrawCatalog(float width, float height)
+    {
+        GUILayout.BeginArea(new Rect(0f, 0f, width, height));
+        GUILayout.Label("Каталог", _titleStyle);
+        GUILayout.Label("Локальний кеш лаунчера або GitHub catalog.json • встановлення прямо в гру", _mutedStyle);
+        GUILayout.Space(7f);
+
+        _catalogSearch = GUILayout.TextField(_catalogSearch, _inputStyle, GUILayout.Height(34f));
+        GUILayout.Space(7f);
+
+        GUILayout.BeginHorizontal(_cardStyle!);
+        GUILayout.Label(_catalogLoading ? "Оновлюю каталог..." : _catalog.Count + " модів у базі", _bodyStyle, GUILayout.ExpandWidth(true));
+        if (GUILayout.Button("Оновити", _buttonStyle, GUILayout.Width(105f), GUILayout.Height(30f)) && !_catalogLoading)
+            _ = LoadCatalogInBackground(true);
+        GUILayout.EndHorizontal();
+
+        var filtered = _catalog.Where(m =>
+            string.IsNullOrWhiteSpace(_catalogSearch) ||
+            (m.Name ?? string.Empty).IndexOf(_catalogSearch, StringComparison.OrdinalIgnoreCase) >= 0 ||
+            (m.Author ?? string.Empty).IndexOf(_catalogSearch, StringComparison.OrdinalIgnoreCase) >= 0 ||
+            (m.Description ?? string.Empty).IndexOf(_catalogSearch, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+
+        GUILayout.Space(6f);
+        GUILayout.BeginScrollView(Vector2.zero, false, true, GUILayout.Height(Mathf.Max(230f, height - 145f)));
+        foreach (var item in filtered)
+        {
+            GUILayout.BeginHorizontal(_cardStyle!);
+            GUILayout.BeginVertical(GUILayout.ExpandWidth(true));
+            GUILayout.Label((item.Name ?? "Без назви") + (string.IsNullOrWhiteSpace(item.Version) ? string.Empty : "  v" + item.Version), _bodyStyle);
+            GUILayout.Label((item.Author ?? "TLDModLoader") + " • " + (item.Description ?? string.Empty), _mutedStyle);
+            GUILayout.EndVertical();
+
+            var canInstall = IsDirectDownloadUrl(item.DownloadUrl);
+            if (GUILayout.Button(canInstall ? "Завантажити в гру" : "Немає файлу", canInstall ? _accentButtonStyle : _disabledButtonStyle, GUILayout.Width(152f), GUILayout.Height(36f)) && canInstall && !_operationBusy)
+                _ = DownloadCatalogItemAsync(item);
+
+            GUILayout.EndHorizontal();
+            GUILayout.Space(6f);
+        }
+
+        if (filtered.Count == 0)
+        {
+            GUILayout.Space(30f);
+            GUILayout.Label(_catalogLoading ? "Завантаження..." : "Каталог порожній.", _statusStyle);
+        }
+
+        GUILayout.EndScrollView();
+        GUILayout.Label(_catalogMessage, _statusStyle);
+        GUILayout.EndArea();
+    }
+
+    private void DrawNotes(float width, float height)
+    {
+        GUILayout.BeginArea(new Rect(0f, 0f, width, height));
+        GUILayout.Label("Нотатки", _titleStyle);
+        GUILayout.Label("Гарячі клавіші, координати, деталі для пошуку — автозбереження у %LOCALAPPDATA%\\HorizonLoader.", _mutedStyle);
+        GUILayout.Space(8f);
+
+        GUI.SetNextControlName("HorizonNotes");
+        var rect = GUILayoutUtility.GetRect(width - 8f, Mathf.Max(260f, height - 75f), GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
+        var updated = GUI.TextArea(rect, _notes, _notesStyle!);
+
+        if (!string.Equals(updated, _notes, StringComparison.Ordinal))
+        {
+            _notes = updated;
+            if (Time.unscaledTime % 1f < Time.unscaledDeltaTime)
+                _ = SaveNotesAsync(_notes);
+        }
+
+        GUILayout.Space(5f);
+        GUILayout.BeginHorizontal();
+        GUILayout.Label(string.Equals(_notes, _lastPersistedNotes, StringComparison.Ordinal) ? "Автозбережено" : "Зміни записуються...", _mutedStyle);
+        GUILayout.FlexibleSpace();
+        if (GUILayout.Button("Зберегти зараз", _buttonStyle, GUILayout.Width(140f), GUILayout.Height(30f)))
+            _ = SaveNotesAsync(_notes);
+        GUILayout.EndHorizontal();
+        GUILayout.EndArea();
     }
 
     private void RefreshMods()
@@ -151,304 +462,500 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         try
         {
             var plugins = Paths.PluginPath;
-            if (!System.IO.Directory.Exists(plugins))
+            if (!Directory.Exists(plugins))
                 return;
 
-            foreach (var file in System.IO.Directory.EnumerateFiles(
-                         plugins, "*.dll", System.IO.SearchOption.AllDirectories))
+            foreach (var file in Directory.EnumerateFiles(plugins, "*.dll", SearchOption.AllDirectories))
             {
-                var name = System.IO.Path.GetFileNameWithoutExtension(file);
-                if (!name.Equals("HorizonInGameMenu", System.StringComparison.OrdinalIgnoreCase))
+                var name = Path.GetFileNameWithoutExtension(file);
+                if (!name.Equals("HorizonInGameMenu", StringComparison.OrdinalIgnoreCase))
                     _mods.Add(new ModEntry(name, file, true));
             }
 
-            foreach (var file in System.IO.Directory.EnumerateFiles(
-                         plugins, "*.dll.disabled", System.IO.SearchOption.AllDirectories))
+            foreach (var file in Directory.EnumerateFiles(plugins, "*.dll.disabled", SearchOption.AllDirectories))
             {
-                var name = System.IO.Path.GetFileNameWithoutExtension(
-                    System.IO.Path.GetFileNameWithoutExtension(file));
-                if (!name.Equals("HorizonInGameMenu", System.StringComparison.OrdinalIgnoreCase))
+                var name = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(file));
+                if (!name.Equals("HorizonInGameMenu", StringComparison.OrdinalIgnoreCase))
                     _mods.Add(new ModEntry(name, file, false));
             }
 
-            _mods.Sort((a, b) =>
-                System.StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
+            _mods.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
         }
-        catch (System.Exception ex)
+        catch (Exception ex)
         {
-            _logger?.LogWarning("HorizonLoader: unable to refresh plugin list: " + ex.Message);
+            _logger?.LogWarning("HorizonLoader: mod list refresh failed: " + ex.Message);
         }
     }
 
     private void ToggleMod(ModEntry mod)
     {
-        if (mod.Name.Equals("HorizonInGameMenu", System.StringComparison.OrdinalIgnoreCase))
-            return;
-
         try
         {
-            var target = mod.Enabled
-                ? mod.Path
-                : mod.Path.Substring(0, mod.Path.Length - ".disabled".Length);
-            var disabled = target + ".disabled";
+            var enabledPath = mod.Enabled ? mod.Path : mod.Path.Substring(0, mod.Path.Length - ".disabled".Length);
+            var disabledPath = enabledPath + ".disabled";
 
-            if (mod.Enabled && System.IO.File.Exists(target))
+            if (mod.Enabled && File.Exists(enabledPath))
             {
-                if (System.IO.File.Exists(disabled))
-                    System.IO.File.Delete(disabled);
-
-                System.IO.File.Move(target, disabled);
+                if (File.Exists(disabledPath)) File.Delete(disabledPath);
+                File.Move(enabledPath, disabledPath);
             }
-            else if (!mod.Enabled && System.IO.File.Exists(disabled))
+            else if (!mod.Enabled && File.Exists(disabledPath))
             {
-                if (System.IO.File.Exists(target))
-                    System.IO.File.Delete(target);
-
-                System.IO.File.Move(disabled, target);
+                if (File.Exists(enabledPath)) File.Delete(enabledPath);
+                File.Move(disabledPath, enabledPath);
             }
 
             RefreshMods();
-            _logger?.LogInfo(
-                "HorizonLoader: " + (mod.Enabled ? "disabled " : "enabled ") +
-                mod.Name + " (restart the game to apply).");
+            _operationMessage = (mod.Enabled ? "Вимкнено: " : "Увімкнено: ") + mod.Name;
         }
-        catch (System.Exception ex)
+        catch (Exception ex)
         {
-            _logger?.LogWarning("HorizonLoader: unable to toggle " + mod.Name + ": " + ex.Message);
+            _operationMessage = "Помилка: " + ex.Message;
+            _logger?.LogWarning("HorizonLoader: mod toggle failed: " + ex);
         }
     }
 
-    private sealed record ModEntry(string Name, string Path, bool Enabled);
-
-    private void OnDisable()
+    private async Task BackupSavesAsync()
     {
-        SetOverlayVisible(false);
-    }
-
-    private void OnDestroy()
-    {
-        SetOverlayVisible(false);
-        DestroyUiResources();
-    }
-
-    private void OnGUI()
-    {
-        var currentEvent = Event.current;
-        if (currentEvent != null &&
-            currentEvent.type == EventType.KeyDown &&
-            currentEvent.keyCode == KeyCode.M)
-        {
-            ToggleOverlay();
-            currentEvent.Use();
-        }
-
-        if (!_isOpen)
-            return;
-
-        currentEvent = Event.current;
-        if (currentEvent != null)
-        {
-            if (currentEvent.type == EventType.KeyDown &&
-                currentEvent.keyCode == KeyCode.Escape)
-            {
-                SetOverlayVisible(false);
-                currentEvent.Use();
-                return;
-            }
-
-            if (IsMouseInput(currentEvent.type) && !_window.Contains(currentEvent.mousePosition))
-                currentEvent.Use();
-
-            if (currentEvent.type == EventType.KeyDown ||
-                currentEvent.type == EventType.KeyUp)
-            {
-                currentEvent.Use();
-            }
-        }
-
-        EnsureStyles();
-
-        var previousBackground = GUI.backgroundColor;
-        var previousContent = GUI.contentColor;
-        var previousColor = GUI.color;
+        if (_operationBusy) return;
+        _operationBusy = true;
+        _operationMessage = "Створюю бекап сейвів...";
 
         try
         {
-            GUI.backgroundColor = Color.white;
-            GUI.contentColor = Color.white;
-            GUI.color = Color.white;
-            _window = GUI.Window(
-                WindowId,
-                _window,
-                DrawWindow,
-                GUIContent.none,
-                _windowStyle!);
+            var result = await Task.Run(CreateSaveBackup);
+            _operationMessage = "Бекап готовий: " + result;
+        }
+        catch (Exception ex)
+        {
+            _operationMessage = "Бекап не створено: " + ex.Message;
+            _logger?.LogWarning("HorizonLoader: save backup failed: " + ex);
         }
         finally
         {
-            GUI.backgroundColor = previousBackground;
-            GUI.contentColor = previousContent;
-            GUI.color = previousColor;
+            _operationBusy = false;
         }
     }
 
-    private static bool IsMouseInput(EventType type)
+    private string CreateSaveBackup()
     {
-        return type == EventType.MouseDown ||
-               type == EventType.MouseUp ||
-               type == EventType.MouseDrag ||
-               type == EventType.ScrollWheel;
+        var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        var source = Path.Combine(documents, "TheLongDrive", "Saves");
+        if (!Directory.Exists(source))
+            throw new DirectoryNotFoundException("Папку Documents\\TheLongDrive\\Saves не знайдено.");
+
+        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var backupRoot = Path.Combine(localAppData, "HorizonLoader", "SaveBackups");
+        Directory.CreateDirectory(backupRoot);
+
+        var target = Path.Combine(backupRoot, DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture));
+        CopyDirectory(source, target);
+        return target;
+    }
+
+    private static void CopyDirectory(string source, string destination)
+    {
+        Directory.CreateDirectory(destination);
+
+        foreach (var directory in Directory.EnumerateDirectories(source, "*", SearchOption.AllDirectories))
+        {
+            var relative = directory.Substring(source.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            Directory.CreateDirectory(Path.Combine(destination, relative));
+        }
+
+        foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+        {
+            var relative = file.Substring(source.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var target = Path.Combine(destination, relative);
+            var parent = Path.GetDirectoryName(target);
+            if (!string.IsNullOrWhiteSpace(parent)) Directory.CreateDirectory(parent);
+            File.Copy(file, target, true);
+        }
+    }
+
+    private async Task LoadCatalogInBackground(bool forceRefresh)
+    {
+        if (_catalogLoading) return;
+
+        _catalogLoading = true;
+        try
+        {
+            var local = await ReadLocalCatalogAsync();
+            if (local.Count > 0 && !forceRefresh)
+            {
+                ReplaceCatalog(local);
+                _catalogMessage = "Каталог завантажено з локального кешу.";
+                return;
+            }
+
+            if (local.Count > 0) ReplaceCatalog(local);
+
+            var remote = await DownloadRemoteCatalogAsync();
+            if (remote.Count > 0)
+            {
+                ReplaceCatalog(remote);
+                _catalogMessage = "Каталог оновлено з GitHub.";
+            }
+            else
+            {
+                _catalogMessage = local.Count > 0 ? "Використовую локальний кеш." : "catalog.json недоступний.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _catalogMessage = "Каталог недоступний: " + ex.Message;
+        }
+        finally
+        {
+            _catalogLoading = false;
+        }
+    }
+
+    private async Task<List<CatalogItem>> ReadLocalCatalogAsync()
+    {
+        var root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var paths = new[]
+        {
+            Path.Combine(root, "HorizonLoader", "catalog_cache_v2.json"),
+            Path.Combine(root, "HorizonLoader", "catalog.json"),
+            Path.Combine(root, "HorizonLoader", "Cache", "catalog_cache_v2.json"),
+            Path.Combine(root, "HorizonLoader", "Cache", "catalog.json")
+        };
+
+        foreach (var path in paths.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!File.Exists(path)) continue;
+
+            try
+            {
+                var json = await Task.Run(() => File.ReadAllText(path));
+                var cache = Deserialize<CatalogCacheV2>(json);
+                if (cache?.Items != null && cache.Items.Count > 0 &&
+                    cache.FetchedAtUtc.ToUniversalTime() <= DateTime.UtcNow.AddMinutes(5) &&
+                    DateTime.UtcNow - cache.FetchedAtUtc.ToUniversalTime() < TimeSpan.FromHours(1))
+                    return Sanitize(cache.Items);
+
+                var direct = Deserialize<List<CatalogItem>>(json);
+                if (direct != null && direct.Count > 0)
+                    return Sanitize(direct);
+            }
+            catch
+            {
+            }
+        }
+
+        return new List<CatalogItem>();
+    }
+
+    private async Task<List<CatalogItem>> DownloadRemoteCatalogAsync()
+    {
+        var urls = new[]
+        {
+            RemoteCatalogUrl,
+            "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/catalog_cache_v2.json"
+        };
+
+        foreach (var url in urls)
+        {
+            try
+            {
+                var response = await _http.GetAsync(url);
+                if (!response.IsSuccessStatusCode) continue;
+
+                var json = await response.Content.ReadAsStringAsync();
+                var cache = Deserialize<CatalogCacheV2>(json);
+                if (cache?.Items != null && cache.Items.Count > 0)
+                    return Sanitize(cache.Items);
+
+                var direct = Deserialize<List<CatalogItem>>(json);
+                if (direct != null && direct.Count > 0)
+                    return Sanitize(direct);
+            }
+            catch
+            {
+            }
+        }
+
+        return new List<CatalogItem>();
+    }
+
+    private void ReplaceCatalog(IEnumerable<CatalogItem> items)
+    {
+        _catalog.Clear();
+
+        foreach (var item in Sanitize(items)
+            .Where(i => !string.Equals(i.Name, "HorizonLoader", StringComparison.OrdinalIgnoreCase))
+            .GroupBy(GetCatalogIdentity, StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.First())
+            .Take(600))
+        {
+            _catalog.Add(item);
+        }
+
+        _catalog.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
+    }
+
+    private static List<CatalogItem> Sanitize(IEnumerable<CatalogItem> items)
+    {
+        return items.Where(i => i != null && !string.IsNullOrWhiteSpace(i.Name)).ToList();
+    }
+
+    private static string GetCatalogIdentity(CatalogItem item)
+    {
+        if (!string.IsNullOrWhiteSpace(item.SourceUrl)) return item.SourceUrl!.Trim().TrimEnd('/');
+        if (!string.IsNullOrWhiteSpace(item.DownloadUrl)) return item.DownloadUrl!.Trim().TrimEnd('/');
+        return (item.Name ?? string.Empty).Trim().ToLowerInvariant();
+    }
+
+    private async Task DownloadCatalogItemAsync(CatalogItem item)
+    {
+        if (_operationBusy || !IsDirectDownloadUrl(item.DownloadUrl))
+            return;
+
+        _operationBusy = true;
+        _operationMessage = "Завантажую " + item.Name + "...";
+        var tempRoot = Path.Combine(Path.GetTempPath(), "HorizonLoader");
+        Directory.CreateDirectory(tempRoot);
+        var extension = item.DownloadUrl!.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? ".zip" : ".dll";
+        var temporary = Path.Combine(tempRoot, Guid.NewGuid().ToString("N") + extension);
+
+        try
+        {
+            using var response = await _http.GetAsync(item.DownloadUrl, HttpCompletionOption.ResponseHeadersRead);
+            response.EnsureSuccessStatusCode();
+
+            if (response.Content.Headers.ContentLength.HasValue &&
+                response.Content.Headers.ContentLength.Value > MaxDownloadBytes)
+                throw new InvalidOperationException("Файл перевищує ліміт 512 MB.");
+
+            using (var input = await response.Content.ReadAsStreamAsync())
+            using (var output = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None, 65536, true))
+            {
+                var buffer = new byte[65536];
+                long total = 0;
+                int read;
+                while ((read = await input.ReadAsync(buffer, 0, buffer.Length)) > 0)
+                {
+                    total += read;
+                    if (total > MaxDownloadBytes) throw new InvalidOperationException("Файл перевищує ліміт 512 MB.");
+                    await output.WriteAsync(buffer, 0, read);
+                }
+            }
+
+            Directory.CreateDirectory(Paths.PluginPath);
+            if (extension == ".zip")
+                await Task.Run(() => ExtractZip(temporary, Paths.PluginPath));
+            else
+                await Task.Run(() => InstallDll(temporary, Paths.PluginPath, item));
+
+            RefreshMods();
+            _operationMessage = item.Name + " встановлено прямо в грі.";
+        }
+        catch (Exception ex)
+        {
+            _operationMessage = "Не вдалося встановити " + item.Name + ": " + ex.Message;
+            _logger?.LogWarning("HorizonLoader: in-game download failed: " + ex);
+        }
+        finally
+        {
+            try { if (File.Exists(temporary)) File.Delete(temporary); } catch { }
+            _operationBusy = false;
+        }
+    }
+
+    private static void InstallDll(string source, string pluginDirectory, CatalogItem item)
+    {
+        var fileName = !string.IsNullOrWhiteSpace(item.FileName)
+            ? SanitizeFileName(item.FileName!)
+            : SanitizeFileName(Path.GetFileName(new Uri(item.DownloadUrl!).AbsolutePath));
+
+        if (!fileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            fileName += ".dll";
+
+        File.Copy(source, Path.Combine(pluginDirectory, fileName), true);
+    }
+
+    private static void ExtractZip(string archivePath, string pluginDirectory)
+    {
+        using var archive = ZipFile.OpenRead(archivePath);
+        var root = Path.GetFullPath(pluginDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+
+        foreach (var entry in archive.Entries)
+        {
+            if (string.IsNullOrWhiteSpace(entry.FullName) || entry.FullName.EndsWith("/", StringComparison.Ordinal))
+                continue;
+
+            var destination = Path.GetFullPath(Path.Combine(pluginDirectory, entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
+            if (!destination.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("ZIP містить небезпечний шлях.");
+
+            var parent = Path.GetDirectoryName(destination);
+            if (!string.IsNullOrWhiteSpace(parent)) Directory.CreateDirectory(parent);
+
+            using var input = entry.Open();
+            using var output = new FileStream(destination, FileMode.Create, FileAccess.Write, FileShare.None);
+            input.CopyTo(output);
+        }
+    }
+
+    private static bool IsDirectDownloadUrl(string? url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return false;
+        return uri.AbsolutePath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
+               uri.AbsolutePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private string LoadNotes()
+    {
+        try
+        {
+            var path = GetNotesPath();
+            return File.Exists(path) ? File.ReadAllText(path) : string.Empty;
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+
+    private async Task SaveNotesAsync(string text)
+    {
+        try
+        {
+            var path = GetNotesPath();
+            var directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrWhiteSpace(directory)) Directory.CreateDirectory(directory);
+            await Task.Run(() => File.WriteAllText(path, text ?? string.Empty, Encoding.UTF8));
+            _lastPersistedNotes = text ?? string.Empty;
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning("HorizonLoader: note save failed: " + ex.Message);
+        }
+    }
+
+    private static string GetNotesPath()
+    {
+        var root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        return Path.Combine(root, "HorizonLoader", "ingame_notes.txt");
+    }
+
+    private static string SanitizeFileName(string name)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var sb = new StringBuilder();
+        foreach (var ch in name)
+            sb.Append(invalid.Contains(ch) ? '_' : ch);
+        return string.IsNullOrWhiteSpace(sb.ToString()) ? "HorizonMod.dll" : sb.ToString();
+    }
+
+    private static T? Deserialize<T>(string json) where T : class
+    {
+        try
+        {
+            var serializer = new DataContractJsonSerializer(typeof(T));
+            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
+            return serializer.ReadObject(stream) as T;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private void EnsureStyles()
     {
-        if (_windowStyle != null)
-            return;
+        if (_windowStyle != null) return;
 
-        _windowTexture = CreateNineSliceTexture(WindowColor, BorderColor);
-        _rowTexture = CreateNineSliceTexture(
-            new Color(0.085f, 0.105f, 0.14f, 1f),
-            new Color(0.13f, 0.16f, 0.21f, 1f));
-        _accentLineTexture = CreateSolidTexture(AccentColor);
+        _windowTexture = CreateNineSlice(WindowColor, BorderColor);
+        _cardTexture = CreateNineSlice(CardColor, new Color(0.12f, 0.15f, 0.21f, 1f));
 
-        _buttonNormalTexture = CreateNineSliceTexture(
-            new Color(0.13f, 0.16f, 0.21f, 1f),
-            new Color(0.21f, 0.25f, 0.31f, 1f));
-        _buttonHoverTexture = CreateNineSliceTexture(
-            new Color(0.18f, 0.22f, 0.29f, 1f),
-            new Color(0.31f, 0.37f, 0.45f, 1f));
-        _buttonActiveTexture = CreateNineSliceTexture(
-            new Color(0.10f, 0.13f, 0.18f, 1f),
-            new Color(0.24f, 0.29f, 0.36f, 1f));
+        _buttonNormal = CreateNineSlice(new Color(0.12f, 0.15f, 0.21f, 1f), new Color(0.20f, 0.24f, 0.31f, 1f));
+        _buttonHover = CreateNineSlice(new Color(0.18f, 0.22f, 0.29f, 1f), new Color(0.31f, 0.37f, 0.46f, 1f));
+        _buttonActive = CreateNineSlice(new Color(0.08f, 0.11f, 0.16f, 1f), new Color(0.23f, 0.28f, 0.36f, 1f));
 
-        _accentNormalTexture = CreateNineSliceTexture(
-            new Color(0.72f, 0.34f, 0.02f, 1f),
-            new Color(0.90f, 0.48f, 0.03f, 1f));
-        _accentHoverTexture = CreateNineSliceTexture(
-            new Color(0.88f, 0.48f, 0.02f, 1f),
-            new Color(1f, 0.65f, 0.05f, 1f));
-        _accentActiveTexture = CreateNineSliceTexture(
-            new Color(0.60f, 0.27f, 0.01f, 1f),
-            new Color(0.78f, 0.38f, 0.02f, 1f));
+        _accentButton = CreateNineSlice(new Color(0.68f, 0.32f, 0.015f, 1f), new Color(0.90f, 0.48f, 0.03f, 1f));
+        _accentHover = CreateNineSlice(new Color(0.88f, 0.48f, 0.02f, 1f), new Color(1f, 0.66f, 0.07f, 1f));
+        _accentActive = CreateNineSlice(new Color(0.55f, 0.24f, 0.01f, 1f), new Color(0.78f, 0.37f, 0.02f, 1f));
 
-        _dangerNormalTexture = CreateNineSliceTexture(
-            new Color(0.27f, 0.12f, 0.12f, 1f),
-            new Color(0.43f, 0.20f, 0.18f, 1f));
-        _dangerHoverTexture = CreateNineSliceTexture(
-            new Color(0.38f, 0.16f, 0.15f, 1f),
-            new Color(0.60f, 0.25f, 0.22f, 1f));
-        _dangerActiveTexture = CreateNineSliceTexture(
-            new Color(0.20f, 0.09f, 0.09f, 1f),
-            new Color(0.38f, 0.16f, 0.15f, 1f));
+        _dangerButton = CreateNineSlice(new Color(0.30f, 0.12f, 0.12f, 1f), new Color(0.45f, 0.18f, 0.17f, 1f));
+        _dangerHover = CreateNineSlice(new Color(0.42f, 0.16f, 0.15f, 1f), new Color(0.62f, 0.25f, 0.22f, 1f));
+        _dangerActive = CreateNineSlice(new Color(0.20f, 0.08f, 0.08f, 1f), new Color(0.38f, 0.15f, 0.14f, 1f));
 
-        _scrollTrackTexture = CreateSolidTexture(new Color(0.05f, 0.07f, 0.10f, 1f));
-        _scrollThumbTexture = CreateNineSliceTexture(
-            new Color(0.26f, 0.31f, 0.39f, 1f),
-            new Color(0.34f, 0.40f, 0.49f, 1f));
+        _inputTexture = CreateNineSlice(new Color(0.045f, 0.058f, 0.085f, 1f), new Color(0.17f, 0.21f, 0.29f, 1f));
+        _tabSelectedTexture = CreateNineSlice(new Color(0.19f, 0.14f, 0.06f, 1f), new Color(0.74f, 0.45f, 0.02f, 1f));
 
         _windowStyle = new GUIStyle(GUI.skin.window)
         {
-            padding = new RectOffset(18, 18, 17, 14),
+            padding = new RectOffset(18, 18, 14, 12),
             margin = new RectOffset(0, 0, 0, 0),
-            border = new RectOffset(1, 1, 1, 1),
-            alignment = TextAnchor.UpperLeft
+            border = new RectOffset(1, 1, 1, 1)
         };
-        SetStyleBackground(_windowStyle, _windowTexture);
+        SetBackground(_windowStyle, _windowTexture);
 
-        _titleStyle = new GUIStyle(GUI.skin.label)
-        {
-            fontSize = 16,
-            fontStyle = FontStyle.Bold,
-            alignment = TextAnchor.MiddleLeft,
-            wordWrap = false
-        };
-        _titleStyle.normal.textColor = AccentColor;
+        _logoStyle = LabelStyle(18, FontStyle.Bold, AccentColor, TextAnchor.MiddleLeft);
+        _clockStyle = LabelStyle(18, FontStyle.Bold, TextPrimary, TextAnchor.MiddleCenter);
+        _sessionStyle = LabelStyle(11, FontStyle.Bold, TextSecondary, TextAnchor.MiddleRight);
+        _fpsStyle = LabelStyle(12, FontStyle.Bold, GreenColor, TextAnchor.MiddleCenter);
 
-        _gameLabelStyle = new GUIStyle(GUI.skin.label)
-        {
-            fontSize = 11,
-            fontStyle = FontStyle.Bold,
-            alignment = TextAnchor.MiddleRight,
-            wordWrap = false
-        };
-        _gameLabelStyle.normal.textColor = new Color(0.58f, 0.64f, 0.72f, 1f);
+        _tabStyle = ButtonStyle(_buttonNormal!, _buttonHover!, _buttonActive!, TextSecondary, 12);
+        _tabSelectedStyle = ButtonStyle(_tabSelectedTexture!, _tabSelectedTexture!, _tabSelectedTexture!, Color.white, 12);
+        _buttonStyle = ButtonStyle(_buttonNormal!, _buttonHover!, _buttonActive!, TextPrimary, 12);
+        _accentButtonStyle = ButtonStyle(_accentButton!, _accentHover!, _accentActive!, Color.white, 12);
+        _dangerButtonStyle = ButtonStyle(_dangerButton!, _dangerHover!, _dangerActive!, Color.white, 12);
+        _disabledButtonStyle = ButtonStyle(_buttonNormal!, _buttonNormal!, _buttonNormal!, new Color(0.42f, 0.47f, 0.54f, 1f), 12);
 
-        _subtitleStyle = new GUIStyle(GUI.skin.label)
-        {
-            fontSize = 14,
-            alignment = TextAnchor.MiddleLeft,
-            wordWrap = false
-        };
-        _subtitleStyle.normal.textColor = new Color(0.78f, 0.82f, 0.88f, 1f);
-
-        _buttonStyle = CreateButtonStyle(
-            _buttonNormalTexture, _buttonHoverTexture, _buttonActiveTexture,
-            Color.white, 14);
-        _accentButtonStyle = CreateButtonStyle(
-            _accentNormalTexture, _accentHoverTexture, _accentActiveTexture,
-            Color.white, 14);
-        _dangerButtonStyle = CreateButtonStyle(
-            _dangerNormalTexture, _dangerHoverTexture, _dangerActiveTexture,
-            new Color(1f, 0.86f, 0.84f, 1f), 14);
-
-        _rowStyle = new GUIStyle(GUI.skin.box)
-        {
-            padding = new RectOffset(10, 8, 4, 4),
-            margin = new RectOffset(0, 0, 0, 0),
-            border = new RectOffset(1, 1, 1, 1),
-            alignment = TextAnchor.MiddleLeft
-        };
-        SetStyleBackground(_rowStyle, _rowTexture);
-
-        _modNameStyle = new GUIStyle(GUI.skin.label)
-        {
-            fontSize = 14,
-            alignment = TextAnchor.MiddleLeft,
-            clipping = TextClipping.Clip,
-            wordWrap = false
-        };
-        _modNameStyle.normal.textColor = new Color(0.93f, 0.95f, 0.98f, 1f);
-
-        _enabledStyle = new GUIStyle(GUI.skin.label)
+        _inputStyle = new GUIStyle(GUI.skin.textField)
         {
             fontSize = 13,
-            fontStyle = FontStyle.Bold,
-            alignment = TextAnchor.MiddleCenter
+            padding = new RectOffset(12, 12, 7, 7),
+            margin = new RectOffset(0, 0, 0, 0),
+            border = new RectOffset(1, 1, 1, 1)
         };
-        _enabledStyle.normal.textColor = new Color(0.47f, 0.84f, 0.63f, 1f);
+        SetBackground(_inputStyle, _inputTexture!);
+        _inputStyle.normal.textColor = TextPrimary;
+        _inputStyle.focused.textColor = Color.white;
 
-        _disabledStyle = new GUIStyle(_enabledStyle);
-        _disabledStyle.normal.textColor = new Color(0.62f, 0.67f, 0.74f, 1f);
-
-        _emptyStyle = new GUIStyle(GUI.skin.label)
+        _notesStyle = new GUIStyle(_inputStyle)
         {
-            fontSize = 14,
-            alignment = TextAnchor.MiddleCenter,
-            wordWrap = true
+            alignment = TextAnchor.UpperLeft,
+            wordWrap = true,
+            padding = new RectOffset(14, 14, 12, 12)
         };
-        _emptyStyle.normal.textColor = new Color(0.62f, 0.67f, 0.74f, 1f);
 
-        _footerStyle = new GUIStyle(GUI.skin.label)
+        _cardStyle = new GUIStyle(GUI.skin.box)
         {
-            fontSize = 12,
-            fontStyle = FontStyle.Italic,
-            alignment = TextAnchor.MiddleLeft
+            padding = new RectOffset(10, 10, 7, 7),
+            margin = new RectOffset(0, 0, 0, 0),
+            border = new RectOffset(1, 1, 1, 1)
         };
-        _footerStyle.normal.textColor = new Color(0.56f, 0.62f, 0.70f, 1f);
+        SetBackground(_cardStyle, _cardTexture!);
 
-        _scrollbarStyle = new GUIStyle(GUI.skin.verticalScrollbar);
-        _scrollbarStyle.normal.background = _scrollTrackTexture;
-        _scrollbarStyle.hover.background = _scrollTrackTexture;
-        _scrollbarStyle.active.background = _scrollTrackTexture;
-        _scrollbarStyle.fixedWidth = 8f;
+        _titleStyle = LabelStyle(17, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
+        _bodyStyle = LabelStyle(13, FontStyle.Normal, TextPrimary, TextAnchor.MiddleLeft);
+        _bodyStyle!.wordWrap = true;
+        _mutedStyle = LabelStyle(11, FontStyle.Normal, TextSecondary, TextAnchor.MiddleLeft);
+        _mutedStyle!.wordWrap = true;
+        _statusStyle = LabelStyle(11, FontStyle.Normal, TextSecondary, TextAnchor.MiddleLeft);
+        _statusStyle!.wordWrap = true;
+        _closeStyle = ButtonStyle(_dangerButton!, _dangerHover!, _dangerActive!, TextPrimary, 16);
     }
 
-    private static GUIStyle CreateButtonStyle(
-        Texture2D normal,
-        Texture2D hover,
-        Texture2D active,
-        Color textColor,
-        int fontSize)
+    private static GUIStyle LabelStyle(int fontSize, FontStyle fontStyle, Color color, TextAnchor alignment)
+    {
+        var style = new GUIStyle(GUI.skin.label)
+        {
+            fontSize = fontSize,
+            fontStyle = fontStyle,
+            alignment = alignment,
+            margin = new RectOffset(0, 0, 0, 0),
+            padding = new RectOffset(0, 0, 0, 0)
+        };
+        style.normal.textColor = color;
+        return style;
+    }
+
+    private static GUIStyle ButtonStyle(Texture2D normal, Texture2D hover, Texture2D active, Color color, int fontSize)
     {
         var style = new GUIStyle(GUI.skin.button)
         {
@@ -460,169 +967,40 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             border = new RectOffset(1, 1, 1, 1),
             fixedHeight = 32f
         };
-
         style.normal.background = normal;
         style.hover.background = hover;
         style.active.background = active;
         style.focused.background = hover;
-        style.onNormal.background = normal;
-        style.onHover.background = hover;
-        style.onActive.background = active;
-        style.normal.textColor = textColor;
+        style.normal.textColor = color;
         style.hover.textColor = Color.white;
         style.active.textColor = Color.white;
         style.focused.textColor = Color.white;
         return style;
     }
 
-    private static void SetStyleBackground(GUIStyle style, Texture2D texture)
+    private static void SetBackground(GUIStyle style, Texture2D texture)
     {
         style.normal.background = texture;
         style.hover.background = texture;
         style.active.background = texture;
         style.focused.background = texture;
-        style.onNormal.background = texture;
-        style.onHover.background = texture;
-        style.onActive.background = texture;
     }
 
-    private static Texture2D CreateSolidTexture(Color color)
+    private static Texture2D CreateNineSlice(Color fill, Color border)
     {
-        var texture = new Texture2D(1, 1, TextureFormat.RGBA32, false);
-        texture.hideFlags = HideFlags.HideAndDontSave;
-        texture.wrapMode = TextureWrapMode.Clamp;
-        texture.filterMode = FilterMode.Point;
-        texture.SetPixel(0, 0, color);
-        texture.Apply(false, true);
-        return texture;
-    }
-
-    private static Texture2D CreateNineSliceTexture(Color fill, Color border)
-    {
-        var texture = new Texture2D(3, 3, TextureFormat.RGBA32, false);
-        texture.hideFlags = HideFlags.HideAndDontSave;
-        texture.wrapMode = TextureWrapMode.Clamp;
-        texture.filterMode = FilterMode.Point;
+        var texture = new Texture2D(3, 3, TextureFormat.RGBA32, false)
+        {
+            hideFlags = HideFlags.HideAndDontSave,
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Point
+        };
 
         for (var y = 0; y < 3; y++)
-        {
             for (var x = 0; x < 3; x++)
-            {
-                var isBorder = x == 0 || x == 2 || y == 0 || y == 2;
-                texture.SetPixel(x, y, isBorder ? border : fill);
-            }
-        }
+                texture.SetPixel(x, y, x == 0 || x == 2 || y == 0 || y == 2 ? border : fill);
 
         texture.Apply(false, true);
         return texture;
-    }
-
-    private void DrawWindow(int id)
-    {
-        if (_accentLineTexture != null)
-            GUI.DrawTexture(new Rect(0f, 0f, WindowWidth, 3f), _accentLineTexture);
-
-        GUILayout.BeginVertical();
-        GUILayout.BeginHorizontal();
-        GUILayout.Label("HORIZON LOADER", _titleStyle, GUILayout.ExpandWidth(true));
-        GUILayout.Label("THE LONG DRIVE", _gameLabelStyle, GUILayout.Width(116f));
-        GUILayout.EndHorizontal();
-
-        GUILayout.Space(3f);
-        GUILayout.Label("Керування встановленими модами", _subtitleStyle);
-        GUILayout.Space(11f);
-
-        if (GUILayout.Button("Оновити список", _buttonStyle, GUILayout.Height(34f)))
-            RefreshMods();
-
-        GUILayout.Space(8f);
-        _scroll = GUILayout.BeginScrollView(
-            _scroll,
-            false,
-            true,
-            GUIStyle.none,
-            _scrollbarStyle!,
-            GUILayout.Height(226f));
-
-        if (_mods.Count == 0)
-        {
-            GUILayout.Space(28f);
-            GUILayout.Label("Встановлені BepInEx-плагіни не знайдено.", _emptyStyle, GUILayout.ExpandWidth(true));
-        }
-        else
-        {
-            var snapshot = new List<ModEntry>(_mods);
-            foreach (var mod in snapshot)
-            {
-                GUILayout.BeginHorizontal(_rowStyle, GUILayout.Height(42f));
-                GUILayout.Label(mod.Name, _modNameStyle, GUILayout.MinWidth(120f), GUILayout.ExpandWidth(true));
-                GUILayout.Label(
-                    mod.Enabled ? "Увімкнено" : "Вимкнено",
-                    mod.Enabled ? _enabledStyle : _disabledStyle,
-                    GUILayout.Width(94f));
-
-                var toggleRequested = GUILayout.Button(
-                    mod.Enabled ? "Вимкнути" : "Увімкнути",
-                    mod.Enabled ? _dangerButtonStyle : _accentButtonStyle,
-                    GUILayout.Width(118f),
-                    GUILayout.Height(32f));
-
-                GUILayout.EndHorizontal();
-                if (toggleRequested)
-                {
-                    ToggleMod(mod);
-                    break;
-                }
-
-                GUILayout.Space(5f);
-            }
-        }
-
-        GUILayout.EndScrollView();
-        GUILayout.Space(9f);
-
-        GUILayout.BeginHorizontal();
-        GUILayout.Label("Натисніть M, щоб закрити", _footerStyle);
-        GUILayout.FlexibleSpace();
-        GUILayout.Label("Зміни застосуються після перезапуску гри", _footerStyle);
-        GUILayout.EndHorizontal();
-        GUILayout.EndVertical();
-
-        GUI.DragWindow(new Rect(0f, 0f, WindowWidth, 42f));
-    }
-
-    private void DestroyUiResources()
-    {
-        DestroyTexture(_windowTexture);
-        DestroyTexture(_rowTexture);
-        DestroyTexture(_accentLineTexture);
-        DestroyTexture(_buttonNormalTexture);
-        DestroyTexture(_buttonHoverTexture);
-        DestroyTexture(_buttonActiveTexture);
-        DestroyTexture(_accentNormalTexture);
-        DestroyTexture(_accentHoverTexture);
-        DestroyTexture(_accentActiveTexture);
-        DestroyTexture(_dangerNormalTexture);
-        DestroyTexture(_dangerHoverTexture);
-        DestroyTexture(_dangerActiveTexture);
-        DestroyTexture(_scrollTrackTexture);
-        DestroyTexture(_scrollThumbTexture);
-
-        _windowTexture = null;
-        _rowTexture = null;
-        _accentLineTexture = null;
-        _buttonNormalTexture = null;
-        _buttonHoverTexture = null;
-        _buttonActiveTexture = null;
-        _accentNormalTexture = null;
-        _accentHoverTexture = null;
-        _accentActiveTexture = null;
-        _dangerNormalTexture = null;
-        _dangerHoverTexture = null;
-        _dangerActiveTexture = null;
-        _scrollTrackTexture = null;
-        _scrollThumbTexture = null;
-        _windowStyle = null;
     }
 
     private static void DestroyTexture(Texture2D? texture)
@@ -631,5 +1009,53 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             UnityEngine.Object.Destroy(texture);
     }
 
+    private void OnDisable()
+    {
+        SetOverlayVisible(false);
+    }
 
+    private void OnDestroy()
+    {
+        SetOverlayVisible(false);
+        DestroyTexture(_windowTexture);
+        DestroyTexture(_cardTexture);
+        DestroyTexture(_buttonNormal);
+        DestroyTexture(_buttonHover);
+        DestroyTexture(_buttonActive);
+        DestroyTexture(_accentButton);
+        DestroyTexture(_accentHover);
+        DestroyTexture(_accentActive);
+        DestroyTexture(_dangerButton);
+        DestroyTexture(_dangerHover);
+        DestroyTexture(_dangerActive);
+        DestroyTexture(_inputTexture);
+        DestroyTexture(_tabSelectedTexture);
+        _http.Dispose();
+    }
+
+    private sealed record ModEntry(string Name, string Path, bool Enabled);
+
+    [DataContract]
+    private sealed class CatalogCacheV2
+    {
+        [DataMember(Name = "fetched_at_utc")]
+        public DateTime FetchedAtUtc;
+
+        [DataMember(Name = "items")]
+        public List<CatalogItem> Items = new List<CatalogItem>();
+    }
+
+    [DataContract]
+    private sealed class CatalogItem
+    {
+        [DataMember(Name = "id")] public string? Id;
+        [DataMember(Name = "name")] public string? Name;
+        [DataMember(Name = "version")] public string? Version;
+        [DataMember(Name = "author")] public string? Author;
+        [DataMember(Name = "description")] public string? Description;
+        [DataMember(Name = "downloadUrl")] public string? DownloadUrl;
+        [DataMember(Name = "sourceUrl")] public string? SourceUrl;
+        [DataMember(Name = "fileName")] public string? FileName;
+        [DataMember(Name = "supportedGameVersion")] public string? SupportedGameVersion;
+    }
 }
