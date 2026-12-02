@@ -907,8 +907,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private async Task OpenBackupFolder() =>
-        await _modService.OpenBackupFolderAsync();
+    private async Task OpenBackupFolder()
+    {
+        try
+        {
+            await _modService.OpenBackupFolderAsync();
+        }
+        catch (Exception ex)
+        {
+            StatusText = Language == "EN"
+                ? $"Could not open backup folder: {ex.Message}"
+                : $"Не вдалося відкрити папку бекапів: {ex.Message}";
+            _ = ShowToastAsync(StatusText);
+        }
+    }
 
     [RelayCommand]
     private async Task Download(ModItem? mod)
@@ -1123,6 +1135,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
+            try
+            {
+                await _modService.RefreshInstallationStateAsync(
+                    Mods, Config.ModsPath, Config.GamePath, _shutdown.Token);
+                RebuildDerivedLists();
+            }
+            catch { }
+
             StatusText = ex.Message;
             _ = ShowToastAsync($"Toggle failed: {ex.Message}");
         }
