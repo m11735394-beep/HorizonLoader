@@ -174,6 +174,7 @@ public sealed class ModService
             if (_githubBannerCache.TryGetValue(cacheKey, out var cached))
                 return cached;
         }
+
         try
         {
             if (repository is not null)
@@ -185,26 +186,20 @@ public sealed class ModService
                     lock (_githubCacheLock) _githubBannerCache[cacheKey] = screenshot;
                     return screenshot;
                 }
-            }
-            var keywords = GetImageSearchKeywords(mod);
-            if (!string.IsNullOrWhiteSpace(keywords))
-            {
-                var commons = await SearchCommonsImageAsync(keywords, ct);
-                if (!string.IsNullOrWhiteSpace(commons))
+
+                // Repository OpenGraph artwork is a stable fallback when the
+                // README contains no screenshots; no extra GitHub API call.
+                var socialPreview = await SearchGitHubSocialPreviewAsync(repository, ct);
+                if (!string.IsNullOrWhiteSpace(socialPreview))
                 {
-                    lock (_githubCacheLock) _githubBannerCache[cacheKey] = commons;
-                    return commons;
+                    lock (_githubCacheLock) _githubBannerCache[cacheKey] = socialPreview;
+                    return socialPreview;
                 }
-            }
-            var socialPreview = await SearchGitHubSocialPreviewAsync(repository, ct);
-            if (!string.IsNullOrWhiteSpace(socialPreview))
-            {
-                lock (_githubCacheLock) _githubBannerCache[cacheKey] = socialPreview;
-                return socialPreview;
             }
         }
         catch (OperationCanceledException) { throw; }
         catch { }
+
         lock (_githubCacheLock) _githubBannerCache[cacheKey] = string.Empty;
         return string.Empty;
     }
