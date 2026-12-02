@@ -1,4 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using System.Text.Json.Serialization;
+using System.Windows.Media;
 using HorizonLoader.Models;
 
 namespace HorizonLoader.Models;
@@ -27,6 +29,10 @@ public partial class ModItem : ObservableObject
     [ObservableProperty] private bool isDownloading;
     [ObservableProperty] private double downloadProgress;
     [ObservableProperty] private double downloadSpeedBytesPerSecond;
+    [property: JsonIgnore]
+    [ObservableProperty] private string downloadStatus = string.Empty;
+    [property: JsonIgnore]
+    [ObservableProperty] private bool hasKnownDownloadSize;
     [ObservableProperty] private string language = "UA";
     [ObservableProperty] private int stars;
     [ObservableProperty] private DateTimeOffset? lastUpdated;
@@ -65,12 +71,25 @@ public partial class ModItem : ObservableObject
     public bool IsCoreLoader => string.Equals(Category, "Core Loader", StringComparison.OrdinalIgnoreCase);
     public bool IsLegacy => string.Equals(SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase);
     public string EnabledText => Language == "EN" ? "Enabled" : "Увімкнено";
+    [JsonIgnore]
+    public Brush CategoryAccentBrush => Category switch
+    {
+        "Core Loader" => new SolidColorBrush(Color.FromRgb(245, 158, 11)),
+        "Vehicles" => new SolidColorBrush(Color.FromRgb(56, 189, 248)),
+        "Gameplay" => new SolidColorBrush(Color.FromRgb(167, 139, 250)),
+        "Graphics" => new SolidColorBrush(Color.FromRgb(34, 211, 238)),
+        "Optimization" => new SolidColorBrush(Color.FromRgb(52, 211, 153)),
+        "Weapons" => new SolidColorBrush(Color.FromRgb(248, 113, 113)),
+        _ => new SolidColorBrush(Color.FromRgb(148, 163, 184))
+    };
+
     public string DownloadButtonText => IsExternalInstallOnly
         ? (Language == "EN" ? "Open on Nexus Mods" : "Відкрити на Nexus Mods")
         : IsDownloading ? DownloadProgressText : IsInstalled ? (Language == "EN" ? "Installed" : "Встановлено") : (Language == "EN" ? "Install" : "Встановити");
 
     partial void OnFileSizeChanged(long value) => OnPropertyChanged(nameof(FileSizeText));
     partial void OnSupportedGameVersionChanged(string value) => OnPropertyChanged(nameof(CompatibilityText));
+    partial void OnCategoryChanged(string value) => OnPropertyChanged(nameof(CategoryAccentBrush));
     partial void OnImageUrlChanged(string value)
     {
         // ImageUrl is intentionally empty when all remote sources fail.
@@ -119,6 +138,7 @@ public partial class ModItem : ObservableObject
 
     public void SetDownloadProgress(long current, long total, double bytesPerSecond = 0)
     {
+        HasKnownDownloadSize = total > 0;
         DownloadProgress = total > 0 ? Math.Clamp(current * 100d / total, 0, 100) : 0;
         DownloadSpeedBytesPerSecond = bytesPerSecond;
     }
