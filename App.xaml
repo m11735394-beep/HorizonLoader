@@ -202,18 +202,20 @@
   </Style>
 
   <Style x:Key="CatalogSearch" TargetType="TextBox">
-   <Setter Property="Foreground" Value="{StaticResource Text}"/>
+   <Setter Property="Foreground" Value="#F3F4F6"/>
+   <Setter Property="CaretBrush" Value="#F59E0B"/>
    <Setter Property="Background" Value="#0F1219"/>
    <Setter Property="BorderBrush" Value="#262C3A"/>
    <Setter Property="BorderThickness" Value="1"/>
    <Setter Property="Padding" Value="42,10,14,10"/>
    <Setter Property="FontSize" Value="13"/>
+   <Setter Property="VerticalContentAlignment" Value="Center"/>
    <Setter Property="Template">
     <Setter.Value>
      <ControlTemplate TargetType="TextBox">
       <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
               BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10">
-       <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+       <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
       </Border>
       <ControlTemplate.Triggers>
        <Trigger Property="IsKeyboardFocusWithin" Value="True">
@@ -227,6 +229,7 @@
 
   <Style TargetType="TextBox">
    <Setter Property="Foreground" Value="#F3F4F6"/>
+   <Setter Property="CaretBrush" Value="#F59E0B"/>
    <Setter Property="Background" Value="#0F1219"/>
    <Setter Property="BorderBrush" Value="#262C3A"/>
    <Setter Property="BorderThickness" Value="1"/>
@@ -238,7 +241,7 @@
      <ControlTemplate TargetType="TextBox">
       <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
               BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
-       <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+       <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
       </Border>
       <ControlTemplate.Triggers>
        <Trigger Property="IsKeyboardFocusWithin" Value="True">
