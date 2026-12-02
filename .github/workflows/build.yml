@@ -71,9 +71,10 @@ jobs:
             throw "All six MainWindow TextBox controls must use the shared DarkTextBoxStyle without local overrides."
           }
 
-          if ($main -notmatch '<TextBox Style="{StaticResource DarkTextBoxStyle}" Text="{Binding SearchText,UpdateSourceTrigger=PropertyChanged}"' -or
-              $main -notmatch '<TextBox Style="{StaticResource DarkTextBoxStyle}" Text="{Binding CustomModUrl,UpdateSourceTrigger=PropertyChanged}"') {
-            throw "Catalog search and add-by-URL inputs must use the same explicit shared TextBox style."
+          $searchTextBox = [regex]::Match($main, '<TextBox\b(?=[^>]*Text="{Binding SearchText,[^"]+}")[^>]*>')
+          $customUrlTextBox = [regex]::Match($main, '<TextBox\b(?=[^>]*Text="{Binding CustomModUrl,[^"]+}")[^>]*>')
+          if (-not $searchTextBox.Success -or -not $customUrlTextBox.Success) {
+            throw "Catalog search and add-by-URL TextBox bindings are missing."
           }
 
           if ([regex]::Matches($app, '<Style x:Key="DarkTextBoxStyle" TargetType="TextBox">').Count -ne 1 -or

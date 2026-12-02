@@ -561,17 +561,19 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     mod.Enabled ? _enabledStyle : _disabledStyle,
                     GUILayout.Width(94f));
 
-                if (GUILayout.Button(
-                        mod.Enabled ? "Вимкнути" : "Увімкнути",
-                        mod.Enabled ? _dangerButtonStyle : _accentButtonStyle,
-                        GUILayout.Width(118f),
-                        GUILayout.Height(32f)))
+                var toggleRequested = GUILayout.Button(
+                    mod.Enabled ? "Вимкнути" : "Увімкнути",
+                    mod.Enabled ? _dangerButtonStyle : _accentButtonStyle,
+                    GUILayout.Width(118f),
+                    GUILayout.Height(32f));
+
+                GUILayout.EndHorizontal();
+                if (toggleRequested)
                 {
                     ToggleMod(mod);
                     break;
                 }
 
-                GUILayout.EndHorizontal();
                 GUILayout.Space(5f);
             }
         }
