@@ -29,6 +29,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     private long _cacheSizeBytes;
     private bool _enableInGameMenu = true;
     private string _language = "UA";
+    private string _gitHubToken = string.Empty;
 
     public string ModsPath { get => _modsPath; set => Set(ref _modsPath, value ?? string.Empty); }
     public string GamePath { get => _gamePath; set => Set(ref _gamePath, value ?? string.Empty); }
@@ -37,6 +38,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     public bool AutoCheckForUpdates { get => _autoCheckForUpdates; set => Set(ref _autoCheckForUpdates, value); }
     public bool EnableInGameMenu { get => _enableInGameMenu; set => Set(ref _enableInGameMenu, value); }
     public string Language { get => _language; set => Set(ref _language, string.Equals(value, "EN", StringComparison.OrdinalIgnoreCase) ? "EN" : "UA"); }
+    public string GitHubToken { get => _gitHubToken; set => Set(ref _gitHubToken, value ?? string.Empty); }
 
     public Dictionary<string, InstalledModMeta> InstalledModsMeta { get; set; } =
         new(StringComparer.OrdinalIgnoreCase);

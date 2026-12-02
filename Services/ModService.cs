@@ -14,6 +14,11 @@ namespace HorizonLoader.Services;
 public sealed class ModService
 {
     private static readonly Dictionary<string, string> _translationCache = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, Task<string>> _githubReadmeCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, string> _githubBannerCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, string> _githubYouTubeCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly object _githubCacheLock = new();
+    private static string _githubToken = string.Empty;
     public sealed record ModLoaderInfo(bool IsInstalled, string Status, string DetectedFile, bool IsBepInEx);
 
     private static readonly HttpClient Http = CreateHttpClient();
@@ -54,11 +59,13 @@ public sealed class ModService
         if (string.IsNullOrWhiteSpace(config.TargetGameVersion))
             config.TargetGameVersion = AppConfig.CurrentTestBuild;
 
+        ConfigureGitHubToken(config.GitHubToken);
         return config;
     }
 
     public async Task SaveConfigAsync(AppConfig config)
     {
+        ConfigureGitHubToken(config.GitHubToken);
         Directory.CreateDirectory(AppConfig.AppDirectory);
         await using var stream = new FileStream(
             AppConfig.ConfigPath, FileMode.Create, FileAccess.Write, FileShare.None, 40960, true);
@@ -79,16 +86,6 @@ public sealed class ModService
         }
         if (catalog.Count == 0)
             catalog = JsonSerializer.Deserialize<List<ModItem>>(FallbackCatalog, JsonOptions) ?? [];
-        if (config.AutoCheckForUpdates)
-        {
-            try
-            {
-                var live = await DiscoverLiveGitHubModsAsync(ct);
-                var known = catalog.Select(m => m.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-                foreach (var mod in live) if (known.Add(mod.Id)) catalog.Add(mod);
-            }
-            catch { }
-        }
         foreach (var mod in catalog)
         {
             if (mod.IsLiveDiscovery)
@@ -114,9 +111,6 @@ public sealed class ModService
             }
         }
 
-        // Do not block the catalog UI on optional image APIs. Cards are rendered immediately
-        // with their vector artwork; ImageUrl is filled in as remote previews resolve.
-        _ = ResolveCatalogBannerUrlsSafeAsync(catalog, ct);
         return catalog;
     }
 
@@ -129,43 +123,45 @@ public sealed class ModService
     public async Task<string> ResolveModBannerUrlAsync(ModItem mod, CancellationToken ct = default)
     {
         if (mod is null) return string.Empty;
-
+        var repository = TryGetGitHubRepository(mod.SourceUrl, mod.Id);
+        var cacheKey = repository ?? mod.Id ?? mod.Name;
+        lock (_githubCacheLock)
+        {
+            if (_githubBannerCache.TryGetValue(cacheKey, out var cached))
+                return cached;
+        }
         try
         {
-            var repository = TryGetGitHubRepository(mod.SourceUrl, mod.Id);
             if (repository is not null)
             {
-                var readmeUrl = $"https://api.github.com/repos/{repository}/readme";
-                var readme = await Http.GetFromJsonAsync<GitHubReadmeResponse>(readmeUrl, JsonOptions, ct);
-                var markdown = DecodeGitHubContent(readme?.Content, readme?.Encoding);
+                var markdown = await GetGitHubReadmeMarkdownAsync(repository, ct);
                 var screenshot = ExtractFirstREADMEImage(markdown);
                 if (!string.IsNullOrWhiteSpace(screenshot))
+                {
+                    lock (_githubCacheLock) _githubBannerCache[cacheKey] = screenshot;
                     return screenshot;
-
+                }
             }
-
-            // Step 2 also applies to catalog entries that are not hosted on GitHub.
             var keywords = GetImageSearchKeywords(mod);
             if (!string.IsNullOrWhiteSpace(keywords))
             {
                 var commons = await SearchCommonsImageAsync(keywords, ct);
                 if (!string.IsNullOrWhiteSpace(commons))
+                {
+                    lock (_githubCacheLock) _githubBannerCache[cacheKey] = commons;
                     return commons;
+                }
             }
-
             var socialPreview = await SearchGitHubSocialPreviewAsync(repository, ct);
             if (!string.IsNullOrWhiteSpace(socialPreview))
+            {
+                lock (_githubCacheLock) _githubBannerCache[cacheKey] = socialPreview;
                 return socialPreview;
+            }
         }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch
-        {
-            // Network/API failures intentionally fall through to the vector fallback.
-        }
-
+        catch (OperationCanceledException) { throw; }
+        catch { }
+        lock (_githubCacheLock) _githubBannerCache[cacheKey] = string.Empty;
         return string.Empty;
     }
 
@@ -359,32 +355,33 @@ public sealed class ModService
 
     public async Task<string> GetModYouTubeUrlAsync(ModItem mod, CancellationToken ct = default)
     {
-        if (mod is null)
-            return string.Empty;
-
+        if (mod is null) return string.Empty;
+        var repository = TryGetGitHubRepository(mod.SourceUrl, mod.Id);
+        var cacheKey = repository ?? mod.Id ?? mod.Name;
+        lock (_githubCacheLock)
+        {
+            if (_githubYouTubeCache.TryGetValue(cacheKey, out var cached))
+                return cached;
+        }
         try
         {
-            var repository = TryGetGitHubRepository(mod.SourceUrl, mod.Id);
             if (repository is not null)
             {
-                var readmeUrl = $"https://api.github.com/repos/{repository}/readme";
-                var readme = await Http.GetFromJsonAsync<GitHubReadmeResponse>(readmeUrl, JsonOptions, ct);
-                var markdown = DecodeGitHubContent(readme?.Content, readme?.Encoding);
+                var markdown = await GetGitHubReadmeMarkdownAsync(repository, ct);
                 var youtube = ExtractFirstYouTubeUrl(markdown);
                 if (!string.IsNullOrWhiteSpace(youtube))
+                {
+                    lock (_githubCacheLock) _githubYouTubeCache[cacheKey] = youtube;
                     return youtube;
+                }
             }
         }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch
-        {
-        }
-
-        return "https://www.youtube.com/results?search_query=" +
-               Uri.EscapeDataString($"The Long Drive {mod.Name} mod").Replace("%20", "+");
+        catch (OperationCanceledException) { throw; }
+        catch { }
+        var fallback = "https://www.youtube.com/results?search_query=" +
+                       Uri.EscapeDataString($"The Long Drive {mod.Name} mod").Replace("%20", "+");
+        lock (_githubCacheLock) _githubYouTubeCache[cacheKey] = fallback;
+        return fallback;
     }
 
     private static string? ExtractFirstYouTubeUrl(string markdown)
@@ -565,7 +562,7 @@ public sealed class ModService
         GitHubRelease? release = null;
         try
         {
-            release = await Http.GetFromJsonAsync<GitHubRelease>(
+            release = await GetGitHubJsonAsync<GitHubRelease>
                 $"https://api.github.com/repos/{repo.FullName}/releases/latest",
                 JsonOptions, ct);
         }
@@ -600,7 +597,7 @@ public sealed class ModService
             try
             {
                 var treeUrl = $"https://api.github.com/repos/{repo.FullName}/git/trees/{Uri.EscapeDataString(repo.DefaultBranch)}?recursive=1";
-                var tree = await Http.GetFromJsonAsync<GitHubTreeResponse>(treeUrl, JsonOptions, ct);
+                var tree = await GetGitHubJsonAsync<GitHubTreeResponse>treeUrl, JsonOptions, ct);
                 var treeAsset = tree?.Tree?
                     .Where(item => string.Equals(item.Type, "blob", StringComparison.OrdinalIgnoreCase))
                     .Where(item => IsSupportedReleaseAsset(item.Path))
@@ -653,7 +650,7 @@ public sealed class ModService
     {
         try
         {
-            return await Http.GetFromJsonAsync<GitHubSearchResponse>(
+            return await GetGitHubJsonAsync<GitHubSearchResponse>
                 endpoint, JsonOptions, ct);
         }
         catch (OperationCanceledException)
@@ -795,6 +792,75 @@ public sealed class ModService
         }, ct);
     }
 
+    private static void ConfigureGitHubToken(string? token)
+    {
+        _githubToken = token?.Trim() ?? string.Empty;
+    }
+
+    private static HttpRequestMessage CreateGitHubRequest(string url)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Accept.ParseAdd("application/vnd.github+json");
+        request.Headers.UserAgent.ParseAdd("HorizonLoader/1.0");
+        if (!string.IsNullOrWhiteSpace(_githubToken))
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _githubToken);
+        return request;
+    }
+
+    private static async Task<T?> GetGitHubJsonAsync<T>(string url, CancellationToken ct)
+    {
+        using var request = CreateGitHubRequest(url);
+        using var response = await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        response.EnsureSuccessStatusCode();
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+        return await JsonSerializer.DeserializeAsync<T>(stream, JsonOptions, ct);
+    }
+
+    private static async Task<string> GetGitHubReadmeMarkdownAsync(string repository, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(repository))
+            return string.Empty;
+        Task<string> task;
+        lock (_githubCacheLock)
+        {
+            if (!_githubReadmeCache.TryGetValue(repository, out task!))
+            {
+                task = FetchGitHubReadmeMarkdownAsync(repository);
+                _githubReadmeCache[repository] = task;
+            }
+        }
+        return await task.WaitAsync(ct);
+    }
+
+    private static async Task<string> FetchGitHubReadmeMarkdownAsync(string repository)
+    {
+        try
+        {
+            var readmeUrl = $"https://api.github.com/repos/{repository}/readme";
+            var readme = await GetGitHubJsonAsync<GitHubReadmeResponse>(readmeUrl, CancellationToken.None);
+            return DecodeGitHubContent(readme?.Content, readme?.Encoding);
+        }
+        catch { return string.Empty; }
+    }
+
+    private async Task<string> ResolveDownloadUrlAsync(ModItem mod, CancellationToken ct)
+    {
+        var direct = mod.DownloadUrl?.Trim() ?? string.Empty;
+        if (!string.IsNullOrWhiteSpace(direct) &&
+            !direct.StartsWith("https://api.github.com/", StringComparison.OrdinalIgnoreCase) &&
+            !direct.StartsWith("http://api.github.com/", StringComparison.OrdinalIgnoreCase))
+            return direct;
+
+        var repository = TryGetGitHubRepository(mod.SourceUrl, mod.Id);
+        if (repository is null)
+            throw new InvalidOperationException($"Mod \"{mod.Name}\" has no direct download URL.");
+        var verification = await ResolveVerifiedGitHubAssetAsync(new GitHubRepository { FullName = repository }, ct);
+        var url = verification.Asset?.BrowserDownloadUrl;
+        if (string.IsNullOrWhiteSpace(url))
+            throw new InvalidOperationException($"No downloadable release asset was found for \"{mod.Name}\".");
+        return url;
+    }
+
     public async Task DownloadModAsync(ModItem mod, string modsPath, string gamePath, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(mod.DownloadUrl)) throw new InvalidOperationException($"Mod \\\"{mod.Name}\\\" has no download URL.");
@@ -802,7 +868,7 @@ public sealed class ModService
             throw new InvalidOperationException("This mod targets BepInEx on V2024.11.26b_test. Install BepInEx first.");
         if (string.Equals(mod.SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException($"The mod \\\"{mod.Name}\\\" is marked {AppConfig.LegacyBuild} and is not safe for {AppConfig.CurrentTestBuild}.");
-        var downloadUrl = await ResolveDownloadUrlAsync(mod.DownloadUrl, ct);
+        var downloadUrl = await ResolveDownloadUrlAsync(mod, ct);
         mod.DownloadUrl = downloadUrl;
         var root = GetInstallRoot(mod, modsPath, gamePath);
         Directory.CreateDirectory(root);
@@ -1189,7 +1255,7 @@ public sealed class ModService
         if (parts.Length == 2 || (parts.Length >= 4 && string.Equals(parts[2], "releases", StringComparison.OrdinalIgnoreCase)))
         {
             var api = $"https://api.github.com/repos/{parts[0]}/{parts[1]}/releases/latest";
-            var release = await Http.GetFromJsonAsync<GitHubRelease>(api, JsonOptions, ct);
+            var release = await GetGitHubJsonAsync<GitHubRelease>api, JsonOptions, ct);
             var asset = release?.Assets?.Where(a => a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || a.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)).OrderByDescending(a => ScoreReleaseAsset(a.Name)).FirstOrDefault();
             if (!string.IsNullOrWhiteSpace(asset?.BrowserDownloadUrl)) return asset.BrowserDownloadUrl!;
             throw new InvalidOperationException("The GitHub release has no .dll or .zip asset.");
@@ -1244,9 +1310,7 @@ public sealed class ModService
         if (repository is null) return string.Empty;
         try
         {
-            var readmeUrl = $"https://api.github.com/repos/{repository}/readme";
-            var readme = await Http.GetFromJsonAsync<GitHubReadmeResponse>(readmeUrl, JsonOptions, ct);
-            var markdown = DecodeGitHubContent(readme?.Content, readme?.Encoding);
+            var markdown = await GetGitHubReadmeMarkdownAsync(repository, ct);
             var cleaned = CleanReadmeMarkdown(markdown);
             return translateToUkrainian ? await TranslateToUkrainianAsync(cleaned, ct) : cleaned;
         }
