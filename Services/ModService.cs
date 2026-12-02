@@ -45,6 +45,7 @@ public sealed class ModService
     {
         public string RelativePath { get; set; } = string.Empty;
         public string? BackupPath { get; set; }
+        public string? BackupDisabledPath { get; set; }
     }
 
     private static readonly HttpClient Http = CreateHttpClient();
@@ -1831,8 +1832,6 @@ public sealed class ModService
         if (mod.InstallMode == "Plugin" && !DetectModLoader(gamePath).IsBepInEx)
             throw new InvalidOperationException("This mod targets BepInEx on V2024.11.26b_test. Install BepInEx first.");
 
-        var root = GetInstallRoot(mod, modsPath, gamePath);
-        Directory.CreateDirectory(root);
         mod.IsDownloading = true;
         mod.DownloadProgress = 0;
         try
@@ -1879,10 +1878,14 @@ public sealed class ModService
                         mod.FileName = SanitizeFileName(Path.ChangeExtension(archiveName, ".zip"));
                     }
 
-                    await InstallArchiveAsync(temp, root, mod, ct);
+                    var archiveRoot = GetInstallRoot(mod, modsPath, gamePath);
+                    Directory.CreateDirectory(archiveRoot);
+                    await InstallArchiveAsync(temp, archiveRoot, mod, ct);
                 }
                 else
                 {
+                    var pluginRoot = GetInstallRoot(mod, modsPath, gamePath);
+                    Directory.CreateDirectory(pluginRoot);
                     var target = ResolveInstallFilePath(mod, modsPath, gamePath);
                     Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                     File.Move(temp, target, true);
@@ -1961,45 +1964,66 @@ public sealed class ModService
             return false;
 
         var manifestDirectory = GetArchiveManifestDirectory(mod);
+        var backupRoot = Path.GetFullPath(manifestDirectory)
+            .TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
         var root = Path.GetFullPath(manifest.InstallRoot);
         var directoriesToClean = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var item in manifest.Files.AsEnumerable().Reverse())
         {
             var target = ResolveArchiveFilePath(root, item.RelativePath);
+            var disabledTarget = target + ".disabled";
             var parent = Path.GetDirectoryName(target);
             if (!string.IsNullOrWhiteSpace(parent))
                 directoriesToClean.Add(parent);
 
-            var backupPath = string.IsNullOrWhiteSpace(item.BackupPath)
-                ? null
-                : Path.GetFullPath(Path.Combine(manifestDirectory, item.BackupPath));
+            var hadActiveBackup = !string.IsNullOrWhiteSpace(item.BackupPath);
+            var hadDisabledBackup = !string.IsNullOrWhiteSpace(item.BackupDisabledPath);
+            var activeBackup = hadActiveBackup
+                ? Path.GetFullPath(Path.Combine(manifestDirectory, item.BackupPath!))
+                : null;
+            var disabledBackup = hadDisabledBackup
+                ? Path.GetFullPath(Path.Combine(manifestDirectory, item.BackupDisabledPath!))
+                : null;
 
-            if (backupPath is not null)
+            if (hadActiveBackup)
             {
-                if (backupPath.StartsWith(
-                    Path.GetFullPath(manifestDirectory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar,
-                    StringComparison.OrdinalIgnoreCase) &&
-                    File.Exists(backupPath))
+                if (activeBackup is not null &&
+                    activeBackup.StartsWith(backupRoot, StringComparison.OrdinalIgnoreCase) &&
+                    File.Exists(activeBackup))
                 {
-                    if (File.Exists(target + ".disabled"))
-                        File.Delete(target + ".disabled");
+                    if (File.Exists(disabledTarget))
+                        File.Delete(disabledTarget);
                     Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                    File.Copy(backupPath, target, true);
+                    File.Copy(activeBackup, target, true);
                 }
-                // If a recorded backup is missing, preserve the current file rather
-                // than deleting data that can no longer be restored.
-                continue;
+                // A missing backup is retained as-is to avoid destroying user data.
+            }
+            else if (File.Exists(target))
+            {
+                File.Delete(target);
             }
 
-            if (File.Exists(target))
-                File.Delete(target);
-            if (File.Exists(target + ".disabled"))
-                File.Delete(target + ".disabled");
+            if (hadDisabledBackup)
+            {
+                if (disabledBackup is not null &&
+                    disabledBackup.StartsWith(backupRoot, StringComparison.OrdinalIgnoreCase) &&
+                    File.Exists(disabledBackup))
+                {
+                    if (File.Exists(target))
+                        File.Delete(target);
+                    Directory.CreateDirectory(Path.GetDirectoryName(disabledTarget)!);
+                    File.Copy(disabledBackup, disabledTarget, true);
+                }
+                // A missing disabled backup is retained as-is to avoid destroying user data.
+            }
+            else if (File.Exists(disabledTarget))
+            {
+                File.Delete(disabledTarget);
+            }
         }
 
-        foreach (var directory in directoriesToClean
-            .OrderByDescending(value => value.Length))
+        foreach (var directory in directoriesToClean.OrderByDescending(value => value.Length))
         {
             var current = directory;
             while (!string.Equals(current, root, StringComparison.OrdinalIgnoreCase) &&
@@ -2162,17 +2186,28 @@ public sealed class ModService
                     Directory.CreateDirectory(Path.GetDirectoryName(target)!);
 
                     string? backupRelativePath = null;
+                    string? backupDisabledRelativePath = null;
+                    var disabledTarget = target + ".disabled";
+
                     if (File.Exists(target))
                     {
-                        backupRelativePath = Path.Combine("backups", fileIndex.ToString("D6", CultureInfo.InvariantCulture) + ".bak");
+                        backupRelativePath = Path.Combine("backups", fileIndex.ToString("D6", CultureInfo.InvariantCulture) + ".active.bak");
                         var backup = Path.Combine(pendingDirectory, backupRelativePath);
                         File.Copy(target, backup, true);
+                    }
+
+                    if (File.Exists(disabledTarget))
+                    {
+                        backupDisabledRelativePath = Path.Combine("backups", fileIndex.ToString("D6", CultureInfo.InvariantCulture) + ".disabled.bak");
+                        var disabledBackup = Path.Combine(pendingDirectory, backupDisabledRelativePath);
+                        File.Copy(disabledTarget, disabledBackup, true);
                     }
 
                     manifest.Files.Add(new ArchiveInstallFile
                     {
                         RelativePath = relative,
-                        BackupPath = backupRelativePath
+                        BackupPath = backupRelativePath,
+                        BackupDisabledPath = backupDisabledRelativePath
                     });
 
                     entry.ExtractToFile(target, true);
@@ -2205,6 +2240,8 @@ public sealed class ModService
                             var backup = Path.Combine(pendingDirectory, item.BackupPath);
                             if (File.Exists(backup))
                             {
+                                if (File.Exists(target + ".disabled"))
+                                    File.Delete(target + ".disabled");
                                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                                 File.Copy(backup, target, true);
                             }
@@ -2212,6 +2249,22 @@ public sealed class ModService
                         else if (File.Exists(target))
                         {
                             File.Delete(target);
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(item.BackupDisabledPath))
+                        {
+                            var disabledBackup = Path.Combine(pendingDirectory, item.BackupDisabledPath);
+                            if (File.Exists(disabledBackup))
+                            {
+                                if (File.Exists(target))
+                                    File.Delete(target);
+                                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                                File.Copy(disabledBackup, target + ".disabled", true);
+                            }
+                        }
+                        else if (File.Exists(target + ".disabled"))
+                        {
+                            File.Delete(target + ".disabled");
                         }
                     }
                     catch { }
