@@ -2296,8 +2296,6 @@ public sealed class ModService
                     throw new InvalidOperationException(
                         "Archive installation tracking is missing. Reinstall this ZIP package once before removing it safely.");
 
-                mod.IsInstalled = false;
-                mod.IsEnabled = false;
                 return;
             }
 
