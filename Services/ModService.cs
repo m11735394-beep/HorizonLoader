@@ -478,7 +478,7 @@ public sealed class ModService
         }
 
         var asset = release?.Assets?
-            .Where(IsSupportedReleaseAsset)
+            .Where(a => IsSupportedReleaseAsset(a.Name))
             .OrderByDescending(a => ScoreReleaseAsset(a.Name))
             .FirstOrDefault();
 
