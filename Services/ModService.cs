@@ -2719,7 +2719,8 @@ public sealed class ModService
         var hasGameDirectory = !string.IsNullOrWhiteSpace(gamePath) && Directory.Exists(gamePath);
         if (hasGameDirectory)
         {
-            ApplyBepInExLoggingOptimization(gamePath, new AppConfig { OptimizeBepInExLogging = true });
+            // The ViewModel applies and persists the user's real logging preference
+            // before launch. Never force Error logging with a temporary config here.
             ClearGameTemporaryLogs(gamePath);
         }
         if (hasGameDirectory)
