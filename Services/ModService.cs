@@ -86,7 +86,8 @@ public sealed class ModService
         try
         {
             var json = await File.ReadAllTextAsync(cachePath, ct);
-            var cached = JsonSerializer.Deserialize<List<ModItem>>(json, JsonOptions);
+            var cached = await Task.Run(
+                () => JsonSerializer.Deserialize<List<ModItem>>(json, JsonOptions), ct);
             return cached is { Count: > 0 } ? cached : null;
         }
         catch (OperationCanceledException) { throw; }
