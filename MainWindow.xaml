@@ -114,10 +114,15 @@
       <TextBlock Text="{Binding Description}" Foreground="#8F98A9" TextWrapping="Wrap" FontSize="11" Margin="0,5,0,0"/>
       <TextBlock Text="{Binding InstallPath}" Foreground="#596274" FontSize="10" Margin="0,7,0,0"/>
      </StackPanel>
-     <CheckBox Grid.Column="1" IsChecked="{Binding IsEnabled}"
-               Checked="Toggle_Checked" Unchecked="Toggle_Unchecked"
-               VerticalAlignment="Center" Margin="16,0,0,0"
-               Content="{Binding EnabledText}"/>
+     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+      <CheckBox IsChecked="{Binding IsEnabled}"
+                Checked="Toggle_Checked" Unchecked="Toggle_Unchecked"
+                VerticalAlignment="Center"
+                Content="{Binding EnabledText}"/>
+      <Button Content="Видалити" Padding="11,6" Margin="10,0,0,0"
+              Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+              CommandParameter="{Binding}"/>
+     </StackPanel>
     </Grid>
    </Border>
   </DataTemplate>
