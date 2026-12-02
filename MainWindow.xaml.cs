@@ -330,11 +330,18 @@ public partial class MainWindow : Window
     {
         if (_selectedMod?.IsExternalInstallOnly == true)
         {
-            try
+            if (Uri.TryCreate(_selectedMod.SourceUrl, UriKind.Absolute, out var nexusUri) &&
+                (nexusUri.Scheme == Uri.UriSchemeHttps || nexusUri.Scheme == Uri.UriSchemeHttp) &&
+                (nexusUri.Host.Equals("nexusmods.com", StringComparison.OrdinalIgnoreCase) ||
+                 nexusUri.Host.EndsWith(".nexusmods.com", StringComparison.OrdinalIgnoreCase)))
             {
-                Process.Start(new ProcessStartInfo(_selectedMod.SourceUrl) { UseShellExecute = true });
+                try
+                {
+                    Process.Start(new ProcessStartInfo(nexusUri.AbsoluteUri) { UseShellExecute = true });
+                }
+                catch { }
             }
-            catch { }
+
             return;
         }
         if (_selectedMod is null || DataContext is not MainViewModel vm)
@@ -360,12 +367,18 @@ public partial class MainWindow : Window
 
     private void ModDetailsGitHub_Click(object sender, RoutedEventArgs e)
     {
-        if (_selectedMod is null || string.IsNullOrWhiteSpace(_selectedMod.SourceUrl))
+        if (_selectedMod is null ||
+            !Uri.TryCreate(_selectedMod.SourceUrl, UriKind.Absolute, out var sourceUri) ||
+            sourceUri.Scheme != Uri.UriSchemeHttps ||
+            !(sourceUri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) ||
+              sourceUri.Host.Equals("www.github.com", StringComparison.OrdinalIgnoreCase)))
+        {
             return;
+        }
 
         try
         {
-            Process.Start(new ProcessStartInfo(_selectedMod.SourceUrl) { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(sourceUri.AbsoluteUri) { UseShellExecute = true });
         }
         catch
         {
