@@ -158,24 +158,24 @@ jobs:
 
           if ($service -notmatch 'releases/latest' -or
               $service -notmatch 'CheckForLauncherUpdateAsync' -or
-              $service -notmatch 'HorizonLoader-win-x64\\.zip' -or
+              $service -notmatch 'HorizonLoader-win-x64\.zip' -or
               $service -notmatch 'DownloadAndStageLauncherUpdateAsync' -or
-              $service -notmatch 'Environment\\.SpecialFolder\\.LocalApplicationData' -or
+              $service -notmatch 'Environment\.SpecialFolder\.LocalApplicationData' -or
               $service -notmatch 'UpdateStaging' -or
-              $service -notmatch 'ZipFile\\.OpenRead' -or
+              $service -notmatch 'ZipFile\.OpenRead' -or
               $service -notmatch 'ExtractToDirectory' -or
               $service -notmatch 'StartRobocopyLauncherUpdate' -or
-              $service -notmatch 'robocopy\\.exe' -or
-              $service -notmatch 'ArgumentList\\.Add' -or
+              $service -notmatch 'robocopy\.exe' -or
+              $service -notmatch 'ArgumentList\.Add' -or
               $service -notmatch 'OpenLauncherUpdateFolderAsync' -or
-              $service -match '\\.cmd|\\.bat|EscapeBatchValue|ComSpec') {
+              $service -match '\.cmd|\.bat|EscapeBatchValue|ComSpec') {
             throw "The launcher updater must extract under LocalAppData and copy with Robocopy without scripts."
           }
 
           if ($viewModel -notmatch 'CheckForLauncherUpdate' -or
               $viewModel -notmatch 'UpdateLauncherNow' -or
               $viewModel -notmatch 'StartRobocopyLauncherUpdate' -or
-              $viewModel -notmatch 'Application\\.Current\\?\\.Shutdown' -or
+              $viewModel -notmatch 'Application\.Current\?\.Shutdown' -or
               $viewModel -notmatch 'OpenLauncherUpdateFolder' -or
               $viewModel -notmatch 'HasStagedLauncherUpdate' -or
               $viewModel -notmatch 'Assembly\.GetExecutingAssembly\(\)\.GetName\(\)\.Version' -or
@@ -188,11 +188,11 @@ jobs:
           }
 
           if ($workflow -notmatch 'softprops/action-gh-release@v2' -or
-              $workflow -notmatch 'contents:\\s+write' -or
-              $workflow -notmatch 'make_latest:\\s+true' -or
-              $workflow -notmatch 'needs\\.build\\.outputs\\.release_tag' -or
-              $workflow -notmatch '\\$env:GITHUB_RUN_NUMBER' -or
-              $workflow -notmatch '-p:Version=1\\.0\\.\\$\\{\\{ github\\.run_number \\}\\}') {
+              $workflow -notmatch 'contents:\s+write' -or
+              $workflow -notmatch 'make_latest:\s+true' -or
+              $workflow -notmatch 'needs\.build\.outputs\.release_tag' -or
+              $workflow -notmatch '\$env:GITHUB_RUN_NUMBER' -or
+              $workflow -notmatch '-p:Version=1\.0\.\$\{\{ github\.run_number \}\}') {
             throw "Automatic 1.0.x run-number releases and publishing are incomplete."
           }
 
