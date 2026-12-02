@@ -122,10 +122,32 @@ jobs:
           }
 
           $searchRequests = [regex]::Matches($service, 'api\.github\.com/search/repositories\?').Count
-          if ($searchRequests -ne 2 -or
-              $service -notmatch 'q=%22The\+Long\+Drive%22\+mod&sort=updated&per_page=60' -or
-              $service -notmatch 'q=topic:the-long-drive&per_page=60') {
-            throw "Catalog discovery must use exactly the two 60-result GitHub searches."
+          if ($searchRequests -ne 1 -or
+              $service -notmatch 'topic:the-long-drive' -or
+              $service -notmatch 'topic:tld-mod' -or
+              $service -notmatch '%22The\+Long\+Drive%22' -or
+              $service -notmatch 'per_page=100&page=') {
+            throw "Catalog discovery must use the three requested GitHub searches with three pages of 100 results."
+          }
+
+          if ($service -notmatch 'LegacyTldRegistryUrl' -or
+              $service -notmatch 'WorkshopTLDMods/-/raw/WorkshopDatabase8\.6/Workshop/modlist_3\.json' -or
+              $service -notmatch '2023 Legacy') {
+            throw "The legacy TLDModLoader registry integration is missing."
+          }
+
+          if ($service -notmatch 'ScanLocalModsAsync' -or
+              $service -notmatch 'BepInEx.*plugins' -or
+              $service -notmatch 'TheLongDrive.*Mods' -or
+              $service -notmatch '\.dll\.disabled') {
+            throw "Automatic local mod scanning is missing."
+          }
+
+          if ($service -notmatch 'IsNexusModsUrl' -or
+              $service -notmatch 'og:title' -or
+              $service -notmatch 'og:image' -or
+              $service -notmatch 'og:description') {
+            throw "Nexus Mods OpenGraph metadata support is missing."
           }
 
           if ($service -notmatch '_githubReleaseCache' -or
