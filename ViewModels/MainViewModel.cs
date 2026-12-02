@@ -1425,7 +1425,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _accentSaveCts?.Cancel();
         _accentSaveCts?.Dispose();
         _shutdown.Cancel();
-        _downloadOperationGate.Dispose();
     }
 
     public sealed record DashboardTile(
