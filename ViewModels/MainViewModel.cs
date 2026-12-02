@@ -180,53 +180,130 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         try
         {
+            // Only local disk work is awaited before the first usable UI state.
             Config = await _modService.LoadConfigAsync();
             Language = Config.Language;
-            Directory.CreateDirectory(Config.ModsPath);
+            if (!string.IsNullOrWhiteSpace(Config.ModsPath))
+                Directory.CreateDirectory(Config.ModsPath);
 
             _modService.RefreshRuntimeStatus(Config);
-            Config.CacheSizeBytes =
-                await _modService.GetCacheSizeBytesAsync(_shutdown.Token);
 
-            var catalog = await _modService.LoadCatalogAsync(
-                Config, _shutdown.Token);
-
+            var cachedCatalog = await _modService.LoadCatalogCacheAsync(_shutdown.Token);
             Mods.Clear();
-            foreach (var mod in catalog)
+            foreach (var mod in cachedCatalog)
             {
                 mod.Language = Language;
                 Mods.Add(mod);
             }
 
             await MergeLocalModsAsync();
-
             await _modService.RefreshInstallationStateAsync(
                 Mods, Config.ModsPath, Config.GamePath, _shutdown.Token);
 
             RebuildDerivedLists();
-            await CheckForModUpdatesAsync();
-
-            if (Config.EnableInGameMenu && Config.ModLoaderDetected)
-            {
-                try { await _modService.InstallCompanionAsync(Config.GamePath, _shutdown.Token); }
-                catch (Exception ex) { StatusText = $"Companion unavailable • {ex.Message}"; }
-            }
-
             StatusText = Config.ModLoaderDetected
                 ? (Language == "EN" ? $"Ready • {Config.ModLoaderStatus}" : $"Готовий • {Config.ModLoaderStatus}")
                 : (Language == "EN" ? "Ready • install a compatible mod loader before installing mods" : "Готовий • спочатку встанови сумісний завантажувач модів");
         }
         catch (OperationCanceledException)
         {
+            return;
         }
         catch (Exception ex)
         {
-            StatusText = $"Catalog error • {ex.Message}";
-            _ = ShowToastAsync($"Catalog error: {ex.Message}");
+            StatusText = $"Startup error • {ex.Message}";
+            _ = ShowToastAsync($"Startup error: {ex.Message}");
         }
         finally
         {
             IsLoading = false;
+        }
+
+        // Network discovery, catalog persistence, update checks, disk-size scans and
+        // companion deployment start only after ContentRendered and never gate the UI.
+        _ = RefreshCatalogInBackgroundAsync();
+        _ = RefreshCacheSizeInBackgroundAsync();
+        _ = InstallCompanionInBackgroundAsync();
+    }
+
+    private async Task RefreshCatalogInBackgroundAsync()
+    {
+        try
+        {
+            var catalogConfig = new AppConfig
+            {
+                CatalogUrl = Config.CatalogUrl,
+                UseOnlineCatalog = Config.UseOnlineCatalog,
+                Language = Language,
+                GitHubToken = Config.GitHubToken
+            };
+
+            var catalog = await Task.Run(
+                () => _modService.LoadCatalogAsync(catalogConfig, _shutdown.Token),
+                _shutdown.Token);
+
+            await Application.Current.Dispatcher.InvokeAsync(() =>
+            {
+                var localMods = Mods.Where(mod => mod.IsLocalOnly).ToList();
+                Mods.Clear();
+
+                foreach (var mod in catalog)
+                {
+                    mod.Language = Language;
+                    Mods.Add(mod);
+                }
+
+                foreach (var mod in localMods)
+                {
+                    if (!Mods.Any(existing => string.Equals(existing.Id, mod.Id, StringComparison.OrdinalIgnoreCase)))
+                        Mods.Add(mod);
+                }
+            });
+
+            await _modService.RefreshInstallationStateAsync(
+                Mods, Config.ModsPath, Config.GamePath, _shutdown.Token);
+
+            await Application.Current.Dispatcher.InvokeAsync(() => RebuildDerivedLists());
+            var updateTask = await Application.Current.Dispatcher.InvokeAsync(CheckForModUpdatesAsync);
+            await updateTask;
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            await Application.Current.Dispatcher.InvokeAsync(() =>
+            {
+                StatusText = Language == "EN"
+                    ? $"Catalog refresh failed • {ex.Message}"
+                    : $"Не вдалося оновити каталог • {ex.Message}";
+            });
+        }
+    }
+
+    private async Task RefreshCacheSizeInBackgroundAsync()
+    {
+        try
+        {
+            var size = await _modService.GetCacheSizeBytesAsync(_shutdown.Token);
+            await Application.Current.Dispatcher.InvokeAsync(() => Config.CacheSizeBytes = size);
+        }
+        catch (OperationCanceledException) { }
+        catch { }
+    }
+
+    private async Task InstallCompanionInBackgroundAsync()
+    {
+        if (!Config.EnableInGameMenu || !Config.ModLoaderDetected)
+            return;
+
+        try
+        {
+            await _modService.InstallCompanionAsync(Config.GamePath, _shutdown.Token);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            await Application.Current.Dispatcher.InvokeAsync(() =>
+                StatusText = $"Companion unavailable • {ex.Message}");
         }
     }
 
@@ -304,8 +381,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (Config.EnableInGameMenu && Config.ModLoaderDetected)
                 await _modService.InstallCompanionAsync(Config.GamePath, _shutdown.Token);
 
+            _modService.ApplyBepInExLoggingOptimization(Config.GamePath, Config);
+            await _modService.SaveConfigAsync(Config);
             await _modService.BackupSavesAsync(_shutdown.Token);
-            await _modService.LaunchGameAsync();
+            await _modService.LaunchGameAsync(Config.GamePath, Config.EnableUnityPerformanceMode);
             StatusText = Language == "EN" ? "Save backup created • launching game" : "Бекап сейвів створено • запускаю гру";
         }
         catch (Exception ex)
@@ -568,6 +647,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             Directory.CreateDirectory(Config.ModsPath);
 
             _modService.RefreshRuntimeStatus(Config);
+            _modService.ApplyBepInExLoggingOptimization(Config.GamePath, Config);
 
             if (Config.EnableInGameMenu && Config.ModLoaderDetected)
                 await _modService.InstallCompanionAsync(Config.GamePath, _shutdown.Token);
@@ -604,6 +684,26 @@ public partial class MainViewModel : ObservableObject, IDisposable
             : (Language == "EN" ? $"The Long Drive detected • {Config.ModLoaderStatus}" : $"The Long Drive знайдено • {Config.ModLoaderStatus}");
 
         _ = ShowToastAsync(StatusText);
+    }
+
+    [RelayCommand]
+    private async Task ClearGameCache()
+    {
+        try
+        {
+            var removed = await _modService.ClearGameTemporaryCacheAsync(
+                Config.GamePath, _shutdown.Token);
+            StatusText = Language == "EN"
+                ? $"Game cache cleaned • {removed} files removed"
+                : $"Кеш гри очищено • видалено файлів: {removed}";
+            _ = ShowToastAsync(StatusText);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            StatusText = ex.Message;
+            _ = ShowToastAsync(StatusText);
+        }
     }
 
     [RelayCommand]
