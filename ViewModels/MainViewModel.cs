@@ -44,9 +44,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool isCompatibilityWarningVisible;
     [ObservableProperty] private string customModUrl = string.Empty;
     [ObservableProperty] private string language = "UA";
-    [ObservableProperty] private ModItem? updateToastMod;
+    [ObservableProperty] private ModItem? toastUpdateMod;
     [ObservableProperty] private bool isUpdateToastVisible;
-    public string UpdateToastText => UpdateToastMod is null ? string.Empty : $"Оновлення моду: {UpdateToastMod.Name}";
+    public string UpdateToastText => ToastUpdateMod is null ? string.Empty : $"Оновлення моду: {ToastUpdateMod.Name}";
 
     public bool IsCatalogActive => SelectedSection == "Catalog";
     public string NavHomeText => Language == "EN" ? "Home" : "Головна";
@@ -136,7 +136,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     partial void OnSelectedCategoryChanged(string value) => ModsView.Refresh();
 
     partial void OnSelectedGameVersionChanged(string value) => ModsView.Refresh();
-    partial void OnUpdateToastModChanged(ModItem? value) => OnPropertyChanged(nameof(UpdateToastText));
+    partial void OnToastUpdateModChanged(ModItem? value) => OnPropertyChanged(nameof(UpdateToastText));
 
     private void RefreshLocalizedProperties()
     {
@@ -389,14 +389,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task UpdateToastMod()
     {
-        var mod = UpdateToastMod;
+        var mod = ToastUpdateMod;
         if (mod is null)
             return;
 
         try
         {
             await Download(mod);
-            UpdateToastMod = null;
+            ToastUpdateMod = null;
             IsUpdateToastVisible = false;
             await _modService.SaveConfigAsync(Config);
         }
@@ -428,7 +428,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (!IsNewerModVersion(mod, meta))
                 continue;
 
-            UpdateToastMod = mod;
+            ToastUpdateMod = mod;
             IsUpdateToastVisible = true;
             OnPropertyChanged(nameof(UpdateToastText));
             break;
