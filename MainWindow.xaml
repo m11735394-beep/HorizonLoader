@@ -494,10 +494,14 @@
        </Border>
 
        <ItemsControl ItemsSource="{Binding Mods}"
-                     ItemTemplate="{StaticResource ModCardTemplate}">
+                     ItemTemplate="{StaticResource ModCardTemplate}"
+                     VirtualizingPanel.IsVirtualizing="True"
+                     VirtualizingPanel.VirtualizationMode="Recycling"
+                     VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+                     ScrollViewer.CanContentScroll="True">
         <ItemsControl.ItemsPanel>
          <ItemsPanelTemplate>
-          <WrapPanel/>
+          <VirtualizingStackPanel/>
          </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
        </ItemsControl>
