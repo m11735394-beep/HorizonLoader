@@ -912,6 +912,18 @@ public sealed class ModService
     {
         await Task.Run(() =>
         {
+            // Reject HTML error pages and other non-archive responses before opening the ZIP.
+            using (var signatureStream = File.OpenRead(archivePath))
+            {
+                var firstByte = signatureStream.ReadByte();
+                var secondByte = signatureStream.ReadByte();
+                if (firstByte != 0x50 || secondByte != 0x4B)
+                {
+                    throw new InvalidDataException(
+                        "Помилка: завантажений файл пошкоджений або посилання застаріло (не ZIP-архів)");
+                }
+            }
+
             using var archive = ZipFile.OpenRead(archivePath);
             var entries = archive.Entries
                 .Where(e => !string.IsNullOrEmpty(e.Name))
@@ -1424,14 +1436,14 @@ public sealed class ModService
   {
     "id": "bepinex5",
     "name": "BepInEx 5 Base Loader",
-    "version": "5.4.23.6",
+    "version": "5.4.23.2",
     "author": "BepInEx",
     "description": "BepInEx 5 LTS base loader. Install this before BepInEx plugins for the 2024 test branch.",
     "category": "Core Loader",
     "imageUrl": "",
-    "downloadUrl": "https://github.com/BepInEx/BepInEx/releases/latest",
-    "sourceUrl": "https://github.com/BepInEx/BepInEx/releases",
-    "fileName": "BepInEx_x64.zip",
+    "downloadUrl": "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.2/BepInEx_win_x64_5.4.23.2.zip",
+    "sourceUrl": "https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.2",
+    "fileName": "BepInEx_win_x64_5.4.23.2.zip",
     "installPath": "",
     "installMode": "GameRoot",
     "supportedGameVersion": "V2024.11.26b_test",
