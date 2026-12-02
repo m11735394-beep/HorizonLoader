@@ -2307,9 +2307,10 @@ public sealed class ModService
                 if (File.Exists(path))
                     File.Delete(path);
 
-            mod.IsInstalled = false;
-            mod.IsEnabled = false;
         }, ct);
+
+        mod.IsInstalled = false;
+        mod.IsEnabled = false;
     }
 
     public async Task SetModEnabledAsync(
@@ -2345,7 +2346,6 @@ public sealed class ModService
                         File.Move(activePath, disabledPath);
                 }
 
-                mod.IsEnabled = enabled;
                 return;
             }
 
@@ -2356,9 +2356,9 @@ public sealed class ModService
                 File.Move(disabled, active, true);
             else if (!enabled && File.Exists(active))
                 File.Move(active, disabled, true);
-
-            mod.IsEnabled = enabled;
         }, ct);
+
+        mod.IsEnabled = enabled;
     }
 
     public async Task<bool> BackupSavesAsync(CancellationToken ct = default)
