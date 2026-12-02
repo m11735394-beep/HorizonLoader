@@ -18,7 +18,9 @@ public sealed class ModService
     private static readonly Dictionary<string, Task<string>> _githubReadmeCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, Task<GitHubRelease?>> _githubReleaseCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly SemaphoreSlim _githubDiscoveryGate = new(1, 1);
+    private static readonly SemaphoreSlim _legacyRegistryGate = new(1, 1);
     private static readonly TimeSpan GitHubDiscoveryCacheDuration = TimeSpan.FromHours(1);
+    private static readonly TimeSpan LegacyTldRegistryCacheDuration = TimeSpan.FromHours(1);
     private const string LegacyTldRegistryUrl = "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Workshop/modlist_3.json";
     private const string LegacyTldRegistrySource = "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/WorkshopDatabase8.6/Workshop";
     private static readonly Dictionary<string, string> _githubBannerCache = new(StringComparer.OrdinalIgnoreCase);
@@ -662,11 +664,17 @@ public sealed class ModService
     private static IReadOnlyList<string> BuildGitHubDiscoveryEndpoints()
     {
         var queries = new[] { "topic:the-long-drive", "topic:tld-mod", "%22The+Long+Drive%22" };
-        return queries.SelectMany(query => Enumerable.Range(1, 3)
-            .Select(page => $"https://api.github.com/search/repositories?q={query}&sort=updated&per_page=100&page={page}"))
-            .ToArray();
-    }
+        var pagedEndpoints = queries.SelectMany(query => Enumerable.Range(1, 3)
+            .Select(page => $"https://api.github.com/search/repositories?q={query}&sort=updated&per_page=100&page={page}"));
 
+        // A broader TLD + mod search finds repositories that have no topic tags
+        // and do not spell out the full game name. Keep it to one 100-result
+        // page so cold-cache discovery stays within GitHub search request limits.
+        const string broadTldEndpoint =
+            "https://api.github.com/search/repositories?q=%22TLD%22+mod&per_page=100";
+
+        return pagedEndpoints.Append(broadTldEndpoint).ToArray();
+    }
     private static string GetCatalogIdentity(ModItem item)
     {
         if (item.Id.StartsWith("tldloader:", StringComparison.OrdinalIgnoreCase))
@@ -772,18 +780,97 @@ public sealed class ModService
 
     private async Task<IReadOnlyList<ModItem>> LoadLegacyTldModLoaderCatalogAsync(CancellationToken ct)
     {
+        await _legacyRegistryGate.WaitAsync(ct);
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, LegacyTldRegistryUrl);
-            request.Headers.UserAgent.ParseAdd("HorizonLoader/1.0");
-            using var response = await Http.SendAsync(request, HttpCompletionOption.ResponseContentRead, ct);
-            response.EnsureSuccessStatusCode();
-            return ParseLegacyTldRegistry(await response.Content.ReadAsStringAsync(ct));
-        }
-        catch (OperationCanceledException) { throw; }
-        catch { return []; }
-    }
+            var cachePath = Path.Combine(AppConfig.CacheDirectory, "tldmodloader-registry.json");
+            TldModLoaderRegistryCache? cached = null;
 
+            if (File.Exists(cachePath))
+            {
+                try
+                {
+                    var cachedJson = await File.ReadAllTextAsync(cachePath, ct);
+                    cached = JsonSerializer.Deserialize<TldModLoaderRegistryCache>(cachedJson, JsonOptions);
+                    if (cached is not null &&
+                        cached.FetchedAtUtc <= DateTimeOffset.UtcNow.AddMinutes(5) &&
+                        DateTimeOffset.UtcNow - cached.FetchedAtUtc < LegacyTldRegistryCacheDuration)
+                    {
+                        return cached.Mods ?? [];
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch
+                {
+                    // Invalid registry cache: refresh it from the public upstream.
+                }
+            }
+
+            try
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, LegacyTldRegistryUrl);
+                request.Headers.UserAgent.ParseAdd("HorizonLoader/1.0");
+                using var response = await Http.SendAsync(request, HttpCompletionOption.ResponseContentRead, ct);
+                response.EnsureSuccessStatusCode();
+
+                var parsedMods = ParseLegacyTldRegistry(await response.Content.ReadAsStringAsync(ct));
+                if (parsedMods.Count == 0)
+                    return cached?.Mods ?? [];
+
+                var snapshot = new TldModLoaderRegistryCache
+                {
+                    FetchedAtUtc = DateTimeOffset.UtcNow,
+                    Mods = parsedMods.ToList()
+                };
+
+                string? temporaryPath = null;
+                try
+                {
+                    Directory.CreateDirectory(AppConfig.CacheDirectory);
+                    temporaryPath = cachePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                    await File.WriteAllTextAsync(
+                        temporaryPath,
+                        JsonSerializer.Serialize(snapshot, JsonOptions),
+                        ct);
+                    File.Move(temporaryPath, cachePath, true);
+                    temporaryPath = null;
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch
+                {
+                    // Registry data remains available for this session if disk caching fails.
+                }
+                finally
+                {
+                    if (!string.IsNullOrWhiteSpace(temporaryPath))
+                    {
+                        try { File.Delete(temporaryPath); } catch { }
+                    }
+                }
+
+                return snapshot.Mods;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch
+            {
+                // Preserve the last known registry if the upstream is temporarily unavailable.
+                return cached?.Mods ?? [];
+            }
+        }
+        finally
+        {
+            _legacyRegistryGate.Release();
+        }
+    }
     private static IReadOnlyList<ModItem> ParseLegacyTldRegistry(string json)
     {
         if (string.IsNullOrWhiteSpace(json)) return [];
@@ -2579,6 +2666,13 @@ public sealed class ModService
         return text.Trim();
     }
 
+    private sealed class TldModLoaderRegistryCache
+    {
+        public TldModLoaderRegistryCache() { }
+
+        [JsonPropertyName("fetched_at_utc")] public DateTimeOffset FetchedAtUtc { get; set; }
+        [JsonPropertyName("mods")] public List<ModItem> Mods { get; set; } = [];
+    }
     private sealed class GitHubDiscoveryCache
     {
         public GitHubDiscoveryCache() { }

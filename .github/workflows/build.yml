@@ -260,14 +260,16 @@ jobs:
           }
 
           $searchRequests = [regex]::Matches($service, 'api\.github\.com/search/repositories\?').Count
-          if ($searchRequests -ne 1 -or
+          if ($searchRequests -ne 2 -or
               $service -notmatch 'topic:the-long-drive' -or
               $service -notmatch 'topic:tld-mod' -or
               $service -notmatch '%22The\+Long\+Drive%22' -or
-              $service -notmatch 'per_page=100&page=') {
-            throw "Catalog discovery must use the three requested GitHub searches with three pages of 100 results."
+              $service -notmatch '%22TLD%22\+mod' -or
+              $service -notmatch 'per_page=100&page=' -or
+              $service -notmatch 'LegacyTldRegistryCacheDuration' -or
+              $service -notmatch 'tldmodloader-registry\.json') {
+            throw "Catalog discovery must include the broad TLD + mod query and one-hour community registry cache."
           }
-
           if ($service -notmatch 'LegacyTldRegistryUrl' -or
               $service -notmatch 'WorkshopTLDMods/-/raw/WorkshopDatabase8\.6/Workshop/modlist_3\.json' -or
               $service -notmatch '2023 Legacy') {
