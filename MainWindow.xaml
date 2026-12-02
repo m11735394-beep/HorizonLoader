@@ -454,7 +454,7 @@
                      ItemTemplate="{StaticResource ModCardTemplate}">
         <ItemsControl.ItemsPanel>
          <ItemsPanelTemplate>
-          <WrapPanel/>
+          <WrapPanel Orientation="Horizontal" HorizontalAlignment="Left"/>
          </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
        </ItemsControl>
