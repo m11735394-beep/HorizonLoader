@@ -438,11 +438,16 @@ public sealed class ModService
         if (string.IsNullOrWhiteSpace(repo.FullName))
             return false;
 
+        if (repo.Topics.Any(topic => string.Equals(topic, "the-long-drive", StringComparison.OrdinalIgnoreCase)))
+            return true;
+
         var text = (repo.Name ?? string.Empty) + " " + (repo.Description ?? string.Empty);
+        var mentionsTld = text.Contains("The Long Drive", StringComparison.OrdinalIgnoreCase) ||
+                          text.Contains("TLD", StringComparison.OrdinalIgnoreCase);
         return ContainsLongDrive(text) ||
-               text.Contains("TLD", StringComparison.OrdinalIgnoreCase) ||
-               text.Contains("mod", StringComparison.OrdinalIgnoreCase) ||
-               text.Contains("loader", StringComparison.OrdinalIgnoreCase);
+               (mentionsTld &&
+                (text.Contains("mod", StringComparison.OrdinalIgnoreCase) ||
+                 text.Contains("loader", StringComparison.OrdinalIgnoreCase)));
     }
 
     private static bool IsHorizonLoaderRepository(GitHubRepository repo) =>
@@ -964,6 +969,7 @@ public sealed class ModService
         [JsonPropertyName("avatar_url")] public string? AvatarUrl { get; set; }
         [JsonPropertyName("stargazers_count")] public int StargazersCount { get; set; }
         [JsonPropertyName("updated_at")] public DateTimeOffset? UpdatedAt { get; set; }
+        [JsonPropertyName("topics")] public List<string> Topics { get; set; } = [];
         [JsonPropertyName("owner")] public GitHubOwner? Owner { get; set; }
     }
     private sealed class GitHubOwner { [JsonPropertyName("login")] public string? Login { get; set; } }
