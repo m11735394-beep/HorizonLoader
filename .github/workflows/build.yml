@@ -36,25 +36,53 @@ jobs:
             throw "BepInEx NuGet source is missing."
           }
 
-          [xml](Get-Content -Raw "App.xaml") | Out-Null
-          [xml](Get-Content -Raw "MainWindow.xaml") | Out-Null
+          $xamlFiles = @(Get-ChildItem -Path . -Recurse -Filter *.xaml -File)
+          if ($xamlFiles.Count -eq 0) {
+            throw "No XAML files were found for validation."
+          }
+          foreach ($xamlFile in $xamlFiles) {
+            try {
+              [xml](Get-Content -Raw $xamlFile.FullName) | Out-Null
+            }
+            catch {
+              throw "Invalid XAML XML in $($xamlFile.FullName): $($_.Exception.Message)"
+            }
+          }
 
           $app = Get-Content -Raw "App.xaml"
           $main = Get-Content -Raw "MainWindow.xaml"
 
-          $textBoxCount = [regex]::Matches($main, '<TextBox\b').Count
-          $readableTextBoxCount = [regex]::Matches(
-            $main,
-            '<TextBox\b(?=[^>]*Foreground="#F3F4F6")(?=[^>]*CaretBrush="#F59E0B")[^>]*>'
-          ).Count
-
-          if ($textBoxCount -ne 6 -or $readableTextBoxCount -ne $textBoxCount) {
-            throw "All six MainWindow TextBox controls must use readable white text and the orange caret."
+          $textBoxTags = [regex]::Matches($main, '<TextBox\b[^>]*>')
+          $textBoxCount = $textBoxTags.Count
+          $sharedStyleTextBoxCount = 0
+          foreach ($textBoxTag in $textBoxTags) {
+            if ($textBoxTag.Value -notmatch 'Style="{StaticResource DarkTextBoxStyle}"') {
+              throw "Every MainWindow TextBox must explicitly use DarkTextBoxStyle."
+            }
+            if ($textBoxTag.Value -match '\s(?:Height|Padding|Foreground|CaretBrush)=') {
+              throw "A MainWindow TextBox overrides shared style sizing or text colors."
+            }
+            $sharedStyleTextBoxCount++
           }
 
-          if ([regex]::Matches($app, '<Setter Property="CaretBrush" Value="#F59E0B"/>').Count -ne 2 -or
-              [regex]::Matches($app, '<ScrollViewer x:Name="PART_ContentHost"[^>]*VerticalAlignment="Center"/>').Count -ne 2) {
-            throw "Both TextBox templates must expose a vertically centered PART_ContentHost and orange caret."
+          if ($textBoxCount -ne 6 -or $sharedStyleTextBoxCount -ne $textBoxCount) {
+            throw "All six MainWindow TextBox controls must use the shared DarkTextBoxStyle without local overrides."
+          }
+
+          if ($main -notmatch '<TextBox Style="{StaticResource DarkTextBoxStyle}" Text="{Binding SearchText,UpdateSourceTrigger=PropertyChanged}"' -or
+              $main -notmatch '<TextBox Style="{StaticResource DarkTextBoxStyle}" Text="{Binding CustomModUrl,UpdateSourceTrigger=PropertyChanged}"') {
+            throw "Catalog search and add-by-URL inputs must use the same explicit shared TextBox style."
+          }
+
+          if ([regex]::Matches($app, '<Style x:Key="DarkTextBoxStyle" TargetType="TextBox">').Count -ne 1 -or
+              [regex]::Matches($app, '<Style TargetType="TextBox" BasedOn="{StaticResource DarkTextBoxStyle}"/>').Count -ne 1 -or
+              [regex]::Matches($app, '<Setter Property="CaretBrush" Value="#F59E0B"/>').Count -ne 1 -or
+              [regex]::Matches($app, '<ScrollViewer x:Name="PART_ContentHost"[^>]*VerticalAlignment="Center"/>').Count -ne 1) {
+            throw "The shared DarkTextBoxStyle must provide one readable caret and a vertically centered PART_ContentHost."
+          }
+
+          if ($app -match 'CatalogSearch') {
+            throw "The obsolete, separately templated CatalogSearch style must not be used."
           }
           $plugin = Get-Content -Raw "HorizonInGameMenu/Plugin.cs"
           $loaderProject = Get-Content -Raw "HorizonLoader.csproj"
