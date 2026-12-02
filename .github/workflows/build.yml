@@ -85,8 +85,14 @@ jobs:
           $app = Get-Content -Raw "App.xaml"
           $main = Get-Content -Raw "MainWindow.xaml"
           $splash = Get-Content -Raw "SplashWindow.xaml"
+          $splashCode = Get-Content -Raw "SplashWindow.xaml.cs"
           $appCode = Get-Content -Raw "App.xaml.cs"
           $plugin = Get-Content -Raw "HorizonInGameMenu/Plugin.cs"
+
+          if (-not (Test-Path "SplashWindow.xaml.cs") -or
+              $splash -match 'CharacterSpacing=') {
+            throw "SplashWindow code-behind is missing or uses a non-WPF TextBlock property."
+          }
 
           if ($app -match '<ColorAnimation\b' -or $main -match '<ColorAnimation\b') {
             throw "ColorAnimation is not allowed in launcher XAML because runtime brushes may be gradients."
@@ -150,7 +156,8 @@ jobs:
             throw "Main window must share deferred startup initialization with the splash screen."
           }
 
-          if ($splash -notmatch 'Width="420"' -or
+          if ($splashCode -notmatch 'InitializeComponent\(\)' -or
+              $splash -notmatch 'Width="420"' -or
               $splash -notmatch 'Height="220"' -or
               $splash -notmatch 'WindowStyle="None"' -or
               $splash -notmatch 'Background="#0B0E14"' -or
