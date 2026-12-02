@@ -1707,10 +1707,34 @@ public sealed class ModService
 
     public Task LaunchGameAsync(string gamePath, bool enableUnityPerformanceMode)
     {
-        var executable = string.IsNullOrWhiteSpace(gamePath)
-            ? string.Empty
-            : Path.Combine(gamePath, "TheLongDrive.exe");
+        var hasGameDirectory = !string.IsNullOrWhiteSpace(gamePath) && Directory.Exists(gamePath);
+        if (hasGameDirectory)
+        {
+            // Steamworks requires the game's AppID when the player is started
+            // outside the Steam client. Preserve an existing file, but create it
+            // automatically for fresh game installations.
+            var steamAppIdPath = Path.Combine(gamePath, "steam_appid.txt");
+            if (!File.Exists(steamAppIdPath))
+                File.WriteAllText(steamAppIdPath, "705970", Encoding.ASCII);
+        }
 
+        // Starting a Steam installation's EXE directly bypasses Steam's launch
+        // context and can leave Steamworks / multiplayer services offline.
+        if (IsSteamLibraryPath(gamePath))
+        {
+            LaunchThroughSteam();
+            if (enableUnityPerformanceMode)
+                _ = Task.Run(ApplyHighPriorityToSteamLaunchedGameAsync);
+
+            return Task.CompletedTask;
+        }
+
+        var executable = hasGameDirectory
+            ? Path.Combine(gamePath, "TheLongDrive.exe")
+            : string.Empty;
+
+        // Non-Steam copies can still be started directly. Keep the Unity
+        // performance arguments and process-priority option for this path.
         if (!string.IsNullOrWhiteSpace(executable) && File.Exists(executable))
         {
             var startInfo = new ProcessStartInfo(executable)
@@ -1738,12 +1762,72 @@ public sealed class ModService
             return Task.CompletedTask;
         }
 
-        // Keep the Steam protocol fallback for installations without a configured EXE path.
-        Process.Start(new ProcessStartInfo("steam://run/1017180")
+        // When no local executable is configured, let Steam resolve the game
+        // through its official AppID rather than using an unrelated legacy ID.
+        LaunchThroughSteam();
+        return Task.CompletedTask;
+    }
+
+    private static bool IsSteamLibraryPath(string? gamePath)
+    {
+        if (string.IsNullOrWhiteSpace(gamePath))
+            return false;
+
+        try
+        {
+            var pathSegments = Path.GetFullPath(gamePath).Split(
+                Path.DirectorySeparatorChar,
+                Path.AltDirectorySeparatorChar);
+
+            return pathSegments.Any(segment =>
+                string.Equals(segment, "steamapps", StringComparison.OrdinalIgnoreCase));
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static void LaunchThroughSteam()
+    {
+        Process.Start(new ProcessStartInfo("steam://rungameid/705970")
         {
             UseShellExecute = true
         });
-        return Task.CompletedTask;
+    }
+
+    private static async Task ApplyHighPriorityToSteamLaunchedGameAsync()
+    {
+        // Steam starts the game asynchronously; poll for its process instead
+        // of accidentally raising the Steam client's own priority.
+        for (var attempt = 0; attempt < 120; attempt++)
+        {
+            Process[] gameProcesses;
+            try
+            {
+                gameProcesses = Process.GetProcessesByName("TheLongDrive");
+            }
+            catch
+            {
+                return;
+            }
+
+            if (gameProcesses.Length > 0)
+            {
+                foreach (var gameProcess in gameProcesses)
+                {
+                    using (gameProcess)
+                    {
+                        try { gameProcess.PriorityClass = ProcessPriorityClass.High; }
+                        catch { /* Elevated process priority is optional on restricted systems. */ }
+                    }
+                }
+
+                return;
+            }
+
+            await Task.Delay(500).ConfigureAwait(false);
+        }
     }
 
     public static string FindGamePath()
