@@ -33,6 +33,11 @@ public partial class ModItem : ObservableObject
     [ObservableProperty] private string compatibilityStatus = "Немає файлів релізу";
     [ObservableProperty] private string compatibilityStatusKind = "Missing";
     [ObservableProperty] private bool canInstall = true;
+    [ObservableProperty] private bool isVerifiedInGame;
+    [ObservableProperty] private bool isFreshRelease;
+
+    public string VerifiedBadgeText => Language == "EN" ? "Working (Verified)" : "Робочий (Перевірено)";
+    public string FreshReleaseText => Language == "EN" ? "Fresh release" : "Свіжий реліз";
 
     public string FileSizeText => FileSize <= 0
         ? (Language == "EN" ? "Size unknown" : "Розмір невідомий")
@@ -86,6 +91,8 @@ public partial class ModItem : ObservableObject
         OnPropertyChanged(nameof(IsMissingRelease));
     }
     partial void OnCanInstallChanged(bool value) => OnPropertyChanged(nameof(CanInstallOrRemove));
+    partial void OnIsVerifiedInGameChanged(bool value) => OnPropertyChanged(nameof(VerifiedBadgeText));
+    partial void OnIsFreshReleaseChanged(bool value) => OnPropertyChanged(nameof(FreshReleaseText));
     partial void OnIsInstalledChanged(bool value)
     {
         OnPropertyChanged(nameof(DownloadButtonText));
