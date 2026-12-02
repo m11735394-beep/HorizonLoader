@@ -382,10 +382,15 @@ jobs:
             throw "Virtualized catalog rows are missing."
           }
 
-          if ($main -notmatch 'Width="344"' -or
+          if ($main -match 'Width="344"' -or
+              $main -notmatch 'HorizontalAlignment="Stretch"\s+Margin="5"' -or
+              $main -notmatch '<UniformGrid Columns="5"\s*/>' -or
+              $viewModel -notmatch 'i \+= 5' -or
+              $viewModel -notmatch 'filtered\.Skip\(i\)\.Take\(5\)' -or
+              $main -notmatch 'Padding="10,6"' -or
               $main -notmatch 'ModDetailsBannerHost' -or
               $main -notmatch 'ModDetailsVideoPreview_Click') {
-            throw "Compact catalog cards or lazy details previews are missing."
+            throw "Five-column responsive catalog cards or compact actions are missing."
           }
 
           if ($plugin -notmatch 'DrawOverlayFooter' -or
