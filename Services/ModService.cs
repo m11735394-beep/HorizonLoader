@@ -12,6 +12,7 @@ namespace HorizonLoader.Services;
 
 public sealed class ModService
 {
+    private static readonly Dictionary<string, string> _translationCache = new(StringComparer.Ordinal);
     public sealed record ModLoaderInfo(bool IsInstalled, string Status, string DetectedFile, bool IsBepInEx);
 
     private static readonly HttpClient Http = CreateHttpClient();
@@ -1158,7 +1159,7 @@ public sealed class ModService
         [JsonPropertyName("content")] public string? Content { get; set; }
         [JsonPropertyName("encoding")] public string? Encoding { get; set; }
     }
-    public async Task<string> GetModReadmeTextAsync(ModItem mod, CancellationToken ct = default)
+    public async Task<string> GetModReadmeTextAsync(ModItem mod, CancellationToken ct = default, bool translateToUkrainian = false)
     {
         if (mod is null) return string.Empty;
         var repository = TryGetGitHubRepository(mod.SourceUrl, mod.Id);
@@ -1168,7 +1169,8 @@ public sealed class ModService
             var readmeUrl = $"https://api.github.com/repos/{repository}/readme";
             var readme = await Http.GetFromJsonAsync<GitHubReadmeResponse>(readmeUrl, JsonOptions, ct);
             var markdown = DecodeGitHubContent(readme?.Content, readme?.Encoding);
-            return CleanReadmeMarkdown(markdown);
+            var cleaned = CleanReadmeMarkdown(markdown);
+            return translateToUkrainian ? await TranslateToUkrainianAsync(cleaned, ct) : cleaned;
         }
         catch (OperationCanceledException) { throw; }
         catch { return string.Empty; }

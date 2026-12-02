@@ -719,36 +719,7 @@
     </ScrollViewer>
    </Border>
 
-   <!-- MOD DETAILS MODAL -->
-   <Grid x:Name="ModDetailsOverlay" Visibility="Collapsed" Panel.ZIndex="1000"
-         Background="#B8000000" MouseLeftButtonUp="ModDetailsOverlay_MouseLeftButtonUp">
-    <Border Width="920" MaxHeight="780" Background="#10141D"
-            BorderBrush="#303849" BorderThickness="1" CornerRadius="20" Padding="22"
-            HorizontalAlignment="Center" VerticalAlignment="Center"
-            MouseLeftButtonUp="ModDetailsPanel_MouseLeftButtonUp">
-     <Grid>
-      <Grid.RowDefinitions>
-       <RowDefinition Height="250"/>
-       <RowDefinition Height="Auto"/>
-       <RowDefinition Height="*"/>
-       <RowDefinition Height="Auto"/>
-      </Grid.RowDefinitions>
-      <Border Grid.Row="0" CornerRadius="14" ClipToBounds="True" Background="#171C27">
-       <Grid>
-        <Image x:Name="ModDetailsBanner" Stretch="UniformToFill"/>
-        <Border VerticalAlignment="Bottom" Height="100">
-         <Border.Background>
-          <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-           <GradientStop Color="#00000000"/>
-           <GradientStop Color="#E610141D" Offset="1"/>
-          </LinearGradientBrush>
-         </Border.Background>
-        </Border>
-        <StackPanel VerticalAlignment="Bottom" Margin="20,0,20,16">
-         <TextBlock x:Name="ModDetailsTitle" Foreground="White" FontSize="27" FontWeight="Bold"/>
-         <TextBlock x:Name="ModDetailsAuthor" Foreground="#B8C0CF" FontSize="11" Margin="0,4,0,0"/>
-        </StackPanel>
-       </Grid>
+
       </Border>
       <WrapPanel Grid.Row="1" Margin="0,14,0,12">
        <Border Background="#1B202C" BorderBrush="#303849" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,8,6">
@@ -859,6 +830,37 @@
            Visibility="{Binding IsToastVisible,Converter={StaticResource BooleanToVisibilityConverter}}">
     <TextBlock Text="{Binding ToastText}" Foreground="#F3F4F6" FontSize="11"/>
    </Border>
-  </Grid>
+     <!-- MOD DETAILS MODAL -->
+   <Grid x:Name="ModDetailsOverlay" Visibility="Collapsed" Grid.RowSpan="10" Grid.ColumnSpan="10"
+         Panel.ZIndex="999" Background="#CC07090E"
+         HorizontalAlignment="Stretch" VerticalAlignment="Stretch" MouseLeftButtonUp="ModDetailsOverlay_MouseLeftButtonUp">
+    <Border Width="920" MaxHeight="780" Background="#10141D"
+            BorderBrush="#303849" BorderThickness="1" CornerRadius="20" Padding="22"
+            HorizontalAlignment="Center" VerticalAlignment="Center"
+            MouseLeftButtonUp="ModDetailsPanel_MouseLeftButtonUp">
+     <Grid>
+      <Grid.RowDefinitions>
+       <RowDefinition Height="250"/>
+       <RowDefinition Height="Auto"/>
+       <RowDefinition Height="*"/>
+       <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+      <Border Grid.Row="0" CornerRadius="14" ClipToBounds="True" Background="#171C27">
+       <Grid>
+        <Image x:Name="ModDetailsBanner" Stretch="UniformToFill"/>
+        <Border VerticalAlignment="Bottom" Height="100">
+         <Border.Background>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+           <GradientStop Color="#00000000"/>
+           <GradientStop Color="#E610141D" Offset="1"/>
+          </LinearGradientBrush>
+         </Border.Background>
+        </Border>
+        <StackPanel VerticalAlignment="Bottom" Margin="20,0,20,16">
+         <TextBlock x:Name="ModDetailsTitle" Foreground="White" FontSize="27" FontWeight="Bold"/>
+         <TextBlock x:Name="ModDetailsAuthor" Foreground="#B8C0CF" FontSize="11" Margin="0,4,0,0"/>
+        </StackPanel>
+       </Grid>
+</Grid>
  </Border>
 </Window>

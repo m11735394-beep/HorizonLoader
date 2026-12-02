@@ -105,7 +105,7 @@ public partial class MainWindow : Window
 
         try
         {
-            var readmeTask = vm.GetModReadmeTextAsync(mod, ct);
+            var readmeTask = vm.GetModReadmeTextAsync(mod, ct, vm.Language != "EN");
             var bannerTask = vm.ResolveModBannerUrlAsync(mod, ct);
             var videoTask = vm.GetModYouTubeUrlAsync(mod, ct);
             await Task.WhenAll(readmeTask, bannerTask, videoTask);

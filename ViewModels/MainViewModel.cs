@@ -580,8 +580,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         await _imageCache.GetImageAsync(
             url, 640, _shutdown.Token);
 
-    public Task<string> GetModReadmeTextAsync(ModItem mod, CancellationToken ct = default) =>
-        _modService.GetModReadmeTextAsync(mod, ct);
+    public Task<string> GetModReadmeTextAsync(ModItem mod, CancellationToken ct = default, bool translateToUkrainian = false) =>
+        _modService.GetModReadmeTextAsync(mod, ct, translateToUkrainian);
 
     public Task<string> ResolveModBannerUrlAsync(ModItem mod, CancellationToken ct = default) =>
         _modService.ResolveModBannerUrlAsync(mod, ct);
