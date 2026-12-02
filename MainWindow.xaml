@@ -499,6 +499,28 @@
         </Grid>
        </Border>
 
+       <Border Style="{StaticResource SectionCard}" Padding="18" Margin="0,0,0,14">
+        <StackPanel>
+         <TextBlock Text="Оптимізація The Long Drive (FPS Boost)"
+                    Foreground="White" FontSize="15" FontWeight="Bold"/>
+         <TextBlock Text="Налаштування застосовуються до наступного запуску гри."
+                    Foreground="#7F8A9D" FontSize="11" Margin="0,3,0,10"/>
+         <CheckBox IsChecked="{Binding Config.EnableUnityPerformanceMode}"
+                   Content="Високий пріоритет процесу та Exclusive Fullscreen"/>
+         <TextBlock Text="HorizonLoader виставляє High priority та передає Unity -window-mode exclusive."
+                    Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,8"/>
+         <CheckBox IsChecked="{Binding Config.OptimizeBepInExLogging}"
+                   Content="Зменшити дискове логування BepInEx до Error"/>
+         <TextBlock Text="Попереднє значення Logging.Disk зберігається та відновлюється після вимкнення опції."
+                    Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,10"/>
+         <Button Content="Очистити кеш DirectX / Unity та логи гри"
+                 HorizontalAlignment="Left" Padding="13,8"
+                 Command="{Binding ClearGameCacheCommand}"/>
+         <TextBlock Text="Очищаються D3DSCache, Unity cache та тимчасові файли The Long Drive. Кеш буде створено повторно за потреби."
+                    Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,6,0,0"/>
+        </StackPanel>
+       </Border>
+
        <Border Style="{StaticResource SectionCard}" Padding="20" Margin="0,0,0,14">
         <Grid>
          <StackPanel>
