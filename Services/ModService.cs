@@ -2064,10 +2064,7 @@ public sealed class ModService
             return File.Exists(activePath) || File.Exists(activePath + ".disabled");
         });
 
-        var dllFiles = manifest.Files
-            .Where(file => file.RelativePath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-            .ToList();
-        var enabled = dllFiles.Count == 0 || dllFiles.All(file =>
+        var enabled = manifest.Files.All(file =>
         {
             var activePath = ResolveArchiveFilePath(currentRoot, file.RelativePath);
             return File.Exists(activePath) && !File.Exists(activePath + ".disabled");
@@ -2326,13 +2323,7 @@ public sealed class ModService
                     throw new InvalidOperationException(
                         "Archive installation tracking is missing. Reinstall this ZIP package once before toggling it.");
 
-                var dllFiles = manifest.Files
-                    .Where(file => file.RelativePath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-                    .ToList();
-                if (dllFiles.Count == 0)
-                    throw new InvalidOperationException("This archive does not contain DLL files that can be enabled or disabled.");
-
-                foreach (var file in dllFiles)
+                foreach (var file in manifest.Files)
                 {
                     ct.ThrowIfCancellationRequested();
                     var activePath = ResolveArchiveFilePath(manifest.InstallRoot, file.RelativePath);
