@@ -719,7 +719,81 @@
     </ScrollViewer>
    </Border>
 
+   <!-- UPDATE TOAST -->
+   <Border Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+           Background="#171C26" BorderBrush="#3A4354" BorderThickness="1"
+           CornerRadius="12" Padding="14,11" Margin="0,0,22,22" Panel.ZIndex="30"
+           Visibility="{Binding IsUpdateToastVisible,Converter={StaticResource BooleanToVisibilityConverter}}">
+    <Border.RenderTransform>
+     <TranslateTransform X="20"/>
+    </Border.RenderTransform>
+    <Border.Style>
+     <Style TargetType="Border">
+      <Style.Triggers>
+       <DataTrigger Binding="{Binding IsUpdateToastVisible}" Value="True">
+        <DataTrigger.EnterActions>
+         <BeginStoryboard>
+          <Storyboard>
+           <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.22"/>
+           <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" From="20" To="0" Duration="0:0:0.22"/>
+          </Storyboard>
+         </BeginStoryboard>
+        </DataTrigger.EnterActions>
+       </DataTrigger>
+      </Style.Triggers>
+     </Style>
+    </Border.Style>
+    <Grid MinWidth="330">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <StackPanel Grid.Column="0">
+      <TextBlock Text="{Binding UpdateToastText}" Foreground="White" FontSize="12" FontWeight="Bold"/>
+      <TextBlock Text="Доступна новіша версія" Foreground="#9CA6B7" FontSize="10" Margin="0,3,0,0"/>
+     </StackPanel>
+     <Button Grid.Column="1" Content="Оновити" Padding="12,6" Margin="12,0,6,0" Command="{Binding UpdateToastModCommand}"/>
+     <Button Grid.Column="2" Content="×" Padding="9,5" Click="DismissUpdateToast_Click"/>
+    </Grid>
+   </Border>
 
+   <!-- TOAST -->
+   <Border Grid.Column="1" Grid.ColumnSpan="2"
+           HorizontalAlignment="Center" VerticalAlignment="Bottom"
+           Background="#171C26" BorderBrush="#3A4354" BorderThickness="1"
+           CornerRadius="10" Padding="14,9" Margin="0,0,0,18"
+           Panel.ZIndex="20"
+           Visibility="{Binding IsToastVisible,Converter={StaticResource BooleanToVisibilityConverter}}">
+    <TextBlock Text="{Binding ToastText}" Foreground="#F3F4F6" FontSize="11"/>
+   </Border>
+   <!-- MOD DETAILS MODAL -->
+   <Grid x:Name="ModDetailsOverlay" Visibility="Collapsed" Grid.RowSpan="10" Grid.ColumnSpan="10"
+         Panel.ZIndex="999" Background="#CC07090E"
+         HorizontalAlignment="Stretch" VerticalAlignment="Stretch" MouseLeftButtonUp="ModDetailsOverlay_MouseLeftButtonUp">
+    <Border Width="920" MaxHeight="780" Background="#10141D"
+            BorderBrush="#303849" BorderThickness="1" CornerRadius="20" Padding="22"
+            HorizontalAlignment="Center" VerticalAlignment="Center"
+            MouseLeftButtonUp="ModDetailsPanel_MouseLeftButtonUp">
+     <Grid>
+      <Grid.RowDefinitions>
+       <RowDefinition Height="250"/>
+       <RowDefinition Height="Auto"/>
+       <RowDefinition Height="*"/>
+       <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+      <Border Grid.Row="0" CornerRadius="14" ClipToBounds="True" Background="#171C27">
+       <Grid>
+        <Image x:Name="ModDetailsBanner" Stretch="UniformToFill"/>
+        <Border VerticalAlignment="Bottom" Height="100">
+         <Border.Background>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+           <GradientStop Color="#00000000"/>
+           <GradientStop Color="#E610141D" Offset="1"/>
+          </LinearGradientBrush>
+         </Border.Background>
+        </Border>
+        <StackPanel VerticalAlignment="Bottom" Margin="20,0,20,16">
+         <TextBlock x:Name="ModDetailsTitle" Foreground="White" FontSize="27" FontWeight="Bold"/>
+         <TextBlock x:Name="ModDetailsAuthor" Foreground="#B8C0CF" FontSize="11" Margin="0,4,0,0"/>
+        </StackPanel>
+       </Grid>
       </Border>
       <WrapPanel Grid.Row="1" Margin="0,14,0,12">
        <Border Background="#1B202C" BorderBrush="#303849" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,8,6">
@@ -786,81 +860,6 @@
     </Border>
    </Grid>
 
-   <!-- UPDATE TOAST -->
-   <Border Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-           Background="#171C26" BorderBrush="#3A4354" BorderThickness="1"
-           CornerRadius="12" Padding="14,11" Margin="0,0,22,22" Panel.ZIndex="30"
-           Visibility="{Binding IsUpdateToastVisible,Converter={StaticResource BooleanToVisibilityConverter}}">
-    <Border.RenderTransform>
-     <TranslateTransform X="20"/>
-    </Border.RenderTransform>
-    <Border.Style>
-     <Style TargetType="Border">
-      <Style.Triggers>
-       <DataTrigger Binding="{Binding IsUpdateToastVisible}" Value="True">
-        <DataTrigger.EnterActions>
-         <BeginStoryboard>
-          <Storyboard>
-           <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.22"/>
-           <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" From="20" To="0" Duration="0:0:0.22"/>
-          </Storyboard>
-         </BeginStoryboard>
-        </DataTrigger.EnterActions>
-       </DataTrigger>
-      </Style.Triggers>
-     </Style>
-    </Border.Style>
-    <Grid MinWidth="330">
-     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-     <StackPanel Grid.Column="0">
-      <TextBlock Text="{Binding UpdateToastText}" Foreground="White" FontSize="12" FontWeight="Bold"/>
-      <TextBlock Text="Доступна новіша версія" Foreground="#9CA6B7" FontSize="10" Margin="0,3,0,0"/>
-     </StackPanel>
-     <Button Grid.Column="1" Content="Оновити" Padding="12,6" Margin="12,0,6,0" Command="{Binding UpdateToastModCommand}"/>
-     <Button Grid.Column="2" Content="×" Padding="9,5" Click="DismissUpdateToast_Click"/>
-    </Grid>
-   </Border>
-
-   <!-- TOAST -->
-   <Border Grid.Column="1" Grid.ColumnSpan="2"
-           HorizontalAlignment="Center" VerticalAlignment="Bottom"
-           Background="#171C26" BorderBrush="#3A4354" BorderThickness="1"
-           CornerRadius="10" Padding="14,9" Margin="0,0,0,18"
-           Panel.ZIndex="20"
-           Visibility="{Binding IsToastVisible,Converter={StaticResource BooleanToVisibilityConverter}}">
-    <TextBlock Text="{Binding ToastText}" Foreground="#F3F4F6" FontSize="11"/>
-   </Border>
-     <!-- MOD DETAILS MODAL -->
-   <Grid x:Name="ModDetailsOverlay" Visibility="Collapsed" Grid.RowSpan="10" Grid.ColumnSpan="10"
-         Panel.ZIndex="999" Background="#CC07090E"
-         HorizontalAlignment="Stretch" VerticalAlignment="Stretch" MouseLeftButtonUp="ModDetailsOverlay_MouseLeftButtonUp">
-    <Border Width="920" MaxHeight="780" Background="#10141D"
-            BorderBrush="#303849" BorderThickness="1" CornerRadius="20" Padding="22"
-            HorizontalAlignment="Center" VerticalAlignment="Center"
-            MouseLeftButtonUp="ModDetailsPanel_MouseLeftButtonUp">
-     <Grid>
-      <Grid.RowDefinitions>
-       <RowDefinition Height="250"/>
-       <RowDefinition Height="Auto"/>
-       <RowDefinition Height="*"/>
-       <RowDefinition Height="Auto"/>
-      </Grid.RowDefinitions>
-      <Border Grid.Row="0" CornerRadius="14" ClipToBounds="True" Background="#171C27">
-       <Grid>
-        <Image x:Name="ModDetailsBanner" Stretch="UniformToFill"/>
-        <Border VerticalAlignment="Bottom" Height="100">
-         <Border.Background>
-          <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-           <GradientStop Color="#00000000"/>
-           <GradientStop Color="#E610141D" Offset="1"/>
-          </LinearGradientBrush>
-         </Border.Background>
-        </Border>
-        <StackPanel VerticalAlignment="Bottom" Margin="20,0,20,16">
-         <TextBlock x:Name="ModDetailsTitle" Foreground="White" FontSize="27" FontWeight="Bold"/>
-         <TextBlock x:Name="ModDetailsAuthor" Foreground="#B8C0CF" FontSize="11" Margin="0,4,0,0"/>
-        </StackPanel>
-       </Grid>
-</Grid>
+  </Grid>
  </Border>
 </Window>
