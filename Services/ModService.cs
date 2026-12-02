@@ -16,6 +16,8 @@ public sealed class ModService
     private static readonly Dictionary<string, string> _translationCache = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, Task<string>> _githubReadmeCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, Task<GitHubRelease?>> _githubReleaseCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly SemaphoreSlim _githubDiscoveryGate = new(1, 1);
+    private static readonly TimeSpan GitHubDiscoveryCacheDuration = TimeSpan.FromHours(1);
     private static readonly Dictionary<string, string> _githubBannerCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, string> _githubYouTubeCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly object _githubCacheLock = new();
@@ -495,29 +497,105 @@ public sealed class ModService
         return null;
     }
 
+    private static async Task<List<GitHubRepository>> GetGitHubDiscoveryRepositoriesAsync(CancellationToken ct)
+    {
+        await _githubDiscoveryGate.WaitAsync(ct);
+        try
+        {
+            var cachePath = Path.Combine(AppConfig.CacheDirectory, "github-mod-discovery.json");
+            GitHubDiscoveryCache? cached = null;
+
+            if (File.Exists(cachePath))
+            {
+                try
+                {
+                    var cachedJson = await File.ReadAllTextAsync(cachePath, ct);
+                    cached = JsonSerializer.Deserialize<GitHubDiscoveryCache>(cachedJson, JsonOptions);
+                    if (cached is not null &&
+                        cached.FetchedAtUtc <= DateTimeOffset.UtcNow.AddMinutes(5) &&
+                        DateTimeOffset.UtcNow - cached.FetchedAtUtc < GitHubDiscoveryCacheDuration)
+                    {
+                        return cached.Repositories ?? [];
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch
+                {
+                    // Invalid or old cache: refresh it from GitHub below.
+                }
+            }
+
+            var endpoints = new[]
+            {
+                "https://api.github.com/search/repositories?q=%22The+Long+Drive%22+mod&sort=updated&per_page=60",
+                "https://api.github.com/search/repositories?q=topic:the-long-drive&per_page=60"
+            };
+
+            // The only GitHub Search API requests made by discovery: two total,
+            // cached on disk for one hour and shared by concurrent callers.
+            var responses = await Task.WhenAll(endpoints.Select(endpoint =>
+                SearchGitHubRepositoriesSafeAsync(endpoint, ct)));
+
+            if (responses.All(response => response is null))
+                return cached?.Repositories ?? [];
+
+            var repositories = responses
+                .SelectMany(response => response?.Items ?? [])
+                .Where(IsRelevantGitHubMod)
+                .Where(repo => !IsHorizonLoaderRepository(repo))
+                .GroupBy(GetRepositoryKey, StringComparer.OrdinalIgnoreCase)
+                .Select(group => group.First())
+                .Take(100)
+                .ToList();
+
+            var newCache = new GitHubDiscoveryCache
+            {
+                FetchedAtUtc = DateTimeOffset.UtcNow,
+                Repositories = repositories
+            };
+
+            string? temporaryPath = null;
+            try
+            {
+                Directory.CreateDirectory(AppConfig.CacheDirectory);
+                temporaryPath = cachePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                var json = JsonSerializer.Serialize(newCache, JsonOptions);
+                await File.WriteAllTextAsync(temporaryPath, json, ct);
+                File.Move(temporaryPath, cachePath, true);
+                temporaryPath = null;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch
+            {
+                // Discovery still works for this session if disk cache is unavailable.
+            }
+            finally
+            {
+                if (!string.IsNullOrWhiteSpace(temporaryPath))
+                {
+                    try { File.Delete(temporaryPath); } catch { }
+                }
+            }
+
+            return repositories;
+        }
+        finally
+        {
+            _githubDiscoveryGate.Release();
+        }
+    }
+
     public async Task<IReadOnlyList<ModItem>> DiscoverLiveGitHubModsAsync(CancellationToken ct = default)
     {
-        var endpoints = new[]
-        {
-            "https://api.github.com/search/repositories?q=%22The+Long+Drive%22+mod&sort=updated&per_page=60",
-            "https://api.github.com/search/repositories?q=topic:the-long-drive&per_page=60"
-        };
-
-        // Exactly two Search API requests, regardless of how many repositories
-        // are returned. No per-repository release, tree, or README calls here.
-        var responses = await Task.WhenAll(endpoints.Select(endpoint =>
-            SearchGitHubRepositoriesSafeAsync(endpoint, ct)));
-
-        var repositories = responses
-            .SelectMany(response => response?.Items ?? [])
-            .Where(IsRelevantGitHubMod)
-            .Where(repo => !IsHorizonLoaderRepository(repo))
-            .GroupBy(GetRepositoryKey, StringComparer.OrdinalIgnoreCase)
-            .Select(group => group.First())
-            .Take(100)
-            .ToList();
-
+        var repositories = await GetGitHubDiscoveryRepositoriesAsync(ct);
         var result = new List<ModItem>(repositories.Count);
+
         foreach (var repo in repositories)
         {
             ct.ThrowIfCancellationRequested();
@@ -1529,6 +1607,11 @@ public sealed class ModService
         return text.Trim();
     }
 
+    private sealed class GitHubDiscoveryCache
+    {
+        [JsonPropertyName("fetched_at_utc")] public DateTimeOffset FetchedAtUtc { get; set; }
+        [JsonPropertyName("repositories")] public List<GitHubRepository> Repositories { get; set; } = [];
+    }
     private sealed class GitHubSearchResponse { [JsonPropertyName("items")] public List<GitHubRepository> Items { get; set; } = []; }
     private sealed class GitHubRepository
     {
