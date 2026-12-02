@@ -23,6 +23,19 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
 
+          if (-not (Test-Path "NuGet.Config")) {
+            throw "NuGet.Config is missing."
+          }
+
+          [xml](Get-Content -Raw "NuGet.Config") | Out-Null
+          $nuget = Get-Content -Raw "NuGet.Config"
+          if ($nuget -notmatch 'https://api\.nuget\.org/v3/index\.json') {
+            throw "nuget.org source is missing."
+          }
+          if ($nuget -notmatch 'https://nuget\.bepinex\.dev/v3/index\.json') {
+            throw "BepInEx NuGet source is missing."
+          }
+
           [xml](Get-Content -Raw "App.xaml") | Out-Null
           [xml](Get-Content -Raw "MainWindow.xaml") | Out-Null
 
@@ -75,10 +88,10 @@ jobs:
           Write-Host "Static audit passed."
 
       - name: Restore HorizonInGameMenu
-        run: dotnet restore HorizonInGameMenu/HorizonInGameMenu.csproj
+        run: dotnet restore HorizonInGameMenu/HorizonInGameMenu.csproj --configfile NuGet.Config --verbosity minimal
 
       - name: Restore HorizonLoader
-        run: dotnet restore HorizonLoader.csproj
+        run: dotnet restore HorizonLoader.csproj --configfile NuGet.Config --verbosity minimal
 
       - name: Build HorizonInGameMenu
         run: dotnet build HorizonInGameMenu/HorizonInGameMenu.csproj --configuration Release --no-restore
