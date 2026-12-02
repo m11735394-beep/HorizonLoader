@@ -345,7 +345,7 @@ jobs:
             'DateTime.Now.ToString',
             'Time.unscaledDeltaTime',
             'GUI.DragWindow',
-            'currentEvent.Use',
+            'e.Use',
             'Мої моди',
             'Каталог (Встановити в грі)',
             'Нотатки',
