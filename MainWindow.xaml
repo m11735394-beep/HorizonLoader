@@ -14,193 +14,83 @@
 
  <Window.Resources>
   <DataTemplate x:Key="ModCardTemplate">
-   <Border x:Name="CardBorder"
-           Width="290"
-           Margin="0,0,16,16"
-           Background="#151923"
-           BorderBrush="#262C3A"
+   <Border Width="344"
+           Margin="0,0,12,12"
+           Padding="14"
+           Background="#11151E"
+           BorderBrush="#1E2430"
            BorderThickness="1"
-           CornerRadius="14"
+           CornerRadius="10"
            SnapsToDevicePixels="True"
            MouseLeftButtonUp="ModCard_MouseLeftButtonUp">
-    <Border.RenderTransform>
-     <TranslateTransform x:Name="CardTransform" Y="0"/>
-    </Border.RenderTransform>
-
-    <Border.Triggers>
-     <EventTrigger RoutedEvent="MouseEnter">
-      <BeginStoryboard>
-       <Storyboard>
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
-                         To="-4" Duration="0:0:0.20"/>
-        <ColorAnimation Storyboard.TargetProperty="BorderBrush.Color"
-                        To="#F59E0B" Duration="0:0:0.20"/>
-       </Storyboard>
-      </BeginStoryboard>
-     </EventTrigger>
-
-     <EventTrigger RoutedEvent="MouseLeave">
-      <BeginStoryboard>
-       <Storyboard>
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
-                         To="0" Duration="0:0:0.20"/>
-        <ColorAnimation Storyboard.TargetProperty="BorderBrush.Color"
-                        To="#262C3A" Duration="0:0:0.20"/>
-       </Storyboard>
-      </BeginStoryboard>
-     </EventTrigger>
-    </Border.Triggers>
-
     <Grid>
      <Grid.RowDefinitions>
-      <RowDefinition Height="135"/>
+      <RowDefinition Height="Auto"/>
       <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
      </Grid.RowDefinitions>
 
-     <Border Grid.Row="0" Height="135" CornerRadius="14,14,0,0" ClipToBounds="True">
-      <Border.RenderTransform>
-       <ScaleTransform ScaleX="1" ScaleY="1"/>
-      </Border.RenderTransform>
-      <Border.Triggers>
-       <EventTrigger RoutedEvent="MouseEnter">
-        <BeginStoryboard>
-         <Storyboard>
-          <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                           To="1.03" Duration="0:0:0.20"/>
-          <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                           To="1.03" Duration="0:0:0.20"/>
-         </Storyboard>
-        </BeginStoryboard>
-       </EventTrigger>
-       <EventTrigger RoutedEvent="MouseLeave">
-        <BeginStoryboard>
-         <Storyboard>
-          <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
-                           To="1" Duration="0:0:0.20"/>
-          <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                           To="1" Duration="0:0:0.20"/>
-         </Storyboard>
-        </BeginStoryboard>
-       </EventTrigger>
-      </Border.Triggers>
-      <Border.Style>
-       <Style TargetType="Border">
-        <Setter Property="Background">
-         <Setter.Value>
-          <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-           <GradientStop Color="#1E293B" Offset="0"/>
-           <GradientStop Color="#0F172A" Offset="1"/>
-          </LinearGradientBrush>
-         </Setter.Value>
-        </Setter>
-        <Style.Triggers>
-         <DataTrigger Binding="{Binding Category}" Value="Core Loader">
-          <Setter Property="Background"><Setter.Value><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#7C2D12" Offset="0"/><GradientStop Color="#4C1D95" Offset="1"/></LinearGradientBrush></Setter.Value></Setter>
-         </DataTrigger>
-         <DataTrigger Binding="{Binding Category}" Value="Vehicles">
-          <Setter Property="Background"><Setter.Value><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#9A3412" Offset="0"/><GradientStop Color="#991B1B" Offset="1"/></LinearGradientBrush></Setter.Value></Setter>
-         </DataTrigger>
-         <DataTrigger Binding="{Binding Category}" Value="Gameplay">
-          <Setter Property="Background"><Setter.Value><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#0F766E" Offset="0"/><GradientStop Color="#1E3A8A" Offset="1"/></LinearGradientBrush></Setter.Value></Setter>
-         </DataTrigger>
-         <DataTrigger Binding="{Binding Category}" Value="Graphics">
-          <Setter Property="Background"><Setter.Value><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#B45309" Offset="0"/><GradientStop Color="#78350F" Offset="1"/></LinearGradientBrush></Setter.Value></Setter>
-         </DataTrigger>
-         <DataTrigger Binding="{Binding Category}" Value="Optimization">
-          <Setter Property="Background"><Setter.Value><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#065F46" Offset="0"/><GradientStop Color="#064E3B" Offset="1"/></LinearGradientBrush></Setter.Value></Setter>
-         </DataTrigger>
-        </Style.Triggers>
-       </Style>
-      </Border.Style>
-      <Grid>
-       <Path Data="{Binding CategoryIconGeometry}" Fill="#45FFFFFF" Width="52" Height="52" Stretch="Uniform"
+     <Grid Grid.Row="0">
+      <Grid.ColumnDefinitions>
+       <ColumnDefinition Width="36"/>
+       <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <Border Width="36" Height="36" CornerRadius="9"
+              Background="#1A202B" BorderBrush="#293244" BorderThickness="1">
+       <Path Data="{Binding CategoryIconGeometry}" Fill="#A8B4C5"
+             Width="19" Height="19" Stretch="Uniform"
              HorizontalAlignment="Center" VerticalAlignment="Center"/>
-       <Image Stretch="UniformToFill"
-              Opacity="0"
-              Panel.ZIndex="1"
-              local:ImageCache.Url="{Binding ImageUrl}"/>
-       <Border VerticalAlignment="Bottom" Height="68" Panel.ZIndex="2">
-        <Border.Background>
-         <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-          <GradientStop Color="#00000000" Offset="0"/>
-          <GradientStop Color="#05070BCC" Offset="1"/>
-         </LinearGradientBrush>
-        </Border.Background>
-       </Border>
-       <StackPanel VerticalAlignment="Bottom" Margin="18,0,18,12">
-        <StackPanel Orientation="Horizontal">
-         <Border Background="#0B0D12CC" BorderBrush="#FFFFFF20" BorderThickness="1" CornerRadius="6" Padding="7,3">
-          <TextBlock Text="{Binding Category}" Foreground="#FFFFFF" FontSize="9" FontWeight="Bold"/>
-         </Border>
-         <Border Background="#F59E0B22" BorderBrush="#F59E0B66" BorderThickness="1" CornerRadius="6" Padding="7,3" Margin="6,0,0,0">
-          <TextBlock Text="{Binding CompatibilityText}" Foreground="#FBBF24" FontSize="9" FontWeight="Bold"/>
-         </Border>
-        </StackPanel>
-        <TextBlock Text="{Binding Name}" Foreground="White" FontSize="18" FontWeight="Bold" Margin="0,6,0,0"/>
-        <Border CornerRadius="5" Padding="7,2" Margin="0,5,0,0" HorizontalAlignment="Left">
-         <Border.Style>
-          <Style TargetType="Border">
-           <Setter Property="Background" Value="#59616DCC"/>
-           <Style.Triggers>
-            <DataTrigger Binding="{Binding CompatibilityStatusKind}" Value="Current"><Setter Property="Background" Value="#16803CCC"/></DataTrigger>
-            <DataTrigger Binding="{Binding CompatibilityStatusKind}" Value="Legacy"><Setter Property="Background" Value="#A66A00CC"/></DataTrigger>
-            <DataTrigger Binding="{Binding CompatibilityStatusKind}" Value="Missing"><Setter Property="Background" Value="#4B5563CC"/></DataTrigger>
-           </Style.Triggers>
-          </Style>
-         </Border.Style>
-         <TextBlock Text="{Binding CompatibilityStatus}" Foreground="White" FontSize="9" FontWeight="Bold"/>
-        </Border>
+      </Border>
+      <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+       <TextBlock Text="{Binding Name}" Foreground="#F3F5F8"
+                  FontSize="14" FontWeight="SemiBold"
+                  TextTrimming="CharacterEllipsis" MaxHeight="20"/>
+       <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+        <TextBlock Text="{Binding Author}" Foreground="#8995A8"
+                   FontSize="10" TextTrimming="CharacterEllipsis" MaxWidth="145"/>
+        <TextBlock Text="  •  " Foreground="#4D596B" FontSize="10"/>
+        <TextBlock Text="{Binding CompatibilityText}" Foreground="#AFC0D5"
+                   FontSize="10" FontWeight="SemiBold"
+                   TextTrimming="CharacterEllipsis"/>
        </StackPanel>
-      </Grid>
-     </Border>
-
-    <Grid Grid.Row="1" Margin="16,14,16,16">
-      <Grid.RowDefinitions>
-       <RowDefinition Height="Auto"/>
-       <RowDefinition Height="Auto"/>
-       <RowDefinition Height="Auto"/>
-       <RowDefinition Height="Auto"/>
-      </Grid.RowDefinitions>
-
-      <StackPanel Grid.Row="0" Orientation="Horizontal">
-       <TextBlock Text="{Binding Author}" Foreground="#B8C0CF" FontSize="11"/>
-       <TextBlock Text="  •  " Foreground="#4E596A" FontSize="11"/>
-       <TextBlock Text="{Binding FileSizeText}" Foreground="#788396" FontSize="11"/>
       </StackPanel>
+     </Grid>
 
-      <TextBlock Grid.Row="1" Text="{Binding Description}" Foreground="#D0D5DE"
-                 TextWrapping="Wrap" MaxHeight="40" Margin="0,8,0,0" FontSize="12"/>
+     <TextBlock Grid.Row="1"
+                Text="{Binding Description}"
+                Foreground="#BAC3D0"
+                FontSize="11"
+                LineHeight="15"
+                TextWrapping="Wrap"
+                TextTrimming="CharacterEllipsis"
+                MaxHeight="45"
+                Margin="0,12,0,0"/>
 
-      <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
-       <TextBlock Text="v" Foreground="#788396" FontSize="10"/>
-       <TextBlock Text="{Binding Version}" Foreground="#AEB7C7" FontSize="10" FontWeight="SemiBold"/>
-       <TextBlock Text="  •  " Foreground="#4E596A" FontSize="10"/>
-       <TextBlock Text="{Binding CompatibilityText}" Foreground="#FBBF24" FontSize="10" FontWeight="Bold"/>
-      </StackPanel>
-
-      <Grid Grid.Row="3" Margin="0,13,0,0">
-       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*"/>
-        <ColumnDefinition Width="Auto"/>
-       </Grid.ColumnDefinitions>
-
-       <ProgressBar Grid.Column="0" Value="{Binding DownloadProgress}"
+     <Grid Grid.Row="2" Margin="0,12,0,0">
+      <Grid.ColumnDefinitions>
+       <ColumnDefinition Width="*"/>
+       <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <StackPanel Grid.Column="0" VerticalAlignment="Center">
+       <TextBlock Text="{Binding Category}" Foreground="#647187"
+                  FontSize="9" TextTrimming="CharacterEllipsis"/>
+       <ProgressBar Value="{Binding DownloadProgress}"
                     Visibility="{Binding IsDownloading,Converter={StaticResource BooleanToVisibilityConverter}}"
-                    VerticalAlignment="Center" Margin="0,0,12,0"/>
-
-       <StackPanel Grid.Column="1" Orientation="Horizontal">
-        <Button Style="{StaticResource AccentButton}"
-                Padding="13,8"
-                Content="{Binding DownloadButtonText}"
-                Command="{Binding DataContext.DownloadCommand,RelativeSource={RelativeSource AncestorType=Window}}"
-                CommandParameter="{Binding}"
-                IsEnabled="{Binding CanInstallOrRemove}"/>
-        <Button Padding="11,8" Margin="7,0,0,0"
-                Content="Детальніше"
-                Command="{Binding DataContext.OpenModDetailsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                CommandParameter="{Binding}"/>
-       </StackPanel>
-      </Grid>
+                    Margin="0,6,12,0"/>
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+       <Button Style="{StaticResource AccentButton}"
+               Padding="12,7"
+               FontSize="11"
+               Content="{Binding DownloadButtonText}"
+               Command="{Binding DataContext.DownloadCommand,RelativeSource={RelativeSource AncestorType=Window}}"
+               CommandParameter="{Binding}"
+               IsEnabled="{Binding CanInstallOrRemove}"/>
+       <Button Padding="11,7" Margin="7,0,0,0" FontSize="11"
+               Content="{Binding DataContext.DetailsButtonText, RelativeSource={RelativeSource AncestorType=Window}}"
+               Command="{Binding DataContext.OpenModDetailsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+               CommandParameter="{Binding}"/>
+      </StackPanel>
      </Grid>
     </Grid>
    </Border>
@@ -555,15 +445,11 @@
 
        <Border Style="{StaticResource SectionCard}" Padding="20" Margin="0,0,0,14">
         <Grid>
-         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="46"/>
-          <ColumnDefinition Width="*"/>
-         </Grid.ColumnDefinitions>
          <Border Width="36" Height="36" CornerRadius="10" Background="#F59E0B1A">
           <TextBlock Text="⌂" Foreground="#FBBF24" FontSize="18"
                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
          </Border>
-         <StackPanel Grid.Column="1">
+         <StackPanel>
           <TextBlock Text="{Binding PathsTitleText}" Foreground="White" FontSize="15" FontWeight="Bold"/>
           <TextBlock Text="{Binding PathsDescText}"
                      Foreground="#7F8A9D" FontSize="11" Margin="0,3,0,8"/>
@@ -588,15 +474,11 @@
 
        <Border Style="{StaticResource SectionCard}" Padding="20" Margin="0,0,0,14">
         <Grid>
-         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="46"/>
-          <ColumnDefinition Width="*"/>
-         </Grid.ColumnDefinitions>
          <Border Width="36" Height="36" CornerRadius="10" Background="#F59E0B1A">
           <TextBlock Text="⚙" Foreground="#FBBF24" FontSize="17"
                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
          </Border>
-         <StackPanel Grid.Column="1">
+         <StackPanel>
           <TextBlock Text="{Binding PerformanceTitleText}" Foreground="White" FontSize="15" FontWeight="Bold"/>
           <TextBlock Text="{Binding PerformanceDescText}"
                      Foreground="#7F8A9D" FontSize="11" Margin="0,3,0,8"/>
@@ -623,15 +505,11 @@
 
        <Border Style="{StaticResource SectionCard}" Padding="20" Margin="0,0,0,14">
         <Grid>
-         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="46"/>
-          <ColumnDefinition Width="*"/>
-         </Grid.ColumnDefinitions>
          <Border Width="36" Height="36" CornerRadius="10" Background="#F59E0B1A">
           <TextBlock Text="i" Foreground="#FBBF24" FontSize="18" FontWeight="Bold"
                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
          </Border>
-         <StackPanel Grid.Column="1">
+         <StackPanel>
           <TextBlock Text="{Binding AboutTitleText}" Foreground="White" FontSize="15" FontWeight="Bold"/>
           <TextBlock Text="{Binding AboutDescText}"
                      Foreground="#7F8A9D" FontSize="11" Margin="0,3,0,8"/>
@@ -652,15 +530,15 @@
         </StackPanel>
        </Border>
 
-       <StackPanel Orientation="Horizontal" Margin="0,18,0,24">
+       <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,18,0,24">
         <Button Style="{StaticResource AccentButton}" Content="{Binding SaveSettingsText}" MinWidth="180" Padding="18,10" Command="{Binding SaveSettingsCommand}"/>
-        <StackPanel Margin="18,0,0,0">
-         <TextBlock Text="{Binding LanguageText}" Foreground="#AEB7C7" FontSize="10"/>
-         <ComboBox SelectedValue="{Binding Language,UpdateSourceTrigger=PropertyChanged}" SelectedValuePath="Tag" Width="150" Margin="0,5,0,0">
-          <ComboBoxItem Tag="UA" Content="{Binding UkrainianText}"/>
-          <ComboBoxItem Tag="EN" Content="{Binding EnglishText}"/>
-         </ComboBox>
-        </StackPanel>
+        <TextBlock Text="{Binding LanguageText}" Foreground="#8995A8" FontSize="11"
+                   VerticalAlignment="Center" Margin="22,0,10,0"/>
+        <ComboBox SelectedValue="{Binding Language,UpdateSourceTrigger=PropertyChanged}"
+                  SelectedValuePath="Tag" Width="148" Height="36" Margin="0">
+         <ComboBoxItem Tag="UA" Content="Українська"/>
+         <ComboBoxItem Tag="EN" Content="English"/>
+        </ComboBox>
        </StackPanel>
       </StackPanel>
      </ScrollViewer>
@@ -776,25 +654,27 @@
             MouseLeftButtonUp="ModDetailsPanel_MouseLeftButtonUp">
      <Grid>
       <Grid.RowDefinitions>
-       <RowDefinition Height="250"/>
+       <RowDefinition Height="Auto"/>
        <RowDefinition Height="Auto"/>
        <RowDefinition Height="*"/>
        <RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
-      <Border Grid.Row="0" CornerRadius="14" ClipToBounds="True" Background="#171C27">
+      <Border x:Name="ModDetailsBannerHost" Grid.Row="0" Height="176"
+              CornerRadius="12" ClipToBounds="True" Background="#171C27"
+              Visibility="Collapsed" Margin="0,0,0,12">
        <Grid>
         <Image x:Name="ModDetailsBanner" Stretch="UniformToFill"/>
-        <Border VerticalAlignment="Bottom" Height="100">
+        <Border VerticalAlignment="Bottom" Height="76">
          <Border.Background>
           <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
            <GradientStop Color="#00000000"/>
-           <GradientStop Color="#E610141D" Offset="1"/>
+           <GradientStop Color="#D910141D" Offset="1"/>
           </LinearGradientBrush>
          </Border.Background>
         </Border>
-        <StackPanel VerticalAlignment="Bottom" Margin="20,0,20,16">
-         <TextBlock x:Name="ModDetailsTitle" Foreground="White" FontSize="27" FontWeight="Bold"/>
-         <TextBlock x:Name="ModDetailsAuthor" Foreground="#B8C0CF" FontSize="11" Margin="0,4,0,0"/>
+        <StackPanel VerticalAlignment="Bottom" Margin="18,0,18,12">
+         <TextBlock x:Name="ModDetailsTitle" Foreground="White" FontSize="23" FontWeight="SemiBold"/>
+         <TextBlock x:Name="ModDetailsAuthor" Foreground="#D0D7E2" FontSize="10" Margin="0,4,0,0"/>
         </StackPanel>
        </Grid>
       </Border>
@@ -822,24 +702,29 @@
                    LineHeight="19" TextWrapping="Wrap" Margin="0,8,0,0"/>
         <TextBlock x:Name="ModDetailsLoading" Text="Завантаження README…"
                    Foreground="#FBBF24" FontSize="11" Margin="0,12,0,0" Visibility="Collapsed"/>
-        <Border Background="#151923" BorderBrush="#262C3A" BorderThickness="1" CornerRadius="12"
-                Padding="12" Margin="0,16,0,0">
+        <Border x:Name="ModDetailsVideoPanel"
+                Background="#11151E" BorderBrush="#1E2430" BorderThickness="1"
+                CornerRadius="10" Padding="12" Margin="0,16,0,0"
+                Visibility="Collapsed">
          <Grid>
           <Grid.ColumnDefinitions>
            <ColumnDefinition Width="250"/>
            <ColumnDefinition Width="*"/>
           </Grid.ColumnDefinitions>
-          <Border Grid.Column="0" Height="140" CornerRadius="9" ClipToBounds="True" Background="#0B0D12">
+          <Button x:Name="ModDetailsVideoPreviewButton" Grid.Column="0"
+                  Height="140" CornerRadius="9" ClipToBounds="True"
+                  Background="#171C27" BorderBrush="#1E2430" BorderThickness="1"
+                  Padding="0" Click="ModDetailsVideoPreview_Click" IsEnabled="False">
            <Grid>
             <Image x:Name="ModDetailsVideoPreview" Stretch="UniformToFill"/>
-            <Border Background="#99000000">
-             <TextBlock Text="▶" Foreground="White" FontSize="32" FontWeight="Bold"
+            <Border Background="#66000000">
+             <TextBlock Text="▶" Foreground="White" FontSize="30" FontWeight="SemiBold"
                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
            </Grid>
-          </Border>
+          </Button>
           <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
-           <TextBlock Text="ВІДЕО-ОГЛЯД / ГЕЙМПЛЕЙ" Foreground="#F59E0B" FontSize="10" FontWeight="Bold"/>
+           <TextBlock Text="ВІДЕО-ОГЛЯД / ГЕЙМПЛЕЙ" Foreground="#9FB3C8" FontSize="10" FontWeight="Bold"/>
            <TextBlock x:Name="ModDetailsVideoStatus" Text="Пошук відео в README…"
                       Foreground="#D6DAE3" FontSize="12" TextWrapping="Wrap" Margin="0,7,0,10"/>
            <Button x:Name="ModDetailsVideoButton" Style="{StaticResource AccentButton}"
