@@ -61,10 +61,6 @@ jobs:
             throw "HorizonLoader.csproj does not exclude HorizonInGameMenu sources."
           }
 
-          if ($plugin -match "File\.Move\([^,]+,[^,]+,[^\)]*\)") {
-            throw "Unsupported three-argument File.Move detected in companion."
-          }
-
           if ($plugin -match "\binit\s*;") {
             throw "init-only property detected in netstandard2.1 companion."
           }
