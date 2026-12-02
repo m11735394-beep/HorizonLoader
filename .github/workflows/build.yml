@@ -56,11 +56,13 @@ jobs:
           $textBoxCount = $textBoxTags.Count
           $sharedStyleTextBoxCount = 0
           foreach ($textBoxTag in $textBoxTags) {
-            if ($textBoxTag.Value -notmatch 'Style="{StaticResource DarkTextBoxStyle}"') {
-              throw "Every MainWindow TextBox must explicitly use DarkTextBoxStyle."
-            }
-            if ($textBoxTag.Value -match '\s(?:Height|Padding|Foreground|CaretBrush)=') {
-              throw "A MainWindow TextBox overrides shared style sizing or text colors."
+            if ($textBoxTag.Value -notmatch 'Style="{StaticResource DarkTextBoxStyle}"' -or
+                $textBoxTag.Value -notmatch 'Foreground="#F3F4F6"' -or
+                $textBoxTag.Value -notmatch 'CaretBrush="#F59E0B"' -or
+                $textBoxTag.Value -notmatch 'VerticalContentAlignment="Center"' -or
+                $textBoxTag.Value -notmatch 'Height="38"' -or
+                $textBoxTag.Value -notmatch 'HorizontalAlignment="Stretch"') {
+              throw "Every MainWindow TextBox must explicitly use the readable, vertically centered shared style."
             }
             $sharedStyleTextBoxCount++
           }
@@ -75,10 +77,12 @@ jobs:
           }
 
           if ([regex]::Matches($app, '<Style x:Key="DarkTextBoxStyle" TargetType="TextBox">').Count -ne 1 -or
-              [regex]::Matches($app, '<Style TargetType="TextBox" BasedOn="{StaticResource DarkTextBoxStyle}"/>').Count -ne 1 -or
               [regex]::Matches($app, '<Setter Property="CaretBrush" Value="#F59E0B"/>').Count -ne 1 -or
-              [regex]::Matches($app, '<ScrollViewer x:Name="PART_ContentHost"[^>]*VerticalAlignment="Center"/>').Count -ne 1) {
-            throw "The shared DarkTextBoxStyle must provide one readable caret and a vertically centered PART_ContentHost."
+              $app -notmatch 'TextElement\.Foreground="{TemplateBinding Foreground}"' -or
+              $app -notmatch 'Foreground="{TemplateBinding Foreground}"' -or
+              $app -notmatch 'VerticalAlignment="Stretch"' -or
+              $app -notmatch '<Setter Property="Height" Value="38"/>') {
+            throw "DarkTextBoxStyle must explicitly bind the text host foreground and provide a 38px stretched content host."
           }
 
           if ($app -match 'CatalogSearch') {
@@ -141,6 +145,28 @@ jobs:
               $plugin -notmatch 'HideFlags\.HideAndDontSave' -or
               $plugin -notmatch 'HorizonOverlayBehaviour') {
             throw "Persistent in-game overlay host is missing."
+          }
+
+          foreach ($requiredOverlayToken in @(
+            '_wasCursorVisible',
+            '_prevLockState',
+            'Cursor.visible = _wasCursorVisible',
+            'Cursor.lockState = _prevLockState',
+            '(Screen.width - WindowWidth) / 2f',
+            '(Screen.height - WindowHeight) / 2f',
+            'new Color(0.06f, 0.08f, 0.11f, 0.96f)',
+            'fontSize = 16',
+            'fontSize = 14',
+            'GUI.DragWindow',
+            'currentEvent.Use()',
+            'Увімкнути',
+            'Вимкнути',
+            'Оновити список',
+            'Натисніть M, щоб закрити'
+          )) {
+            if ($plugin -notmatch [regex]::Escape($requiredOverlayToken)) {
+              throw "In-game overlay requirement is missing: $requiredOverlayToken"
+            }
           }
 
           if ($main -notmatch '<WrapPanel Orientation="Horizontal" HorizontalAlignment="Left"/>') {
