@@ -119,7 +119,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string ClearCacheText => Language == "EN" ? "Clear cache" : "Очистити кеш";
     public string BackupText => Language == "EN" ? "Open save backups folder" : "Відкрити папку бекапів";
     public string AboutTitleText => Language == "EN" ? "About HorizonLoader" : "Про HorizonLoader";
-    public string AboutDescText => Language == "EN" ? "HorizonLoader v1.0 • TLD mod management for the current test branch." : "HorizonLoader v1.0 • керування модами TLD для поточної тестової гілки.";
+    public string AboutDescText => Language == "EN" ? "HorizonLoader • TLD mod management for the current test branch." : "HorizonLoader v1.0 • керування модами TLD для поточної тестової гілки.";
     public string GitHubText => Language == "EN" ? "Open GitHub repository" : "Відкрити репозиторій GitHub";
     public string CurrentLauncherVersionText => Language == "EN"
         ? $"Current version: {CurrentLauncherVersion}"
