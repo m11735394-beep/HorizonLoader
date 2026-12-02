@@ -150,7 +150,9 @@ jobs:
           }
 
           if ($service -notmatch 'ProcessPriorityClass\.High' -or
-              $service -notmatch '-window-mode' -or
+              $service -notmatch '-high' -or
+              $service -notmatch '-gc-max-time-slice' -or
+              $service -notmatch '-force-d3d11' -or
               $service -notmatch 'LogLevels = Error' -or
               $service -notmatch 'D3DSCache' -or
               $service -notmatch 'Unity.*cache') {
@@ -205,7 +207,8 @@ jobs:
               $workflow -notmatch 'generate_release_notes:\s+true' -or
               $workflow -notmatch 'needs\.build\.outputs\.release_tag' -or
               $workflow -notmatch '\$env:GITHUB_RUN_NUMBER' -or
-              $workflow -notmatch '-p:Version=1\.0\.\$\{\{ github\.run_number \}\}') {
+              $workflow -notmatch '-p:Version=1\.1\.\$\{\{ github\.run_number \}\}' -or
+              $workflow -notmatch 'git log -n 5') {
             throw "Automatic 1.1.x run-number releases and publishing are incomplete."
           }
 
