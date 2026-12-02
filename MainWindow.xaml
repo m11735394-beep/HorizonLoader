@@ -54,7 +54,12 @@
                    TextTrimming="CharacterEllipsis"/>
        </StackPanel>
       </StackPanel>
-     </Grid>
+     <Border Background="#123D2A" BorderBrush="#1F9D5A" BorderThickness="1" CornerRadius="5" Padding="6,2"
+             HorizontalAlignment="Left" Margin="46,-24,0,0"
+             Visibility="{Binding IsVerifiedInGame,Converter={StaticResource BooleanToVisibilityConverter}}">
+      <TextBlock Text="Робочий (Перевірено)" Foreground="#5EEA9A" FontSize="8" FontWeight="Bold"/>
+     </Border>
+    </Grid>
 
      <TextBlock Grid.Row="1"
                 Text="{Binding Description}"
