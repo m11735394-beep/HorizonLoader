@@ -3077,7 +3077,12 @@ public sealed class ModService
         return target;
     }
 
-    public async Task<ModItem> AddModFromUrlAsync(string url, string modsPath, string gamePath, CancellationToken ct = default)
+    public async Task<ModItem> AddModFromUrlAsync(
+        string url,
+        string modsPath,
+        string gamePath,
+        CancellationToken ct = default,
+        Action<ModItem>? onDownloadStarted = null)
     {
         if (!Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
             throw new InvalidOperationException("Enter a valid http:// or https:// URL.");
@@ -3126,6 +3131,7 @@ public sealed class ModService
             InstallPath = isZip ? string.Empty : "BepInEx/plugins/" + fileName, InstallMode = isZip ? "GameRoot" : "Plugin",
             SupportedGameVersion = AppConfig.CurrentTestBuild, IsLiveDiscovery = true
         };
+        onDownloadStarted?.Invoke(mod);
         await DownloadModAsync(mod, modsPath, gamePath, ct);
         return mod;
     }
