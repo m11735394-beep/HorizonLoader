@@ -1285,37 +1285,40 @@ public sealed class ModService
         string gamePath,
         CancellationToken ct = default)
     {
-        await Task.Run(() =>
-        {
-            Directory.CreateDirectory(modsPath);
+        var snapshot = mods.ToList();
 
-            foreach (var mod in mods)
+        var states = await Task.Run(() =>
+        {
+            if (!string.IsNullOrWhiteSpace(modsPath))
+                Directory.CreateDirectory(modsPath);
+
+            var result = new List<(ModItem Mod, bool IsInstalled, bool IsEnabled)>(snapshot.Count);
+            foreach (var mod in snapshot)
             {
                 ct.ThrowIfCancellationRequested();
 
-                string target;
-                try { target = ResolveInstallFilePath(mod, modsPath, gamePath); }
+                try
+                {
+                    var target = ResolveInstallFilePath(mod, modsPath, gamePath);
+                    var active = File.Exists(target);
+                    var disabled = File.Exists(target + ".disabled");
+                    result.Add((mod, active || disabled, active && !disabled));
+                }
                 catch
                 {
-                    mod.IsInstalled = false;
-                    mod.IsEnabled = false;
-                    continue;
-                }
-
-                mod.IsInstalled = File.Exists(target);
-                var disabled = target + ".disabled";
-
-                if (File.Exists(disabled))
-                {
-                    mod.IsInstalled = true;
-                    mod.IsEnabled = false;
-                }
-                else
-                {
-                    mod.IsEnabled = mod.IsInstalled;
+                    result.Add((mod, false, false));
                 }
             }
+
+            return result;
         }, ct);
+
+        // Update observable properties on the caller's context (the WPF UI thread).
+        foreach (var state in states)
+        {
+            state.Mod.IsInstalled = state.IsInstalled;
+            state.Mod.IsEnabled = state.IsEnabled;
+        }
     }
 
     private static void ConfigureGitHubToken(string? token)
