@@ -59,10 +59,11 @@ public partial class MainWindow : Window
             return _startupInitializationTask;
 
         _startupInitializationStarted = true;
-        _startupInitializationTask = DataContext is MainViewModel vm
+        var initializationTask = DataContext is MainViewModel vm
             ? vm.InitializeAsync()
             : Task.CompletedTask;
-        return _startupInitializationTask;
+        _startupInitializationTask = initializationTask;
+        return initializationTask;
     }
 
     private async void ModCard_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
