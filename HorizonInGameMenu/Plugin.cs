@@ -1301,7 +1301,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private sealed class CatalogCacheV2
     {
         [DataMember(Name = "fetched_at_utc")]
-        public DateTime FetchedAtUtc;
+        public DateTime FetchedAtUtc = default;
 
         [DataMember(Name = "items")]
         public List<CatalogItem> Items = new List<CatalogItem>();
@@ -1310,14 +1310,14 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     [DataContract]
     private sealed class CatalogItem
     {
-        [DataMember(Name = "id")] public string? Id;
-        [DataMember(Name = "name")] public string? Name;
-        [DataMember(Name = "version")] public string? Version;
-        [DataMember(Name = "author")] public string? Author;
-        [DataMember(Name = "description")] public string? Description;
-        [DataMember(Name = "downloadUrl")] public string? DownloadUrl;
-        [DataMember(Name = "sourceUrl")] public string? SourceUrl;
-        [DataMember(Name = "fileName")] public string? FileName;
-        [DataMember(Name = "supportedGameVersion")] public string? SupportedGameVersion;
+        [DataMember(Name = "id")] public string? Id = null;
+        [DataMember(Name = "name")] public string? Name = null;
+        [DataMember(Name = "version")] public string? Version = null;
+        [DataMember(Name = "author")] public string? Author = null;
+        [DataMember(Name = "description")] public string? Description = null;
+        [DataMember(Name = "downloadUrl")] public string? DownloadUrl = null;
+        [DataMember(Name = "sourceUrl")] public string? SourceUrl = null;
+        [DataMember(Name = "fileName")] public string? FileName = null;
+        [DataMember(Name = "supportedGameVersion")] public string? SupportedGameVersion = null;
     }
 }
