@@ -1839,8 +1839,11 @@ public sealed class ModService
 
         mod.IsDownloading = true;
         mod.DownloadProgress = 0;
+        mod.HasKnownDownloadSize = false;
+        mod.DownloadStatus = mod.Language == "EN" ? "Preparing download..." : "Підготовка завантаження...";
         try
         {
+            mod.DownloadStatus = mod.Language == "EN" ? "Downloading files..." : "Завантаження файлів...";
             using var response = await Http.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead, ct);
             response.EnsureSuccessStatusCode();
             const long maxModDownloadBytes = 1024L * 1024L * 1024L;
@@ -1873,6 +1876,8 @@ public sealed class ModService
                             response.Content.Headers.ContentType?.MediaType?.Contains("zip", StringComparison.OrdinalIgnoreCase) == true;
                 if (isZip)
                 {
+                    mod.DownloadStatus = mod.Language == "EN" ? "Extracting archive..." : "Розпакування архіву...";
+                    mod.HasKnownDownloadSize = false;
                     mod.InstallMode = "GameRoot";
                     mod.InstallPath = string.Empty;
                     if (!mod.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
@@ -1889,15 +1894,25 @@ public sealed class ModService
                 }
                 else
                 {
+                    mod.DownloadStatus = mod.Language == "EN" ? "Installing DLL..." : "Встановлення DLL...";
                     var pluginRoot = GetInstallRoot(mod, modsPath, gamePath);
                     Directory.CreateDirectory(pluginRoot);
                     var target = ResolveInstallFilePath(mod, modsPath, gamePath);
                     Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                     File.Move(temp, target, true);
                 }
-                mod.IsInstalled = true; mod.IsEnabled = true; mod.DownloadProgress = 100;
+                mod.IsInstalled = true;
+                mod.IsEnabled = true;
+                mod.DownloadProgress = 100;
+                mod.HasKnownDownloadSize = true;
+                mod.DownloadStatus = mod.Language == "EN" ? "Completed" : "Завершено";
             }
             finally { try { File.Delete(temp); } catch { } }
+        }
+        catch
+        {
+            mod.DownloadStatus = mod.Language == "EN" ? "Installation failed" : "Помилка встановлення";
+            throw;
         }
         finally { mod.IsDownloading = false; }
     }
