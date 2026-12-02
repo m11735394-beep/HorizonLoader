@@ -77,7 +77,8 @@ public partial class MainWindow : Window
         ModDetailsUpdated.Text = $"Оновлено: {mod.LastUpdatedText}";
         ModDetailsStatus.Text = mod.CompatibilityStatus;
         ModDetailsInstallButton.IsEnabled = mod.CanInstall;
-        ModDetailsInstallButton.Content = mod.IsInstalled ? "Оновити / Видалити" : "Встановити";
+        ModDetailsInstallButton.Content = mod.IsInstalled ? "Оновити" : "Встановити";
+        ModDetailsRemoveButton.IsEnabled = mod.IsInstalled;
         ModDetailsDescription.Text = string.IsNullOrWhiteSpace(mod.Description)
             ? "Опис README завантажується…"
             : mod.Description;
@@ -152,6 +153,16 @@ public partial class MainWindow : Window
             await vm.DownloadCommand.ExecuteAsync(_selectedMod);
 
         ModDetailsInstallButton.Content = _selectedMod.IsInstalled ? "Видалити" : "Встановити";
+    }
+
+    private async void ModDetailsRemove_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedMod is null || DataContext is not MainViewModel vm)
+            return;
+
+        await vm.RemoveCommand.ExecuteAsync(_selectedMod);
+        ModDetailsRemoveButton.IsEnabled = _selectedMod.IsInstalled;
+        ModDetailsInstallButton.Content = _selectedMod.IsInstalled ? "Оновити" : "Встановити";
     }
 
     private void ModDetailsGitHub_Click(object sender, RoutedEventArgs e)
