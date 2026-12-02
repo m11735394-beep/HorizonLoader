@@ -715,16 +715,13 @@ public sealed class ModService
         var winHttp = Path.Combine(gamePath, "winhttp.dll");
         var versionDll = Path.Combine(gamePath, "version.dll");
         var tldLoaderFolder = Path.Combine(gamePath, "TLDModLoader");
-        var bepinExFolder = Path.Combine(gamePath, "BepInEx");
 
-        if (File.Exists(winHttp) && Directory.Exists(bepinExFolder))
-            return new(true, "BepInEx detected • winhttp.dll", winHttp, true);
-
-        if (Directory.Exists(bepinExFolder))
-            return new(true, "BepInEx detected", bepinExFolder, true);
-
+        // Unity Doorstop/BepInEx is considered installed only when its native
+        // bootstrap DLL is in the actual game root, next to TheLongDrive.exe.
+        // Merely having a BepInEx directory is not enough to make the loader
+        // start, so never report BepInEx as detected from the folder alone.
         if (File.Exists(winHttp))
-            return new(true, "winhttp.dll detected", winHttp, false);
+            return new(true, "BepInEx detected • winhttp.dll", winHttp, true);
 
         if (File.Exists(versionDll))
             return new(true, "version.dll detected • legacy loader", versionDll, false);
@@ -855,6 +852,35 @@ public sealed class ModService
                 .Where(e => !string.IsNullOrEmpty(e.Name))
                 .ToList();
 
+            // Some loader releases wrap every file in one extra top-level
+            // directory (for example "BepInEx_x64/..."). The loader files must
+            // end up directly in GamePath, so remove that single wrapper level.
+            // Do not strip real installation folders such as BepInEx itself.
+            var normalizedNames = entries
+                .Select(e => e.FullName.Replace('/', Path.DirectorySeparatorChar)
+                    .TrimStart(Path.DirectorySeparatorChar))
+                .ToList();
+
+            string? wrapperRoot = null;
+            if (normalizedNames.Count > 0)
+            {
+                var firstComponents = normalizedNames
+                    .Select(path => path.Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
+                    .Where(parts => parts.Length > 1)
+                    .Select(parts => parts[0])
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+                if (firstComponents.Count == 1 &&
+                    !firstComponents[0].Equals("BepInEx", StringComparison.OrdinalIgnoreCase) &&
+                    !firstComponents[0].Equals("Mods", StringComparison.OrdinalIgnoreCase))
+                {
+                    var candidate = firstComponents[0] + Path.DirectorySeparatorChar;
+                    if (normalizedNames.All(path => path.StartsWith(candidate, StringComparison.OrdinalIgnoreCase)))
+                        wrapperRoot = candidate;
+                }
+            }
+
             foreach (var entry in entries)
             {
                 ct.ThrowIfCancellationRequested();
@@ -868,6 +894,12 @@ public sealed class ModService
                     StringComparison.OrdinalIgnoreCase))
                 {
                     relative = relative[5..];
+                }
+
+                if (!string.IsNullOrWhiteSpace(wrapperRoot) &&
+                    relative.StartsWith(wrapperRoot, StringComparison.OrdinalIgnoreCase))
+                {
+                    relative = relative[wrapperRoot.Length..];
                 }
 
                 var target = Path.GetFullPath(Path.Combine(root, relative));
