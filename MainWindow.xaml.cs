@@ -60,6 +60,21 @@ public partial class MainWindow : Window
         await OpenModDetailsAsync(mod);
     }
 
+    private void ModDownload_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: ModItem mod })
+            return;
+
+        if (!mod.IsExternalInstallOnly)
+            return;
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(mod.SourceUrl) { UseShellExecute = true });
+        }
+        catch { }
+    }
+
     private async void ModDetails_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: ModItem mod })
@@ -92,8 +107,10 @@ public partial class MainWindow : Window
             "Legacy" => new SolidColorBrush(Color.FromArgb(0xCC, 0xA6, 0x6A, 0x00)),
             _ => new SolidColorBrush(Color.FromArgb(0xCC, 0x4B, 0x55, 0x63))
         };
-        ModDetailsInstallButton.IsEnabled = mod.CanInstall;
-        ModDetailsInstallButton.Content = mod.IsInstalled ? "Оновити" : "Встановити";
+        ModDetailsInstallButton.IsEnabled = mod.CanInstall || mod.IsExternalInstallOnly;
+        ModDetailsInstallButton.Content = mod.IsExternalInstallOnly
+            ? "Відкрити на Nexus Mods"
+            : mod.IsInstalled ? "Оновити" : "Встановити";
         ModDetailsRemoveButton.IsEnabled = mod.IsInstalled;
         ModDetailsDescription.Text = string.IsNullOrWhiteSpace(mod.Description)
             ? "Опис README завантажується…"
@@ -285,6 +302,15 @@ public partial class MainWindow : Window
 
     private async void ModDetailsInstall_Click(object sender, RoutedEventArgs e)
     {
+        if (_selectedMod?.IsExternalInstallOnly == true)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(_selectedMod.SourceUrl) { UseShellExecute = true });
+            }
+            catch { }
+            return;
+        }
         if (_selectedMod is null || DataContext is not MainViewModel vm)
             return;
 
