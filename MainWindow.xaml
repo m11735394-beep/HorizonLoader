@@ -137,6 +137,19 @@
          </Border>
         </StackPanel>
         <TextBlock Text="{Binding Name}" Foreground="White" FontSize="18" FontWeight="Bold" Margin="0,6,0,0"/>
+        <Border CornerRadius="5" Padding="7,2" Margin="0,5,0,0" HorizontalAlignment="Left">
+         <Border.Style>
+          <Style TargetType="Border">
+           <Setter Property="Background" Value="#59616DCC"/>
+           <Style.Triggers>
+            <DataTrigger Binding="{Binding CompatibilityStatusKind}" Value="Current"><Setter Property="Background" Value="#16803CCC"/></DataTrigger>
+            <DataTrigger Binding="{Binding CompatibilityStatusKind}" Value="Legacy"><Setter Property="Background" Value="#A66A00CC"/></DataTrigger>
+            <DataTrigger Binding="{Binding CompatibilityStatusKind}" Value="Missing"><Setter Property="Background" Value="#4B5563CC"/></DataTrigger>
+           </Style.Triggers>
+          </Style>
+         </Border.Style>
+         <TextBlock Text="{Binding CompatibilityStatus}" Foreground="White" FontSize="9" FontWeight="Bold"/>
+        </Border>
        </StackPanel>
       </Grid>
      </Border>
@@ -181,7 +194,7 @@
                 Content="{Binding DownloadButtonText}"
                 Command="{Binding DataContext.DownloadCommand,RelativeSource={RelativeSource AncestorType=Window}}"
                 CommandParameter="{Binding}"
-                IsEnabled="{Binding IsDownloading,Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
+                IsEnabled="{Binding CanInstall}"/>
         <Button Padding="11,8" Margin="7,0,0,0"
                 Content="Детальніше" Click="ModDetails_Click" Tag="{Binding}"/>
        </StackPanel>
@@ -771,6 +784,22 @@
      </Grid>
     </Border>
    </Grid>
+
+   <!-- UPDATE TOAST -->
+   <Border Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+           Background="#171C26" BorderBrush="#3A4354" BorderThickness="1"
+           CornerRadius="12" Padding="14,11" Margin="0,0,22,22" Panel.ZIndex="30"
+           Visibility="{Binding IsUpdateToastVisible,Converter={StaticResource BooleanToVisibilityConverter}}">
+    <Grid MinWidth="330">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <StackPanel Grid.Column="0">
+      <TextBlock Text="{Binding UpdateToastText}" Foreground="White" FontSize="12" FontWeight="Bold"/>
+      <TextBlock Text="Доступна новіша версія" Foreground="#9CA6B7" FontSize="10" Margin="0,3,0,0"/>
+     </StackPanel>
+     <Button Grid.Column="1" Content="Оновити" Padding="12,6" Margin="12,0,6,0" Command="{Binding UpdateToastModCommand}"/>
+     <Button Grid.Column="2" Content="×" Padding="9,5" Click="DismissUpdateToast_Click"/>
+    </Grid>
+   </Border>
 
    <!-- TOAST -->
    <Border Grid.Column="1" Grid.ColumnSpan="2"
