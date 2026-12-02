@@ -41,6 +41,21 @@ jobs:
 
           $app = Get-Content -Raw "App.xaml"
           $main = Get-Content -Raw "MainWindow.xaml"
+
+          $textBoxCount = [regex]::Matches($main, '<TextBox\\b').Count
+          $readableTextBoxCount = [regex]::Matches(
+            $main,
+            '<TextBox\\b(?=[^>]*Foreground="#F3F4F6")(?=[^>]*CaretBrush="#F59E0B")[^>]*>'
+          ).Count
+
+          if ($textBoxCount -ne 6 -or $readableTextBoxCount -ne $textBoxCount) {
+            throw "All six MainWindow TextBox controls must use readable white text and the orange caret."
+          }
+
+          if ([regex]::Matches($app, '<Setter Property="CaretBrush" Value="#F59E0B"/>').Count -ne 2 -or
+              [regex]::Matches($app, '<ScrollViewer x:Name="PART_ContentHost"[^>]*VerticalAlignment="Center"/>').Count -ne 2) {
+            throw "Both TextBox templates must expose a vertically centered PART_ContentHost and orange caret."
+          }
           $plugin = Get-Content -Raw "HorizonInGameMenu/Plugin.cs"
           $loaderProject = Get-Content -Raw "HorizonLoader.csproj"
           $companionProject = Get-Content -Raw "HorizonInGameMenu/HorizonInGameMenu.csproj"
