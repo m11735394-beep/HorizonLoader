@@ -75,11 +75,14 @@ public partial class MainWindow : Window
         ModDetailsCompatibility.Text = mod.CompatibilityText;
         ModDetailsStars.Text = mod.StarsText;
         ModDetailsUpdated.Text = $"Оновлено: {mod.LastUpdatedText}";
+        ModDetailsStatus.Text = mod.CompatibilityStatus;
+        ModDetailsInstallButton.IsEnabled = mod.CanInstall;
+        ModDetailsInstallButton.Content = mod.IsInstalled ? "Оновити / Видалити" : "Встановити";
         ModDetailsDescription.Text = string.IsNullOrWhiteSpace(mod.Description)
             ? "Опис README завантажується…"
             : mod.Description;
         ModDetailsLoading.Visibility = Visibility.Visible;
-        ModDetailsInstallButton.Content = mod.IsInstalled ? "Видалити" : "Встановити";
+        ModDetailsInstallButton.Content = mod.IsInstalled ? "Оновити / Видалити" : "Встановити";
         ModDetailsBanner.Source = null;
         ModDetailsOverlay.Visibility = Visibility.Visible;
 
