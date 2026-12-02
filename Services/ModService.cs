@@ -165,6 +165,71 @@ public sealed class ModService
     /// then falls back to the repository's GitHub OpenGraph artwork.
     /// Returns an empty URL when neither remote image is available.
     /// </summary>
+    public static bool IsNexusModsUrl(string? url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return false;
+        return uri.Host.Equals("www.nexusmods.com", StringComparison.OrdinalIgnoreCase) ||
+               uri.Host.Equals("nexusmods.com", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private sealed class NexusModMetadata
+    {
+        public string Title { get; init; } = string.Empty;
+        public string Description { get; init; } = string.Empty;
+        public string ImageUrl { get; init; } = string.Empty;
+    }
+
+    private async Task<NexusModMetadata> GetNexusModMetadataAsync(ModItem mod, CancellationToken ct)
+    {
+        if (!IsNexusModsUrl(mod.SourceUrl)) return new NexusModMetadata();
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, mod.SourceUrl);
+        request.Headers.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/158.0 Safari/537.36");
+        request.Headers.Accept.ParseAdd("text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+        using var response = await Http.SendAsync(request, HttpCompletionOption.ResponseContentRead, ct);
+        response.EnsureSuccessStatusCode();
+
+        var html = await response.Content.ReadAsStringAsync(ct);
+        var title = HtmlDecode(ExtractMetaContent(html, "og:title"));
+        var image = ExtractMetaContent(html, "og:image");
+        var description = HtmlDecode(ExtractMetaContent(html, "og:description"));
+
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            var match = Regex.Match(html, @"<div[^>]+class=[""'][^""']*(?:description|mod-description)[^""']*[""'][^>]*>([\s\S]*?)</div>",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            if (match.Success) description = HtmlDecode(StripHtml(match.Groups[1].Value));
+        }
+
+        if (!string.IsNullOrWhiteSpace(title)) mod.Name = title;
+        if (!string.IsNullOrWhiteSpace(description)) mod.Description = description;
+        if (IsUsableBannerUrl(image)) mod.ImageUrl = image!;
+
+        return new NexusModMetadata
+        {
+            Title = title,
+            Description = description,
+            ImageUrl = IsUsableBannerUrl(image) ? image! : string.Empty
+        };
+    }
+
+    private static string ExtractMetaContent(string html, string property)
+    {
+        var pattern = $@"<meta[^>]+(?:property|name)\s*=\s*[""']{Regex.Escape(property)}[""'][^>]+content\s*=\s*[""']([^""']+)[""'][^>]*>";
+        var match = Regex.Match(html, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        if (match.Success) return match.Groups[1].Value;
+
+        pattern = $@"<meta[^>]+content\s*=\s*[""']([^""']+)[""'][^>]+(?:property|name)\s*=\s*[""']{Regex.Escape(property)}[""'][^>]*>";
+        match = Regex.Match(html, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        return match.Success ? match.Groups[1].Value : string.Empty;
+    }
+
+    private static string StripHtml(string value) =>
+        Regex.Replace(value ?? string.Empty, "<[^>]+>", " ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    private static string HtmlDecode(string value) =>
+        System.Net.WebUtility.HtmlDecode(Regex.Replace(value ?? string.Empty, @"\s+", " ")).Trim();
+
     public async Task<string> ResolveModBannerUrlAsync(ModItem mod, CancellationToken ct = default)
     {
         if (mod is null) return string.Empty;
@@ -178,6 +243,16 @@ public sealed class ModService
 
         try
         {
+            if (IsNexusModsUrl(mod.SourceUrl))
+            {
+                var nexus = await GetNexusModMetadataAsync(mod, ct);
+                if (!string.IsNullOrWhiteSpace(nexus.ImageUrl))
+                {
+                    lock (_githubCacheLock) _githubBannerCache[cacheKey] = nexus.ImageUrl;
+                    return nexus.ImageUrl;
+                }
+            }
+
             if (repository is not null)
             {
                 var markdown = await GetGitHubReadmeMarkdownAsync(repository, ct);
@@ -1485,6 +1560,30 @@ public sealed class ModService
     {
         if (!Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
             throw new InvalidOperationException("Enter a valid http:// or https:// URL.");
+        if (IsNexusModsUrl(uri.ToString()))
+        {
+            var nexusMod = new ModItem
+            {
+                Id = "nexus:" + Guid.NewGuid().ToString("N"),
+                Name = "Nexus Mods — The Long Drive",
+                Version = "Nexus",
+                Author = "Nexus Mods",
+                Description = "Опис завантажується зі сторінки Nexus Mods.",
+                Category = "Gameplay",
+                SourceUrl = uri.ToString(),
+                InstallMode = "External",
+                SupportedGameVersion = "Unverified",
+                IsLiveDiscovery = true,
+                CanInstall = false
+            };
+
+            try { await GetNexusModMetadataAsync(nexusMod, ct); }
+            catch (OperationCanceledException) { throw; }
+            catch { }
+
+            return nexusMod;
+        }
+
         var resolved = await ResolveDownloadUrlAsync(uri.ToString(), ct);
         var sourcePath = new Uri(resolved).AbsolutePath;
         var sourceExtension = Path.GetExtension(sourcePath);
@@ -1640,6 +1739,14 @@ public sealed class ModService
     public async Task<string> GetModReadmeTextAsync(ModItem mod, CancellationToken ct = default, bool translateToUkrainian = false)
     {
         if (mod is null) return string.Empty;
+        if (IsNexusModsUrl(mod.SourceUrl))
+        {
+            var nexus = await GetNexusModMetadataAsync(mod, ct);
+            return translateToUkrainian && !string.IsNullOrWhiteSpace(nexus.Description)
+                ? await TranslateToUkrainianAsync(nexus.Description, ct)
+                : nexus.Description;
+        }
+
         var repository = TryGetGitHubRepository(mod.SourceUrl, mod.Id);
         if (repository is null) return string.Empty;
         try
