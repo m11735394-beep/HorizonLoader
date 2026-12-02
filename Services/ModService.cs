@@ -1757,50 +1757,101 @@ public sealed class ModService
         uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) &&
         uri.AbsolutePath.StartsWith("/m11735394-beep/HorizonLoader/releases/download/", StringComparison.OrdinalIgnoreCase);
 
-    public async Task StartLauncherUpdateAsync(
+    public static string LauncherUpdateStagingDirectory
+    {
+        get
+        {
+            var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            if (string.IsNullOrWhiteSpace(localAppData))
+                throw new InvalidOperationException("The local application data folder is unavailable.");
+
+            return Path.Combine(localAppData, "HorizonLoader", "UpdateStaging");
+        }
+    }
+
+    public async Task<string> DownloadAndStageLauncherUpdateAsync(
         LauncherUpdateInfo update,
-        int currentProcessId,
         CancellationToken ct = default)
     {
         if (update is null || !update.IsUpdateAvailable)
             throw new InvalidOperationException("There is no confirmed launcher update to install.");
+
         if (!IsOfficialLauncherAssetUrl(update.DownloadUrl))
             throw new InvalidOperationException("The launcher update URL is not an official HorizonLoader GitHub release asset.");
-        if (currentProcessId <= 0)
-            throw new ArgumentOutOfRangeException(nameof(currentProcessId));
 
-        var updateRoot = Path.Combine(Path.GetTempPath(), "HorizonLoaderUpdate_" + Guid.NewGuid().ToString("N"));
-        var stagingDirectory = Path.Combine(updateRoot, "staged");
-        var archivePath = Path.Combine(updateRoot, "HorizonLoader-win-x64.zip");
-        var scriptPath = Path.Combine(updateRoot, "update_horizon.cmd");
+        var stagingDirectory = LauncherUpdateStagingDirectory;
+        var archivePath = Path.Combine(
+            Path.GetTempPath(),
+            "HorizonLoaderUpdate_" + Guid.NewGuid().ToString("N") + ".zip");
 
         try
         {
+            var stagingParent = Path.GetDirectoryName(stagingDirectory)
+                ?? throw new InvalidOperationException("The update staging directory is invalid.");
+
+            Directory.CreateDirectory(stagingParent);
+            if (Directory.Exists(stagingDirectory))
+                Directory.Delete(stagingDirectory, recursive: true);
+
             Directory.CreateDirectory(stagingDirectory);
-            using (var response = await Http.GetAsync(update.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, ct))
+
+            using (var response = await Http.GetAsync(
+                       update.DownloadUrl,
+                       HttpCompletionOption.ResponseHeadersRead,
+                       ct))
             {
                 response.EnsureSuccessStatusCode();
+
                 const long maxArchiveSize = 1024L * 1024L * 1024L;
                 if (response.Content.Headers.ContentLength is > maxArchiveSize)
                     throw new InvalidOperationException("The release archive is unexpectedly large.");
 
-                await using var destination = new FileStream(archivePath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 131072, true);
-                await response.Content.CopyToAsync(destination, ct);
+                await using var source = await response.Content.ReadAsStreamAsync(ct);
+                await using var destination = new FileStream(
+                    archivePath,
+                    FileMode.CreateNew,
+                    FileAccess.Write,
+                    FileShare.None,
+                    131072,
+                    useAsync: true);
+
+                var buffer = new byte[131072];
+                long downloadedBytes = 0;
+                int bytesRead;
+                while ((bytesRead = await source.ReadAsync(buffer.AsMemory(0, buffer.Length), ct)) > 0)
+                {
+                    downloadedBytes += bytesRead;
+                    if (downloadedBytes > maxArchiveSize)
+                        throw new InvalidOperationException("The release archive exceeded the allowed download size.");
+
+                    await destination.WriteAsync(buffer.AsMemory(0, bytesRead), ct);
+                }
             }
 
             using (var archive = ZipFile.OpenRead(archivePath))
             {
-                var stagingRoot = Path.GetFullPath(stagingDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                var stagingRoot = Path.GetFullPath(stagingDirectory)
+                    .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
                     + Path.DirectorySeparatorChar;
+                long expandedBytes = 0;
+                const long maxExpandedSize = 2L * 1024L * 1024L * 1024L;
+
                 foreach (var entry in archive.Entries)
                 {
-                    var entryPath = Path.GetFullPath(Path.Combine(stagingDirectory, entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
+                    var entryPath = Path.GetFullPath(Path.Combine(
+                        stagingDirectory,
+                        entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
+
                     if (!entryPath.StartsWith(stagingRoot, StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException("The release ZIP contains an unsafe file path.");
 
                     var unixFileType = (entry.ExternalAttributes >> 16) & 0xF000;
                     if (unixFileType == 0xA000)
                         throw new InvalidDataException("The release ZIP contains an unsupported symbolic link.");
+
+                    expandedBytes += entry.Length;
+                    if (expandedBytes > maxExpandedSize)
+                        throw new InvalidDataException("The release ZIP expands beyond the allowed size.");
                 }
 
                 archive.ExtractToDirectory(stagingDirectory);
@@ -1808,81 +1859,68 @@ public sealed class ModService
 
             if (!File.Exists(Path.Combine(stagingDirectory, "HorizonLoader.exe")) ||
                 !File.Exists(Path.Combine(stagingDirectory, "HorizonInGameMenu.dll")))
-                throw new InvalidDataException("The release ZIP is incomplete: HorizonLoader.exe or HorizonInGameMenu.dll is missing.");
-
-            var installDirectory = Path.GetFullPath(AppContext.BaseDirectory);
-            var batchScript = $@"@echo off
-setlocal DisableDelayedExpansion
-chcp 65001 >nul
-set ""UPDATE_ROOT={EscapeBatchValue(updateRoot)}""
-set ""SOURCE_DIR=%UPDATE_ROOT%\staged""
-set ""TARGET_DIR={EscapeBatchValue(installDirectory)}""
-set ""APP_PID={currentProcessId}""
-timeout /t 2 /nobreak >nul
-
-:WAIT_FOR_LAUNCHER_EXIT
-tasklist /FI ""PID eq %APP_PID%"" /NH | findstr /C:""%APP_PID%"" >nul
-if not errorlevel 1 (
-    timeout /t 1 /nobreak >nul
-    goto WAIT_FOR_LAUNCHER_EXIT
-)
-
-xcopy ""%SOURCE_DIR%\*"" ""%TARGET_DIR%\"" /E /Y /I
-if errorlevel 1 exit /b 1
-
-start """" ""%TARGET_DIR%\HorizonLoader.exe""
-rd /s /q ""%SOURCE_DIR%""
-del /q ""%UPDATE_ROOT%\HorizonLoader-win-x64.zip""
-(goto) 2>nul & del ""%~f0""
-";
-
-            await File.WriteAllTextAsync(scriptPath, batchScript, new UTF8Encoding(false), ct);
-            var commandInterpreter = Environment.GetEnvironmentVariable("ComSpec");
-            if (string.IsNullOrWhiteSpace(commandInterpreter))
-                commandInterpreter = "cmd.exe";
-
-            var startInfo = new ProcessStartInfo
             {
-                FileName = commandInterpreter,
-                Arguments = $"/c \"\"{scriptPath}\"\"",
-                WorkingDirectory = updateRoot,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                WindowStyle = ProcessWindowStyle.Hidden
-            };
+                throw new InvalidDataException(
+                    "The release ZIP is incomplete: HorizonLoader.exe or HorizonInGameMenu.dll is missing.");
+            }
 
-            if (Process.Start(startInfo) is null)
-                throw new InvalidOperationException("Windows could not start the launcher update script.");
+            return stagingDirectory;
         }
         catch
         {
             try
             {
-                if (Directory.Exists(updateRoot))
-                    Directory.Delete(updateRoot, recursive: true);
+                if (Directory.Exists(stagingDirectory))
+                    Directory.Delete(stagingDirectory, recursive: true);
             }
             catch
             {
-                // Best-effort cleanup must not hide the actual updater failure.
+                // Cleanup is best-effort; preserve the original staging error.
             }
+
             throw;
+        }
+        finally
+        {
+            try
+            {
+                if (File.Exists(archivePath))
+                    File.Delete(archivePath);
+            }
+            catch
+            {
+                // Temporary archive cleanup is best-effort.
+            }
         }
     }
 
-    private static string EscapeBatchValue(string value) =>
-        value.Replace("%", "%%", StringComparison.Ordinal);
+    public Task OpenLauncherUpdateFolderAsync()
+    {
+        var stagingDirectory = LauncherUpdateStagingDirectory;
+        if (!Directory.Exists(stagingDirectory))
+            throw new DirectoryNotFoundException("The launcher update folder has not been created yet.");
+
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{stagingDirectory}\"")
+        {
+            UseShellExecute = true
+        });
+
+        return Task.CompletedTask;
+    }
 
     public Task LaunchGameAsync(string gamePath, bool enableUnityPerformanceMode)
     {
         var hasGameDirectory = !string.IsNullOrWhiteSpace(gamePath) && Directory.Exists(gamePath);
         if (hasGameDirectory)
         {
-            // Steamworks requires the game's AppID when the player is started
-            // outside the Steam client. Preserve an existing file, but create it
-            // automatically for fresh game installations.
+            // Keep Steamworks pointed at The Long Drive's official AppID.
+            // Rewrite any stale file value before starting the game.
             var steamAppIdPath = Path.Combine(gamePath, "steam_appid.txt");
-            if (!File.Exists(steamAppIdPath))
-                File.WriteAllText(steamAppIdPath, "705970", Encoding.ASCII);
+            if (!File.Exists(steamAppIdPath) ||
+                !string.Equals(File.ReadAllText(steamAppIdPath).Trim(), "1017180", StringComparison.Ordinal))
+            {
+                File.WriteAllText(steamAppIdPath, "1017180", Encoding.ASCII);
+            }
         }
 
         // Starting a Steam installation's EXE directly bypasses Steam's launch
@@ -1957,7 +1995,7 @@ del /q ""%UPDATE_ROOT%\HorizonLoader-win-x64.zip""
 
     private static void LaunchThroughSteam()
     {
-        Process.Start(new ProcessStartInfo("steam://rungameid/705970")
+        Process.Start(new ProcessStartInfo("steam://rungameid/1017180")
         {
             UseShellExecute = true
         });
