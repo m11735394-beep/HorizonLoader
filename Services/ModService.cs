@@ -415,7 +415,7 @@ public sealed class ModService
         return string.Empty;
     }
 
-    private async Task ResolveCatalogBannerUrlsSafeAsync(IList<ModItem> catalog, CancellationToken ct)
+    public async Task ResolveCatalogBannerUrlsSafeAsync(IList<ModItem> catalog, CancellationToken ct)
     {
         try
         {
