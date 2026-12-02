@@ -21,6 +21,8 @@ public sealed class ModService
     private static readonly SemaphoreSlim _legacyRegistryGate = new(1, 1);
     private static readonly TimeSpan GitHubDiscoveryCacheDuration = TimeSpan.FromHours(1);
     private static readonly TimeSpan LegacyTldRegistryCacheDuration = TimeSpan.FromHours(1);
+    private static readonly TimeSpan CommunityTldJsonCacheDuration = TimeSpan.FromHours(1);
+    private static readonly TimeSpan CatalogCacheDuration = TimeSpan.FromHours(1);
     private const string LegacyTldRegistryUrl = "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Workshop/modlist_3.json";
     private const string LegacyTldRegistrySource = "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/WorkshopDatabase8.6/Workshop";
     private static readonly Dictionary<string, string> _githubBannerCache = new(StringComparer.OrdinalIgnoreCase);
@@ -84,15 +86,24 @@ public sealed class ModService
 
     private static async Task<List<ModItem>?> TryLoadCatalogCacheAsync(CancellationToken ct)
     {
-        var cachePath = Path.Combine(AppConfig.CacheDirectory, "catalog-cache.json");
+        var cachePath = Path.Combine(AppConfig.CacheDirectory, "catalog_cache_v2.json");
         if (!File.Exists(cachePath)) return null;
 
         try
         {
             var json = await File.ReadAllTextAsync(cachePath, ct);
             var cached = await Task.Run(
-                () => JsonSerializer.Deserialize<List<ModItem>>(json, JsonOptions), ct);
-            return cached is { Count: > 0 } ? cached : null;
+                () => JsonSerializer.Deserialize<CatalogCacheV2>(json, JsonOptions), ct);
+
+            if (cached is null ||
+                cached.Items.Count == 0 ||
+                cached.FetchedAtUtc > DateTimeOffset.UtcNow.AddMinutes(5) ||
+                DateTimeOffset.UtcNow - cached.FetchedAtUtc >= CatalogCacheDuration)
+            {
+                return null;
+            }
+
+            return cached.Items;
         }
         catch (OperationCanceledException) { throw; }
         catch { return null; }
@@ -110,11 +121,20 @@ public sealed class ModService
         try
         {
             Directory.CreateDirectory(AppConfig.CacheDirectory);
-            var path = Path.Combine(AppConfig.CacheDirectory, "catalog-cache.json");
+            var path = Path.Combine(AppConfig.CacheDirectory, "catalog_cache_v2.json");
             var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                await File.WriteAllTextAsync(temporary, JsonSerializer.Serialize(catalog, JsonOptions), ct);
+                var snapshot = new CatalogCacheV2
+                {
+                    FetchedAtUtc = DateTimeOffset.UtcNow,
+                    Items = catalog.ToList()
+                };
+
+                await File.WriteAllTextAsync(
+                    temporary,
+                    JsonSerializer.Serialize(snapshot, JsonOptions),
+                    ct);
                 File.Move(temporary, path, true);
             }
             finally
@@ -155,14 +175,20 @@ public sealed class ModService
         {
             try
             {
-                var legacy = await LoadLegacyTldModLoaderCatalogAsync(ct);
-                var discovered = await DiscoverLiveGitHubModsAsync(ct);
+                var sourceResults = await Task.WhenAll(
+                    LoadLegacyTldModLoaderCatalogAsync(ct),
+                    LoadCommunityTldJsonCatalogAsync(ct),
+                    DiscoverLiveGitHubModsAsync(ct));
+
+                var legacy = sourceResults[0];
+                var communityJson = sourceResults[1];
+                var discovered = sourceResults[2];
                 var knownKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
                 foreach (var item in catalog)
                     knownKeys.Add(GetCatalogIdentity(item));
 
-                foreach (var item in legacy.Concat(discovered))
+                foreach (var item in legacy.Concat(communityJson).Concat(discovered))
                 {
                     var key = GetCatalogIdentity(item);
                     if (string.IsNullOrWhiteSpace(key) || !knownKeys.Add(key))
@@ -663,28 +689,33 @@ public sealed class ModService
 
     private static IReadOnlyList<string> BuildGitHubDiscoveryEndpoints()
     {
-        var queries = new[] { "topic:the-long-drive", "topic:tld-mod", "%22The+Long+Drive%22" };
-        var pagedEndpoints = queries.SelectMany(query => Enumerable.Range(1, 3)
-            .Select(page => $"https://api.github.com/search/repositories?q={query}&sort=updated&per_page=100&page={page}"));
-
-        // A broader TLD + mod search finds repositories that have no topic tags
-        // and do not spell out the full game name. Keep it to one 100-result
-        // page so cold-cache discovery stays within GitHub search request limits.
-        const string broadTldEndpoint =
-            "https://api.github.com/search/repositories?q=%22TLD%22+mod&per_page=100";
-
-        return pagedEndpoints.Append(broadTldEndpoint).ToArray();
+        return new[]
+        {
+            "https://api.github.com/search/repositories?q=%22The+Long+Drive%22&sort=updated&per_page=100",
+            "https://api.github.com/search/repositories?q=%22TheLongDrive%22&sort=updated&per_page=100",
+            "https://api.github.com/search/repositories?q=topic:the-long-drive&per_page=100",
+            "https://api.github.com/search/repositories?q=%22TLD%22+mod+OR+plugin+OR+loader&per_page=100"
+        };
     }
+
     private static string GetCatalogIdentity(ModItem item)
     {
-        if (item.Id.StartsWith("tldloader:", StringComparison.OrdinalIgnoreCase))
-            return "tldloader-name:" + item.Name.Trim();
+        if (!string.IsNullOrWhiteSpace(item.SourceUrl))
+        {
+            var source = item.SourceUrl.Trim().TrimEnd('/');
+            if (TryGetGitHubRepository(source, item.Id) is { } githubRepository)
+                return "github:" + githubRepository;
+            return source;
+        }
 
         if (item.Id.StartsWith("github:", StringComparison.OrdinalIgnoreCase))
             return item.Id[7..].Trim().TrimEnd('/');
 
-        if (!string.IsNullOrWhiteSpace(item.SourceUrl))
-            return item.SourceUrl.Trim().TrimEnd('/');
+        if (item.Id.StartsWith("tldloader-json:", StringComparison.OrdinalIgnoreCase))
+            return item.Id[15..].Trim();
+
+        if (item.Id.StartsWith("tldloader:", StringComparison.OrdinalIgnoreCase))
+            return "tldloader-name:" + item.Name.Trim();
 
         return item.Id?.Trim() ?? item.Name.Trim();
     }
@@ -778,83 +809,24 @@ public sealed class ModService
         }
     }
 
-    private async Task<IReadOnlyList<ModItem>> LoadLegacyTldModLoaderCatalogAsync(CancellationToken ct)
+    private async Task<IReadOnlyList<ModItem>> LoadCommunityTldJsonCatalogAsync(CancellationToken ct)
     {
-        await _legacyRegistryGate.WaitAsync(ct);
-        try
+        var cachePath = Path.Combine(AppConfig.CacheDirectory, "tldloader-community-json-v2.json");
+        CommunityTldJsonCache? cached = null;
+
+        if (File.Exists(cachePath))
         {
-            var cachePath = Path.Combine(AppConfig.CacheDirectory, "tldmodloader-registry.json");
-            TldModLoaderRegistryCache? cached = null;
-
-            if (File.Exists(cachePath))
-            {
-                try
-                {
-                    var cachedJson = await File.ReadAllTextAsync(cachePath, ct);
-                    cached = JsonSerializer.Deserialize<TldModLoaderRegistryCache>(cachedJson, JsonOptions);
-                    if (cached is not null &&
-                        cached.FetchedAtUtc <= DateTimeOffset.UtcNow.AddMinutes(5) &&
-                        DateTimeOffset.UtcNow - cached.FetchedAtUtc < LegacyTldRegistryCacheDuration)
-                    {
-                        return cached.Mods ?? [];
-                    }
-                }
-                catch (OperationCanceledException)
-                {
-                    throw;
-                }
-                catch
-                {
-                    // Invalid registry cache: refresh it from the public upstream.
-                }
-            }
-
             try
             {
-                using var request = new HttpRequestMessage(HttpMethod.Get, LegacyTldRegistryUrl);
-                request.Headers.UserAgent.ParseAdd("HorizonLoader/1.0");
-                using var response = await Http.SendAsync(request, HttpCompletionOption.ResponseContentRead, ct);
-                response.EnsureSuccessStatusCode();
+                var cachedJson = await File.ReadAllTextAsync(cachePath, ct);
+                cached = JsonSerializer.Deserialize<CommunityTldJsonCache>(cachedJson, JsonOptions);
 
-                var parsedMods = ParseLegacyTldRegistry(await response.Content.ReadAsStringAsync(ct));
-                if (parsedMods.Count == 0)
-                    return cached?.Mods ?? [];
-
-                var snapshot = new TldModLoaderRegistryCache
+                if (cached is not null &&
+                    cached.FetchedAtUtc <= DateTimeOffset.UtcNow.AddMinutes(5) &&
+                    DateTimeOffset.UtcNow - cached.FetchedAtUtc < CommunityTldJsonCacheDuration)
                 {
-                    FetchedAtUtc = DateTimeOffset.UtcNow,
-                    Mods = parsedMods.ToList()
-                };
-
-                string? temporaryPath = null;
-                try
-                {
-                    Directory.CreateDirectory(AppConfig.CacheDirectory);
-                    temporaryPath = cachePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
-                    await File.WriteAllTextAsync(
-                        temporaryPath,
-                        JsonSerializer.Serialize(snapshot, JsonOptions),
-                        ct);
-                    File.Move(temporaryPath, cachePath, true);
-                    temporaryPath = null;
+                    return cached.Mods ?? [];
                 }
-                catch (OperationCanceledException)
-                {
-                    throw;
-                }
-                catch
-                {
-                    // Registry data remains available for this session if disk caching fails.
-                }
-                finally
-                {
-                    if (!string.IsNullOrWhiteSpace(temporaryPath))
-                    {
-                        try { File.Delete(temporaryPath); } catch { }
-                    }
-                }
-
-                return snapshot.Mods;
             }
             catch (OperationCanceledException)
             {
@@ -862,15 +834,206 @@ public sealed class ModService
             }
             catch
             {
-                // Preserve the last known registry if the upstream is temporarily unavailable.
-                return cached?.Mods ?? [];
+                // Invalid or expired community JSON cache: refresh it below.
             }
         }
-        finally
+
+        var registryUrls = new[]
         {
-            _legacyRegistryGate.Release();
+            "https://raw.githubusercontent.com/Gsjsjzhznsz/htmlTheLongDrivemodsChinesepatch/main/en-modlist_3.json",
+            "https://raw.githubusercontent.com/Jods-Its/ModList-JSON/main/Jods-Its.JSON"
+        };
+
+        try
+        {
+            var responses = await Task.WhenAll(registryUrls.Select(async url =>
+            {
+                try
+                {
+                    using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                    request.Headers.UserAgent.ParseAdd("HorizonLoader/1.0");
+                    using var response = await Http.SendAsync(
+                        request,
+                        HttpCompletionOption.ResponseContentRead,
+                        ct);
+                    response.EnsureSuccessStatusCode();
+                    return await response.Content.ReadAsStringAsync(ct);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch
+                {
+                    return string.Empty;
+                }
+            }));
+
+            var mods = new List<ModItem>();
+            foreach (var json in responses)
+                mods.AddRange(ParseCommunityTldJsonRegistry(json));
+
+            mods = mods
+                .GroupBy(GetCatalogIdentity, StringComparer.OrdinalIgnoreCase)
+                .Select(group => group.First())
+                .Take(500)
+                .ToList();
+
+            if (mods.Count == 0)
+                return cached?.Mods ?? [];
+
+            var snapshot = new CommunityTldJsonCache
+            {
+                FetchedAtUtc = DateTimeOffset.UtcNow,
+                Mods = mods
+            };
+
+            string? temporaryPath = null;
+            try
+            {
+                Directory.CreateDirectory(AppConfig.CacheDirectory);
+                temporaryPath = cachePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                await File.WriteAllTextAsync(
+                    temporaryPath,
+                    JsonSerializer.Serialize(snapshot, JsonOptions),
+                    ct);
+                File.Move(temporaryPath, cachePath, true);
+                temporaryPath = null;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch
+            {
+                // Keep session data available even if the disk cache cannot be written.
+            }
+            finally
+            {
+                if (!string.IsNullOrWhiteSpace(temporaryPath))
+                {
+                    try { File.Delete(temporaryPath); } catch { }
+                }
+            }
+
+            return snapshot.Mods;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            return cached?.Mods ?? [];
         }
     }
+
+    private static IReadOnlyList<ModItem> ParseCommunityTldJsonRegistry(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+            return [];
+
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+                return [];
+
+            var listProperty = document.RootElement.EnumerateObject().FirstOrDefault(property =>
+                property.Value.ValueKind == JsonValueKind.Array &&
+                (property.Name.Equals("Mods", StringComparison.OrdinalIgnoreCase) ||
+                 property.Name.Equals("mods", StringComparison.OrdinalIgnoreCase)));
+
+            if (listProperty.Value.ValueKind != JsonValueKind.Array)
+                return [];
+
+            var result = new List<ModItem>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var entry in listProperty.Value.EnumerateArray())
+            {
+                if (entry.ValueKind != JsonValueKind.Object)
+                    continue;
+
+                var name = FirstJsonString(entry, "Name", "name", "displayName", "title");
+                var author = FirstJsonString(entry, "Author", "author", "creator");
+                var version = FirstJsonString(entry, "Version", "version");
+                var description = FirstJsonString(entry, "Description", "description", "desc");
+                var downloadUrl = FirstJsonString(entry, "Link", "downloadURL", "downloadUrl", "download", "url");
+                var sourceUrl = FirstJsonString(entry, "modURL", "modUrl", "sourceUrl", "source", "repository");
+                var imageUrl = FirstJsonString(entry, "PictureLink", "imageUrl", "image", "thumbnail", "icon");
+                var fileName = FirstJsonString(entry, "FileName", "fileName", "filename");
+                var category = FirstJsonString(entry, "Category", "category");
+
+                if (string.IsNullOrWhiteSpace(name))
+                    continue;
+
+                if (string.IsNullOrWhiteSpace(downloadUrl))
+                    downloadUrl = sourceUrl;
+                if (string.IsNullOrWhiteSpace(sourceUrl))
+                    sourceUrl = downloadUrl;
+
+                if (string.IsNullOrWhiteSpace(downloadUrl) &&
+                    string.IsNullOrWhiteSpace(sourceUrl))
+                    continue;
+
+                var identity = !string.IsNullOrWhiteSpace(downloadUrl)
+                    ? downloadUrl!.Trim().TrimEnd('/')
+                    : "tldloader-json-name:" + name.Trim();
+
+                if (!seen.Add(identity))
+                    continue;
+
+                Uri? downloadUri = null;
+                var isDirectFile = Uri.TryCreate(downloadUrl, UriKind.Absolute, out downloadUri) &&
+                    (downloadUri.AbsolutePath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
+                     downloadUri.AbsolutePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
+
+                if (string.IsNullOrWhiteSpace(fileName) && isDirectFile)
+                    fileName = SanitizeFileName(Path.GetFileName(downloadUri!.AbsolutePath));
+
+                var installMode = isDirectFile &&
+                                  downloadUri!.AbsolutePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
+                    ? "GameRoot"
+                    : "Plugin";
+
+                result.Add(new ModItem
+                {
+                    Id = "tldloader-json:" + identity,
+                    Name = CleanDisplayName(name),
+                    Version = string.IsNullOrWhiteSpace(version) ? "latest" : version,
+                    Author = string.IsNullOrWhiteSpace(author) ? "TLDModLoader community" : author,
+                    Description = string.IsNullOrWhiteSpace(description)
+                        ? "Community The Long Drive mod registry entry."
+                        : description,
+                    Category = string.IsNullOrWhiteSpace(category)
+                        ? GuessCategory(name + " " + description)
+                        : category,
+                    ImageUrl = IsUsableBannerUrl(imageUrl) ? imageUrl! : string.Empty,
+                    DownloadUrl = downloadUrl ?? string.Empty,
+                    SourceUrl = sourceUrl ?? string.Empty,
+                    FileName = fileName ?? string.Empty,
+                    InstallPath = isDirectFile && downloadUri!.AbsolutePath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
+                        ? fileName ?? string.Empty
+                        : string.Empty,
+                    InstallMode = installMode,
+                    SupportedGameVersion = AppConfig.CurrentTestBuild,
+                    IsLiveDiscovery = true,
+                    IsVerifiedCompatibility = false,
+                    CompatibilityStatus = "Сумісність не перевірена",
+                    CompatibilityStatusKind = "Unknown",
+                    CanInstall = isDirectFile
+                });
+            }
+
+            return result;
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
     private static IReadOnlyList<ModItem> ParseLegacyTldRegistry(string json)
     {
         if (string.IsNullOrWhiteSpace(json)) return [];
@@ -1123,14 +1286,14 @@ public sealed class ModService
             return false;
 
         var topicText = string.Join(" ", repo.Topics ?? []);
-        var evidence = string.Join(" ", repo.FullName, repo.Name ?? string.Empty,
-            repo.Description ?? string.Empty, topicText);
+        var evidence = string.Join(" ",
+            repo.FullName,
+            repo.Name ?? string.Empty,
+            repo.Description ?? string.Empty,
+            topicText);
 
-        // TLD is also the common abbreviation for The Long Dark. The broad
-        // query must not add that game's mods to The Long Drive catalog.
         if (evidence.Contains("The Long Dark", StringComparison.OrdinalIgnoreCase) ||
-            evidence.Contains("TheLongDark", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(repo.FullName, "monsieurmeh/TLDModJSON", StringComparison.OrdinalIgnoreCase))
+            evidence.Contains("TheLongDark", StringComparison.OrdinalIgnoreCase))
         {
             return false;
         }
@@ -1141,12 +1304,11 @@ public sealed class ModService
             return true;
         }
 
-        // Accept a repository only when its metadata explicitly identifies
-        // The Long Drive; an ambiguous TLD + mod match is not enough.
         return ContainsLongDrive(evidence) ||
                evidence.Contains("TheLongDrive", StringComparison.OrdinalIgnoreCase) ||
                evidence.Contains("the-long-drive", StringComparison.OrdinalIgnoreCase);
     }
+
     private static bool IsHorizonLoaderRepository(GitHubRepository repo) =>
         string.Equals(repo.FullName, "m11735394-beep/HorizonLoader", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(repo.Name, "HorizonLoader", StringComparison.OrdinalIgnoreCase);
@@ -2677,6 +2839,22 @@ public sealed class ModService
         text = Regex.Replace(text, @"\s+\n", "\n");
         text = Regex.Replace(text, @"\n{3,}", "\n\n");
         return text.Trim();
+    }
+
+    private sealed class CatalogCacheV2
+    {
+        public CatalogCacheV2() { }
+
+        [JsonPropertyName("fetched_at_utc")] public DateTimeOffset FetchedAtUtc { get; set; }
+        [JsonPropertyName("items")] public List<ModItem> Items { get; set; } = [];
+    }
+
+    private sealed class CommunityTldJsonCache
+    {
+        public CommunityTldJsonCache() { }
+
+        [JsonPropertyName("fetched_at_utc")] public DateTimeOffset FetchedAtUtc { get; set; }
+        [JsonPropertyName("mods")] public List<ModItem> Mods { get; set; } = [];
     }
 
     private sealed class TldModLoaderRegistryCache

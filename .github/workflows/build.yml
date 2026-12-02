@@ -260,18 +260,19 @@ jobs:
           }
 
           $searchRequests = [regex]::Matches($service, 'api\.github\.com/search/repositories\?').Count
-          if ($searchRequests -ne 2 -or
-              $service -notmatch 'topic:the-long-drive' -or
-              $service -notmatch 'topic:tld-mod' -or
-              $service -notmatch '%22The\+Long\+Drive%22' -or
-              $service -notmatch '%22TLD%22\+mod' -or
-              $service -notmatch 'per_page=100&page=' -or
-              $service -notmatch 'LegacyTldRegistryCacheDuration' -or
-              $service -notmatch 'tldmodloader-registry\.json' -or
-              $service -notmatch 'The Long Dark' -or
-              $service -notmatch 'monsieurmeh/TLDModJSON') {
-            throw "Catalog discovery must include the broad TLD + mod query and one-hour community registry cache."
+          if ($searchRequests -ne 4 -or
+              $service -notmatch 'q=%22The\\+Long\\+Drive%22&sort=updated&per_page=100' -or
+              $service -notmatch 'q=%22TheLongDrive%22&sort=updated&per_page=100' -or
+              $service -notmatch 'q=topic:the-long-drive&per_page=100' -or
+              $service -notmatch 'q=%22TLD%22\\+mod\\+OR\\+plugin\\+OR\\+loader&per_page=100' -or
+              $service -notmatch 'github-mod-discovery-v2\\.json' -or
+              $service -notmatch 'CommunityTldJsonCacheDuration' -or
+              $service -notmatch 'tldloader-community-json-v2\\.json' -or
+              $service -notmatch 'catalog_cache_v2\\.json' -or
+              $service -notmatch 'CatalogCacheDuration') {
+            throw "Catalog discovery must use the four requested 100-result searches with versioned one-hour caches."
           }
+
           if ($service -notmatch 'LegacyTldRegistryUrl' -or
               $service -notmatch 'WorkshopTLDMods/-/raw/WorkshopDatabase8\.6/Workshop/modlist_3\.json' -or
               $service -notmatch '2023 Legacy') {
