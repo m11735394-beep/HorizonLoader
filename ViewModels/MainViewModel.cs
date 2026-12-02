@@ -127,6 +127,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         ModsView.Refresh();
         InstalledModsView.Refresh();
         OnPropertyChanged(nameof(IsCatalogActive));
+
+        if (value == "Installed")
+            _ = LoadInstalledModsAsync();
     }
 
     partial void OnLanguageChanged(string value)
@@ -195,6 +198,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 Mods.Add(mod);
             }
 
+            await MergeLocalModsAsync();
+
             await _modService.RefreshInstallationStateAsync(
                 Mods, Config.ModsPath, Config.GamePath, _shutdown.Token);
 
@@ -222,6 +227,37 @@ public partial class MainViewModel : ObservableObject, IDisposable
         finally
         {
             IsLoading = false;
+        }
+    }
+
+    private async Task LoadInstalledModsAsync()
+    {
+        try
+        {
+            await MergeLocalModsAsync();
+            await _modService.RefreshInstallationStateAsync(
+                Mods, Config.ModsPath, Config.GamePath, _shutdown.Token);
+            RebuildDerivedLists();
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            StatusText = $"Local mod scan failed • {ex.Message}";
+        }
+    }
+
+    private async Task MergeLocalModsAsync()
+    {
+        var localMods = await _modService.ScanLocalModsAsync(Config.GamePath, _shutdown.Token);
+        var localById = new HashSet<string>(
+            Mods.Where(m => m.IsLocalOnly).Select(m => m.Id),
+            StringComparer.OrdinalIgnoreCase);
+
+        foreach (var mod in localMods)
+        {
+            mod.Language = Language;
+            if (localById.Add(mod.Id))
+                Mods.Add(mod);
         }
     }
 
@@ -360,6 +396,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
             Mods.Add(mod);
             CustomModUrl = string.Empty;
             RebuildDerivedLists();
+
+            if (mod.IsExternalInstallOnly)
+            {
+                StatusText = Language == "EN"
+                    ? "Nexus Mods page added to the catalog"
+                    : "Сторінку Nexus Mods додано до каталогу";
+                _ = ShowToastAsync(StatusText);
+                return;
+            }
+
             RememberInstalledMod(mod);
             await _modService.SaveConfigAsync(Config);
             StatusText = $"Installed • {mod.Name}";
