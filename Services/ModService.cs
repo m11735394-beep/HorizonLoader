@@ -2328,16 +2328,55 @@ public sealed class ModService
                     throw new InvalidOperationException(
                         "Archive installation tracking is missing. Reinstall this ZIP package once before toggling it.");
 
-                foreach (var file in manifest.Files)
-                {
-                    ct.ThrowIfCancellationRequested();
-                    var activePath = ResolveArchiveFilePath(manifest.InstallRoot, file.RelativePath);
-                    var disabledPath = activePath + ".disabled";
+                var paths = manifest.Files
+                    .Select(file =>
+                    {
+                        var activePath = ResolveArchiveFilePath(manifest.InstallRoot, file.RelativePath);
+                        return (Active: activePath, Disabled: activePath + ".disabled");
+                    })
+                    .ToList();
 
-                    if (enabled && File.Exists(disabledPath) && !File.Exists(activePath))
-                        File.Move(disabledPath, activePath);
-                    else if (!enabled && File.Exists(activePath) && !File.Exists(disabledPath))
-                        File.Move(activePath, disabledPath);
+                if (paths.Count == 0 || paths.Any(path =>
+                    !File.Exists(path.Active) && !File.Exists(path.Disabled)))
+                {
+                    throw new FileNotFoundException(
+                        "One or more files from this archive mod are missing. Refresh the library and reinstall the package.");
+                }
+
+                var changed = new List<(string Active, string Disabled)>();
+                try
+                {
+                    foreach (var path in paths)
+                    {
+                        ct.ThrowIfCancellationRequested();
+
+                        if (enabled && !File.Exists(path.Active) && File.Exists(path.Disabled))
+                        {
+                            File.Move(path.Disabled, path.Active);
+                            changed.Add(path);
+                        }
+                        else if (!enabled && File.Exists(path.Active) && !File.Exists(path.Disabled))
+                        {
+                            File.Move(path.Active, path.Disabled);
+                            changed.Add(path);
+                        }
+                    }
+                }
+                catch
+                {
+                    foreach (var path in changed.AsEnumerable().Reverse())
+                    {
+                        try
+                        {
+                            if (enabled && File.Exists(path.Active) && !File.Exists(path.Disabled))
+                                File.Move(path.Active, path.Disabled);
+                            else if (!enabled && File.Exists(path.Disabled) && !File.Exists(path.Active))
+                                File.Move(path.Disabled, path.Active);
+                        }
+                        catch { }
+                    }
+
+                    throw;
                 }
 
                 return;
@@ -2345,11 +2384,16 @@ public sealed class ModService
 
             var active = ResolveInstallFilePath(mod, modsPath, gamePath);
             var disabled = active + ".disabled";
+            var hasActive = File.Exists(active);
+            var hasDisabled = File.Exists(disabled);
 
-            if (enabled && File.Exists(disabled))
-                File.Move(disabled, active, true);
-            else if (!enabled && File.Exists(active))
-                File.Move(active, disabled, true);
+            if (!hasActive && !hasDisabled)
+                throw new FileNotFoundException("The installed mod file is missing.", active);
+
+            if (enabled && !hasActive && hasDisabled)
+                File.Move(disabled, active);
+            else if (!enabled && hasActive && !hasDisabled)
+                File.Move(active, disabled);
         }, ct);
 
         mod.IsEnabled = enabled;
