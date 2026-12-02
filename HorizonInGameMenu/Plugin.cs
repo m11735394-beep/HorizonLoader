@@ -518,30 +518,56 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             Event.current.Use();
         }
 
-        var contentHeight = Mathf.Max(scrollHeight, filtered.Count * 48f + (filtered.Count == 0 ? 70f : 12f));
-        var viewRect = new Rect(0f, 0f, Mathf.Max(10f, listRect.width - 20f), contentHeight);
+        var contentWidth = Mathf.Max(10f, listRect.width - 20f);
+        var cardHeight = 48f;
+        var totalHeight = Mathf.Max(scrollHeight, filtered.Count * (cardHeight + 5f) + (filtered.Count == 0 ? 70f : 0f));
+
         _scrollPos = GUI.BeginScrollView(
-            listRect, _scrollPos, viewRect, false, true,
-            GUI.skin.horizontalScrollbar, _wideVerticalScrollbarStyle!);
-        GUILayout.BeginArea(new Rect(0f, 0f, viewRect.width, viewRect.height));
-        var cardWidth = Mathf.Max(10f, listRect.width - 28f);
+            listRect,
+            _scrollPos,
+            new Rect(0f, 0f, contentWidth, totalHeight),
+            false,
+            true,
+            GUI.skin.horizontalScrollbar,
+            _wideVerticalScrollbarStyle!);
+
+        var y = 0f;
         foreach (var mod in filtered)
         {
-            GUILayout.BeginHorizontal(_cardStyle!, GUILayout.Width(cardWidth));
-            GUILayout.Label(mod.Name, _bodyStyle, GUILayout.ExpandWidth(true));
-            GUILayout.Label(mod.Enabled ? "Увімкнено" : "Вимкнено", mod.Enabled ? _fpsStyle : _mutedStyle, GUILayout.Width(90f));
-            if (GUILayout.Button(mod.Enabled ? "Вимкнути" : "Увімкнути", mod.Enabled ? _dangerButtonStyle : _accentButtonStyle, GUILayout.Width(112f), GUILayout.Height(31f)))
+            var cardRect = new Rect(0f, y, contentWidth, cardHeight);
+            GUI.DrawTexture(cardRect, _cardTexture!, ScaleMode.StretchToFill, false);
+
+            var textWidth = Mathf.Max(40f, contentWidth - 220f);
+            GUI.Label(
+                new Rect(12f, y + 7f, textWidth, 34f),
+                mod.Name,
+                _bodyStyle!);
+
+            GUI.Label(
+                new Rect(contentWidth - 202f, y + 7f, 82f, 34f),
+                mod.Enabled ? "Увімкнено" : "Вимкнено",
+                mod.Enabled ? _fpsStyle! : _mutedStyle!);
+
+            var buttonRect = new Rect(contentWidth - 112f, y + 8f, 102f, 31f);
+            if (GUI.Button(
+                    buttonRect,
+                    mod.Enabled ? "Вимкнути" : "Увімкнути",
+                    mod.Enabled ? _dangerButtonStyle! : _accentButtonStyle!))
+            {
                 ToggleMod(mod);
-            GUILayout.EndHorizontal();
-            GUILayout.Space(5f);
+            }
+
+            y += cardHeight + 5f;
         }
 
         if (filtered.Count == 0)
         {
-            GUILayout.Space(30f);
-            GUILayout.Label(_mods.Count == 0 ? "У BepInEx\\plugins модів не знайдено." : "Нічого не знайдено.", _statusStyle);
+            GUI.Label(
+                new Rect(12f, 30f, Mathf.Max(10f, contentWidth - 24f), 34f),
+                _mods.Count == 0 ? "У BepInEx\\plugins модів не знайдено." : "Нічого не знайдено.",
+                _statusStyle!);
         }
-        GUILayout.EndArea();
+
         GUI.EndScrollView();
         GUILayout.EndArea();
     }
@@ -577,41 +603,66 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             Event.current.Use();
         }
 
-        var catalogContentHeight = Mathf.Max(
+        var contentWidth = Mathf.Max(10f, catalogListRect.width - 20f);
+        var cardHeight = 110f;
+        var totalHeight = Mathf.Max(
             catalogScrollHeight,
-            filtered.Count * 116f + (filtered.Count == 0 ? 70f : 12f));
-        var catalogViewRect = new Rect(
-            0f, 0f, Mathf.Max(10f, catalogListRect.width - 20f), catalogContentHeight);
+            filtered.Count * (cardHeight + 6f) + (filtered.Count == 0 ? 70f : 0f));
+
         _catalogScrollPos = GUI.BeginScrollView(
-            catalogListRect, _catalogScrollPos, catalogViewRect, false, true,
-            GUI.skin.horizontalScrollbar, _wideVerticalScrollbarStyle!);
-        GUILayout.BeginArea(new Rect(0f, 0f, catalogViewRect.width, catalogViewRect.height));
-        var catalogCardWidth = Mathf.Max(10f, catalogListRect.width - 28f);
+            catalogListRect,
+            _catalogScrollPos,
+            new Rect(0f, 0f, contentWidth, totalHeight),
+            false,
+            true,
+            GUI.skin.horizontalScrollbar,
+            _wideVerticalScrollbarStyle!);
+
+        var y = 0f;
         foreach (var item in filtered)
         {
-            GUILayout.BeginHorizontal(_cardStyle!, GUILayout.Width(catalogCardWidth));
-            GUILayout.BeginVertical(GUILayout.ExpandWidth(true));
-            GUILayout.Label((item.Name ?? "Без назви") + (string.IsNullOrWhiteSpace(item.Version) ? string.Empty : "  v" + item.Version), _bodyStyle);
-            GUILayout.Label((item.Author ?? "TLDModLoader") + " • " + (item.Description ?? string.Empty), _mutedStyle);
-            GUILayout.EndVertical();
+            var cardRect = new Rect(0f, y, contentWidth, cardHeight);
+            GUI.DrawTexture(cardRect, _cardTexture!, ScaleMode.StretchToFill, false);
+
+            var buttonWidth = 152f;
+            var textWidth = Mathf.Max(40f, contentWidth - buttonWidth - 30f);
+            var name = (item.Name ?? "Без назви") +
+                (string.IsNullOrWhiteSpace(item.Version) ? string.Empty : "  v" + item.Version);
+            var description = (item.Author ?? "TLDModLoader") + " • " + (item.Description ?? string.Empty);
+
+            GUI.Label(
+                new Rect(12f, y + 10f, textWidth, 32f),
+                name,
+                _bodyStyle!);
+            GUI.Label(
+                new Rect(12f, y + 43f, textWidth, 54f),
+                description,
+                _mutedStyle!);
 
             var canInstall = IsDirectDownloadUrl(item.DownloadUrl);
-            if (GUILayout.Button(canInstall ? "Завантажити в гру" : "Немає файлу", canInstall ? _accentButtonStyle : _disabledButtonStyle, GUILayout.Width(152f), GUILayout.Height(36f)) && canInstall && !_operationBusy)
-                _ = DownloadCatalogItemAsync(item);
+            var buttonRect = new Rect(contentWidth - buttonWidth - 10f, y + 37f, buttonWidth, 36f);
+            if (GUI.Button(
+                    buttonRect,
+                    canInstall ? "Завантажити в гру" : "Немає файлу",
+                    canInstall ? _accentButtonStyle! : _disabledButtonStyle!))
+            {
+                if (canInstall && !_operationBusy)
+                    _ = DownloadCatalogItemAsync(item);
+            }
 
-            GUILayout.EndHorizontal();
-            GUILayout.Space(6f);
+            y += cardHeight + 6f;
         }
 
         if (filtered.Count == 0)
         {
-            GUILayout.Space(30f);
-            GUILayout.Label(_catalogLoading ? "Завантаження..." : "Каталог порожній.", _statusStyle);
+            GUI.Label(
+                new Rect(12f, 30f, Mathf.Max(10f, contentWidth - 24f), 34f),
+                _catalogLoading ? "Завантаження..." : "Каталог порожній.",
+                _statusStyle!);
         }
 
-        GUILayout.EndArea();
         GUI.EndScrollView();
-        GUILayout.Label(_catalogMessage, _statusStyle);
+        GUI.Label(new Rect(0f, catalogScrollHeight + 4f, contentWidth, 24f), _catalogMessage, _statusStyle!);
         GUILayout.EndArea();
     }
 
