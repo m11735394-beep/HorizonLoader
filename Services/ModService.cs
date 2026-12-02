@@ -1234,13 +1234,9 @@ public sealed class ModService
                 repo.Name ?? string.Empty,
                 repo.Description ?? string.Empty,
                 string.Join(" ", repo.Topics ?? []));
-            var current = ContainsCurrentBuildMarker(evidence);
-            var legacy = !current && ContainsLegacyBuildMarker(evidence);
-            var supportedVersion = current
-                ? AppConfig.CurrentTestBuild
-                : legacy
-                    ? AppConfig.LegacyBuild
-                    : "Unverified";
+            var supportedVersion = ClassifyGitHubGameVersion(repo, evidence);
+            var current = string.Equals(supportedVersion, AppConfig.CurrentTestBuild, StringComparison.OrdinalIgnoreCase);
+            var legacy = string.Equals(supportedVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase);
 
             result.Add(new ModItem
             {
@@ -2337,6 +2333,11 @@ public sealed class ModService
         var hasGameDirectory = !string.IsNullOrWhiteSpace(gamePath) && Directory.Exists(gamePath);
         if (hasGameDirectory)
         {
+            ApplyBepInExLoggingOptimization(gamePath, new AppConfig { OptimizeBepInExLogging = true });
+            ClearGameTemporaryLogs(gamePath);
+        }
+        if (hasGameDirectory)
+        {
             // Keep Steamworks pointed at The Long Drive's official AppID.
             // Rewrite any stale file value before starting the game.
             var steamAppIdPath = Path.Combine(gamePath, "steam_appid.txt");
@@ -2351,7 +2352,7 @@ public sealed class ModService
         // context and can leave Steamworks / multiplayer services offline.
         if (IsSteamLibraryPath(gamePath))
         {
-            LaunchThroughSteam();
+            LaunchThroughSteam(enableUnityPerformanceMode);
             if (enableUnityPerformanceMode)
                 _ = Task.Run(ApplyHighPriorityToSteamLaunchedGameAsync);
 
@@ -2375,10 +2376,10 @@ public sealed class ModService
             if (enableUnityPerformanceMode)
             {
                 // This is a documented Unity Standalone Player option.
-                startInfo.ArgumentList.Add("-window-mode");
-                startInfo.ArgumentList.Add("exclusive");
-                startInfo.ArgumentList.Add("-screen-fullscreen");
-                startInfo.ArgumentList.Add("1");
+                startInfo.ArgumentList.Add("-high");
+                startInfo.ArgumentList.Add("-gc-max-time-slice");
+                startInfo.ArgumentList.Add("3");
+                startInfo.ArgumentList.Add("-force-d3d11");
             }
 
             var process = Process.Start(startInfo);
@@ -2417,9 +2418,13 @@ public sealed class ModService
         }
     }
 
-    private static void LaunchThroughSteam()
+    private static void LaunchThroughSteam(bool enableUnityPerformanceMode = false)
     {
-        Process.Start(new ProcessStartInfo("steam://rungameid/1017180")
+        var url = enableUnityPerformanceMode
+            ? "steam://rungameid/1017180//-high%20-gc-max-time-slice%203%20-force-d3d11"
+            : "steam://rungameid/1017180";
+
+        Process.Start(new ProcessStartInfo(url)
         {
             UseShellExecute = true
         });
@@ -2976,6 +2981,7 @@ public sealed class ModService
         [JsonPropertyName("avatar_url")] public string? AvatarUrl { get; set; }
         [JsonPropertyName("stargazers_count")] public int StargazersCount { get; set; }
         [JsonPropertyName("updated_at")] public DateTimeOffset? UpdatedAt { get; set; }
+        [JsonPropertyName("pushed_at")] public DateTimeOffset? PushedAt { get; set; }
         [JsonPropertyName("default_branch")] public string? DefaultBranch { get; set; }
         [JsonPropertyName("topics")] public List<string> Topics { get; set; } = [];
         [JsonPropertyName("owner")] public GitHubOwner? Owner { get; set; }
