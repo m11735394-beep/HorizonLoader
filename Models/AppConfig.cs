@@ -30,6 +30,10 @@ public sealed class AppConfig : INotifyPropertyChanged
     private bool _enableInGameMenu = true;
     private string _language = "UA";
     private string _gitHubToken = string.Empty;
+    private bool _enableUnityPerformanceMode;
+    private bool _optimizeBepInExLogging;
+    private bool _hasOriginalBepInExDiskLogLevels;
+    private string _originalBepInExDiskLogLevels = string.Empty;
 
     public string ModsPath { get => _modsPath; set => Set(ref _modsPath, value ?? string.Empty); }
     public string GamePath { get => _gamePath; set => Set(ref _gamePath, value ?? string.Empty); }
@@ -39,6 +43,10 @@ public sealed class AppConfig : INotifyPropertyChanged
     public bool EnableInGameMenu { get => _enableInGameMenu; set => Set(ref _enableInGameMenu, value); }
     public string Language { get => _language; set => Set(ref _language, string.Equals(value, "EN", StringComparison.OrdinalIgnoreCase) ? "EN" : "UA"); }
     public string GitHubToken { get => _gitHubToken; set => Set(ref _gitHubToken, value ?? string.Empty); }
+    public bool EnableUnityPerformanceMode { get => _enableUnityPerformanceMode; set => Set(ref _enableUnityPerformanceMode, value); }
+    public bool OptimizeBepInExLogging { get => _optimizeBepInExLogging; set => Set(ref _optimizeBepInExLogging, value); }
+    public bool HasOriginalBepInExDiskLogLevels { get => _hasOriginalBepInExDiskLogLevels; set => Set(ref _hasOriginalBepInExDiskLogLevels, value); }
+    public string OriginalBepInExDiskLogLevels { get => _originalBepInExDiskLogLevels; set => Set(ref _originalBepInExDiskLogLevels, value ?? string.Empty); }
 
     public Dictionary<string, InstalledModMeta> InstalledModsMeta { get; set; } =
         new(StringComparer.OrdinalIgnoreCase);
