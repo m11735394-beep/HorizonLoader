@@ -601,6 +601,113 @@ public sealed class ModService
         }
     }
 
+    private async Task<IReadOnlyList<ModItem>> LoadLegacyTldModLoaderCatalogAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, LegacyTldRegistryUrl);
+            request.Headers.UserAgent.ParseAdd("HorizonLoader/1.0");
+            using var response = await Http.SendAsync(request, HttpCompletionOption.ResponseContentRead, ct);
+            response.EnsureSuccessStatusCode();
+            return ParseLegacyTldRegistry(await response.Content.ReadAsStringAsync(ct));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch { return []; }
+    }
+
+    private static IReadOnlyList<ModItem> ParseLegacyTldRegistry(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return [];
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var entries = new List<JsonElement>();
+            CollectRegistryEntries(document.RootElement, entries);
+            var result = new List<ModItem>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var entry in entries)
+            {
+                var name = FirstJsonString(entry, "name", "title", "modName", "mod_name", "displayName", "file");
+                var url = FirstJsonString(entry, "url", "download", "downloadUrl", "download_url", "link", "href", "fileUrl", "file_url");
+                var image = FirstJsonString(entry, "image", "imageUrl", "image_url", "picture", "thumbnail", "icon");
+                var description = FirstJsonString(entry, "description", "desc", "text");
+                var author = FirstJsonString(entry, "author", "creator", "username", "owner");
+
+                if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(url))
+                    continue;
+                if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+                    (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+                    continue;
+
+                var identity = uri.ToString().TrimEnd('/');
+                if (!seen.Add(identity)) continue;
+
+                var direct = uri.AbsolutePath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
+                             uri.AbsolutePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+                var fileName = direct ? SanitizeFileName(Path.GetFileName(uri.AbsolutePath)) : string.Empty;
+
+                result.Add(new ModItem
+                {
+                    Id = "tldloader:" + Guid.NewGuid().ToString("N"),
+                    Name = CleanDisplayName(name),
+                    Version = "Legacy",
+                    Author = string.IsNullOrWhiteSpace(author) ? "TLDModLoader community" : author,
+                    Description = string.IsNullOrWhiteSpace(description)
+                        ? "Мод зі старого реєстру TLDModLoader (2023 Legacy)."
+                        : description,
+                    Category = GuessCategory(name + " " + description),
+                    ImageUrl = IsUsableBannerUrl(image) ? image! : string.Empty,
+                    DownloadUrl = direct ? uri.ToString() : string.Empty,
+                    SourceUrl = LegacyTldRegistrySource,
+                    FileName = fileName,
+                    InstallPath = direct && uri.AbsolutePath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
+                        ? "Mods/" + fileName : string.Empty,
+                    InstallMode = direct && uri.AbsolutePath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
+                        ? "Plugin" : "ModsFolder",
+                    SupportedGameVersion = AppConfig.LegacyBuild,
+                    IsLiveDiscovery = true,
+                    IsVerifiedCompatibility = false,
+                    CompatibilityStatus = "Застарілий (2023)",
+                    CompatibilityStatusKind = "Legacy",
+                    CanInstall = direct
+                });
+            }
+
+            return result;
+        }
+        catch { return []; }
+    }
+
+    private static void CollectRegistryEntries(JsonElement element, ICollection<JsonElement> entries)
+    {
+        if (element.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var child in element.EnumerateArray())
+                CollectRegistryEntries(child, entries);
+            return;
+        }
+        if (element.ValueKind != JsonValueKind.Object) return;
+
+        var hasName = FirstJsonString(element, "name", "title", "modName", "mod_name", "displayName") is not null;
+        var hasUrl = FirstJsonString(element, "url", "download", "downloadUrl", "download_url", "link", "href", "fileUrl", "file_url") is not null;
+        if (hasName && hasUrl) entries.Add(element);
+
+        foreach (var property in element.EnumerateObject())
+            if (property.Value.ValueKind == JsonValueKind.Array || property.Value.ValueKind == JsonValueKind.Object)
+                CollectRegistryEntries(property.Value, entries);
+    }
+
+    private static string? FirstJsonString(JsonElement element, params string[] names)
+    {
+        foreach (var name in names)
+            foreach (var property in element.EnumerateObject())
+                if (property.Name.Equals(name, StringComparison.OrdinalIgnoreCase) &&
+                    property.Value.ValueKind == JsonValueKind.String)
+                    return property.Value.GetString();
+        return null;
+    }
+
     public async Task<IReadOnlyList<ModItem>> DiscoverLiveGitHubModsAsync(CancellationToken ct = default)
     {
         var repositories = await GetGitHubDiscoveryRepositoriesAsync(ct);
