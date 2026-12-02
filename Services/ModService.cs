@@ -36,6 +36,8 @@ public sealed class ModService
 
     private sealed class ArchiveInstallManifest
     {
+        public ArchiveInstallManifest() { }
+
         public string ModId { get; set; } = string.Empty;
         public string InstallRoot { get; set; } = string.Empty;
         public List<ArchiveInstallFile> Files { get; set; } = new();
@@ -43,6 +45,8 @@ public sealed class ModService
 
     private sealed class ArchiveInstallFile
     {
+        public ArchiveInstallFile() { }
+
         public string RelativePath { get; set; } = string.Empty;
         public string? BackupPath { get; set; }
         public string? BackupDisabledPath { get; set; }
