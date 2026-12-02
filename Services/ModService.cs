@@ -1609,12 +1609,16 @@ public sealed class ModService
 
     private sealed class GitHubDiscoveryCache
     {
+        public GitHubDiscoveryCache() { }
+
         [JsonPropertyName("fetched_at_utc")] public DateTimeOffset FetchedAtUtc { get; set; }
         [JsonPropertyName("repositories")] public List<GitHubRepository> Repositories { get; set; } = [];
     }
     private sealed class GitHubSearchResponse { [JsonPropertyName("items")] public List<GitHubRepository> Items { get; set; } = []; }
     private sealed class GitHubRepository
     {
+        public GitHubRepository() { }
+
         [JsonPropertyName("full_name")] public string? FullName { get; set; }
         [JsonPropertyName("name")] public string? Name { get; set; }
         [JsonPropertyName("description")] public string? Description { get; set; }
@@ -1626,7 +1630,11 @@ public sealed class ModService
         [JsonPropertyName("topics")] public List<string> Topics { get; set; } = [];
         [JsonPropertyName("owner")] public GitHubOwner? Owner { get; set; }
     }
-    private sealed class GitHubOwner { [JsonPropertyName("login")] public string? Login { get; set; } }
+    private sealed class GitHubOwner
+    {
+        public GitHubOwner() { }
+        [JsonPropertyName("login")] public string? Login { get; set; }
+    }
     private sealed class GitHubRelease
     {
         [JsonPropertyName("tag_name")] public string? TagName { get; set; }
