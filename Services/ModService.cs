@@ -562,7 +562,7 @@ public sealed class ModService
         GitHubRelease? release = null;
         try
         {
-            release = await GetGitHubJsonAsync<GitHubRelease>
+            release = await GetGitHubJsonAsync<GitHubRelease>(
                 $"https://api.github.com/repos/{repo.FullName}/releases/latest",
                 JsonOptions, ct);
         }
@@ -597,7 +597,7 @@ public sealed class ModService
             try
             {
                 var treeUrl = $"https://api.github.com/repos/{repo.FullName}/git/trees/{Uri.EscapeDataString(repo.DefaultBranch)}?recursive=1";
-                var tree = await GetGitHubJsonAsync<GitHubTreeResponse>treeUrl, JsonOptions, ct);
+                var tree = await GetGitHubJsonAsync<GitHubTreeResponse>(treeUrl, JsonOptions, ct);
                 var treeAsset = tree?.Tree?
                     .Where(item => string.Equals(item.Type, "blob", StringComparison.OrdinalIgnoreCase))
                     .Where(item => IsSupportedReleaseAsset(item.Path))
@@ -650,7 +650,7 @@ public sealed class ModService
     {
         try
         {
-            return await GetGitHubJsonAsync<GitHubSearchResponse>
+            return await GetGitHubJsonAsync<GitHubSearchResponse>(
                 endpoint, JsonOptions, ct);
         }
         catch (OperationCanceledException)
@@ -1255,7 +1255,7 @@ public sealed class ModService
         if (parts.Length == 2 || (parts.Length >= 4 && string.Equals(parts[2], "releases", StringComparison.OrdinalIgnoreCase)))
         {
             var api = $"https://api.github.com/repos/{parts[0]}/{parts[1]}/releases/latest";
-            var release = await GetGitHubJsonAsync<GitHubRelease>api, JsonOptions, ct);
+            var release = await GetGitHubJsonAsync<GitHubRelease>(api, JsonOptions, ct);
             var asset = release?.Assets?.Where(a => a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || a.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)).OrderByDescending(a => ScoreReleaseAsset(a.Name)).FirstOrDefault();
             if (!string.IsNullOrWhiteSpace(asset?.BrowserDownloadUrl)) return asset.BrowserDownloadUrl!;
             throw new InvalidOperationException("The GitHub release has no .dll or .zip asset.");
