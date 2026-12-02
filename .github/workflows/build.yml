@@ -73,16 +73,36 @@ jobs:
             throw "BepInEx.Core compile-only reference is missing."
           }
 
-          if ($service -notmatch 'per_page=50' -or $service -notmatch 'topic:the-long-drive') {
-            throw "Broad GitHub catalog search configuration is missing."
+          $searchRequests = [regex]::Matches($service, 'api\\.github\\.com/search/repositories\\?').Count
+          if ($searchRequests -ne 2 -or
+              $service -notmatch 'q=%22The\\+Long\\+Drive%22\\+mod&sort=updated&per_page=60' -or
+              $service -notmatch 'q=topic:the-long-drive&per_page=60') {
+            throw "Catalog discovery must use exactly the two 60-result GitHub searches."
+          }
+
+          if ($service -notmatch '_githubReleaseCache' -or
+              $service -notmatch 'GetGitHubReleaseAsync') {
+            throw "Lazy, cached release lookup is missing."
+          }
+
+          if ($service -notmatch 'HideManagerGameObject = true') {
+            throw "BepInEx Chainloader persistence setting is missing."
+          }
+
+          if ($plugin -notmatch 'HorizonInGameMenuHost' -or
+              $plugin -notmatch 'HideFlags\\.HideAndDontSave' -or
+              $plugin -notmatch 'HorizonOverlayBehaviour') {
+            throw "Persistent in-game overlay host is missing."
           }
 
           if ($main -notmatch '<WrapPanel Orientation="Horizontal" HorizontalAlignment="Left"/>') {
             throw "Adaptive catalog WrapPanel is missing."
           }
 
-          if ($main -notmatch 'Width="290"') {
-            throw "Catalog card width is not fixed at 290."
+          if ($main -notmatch 'Width="344"' -or
+              $main -notmatch 'ModDetailsBannerHost' -or
+              $main -notmatch 'ModDetailsVideoPreview_Click') {
+            throw "Compact catalog cards or lazy details previews are missing."
           }
 
           Write-Host "Static audit passed."
