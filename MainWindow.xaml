@@ -430,9 +430,6 @@
       </StackPanel>
      </ScrollViewer>
 
-     <!-- CATALOG -->      </StackPanel>
-     </ScrollViewer>
-
      <!-- CATALOG -->
      <ScrollViewer x:Name="CatalogPage" RenderTransformOrigin="0.5,0.5" Opacity="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                    Visibility="{Binding SelectedSection,Converter={StaticResource SectionVisibilityConverter},ConverterParameter=Catalog}"><ScrollViewer.RenderTransform><TranslateTransform Y="0"/></ScrollViewer.RenderTransform>
