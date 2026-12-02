@@ -16,6 +16,7 @@ public partial class MainWindow : Window
 {
     private ModItem? _selectedMod;
     private CancellationTokenSource? _detailsCts;
+    private string _detailsVideoUrl = string.Empty;
     public MainWindow()
     {
         InitializeComponent();
@@ -75,6 +76,7 @@ public partial class MainWindow : Window
         _detailsCts = new CancellationTokenSource();
         var ct = _detailsCts.Token;
         _selectedMod = mod;
+        _detailsVideoUrl = string.Empty;
 
         ModDetailsTitle.Text = mod.Name;
         ModDetailsAuthor.Text = $"{mod.Author}  •  {mod.FileName}";
@@ -96,49 +98,85 @@ public partial class MainWindow : Window
             ? "Опис README завантажується…"
             : mod.Description;
         ModDetailsLoading.Visibility = Visibility.Visible;
-        ModDetailsInstallButton.Content = mod.IsInstalled ? "Оновити" : "Встановити";
         ModDetailsBanner.Source = null;
+        ModDetailsBannerHost.Visibility = Visibility.Collapsed;
         ModDetailsVideoPreview.Source = null;
+        ModDetailsVideoPreviewButton.IsEnabled = false;
+        ModDetailsVideoPanel.Visibility = Visibility.Collapsed;
         ModDetailsVideoStatus.Text = "Пошук відео в README…";
         ModDetailsVideoButton.IsEnabled = false;
         ModDetailsOverlay.Visibility = Visibility.Visible;
 
         try
         {
+            // All three operations share the cached README request. No details
+            // metadata is fetched while the catalog itself is being populated.
             var readmeTask = vm.GetModReadmeTextAsync(mod, ct, vm.Language != "EN");
             var bannerTask = vm.ResolveModBannerUrlAsync(mod, ct);
             var videoTask = vm.GetModYouTubeUrlAsync(mod, ct);
             await Task.WhenAll(readmeTask, bannerTask, videoTask);
+            ct.ThrowIfCancellationRequested();
 
             var readme = await readmeTask;
             var bannerUrl = await bannerTask;
-            var videoUrl = await videoTask;
-            if (!string.IsNullOrWhiteSpace(bannerUrl))
-                mod.ImageUrl = bannerUrl;
+            _detailsVideoUrl = await videoTask;
 
             if (!string.IsNullOrWhiteSpace(readme))
-                ModDetailsDescription.Text = readme;
-            else if (string.IsNullOrWhiteSpace(mod.Description))
-                ModDetailsDescription.Text = "Для цього репозиторію немає доступного README.";
-
-            if (!string.IsNullOrWhiteSpace(mod.ImageUrl))
-                ModDetailsBanner.Source = await vm.GetImageAsync(mod.ImageUrl);
-
-            if (!string.IsNullOrWhiteSpace(videoUrl))
             {
-                ModDetailsVideoButton.IsEnabled = true;
-                var isSearch = videoUrl.Contains("/results?search_query=", StringComparison.OrdinalIgnoreCase);
+                ModDetailsDescription.Text = readme;
+            }
+            else if (!string.IsNullOrWhiteSpace(mod.Description))
+            {
+                ModDetailsDescription.Text = vm.Language == "EN"
+                    ? mod.Description
+                    : await vm.TranslateToUkrainianAsync(mod.Description, ct);
+            }
+            else
+            {
+                ModDetailsDescription.Text = vm.Language == "EN"
+                    ? "No README or short description is available for this repository."
+                    : "Для цього репозиторію немає доступного README або короткого опису.";
+            }
+
+            System.Windows.Media.Imaging.BitmapSource? bannerImage = null;
+            if (!string.IsNullOrWhiteSpace(bannerUrl))
+            {
+                bannerImage = await vm.GetImageAsync(bannerUrl);
+                if (bannerImage is not null)
+                {
+                    ModDetailsBanner.Source = bannerImage;
+                    ModDetailsBannerHost.Visibility = Visibility.Visible;
+                    mod.ImageUrl = bannerUrl;
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(_detailsVideoUrl))
+            {
+                var isSearch = _detailsVideoUrl.Contains("/results?search_query=", StringComparison.OrdinalIgnoreCase);
                 ModDetailsVideoStatus.Text = isSearch
-                    ? "Автор не додав відео в README — відкриється точний пошук на YouTube."
+                    ? "Автор не додав відео в README — відкриється пошук на YouTube."
                     : "Знайдено відео в README моду.";
 
-                var videoId = ExtractYouTubeVideoId(videoUrl);
+                System.Windows.Media.Imaging.BitmapSource? videoImage = null;
+                var videoId = ExtractYouTubeVideoId(_detailsVideoUrl);
                 if (!string.IsNullOrWhiteSpace(videoId))
                 {
-                    var thumbnail = await vm.GetImageAsync($"https://img.youtube.com/vi/{videoId}/hqdefault.jpg");
-                    if (thumbnail is not null)
-                        ModDetailsVideoPreview.Source = thumbnail;
+                    videoImage = await vm.GetImageAsync($"https://i.ytimg.com/vi/{videoId}/hqdefault.jpg");
                 }
+
+                // If README has no YouTube ID, use the repository's actual OG
+                // or README image rather than leaving a black empty video tile.
+                if (videoImage is null)
+                    videoImage = bannerImage;
+
+                if (videoImage is not null)
+                {
+                    ModDetailsVideoPreview.Source = videoImage;
+                    ModDetailsVideoPreviewButton.IsEnabled = true;
+                    ModDetailsVideoPanel.Visibility = Visibility.Visible;
+                }
+
+                ModDetailsVideoButton.IsEnabled = true;
             }
         }
         catch (OperationCanceledException)
@@ -146,9 +184,18 @@ public partial class MainWindow : Window
         }
         catch
         {
-            ModDetailsDescription.Text = string.IsNullOrWhiteSpace(mod.Description)
-                ? "Не вдалося завантажити README цього репозиторію."
-                : mod.Description;
+            if (!ct.IsCancellationRequested && !string.IsNullOrWhiteSpace(mod.Description))
+            {
+                ModDetailsDescription.Text = vm.Language == "EN"
+                    ? mod.Description
+                    : await vm.TranslateToUkrainianAsync(mod.Description, ct);
+            }
+            else if (!ct.IsCancellationRequested)
+            {
+                ModDetailsDescription.Text = vm.Language == "EN"
+                    ? "Could not load this repository's README."
+                    : "Не вдалося завантажити README цього репозиторію.";
+            }
         }
         finally
         {
@@ -159,16 +206,29 @@ public partial class MainWindow : Window
 
     private async void ModDetailsVideo_Click(object sender, RoutedEventArgs e)
     {
+        await OpenDetailsVideoAsync();
+    }
+
+    private async void ModDetailsVideoPreview_Click(object sender, RoutedEventArgs e)
+    {
+        await OpenDetailsVideoAsync();
+    }
+
+    private async Task OpenDetailsVideoAsync()
+    {
         if (_selectedMod is null || DataContext is not MainViewModel vm)
             return;
 
         try
         {
-            var url = await vm.GetModYouTubeUrlAsync(
-                _selectedMod, _detailsCts?.Token ?? CancellationToken.None);
+            if (string.IsNullOrWhiteSpace(_detailsVideoUrl))
+            {
+                _detailsVideoUrl = await vm.GetModYouTubeUrlAsync(
+                    _selectedMod, _detailsCts?.Token ?? CancellationToken.None);
+            }
 
-            if (!string.IsNullOrWhiteSpace(url))
-                Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+            if (!string.IsNullOrWhiteSpace(_detailsVideoUrl))
+                Process.Start(new ProcessStartInfo(_detailsVideoUrl) { UseShellExecute = true });
         }
         catch
         {
