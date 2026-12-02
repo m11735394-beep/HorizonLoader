@@ -27,6 +27,8 @@ public partial class ModItem : ObservableObject
     [ObservableProperty] private double downloadProgress;
     [ObservableProperty] private double downloadSpeedBytesPerSecond;
     [ObservableProperty] private string language = "UA";
+    [ObservableProperty] private int stars;
+    [ObservableProperty] private DateTimeOffset? lastUpdated;
 
     public string FileSizeText => FileSize <= 0
         ? (Language == "EN" ? "Size unknown" : "Розмір невідомий")
@@ -38,6 +40,10 @@ public partial class ModItem : ObservableObject
         DownloadProgress <= 0 ? (Language == "EN" ? "Install" : "Встановити") : $"{DownloadProgress:0}% • {FormatSpeed(DownloadSpeedBytesPerSecond)}";
 
     public string CompatibilityText => SupportedGameVersion;
+    public string StarsText => Stars > 0 ? $"★ {Stars:N0}" : "★ —";
+    public string LastUpdatedText => LastUpdated.HasValue
+        ? LastUpdated.Value.LocalDateTime.ToString("dd.MM.yyyy")
+        : (Language == "EN" ? "Unknown" : "Невідомо");
     public bool IsCoreLoader => string.Equals(Category, "Core Loader", StringComparison.OrdinalIgnoreCase);
     public bool IsLegacy => string.Equals(SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase);
     public string EnabledText => Language == "EN" ? "Enabled" : "Увімкнено";
@@ -55,6 +61,9 @@ public partial class ModItem : ObservableObject
     partial void OnIsInstalledChanged(bool value) => OnPropertyChanged(nameof(DownloadButtonText));
     partial void OnDownloadProgressChanged(double value) => OnPropertyChanged(nameof(DownloadProgressText));
     partial void OnDownloadSpeedBytesPerSecondChanged(double value) => OnPropertyChanged(nameof(DownloadProgressText));
+    partial void OnStarsChanged(int value) => OnPropertyChanged(nameof(StarsText));
+    partial void OnLastUpdatedChanged(DateTimeOffset? value) => OnPropertyChanged(nameof(LastUpdatedText));
+
     partial void OnLanguageChanged(string value)
     {
         OnPropertyChanged(nameof(DownloadButtonText));
