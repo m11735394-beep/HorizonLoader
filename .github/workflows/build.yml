@@ -85,6 +85,16 @@ jobs:
           $app = Get-Content -Raw "App.xaml"
           $main = Get-Content -Raw "MainWindow.xaml"
 
+          if ($app -match '<ColorAnimation\b' -or $main -match '<ColorAnimation\b') {
+            throw "ColorAnimation is not allowed in launcher XAML because runtime brushes may be gradients."
+          }
+
+          foreach ($template in [regex]::Matches($main, '(?s)<DataTemplate\b.*?</DataTemplate>')) {
+            if ($template.Value -match 'Storyboard\.TargetName') {
+              throw "Storyboard.TargetName is not allowed inside a DataTemplate."
+            }
+          }
+
           $textBoxTags = [regex]::Matches($main, '<TextBox\b[^>]*>')
           $textBoxCount = $textBoxTags.Count
           $sharedStyleTextBoxCount = 0
@@ -415,8 +425,15 @@ jobs:
               $modService -notmatch 'InstallCompanionAsync' -or
               $modService -notmatch 'BackupDisabledPath' -or
               $modService -notmatch 'maxExpandedArchiveBytes' -or
-              $modService -notmatch 'maxModDownloadBytes') {
-            throw "Functional safety audit failed for dashboard drag, update preference, saves, Steam launch or archive installation."
+              $modService -notmatch 'maxModDownloadBytes' -or
+              $modService -notmatch 'libraryfolders\.vdf' -or
+              $modService -notmatch 'Registry\.GetValue' -or
+              $modService -notmatch '_companionInstallGate' -or
+              $modService -notmatch 'HorizonInGameMenu\.dll\." \+ Guid\.NewGuid' -or
+              $viewModel -notmatch 'RebuildDashboardTiles\(\)' -or
+              $windowCode -notmatch 'nexusmods\.com' -or
+              $windowCode -notmatch 'youtu\.be') {
+            throw "Functional safety audit failed for dashboard drag/localization, Steam paths, companion deployment, external links or archive install."
           }
 
           Write-Host "Static audit passed."
