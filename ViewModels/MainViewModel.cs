@@ -4,7 +4,9 @@ using System.ComponentModel;
 using System.IO;
 using System.Net.Http;
 using System.Reflection;
+using System.Text.Json;
 using System.Windows.Data;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -18,10 +20,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly ModService _modService = new();
     private readonly ImageCacheService _imageCache;
     private readonly CancellationTokenSource _shutdown = new();
+    private CancellationTokenSource? _searchDebounceCts;
+    private readonly HashSet<string> _verifiedPluginKeys = new(StringComparer.OrdinalIgnoreCase);
 
     public ObservableCollection<ModItem> Mods { get; } = [];
     public ObservableCollection<ModItem> PopularMods { get; } = [];
     public ObservableCollection<ModItem> InstalledMods { get; } = [];
+    public ObservableCollection<ObservableCollection<ModItem>> CatalogRows { get; } = [];
+    public ObservableCollection<DashboardTile> DashboardTiles { get; } = [];
     public ICollectionView ModsView { get; }
     public ICollectionView InstalledModsView { get; }
 
@@ -56,6 +62,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private ModService.LauncherUpdateInfo? _availableLauncherUpdate;
 
     public string CurrentLauncherVersion { get; } = GetCurrentLauncherVersion();
+    public string AppVersion => CurrentLauncherVersion;
     public bool IsLauncherUpdateActionEnabled => !IsCheckingLauncherUpdate && !IsDownloadingLauncherUpdate;
 
     private static string GetCurrentLauncherVersion()
@@ -141,9 +148,52 @@ public partial class MainViewModel : ObservableObject, IDisposable
         ModsView.Filter = FilterMod;
 
         InstalledModsView = CollectionViewSource.GetDefaultView(InstalledMods);
+        Config.PropertyChanged += Config_PropertyChanged;
+        ApplyAccentBrush();
     }
 
-    partial void OnSearchTextChanged(string value) => ModsView.Refresh();
+    partial void OnConfigChanged(AppConfig value)
+    {
+        value.PropertyChanged += Config_PropertyChanged;
+        ApplyAccentBrush();
+    }
+
+    private void Config_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(AppConfig.AccentColor))
+            ApplyAccentBrush();
+        if (e.PropertyName == nameof(AppConfig.TileDashboardMode))
+            OnPropertyChanged(nameof(IsClassicDashboard));
+    }
+
+    public bool IsClassicDashboard => !Config.TileDashboardMode;
+
+    private void ApplyAccentBrush()
+    {
+        if (Application.Current is null) return;
+        try
+        {
+            var color = (Color)ColorConverter.ConvertFromString(Config.AccentColor);
+            Application.Current.Resources["AccentBrush"] = new SolidColorBrush(color);
+        }
+        catch { }
+    }
+
+    partial async void OnSearchTextChanged(string value)
+    {
+        _searchDebounceCts?.Cancel();
+        _searchDebounceCts?.Dispose();
+        _searchDebounceCts = CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token);
+        var token = _searchDebounceCts.Token;
+
+        try
+        {
+            await Task.Delay(200, token);
+            ModsView.Refresh();
+            RebuildCatalogRows();
+        }
+        catch (OperationCanceledException) { }
+    }
 
     partial void OnSelectedSectionChanged(string value)
     {
@@ -162,9 +212,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
         RefreshLocalizedProperties();
     }
 
-    partial void OnSelectedCategoryChanged(string value) => ModsView.Refresh();
+    partial void OnSelectedCategoryChanged(string value)
+    {
+        ModsView.Refresh();
+        RebuildCatalogRows();
+    }
 
-    partial void OnSelectedGameVersionChanged(string value) => ModsView.Refresh();
+    partial void OnSelectedGameVersionChanged(string value)
+    {
+        ModsView.Refresh();
+        RebuildCatalogRows();
+    }
     partial void OnToastUpdateModChanged(ModItem? value) => OnPropertyChanged(nameof(UpdateToastText));
 
     private void RefreshLocalizedProperties()
@@ -181,9 +239,19 @@ public partial class MainViewModel : ObservableObject, IDisposable
             !string.Equals(mod.Category, SelectedCategory, StringComparison.OrdinalIgnoreCase))
             return false;
 
-        if (SelectedGameVersion != "All versions" &&
-            !string.Equals(mod.SupportedGameVersion, SelectedGameVersion, StringComparison.OrdinalIgnoreCase))
-            return false;
+        if (SelectedGameVersion != "All versions")
+        {
+            var version = mod.SupportedGameVersion ?? string.Empty;
+            if (SelectedGameVersion.Contains("2024", StringComparison.OrdinalIgnoreCase) &&
+                !version.Contains("2024", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            if ((SelectedGameVersion.Contains("2023", StringComparison.OrdinalIgnoreCase) ||
+                 SelectedGameVersion.Contains("Legacy", StringComparison.OrdinalIgnoreCase)) &&
+                !version.Contains("2023", StringComparison.OrdinalIgnoreCase) &&
+                !version.Contains("Legacy", StringComparison.OrdinalIgnoreCase))
+                return false;
+        }
 
         if (string.IsNullOrWhiteSpace(SearchText))
             return true;
@@ -220,10 +288,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
             }
 
             await MergeLocalModsAsync();
+            await ApplyVerifiedModsAsync(_shutdown.Token);
             await _modService.RefreshInstallationStateAsync(
                 Mods, Config.ModsPath, Config.GamePath, _shutdown.Token);
 
             RebuildDerivedLists();
+            RebuildDashboardTiles();
             StatusText = Config.ModLoaderDetected
                 ? (Language == "EN" ? $"Ready • {Config.ModLoaderStatus}" : $"Готовий • {Config.ModLoaderStatus}")
                 : (Language == "EN" ? "Ready • install a compatible mod loader before installing mods" : "Готовий • спочатку встанови сумісний завантажувач модів");
@@ -287,7 +357,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
             await _modService.RefreshInstallationStateAsync(
                 installedSnapshot, Config.ModsPath, Config.GamePath, _shutdown.Token);
 
-            await Application.Current.Dispatcher.InvokeAsync(() => RebuildDerivedLists());
+            await ApplyVerifiedModsAsync(_shutdown.Token);
+            await Application.Current.Dispatcher.InvokeAsync(() =>
+            {
+                RebuildDerivedLists();
+                RebuildDashboardTiles();
+            });
             var updateTask = await Application.Current.Dispatcher.InvokeAsync(CheckForModUpdatesAsync);
             await updateTask;
         }
@@ -362,6 +437,90 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    private void RebuildCatalogRows()
+    {
+        CatalogRows.Clear();
+        var filtered = ModsView.Cast<ModItem>().ToList();
+        for (var i = 0; i < filtered.Count; i += 3)
+            CatalogRows.Add(new ObservableCollection<ModItem>(filtered.Skip(i).Take(3)));
+    }
+
+    private void RebuildDashboardTiles()
+    {
+        DashboardTiles.Clear();
+        var source = new Dictionary<string, DashboardTile>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["GameStatus"] = new("GameStatus", Language == "EN" ? "Game Status" : "Статус гри", Config.ModLoaderStatus, Config.GamePath),
+            ["InstalledMods"] = new("InstalledMods", Language == "EN" ? "Installed Mods" : "Встановлені моди", InstalledCount.ToString(), ActiveLibraryText),
+            ["Catalog"] = new("Catalog", Language == "EN" ? "Catalog" : "Каталог", Mods.Count.ToString(), CuratedEntriesText),
+            ["BepInEx"] = new("BepInEx", "BepInEx", Config.ModLoaderDetected ? "OK" : "Not detected", Config.DetectedLoaderFile),
+            ["FpsBoost"] = new("FpsBoost", "FPS Boost", Config.EnableUnityPerformanceMode ? "ON" : "OFF", "Unity Performance Pack"),
+            ["Updates"] = new("Updates", Language == "EN" ? "Updates" : "Оновлення", CurrentLauncherVersion, LauncherUpdateStatus)
+        };
+
+        var order = Config.DashboardTileOrder?.Count > 0
+            ? Config.DashboardTileOrder
+            : source.Keys.ToList();
+
+        foreach (var id in order.Where(source.ContainsKey))
+            DashboardTiles.Add(source[id]);
+
+        foreach (var tile in source.Values.Where(tile => !order.Contains(tile.Id, StringComparer.OrdinalIgnoreCase)))
+            DashboardTiles.Add(tile);
+    }
+
+    public async Task SaveDashboardTileOrderAsync()
+    {
+        Config.DashboardTileOrder = DashboardTiles.Select(x => x.Id).ToList();
+        await _modService.SaveConfigAsync(Config);
+    }
+
+    [RelayCommand]
+    private void OpenDashboardTile(string? id)
+    {
+        SelectedSection = id switch
+        {
+            "Catalog" => "Catalog",
+            "InstalledMods" => "Installed",
+            _ => "Home"
+        };
+    }
+
+    private async Task ApplyVerifiedModsAsync(CancellationToken ct)
+    {
+        _verifiedPluginKeys.Clear();
+        var path = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "HorizonLoader", "verified_mods.json");
+
+        if (!File.Exists(path))
+            return;
+
+        try
+        {
+            await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 40960, true);
+            var entries = await JsonSerializer.DeserializeAsync<List<VerifiedModRecord>>(stream, cancellationToken: ct) ?? [];
+            foreach (var entry in entries)
+            {
+                if (!string.IsNullOrWhiteSpace(entry.Guid)) _verifiedPluginKeys.Add(entry.Guid);
+                if (!string.IsNullOrWhiteSpace(entry.Name)) _verifiedPluginKeys.Add(entry.Name);
+            }
+
+            foreach (var mod in Mods)
+            {
+                mod.IsVerifiedInGame =
+                    _verifiedPluginKeys.Contains(mod.Name) ||
+                    _verifiedPluginKeys.Any(key => mod.Id.Contains(key, StringComparison.OrdinalIgnoreCase));
+
+                mod.IsFreshRelease = mod.LastUpdated.HasValue &&
+                    mod.LastUpdated.Value >= new DateTimeOffset(2024, 11, 1, 0, 0, 0, TimeSpan.Zero) &&
+                    mod.LastUpdated.Value <= DateTimeOffset.UtcNow.AddDays(1);
+            }
+        }
+        catch (OperationCanceledException) { throw; }
+        catch { }
+    }
+
     private void RebuildDerivedLists()
     {
         InstalledMods.Clear();
@@ -379,6 +538,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         ModsView.Refresh();
         InstalledModsView.Refresh();
+        RebuildCatalogRows();
+        RebuildDashboardTiles();
     }
 
     [RelayCommand]
@@ -891,5 +1052,19 @@ public partial class MainViewModel : ObservableObject, IDisposable
             IsToastVisible = false;
     }
 
-    public void Dispose() => _shutdown.Cancel();
+    public void Dispose()
+    {
+        _searchDebounceCts?.Cancel();
+        _searchDebounceCts?.Dispose();
+        _shutdown.Cancel();
+    }
+
+    public sealed record DashboardTile(string Id, string Title, string Value, string Description);
+    private sealed class VerifiedModRecord
+    {
+        public string Guid { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string Version { get; set; } = string.Empty;
+        public DateTimeOffset VerifiedAtUtc { get; set; }
+    }
 }
