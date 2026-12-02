@@ -6,8 +6,7 @@
     <AssemblyName>HorizonInGameMenu</AssemblyName>
     <RootNamespace>HorizonInGameMenu</RootNamespace>
     <LangVersion>latest</LangVersion>
-    <RestoreAdditionalProjectSources>https://nuget.bepinex.dev/v3/index.json;</RestoreAdditionalProjectSources>
-  </PropertyGroup>
+    </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" IncludeAssets="compile" PrivateAssets="all" />
     <PackageReference Include="BepInEx.Core" Version="5.4.21" IncludeAssets="compile" PrivateAssets="all" />
