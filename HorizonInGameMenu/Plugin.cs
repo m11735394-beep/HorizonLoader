@@ -78,7 +78,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private const long MaxDownloadBytes = 512L * 1024L * 1024L;
     private const string RemoteCatalogUrl = "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/catalog.json";
 
-    private static readonly Color OverlayColor = new Color(0.03f, 0.04f, 0.06f, 0.78f);
+    private static readonly Color OverlayColor = new Color(0.005f, 0.008f, 0.012f, 0.54f);
     private static readonly Color WindowColor = new Color(0.0588f, 0.0706f, 0.0980f, 1f);
     private static readonly Color CardColor = new Color(0.0863f, 0.1059f, 0.1490f, 1f);
     private static readonly Color AccentColor = new Color(0.9608f, 0.6157f, 0.0431f, 1f);
@@ -114,6 +114,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private float _sessionSeconds;
 
     private Texture2D? _windowTexture;
+    private Texture2D? _panelBgTex;
     private Texture2D? _cardTexture;
     private Texture2D? _buttonNormal;
     private Texture2D? _buttonHover;
@@ -294,36 +295,59 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
     private void DrawWindow(int id)
     {
+        var panelRect = new Rect(0f, 0f, _window.width, _window.height);
+        GUI.DrawTexture(panelRect, _panelBgTex!, ScaleMode.StretchToFill, false);
+
         GUILayout.BeginVertical();
         DrawStatusBar();
         GUILayout.Space(8f);
         DrawTabs();
-        GUILayout.Space(9f);
+        GUILayout.Space(8f);
 
-        var content = GUILayoutUtility.GetRect(1f, 370f, GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
-        GUI.BeginGroup(content);
-        switch (_tab)
+        // Fixed coordinates keep the tab content directly below the tab buttons.
+        var contentRect = new Rect(
+            18f,
+            88f,
+            Mathf.Max(10f, _window.width - 36f),
+            Mathf.Max(10f, _window.height - 126f));
+
+        GUILayout.BeginArea(contentRect);
+        try
         {
-            case OverlayTab.MyMods:
-                DrawMyMods(content.width, content.height);
-                break;
-            case OverlayTab.Catalog:
-                DrawCatalog(content.width, content.height);
-                break;
-            case OverlayTab.Notes:
-                DrawNotes(content.width, content.height);
-                break;
+            switch (_tab)
+            {
+                case OverlayTab.MyMods:
+                    try { DrawMyMods(contentRect.width, contentRect.height); }
+                    catch (Exception ex) { GUILayout.Label("Error: " + ex.Message, _statusStyle); }
+                    break;
+
+                case OverlayTab.Catalog:
+                    try { DrawCatalog(contentRect.width, contentRect.height); }
+                    catch (Exception ex) { GUILayout.Label("Error: " + ex.Message, _statusStyle); }
+                    break;
+
+                case OverlayTab.Notes:
+                    try { DrawNotes(contentRect.width, contentRect.height); }
+                    catch (Exception ex) { GUILayout.Label("Error: " + ex.Message, _statusStyle); }
+                    break;
+            }
         }
-        GUI.EndGroup();
+        finally
+        {
+            GUILayout.EndArea();
+        }
 
         GUILayout.Space(8f);
         GUILayout.BeginHorizontal();
-        GUILayout.Label(string.IsNullOrWhiteSpace(_operationMessage) ? "M — закрити оверлей" : _operationMessage, _mutedStyle, GUILayout.ExpandWidth(true));
+        GUILayout.Label(
+            string.IsNullOrWhiteSpace(_operationMessage) ? "M — закрити оверлей" : _operationMessage,
+            _mutedStyle,
+            GUILayout.ExpandWidth(true));
         GUILayout.Label("HorizonLoader", _mutedStyle, GUILayout.Width(110f));
         GUILayout.EndHorizontal();
         GUILayout.EndVertical();
 
-        GUI.DragWindow(new Rect(0f, 0f, WindowWidth - 48f, 48f));
+        GUI.DragWindow(new Rect(0f, 0f, WindowWidth, 48f));
     }
 
     private void DrawStatusBar()
@@ -909,6 +933,11 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     {
         if (_windowStyle != null) return;
 
+        _panelBgTex = CreatePanelTexture(
+            Mathf.RoundToInt(WindowWidth),
+            Mathf.RoundToInt(WindowHeight),
+            new Color(0.06f, 0.08f, 0.11f, 0.98f),
+            new Color(0.16f, 0.20f, 0.27f, 1f));
         _windowTexture = CreateNineSlice(WindowColor, BorderColor);
         _cardTexture = CreateNineSlice(CardColor, new Color(0.12f, 0.15f, 0.21f, 1f));
 
@@ -927,13 +956,16 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         _inputTexture = CreateNineSlice(new Color(0.045f, 0.058f, 0.085f, 1f), new Color(0.17f, 0.21f, 0.29f, 1f));
         _tabSelectedTexture = CreateNineSlice(new Color(0.19f, 0.14f, 0.06f, 1f), new Color(0.74f, 0.45f, 0.02f, 1f));
 
-        _windowStyle = new GUIStyle(GUI.skin.window)
+        _windowStyle = new GUIStyle(GUIStyle.none)
         {
-            padding = new RectOffset(18, 18, 14, 12),
+            padding = new RectOffset(0, 0, 0, 0),
             margin = new RectOffset(0, 0, 0, 0),
-            border = new RectOffset(1, 1, 1, 1)
+            border = new RectOffset(0, 0, 0, 0)
         };
-        SetBackground(_windowStyle, _windowTexture);
+        _windowStyle.normal.background = null;
+        _windowStyle.hover.background = null;
+        _windowStyle.active.background = null;
+        _windowStyle.focused.background = null;
 
         _logoStyle = LabelStyle(18, FontStyle.Bold, AccentColor, TextAnchor.MiddleLeft);
         _clockStyle = LabelStyle(18, FontStyle.Bold, TextPrimary, TextAnchor.MiddleCenter);
@@ -1028,6 +1060,28 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         style.focused.background = texture;
     }
 
+    private static Texture2D CreatePanelTexture(int width, int height, Color fill, Color border)
+    {
+        var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+        {
+            hideFlags = HideFlags.HideAndDontSave,
+            filterMode = FilterMode.Point,
+            wrapMode = TextureWrapMode.Clamp
+        };
+
+        for (var y = 0; y < height; y++)
+        {
+            for (var x = 0; x < width; x++)
+            {
+                var edge = x == 0 || x == width - 1 || y == 0 || y == height - 1;
+                texture.SetPixel(x, y, edge ? border : fill);
+            }
+        }
+
+        texture.Apply(false, true);
+        return texture;
+    }
+
     private static Texture2D CreateNineSlice(Color fill, Color border)
     {
         var texture = new Texture2D(3, 3, TextureFormat.RGBA32, false)
@@ -1059,6 +1113,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private void OnDestroy()
     {
         SetOverlayVisible(false);
+        DestroyTexture(_panelBgTex);
         DestroyTexture(_windowTexture);
         DestroyTexture(_cardTexture);
         DestroyTexture(_buttonNormal);
