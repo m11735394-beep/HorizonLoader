@@ -493,6 +493,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "HorizonLoader", "verified_mods.json");
 
+        foreach (var mod in Mods)
+        {
+            mod.IsFreshRelease = mod.LastUpdated.HasValue &&
+                mod.LastUpdated.Value >= new DateTimeOffset(2024, 11, 1, 0, 0, 0, TimeSpan.Zero) &&
+                mod.LastUpdated.Value <= DateTimeOffset.UtcNow.AddDays(1);
+        }
+
         if (!File.Exists(path))
             return;
 
