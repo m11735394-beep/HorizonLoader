@@ -89,6 +89,47 @@ jobs:
           if ($app -match 'CatalogSearch') {
             throw "The obsolete, separately templated CatalogSearch style must not be used."
           }
+          $viewModel = Get-Content -Raw "ViewModels/MainViewModel.cs"
+          $windowCode = Get-Content -Raw "MainWindow.xaml.cs"
+          $project = Get-Content -Raw "HorizonLoader.csproj"
+
+          if ($windowCode -notmatch 'ContentRendered' -or
+              $windowCode -notmatch '_startupInitializationStarted' -or
+              $windowCode -match 'Loaded\s*\+=\s*async') {
+            throw "Main window must defer expensive startup until after ContentRendered."
+          }
+
+          if ($viewModel -notmatch 'LoadCatalogCacheAsync' -or
+              $viewModel -notmatch 'RefreshCatalogInBackgroundAsync' -or
+              $viewModel -notmatch 'Task\.Run\(' -or
+              $viewModel -notmatch 'RefreshCacheSizeInBackgroundAsync') {
+            throw "Cached first paint and deferred background initialization are missing."
+          }
+
+          foreach ($requiredPublishSetting in @(
+            '<PublishReadyToRun>true</PublishReadyToRun>',
+            '<TieredCompilation>true</TieredCompilation>',
+            '<EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>'
+          )) {
+            if ($project -notmatch [regex]::Escape($requiredPublishSetting)) {
+              throw "Fast startup publish setting is missing: $requiredPublishSetting"
+            }
+          }
+
+          if ($service -notmatch 'ProcessPriorityClass\.High' -or
+              $service -notmatch '-window-mode' -or
+              $service -notmatch 'LogLevels = Error' -or
+              $service -notmatch 'D3DSCache' -or
+              $service -notmatch 'Unity.*cache') {
+            throw "The game FPS boost and temporary-cache maintenance are incomplete."
+          }
+
+          if ($main -notmatch 'Config\.EnableUnityPerformanceMode' -or
+              $main -notmatch 'Config\.OptimizeBepInExLogging' -or
+              $main -notmatch 'ClearGameCacheCommand') {
+            throw "FPS Boost settings card or its commands are missing."
+          }
+
           $plugin = Get-Content -Raw "HorizonInGameMenu/Plugin.cs"
           $loaderProject = Get-Content -Raw "HorizonLoader.csproj"
           $companionProject = Get-Content -Raw "HorizonInGameMenu/HorizonInGameMenu.csproj"
@@ -222,6 +263,9 @@ jobs:
           --configuration Release
           --runtime win-x64
           --self-contained true
+          -p:PublishReadyToRun=true
+          -p:TieredCompilation=true
+          -p:EnableCompressionInSingleFile=false
           -p:DebugType=None
           -p:DebugSymbols=false
           --output publish
