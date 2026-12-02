@@ -1122,18 +1122,31 @@ public sealed class ModService
         if (string.IsNullOrWhiteSpace(repo.FullName))
             return false;
 
-        if (repo.Topics.Any(topic => string.Equals(topic, "the-long-drive", StringComparison.OrdinalIgnoreCase)))
+        var topicText = string.Join(" ", repo.Topics ?? []);
+        var evidence = string.Join(" ", repo.FullName, repo.Name ?? string.Empty,
+            repo.Description ?? string.Empty, topicText);
+
+        // TLD is also the common abbreviation for The Long Dark. The broad
+        // query must not add that game's mods to The Long Drive catalog.
+        if (evidence.Contains("The Long Dark", StringComparison.OrdinalIgnoreCase) ||
+            evidence.Contains("TheLongDark", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(repo.FullName, "monsieurmeh/TLDModJSON", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if ((repo.Topics ?? []).Any(topic =>
+                string.Equals(topic, "the-long-drive", StringComparison.OrdinalIgnoreCase)))
+        {
             return true;
+        }
 
-        var text = (repo.Name ?? string.Empty) + " " + (repo.Description ?? string.Empty);
-        var mentionsTld = text.Contains("The Long Drive", StringComparison.OrdinalIgnoreCase) ||
-                          text.Contains("TLD", StringComparison.OrdinalIgnoreCase);
-        return ContainsLongDrive(text) ||
-               (mentionsTld &&
-                (text.Contains("mod", StringComparison.OrdinalIgnoreCase) ||
-                 text.Contains("loader", StringComparison.OrdinalIgnoreCase)));
+        // Accept a repository only when its metadata explicitly identifies
+        // The Long Drive; an ambiguous TLD + mod match is not enough.
+        return ContainsLongDrive(evidence) ||
+               evidence.Contains("TheLongDrive", StringComparison.OrdinalIgnoreCase) ||
+               evidence.Contains("the-long-drive", StringComparison.OrdinalIgnoreCase);
     }
-
     private static bool IsHorizonLoaderRepository(GitHubRepository repo) =>
         string.Equals(repo.FullName, "m11735394-beep/HorizonLoader", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(repo.Name, "HorizonLoader", StringComparison.OrdinalIgnoreCase);

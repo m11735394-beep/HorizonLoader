@@ -267,7 +267,9 @@ jobs:
               $service -notmatch '%22TLD%22\+mod' -or
               $service -notmatch 'per_page=100&page=' -or
               $service -notmatch 'LegacyTldRegistryCacheDuration' -or
-              $service -notmatch 'tldmodloader-registry\.json') {
+              $service -notmatch 'tldmodloader-registry\.json' -or
+              $service -notmatch 'The Long Dark' -or
+              $service -notmatch 'monsieurmeh/TLDModJSON') {
             throw "Catalog discovery must include the broad TLD + mod query and one-hour community registry cache."
           }
           if ($service -notmatch 'LegacyTldRegistryUrl' -or
