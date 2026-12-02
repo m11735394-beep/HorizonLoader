@@ -44,6 +44,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool isCompatibilityWarningVisible;
     [ObservableProperty] private string customModUrl = string.Empty;
     [ObservableProperty] private string language = "UA";
+    [ObservableProperty] private ModItem? updateToastMod;
+    [ObservableProperty] private bool isUpdateToastVisible;
+    public string UpdateToastText => UpdateToastMod is null ? string.Empty : $"Оновлення моду: {UpdateToastMod.Name}";
 
     public bool IsCatalogActive => SelectedSection == "Catalog";
     public string NavHomeText => Language == "EN" ? "Home" : "Головна";
@@ -133,6 +136,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     partial void OnSelectedCategoryChanged(string value) => ModsView.Refresh();
 
     partial void OnSelectedGameVersionChanged(string value) => ModsView.Refresh();
+    partial void OnUpdateToastModChanged(ModItem? value) => OnPropertyChanged(nameof(UpdateToastText));
 
     private void RefreshLocalizedProperties()
     {
@@ -192,6 +196,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 Mods, Config.ModsPath, Config.GamePath, _shutdown.Token);
 
             RebuildDerivedLists();
+            await CheckForModUpdatesAsync();
 
             if (Config.EnableInGameMenu && Config.ModLoaderDetected)
             {
@@ -307,7 +312,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 mod, Config.ModsPath, Config.GamePath, _shutdown.Token);
 
             RebuildDerivedLists();
+            RememberInstalledMod(mod);
+            await _modService.SaveConfigAsync(Config);
             StatusText = $"Installed • {mod.Name}";
+            RememberInstalledMod(mod);
             _ = ShowToastAsync($"Installed {mod.Name}");
         }
         catch (Exception ex)
@@ -355,6 +363,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 mod, Config.ModsPath, Config.GamePath, _shutdown.Token);
 
             RebuildDerivedLists();
+            Config.InstalledModsMeta.Remove(mod.Id);
+            await _modService.SaveConfigAsync(Config);
             StatusText = $"Removed • {mod.Name}";
             _ = ShowToastAsync($"Removed {mod.Name}");
         }
@@ -363,6 +373,93 @@ public partial class MainViewModel : ObservableObject, IDisposable
             StatusText = $"Remove failed • {ex.Message}";
             _ = ShowToastAsync($"Remove failed: {ex.Message}");
         }
+    }
+
+    [RelayCommand]
+    private async Task UpdateToastMod()
+    {
+        var mod = UpdateToastMod;
+        if (mod is null)
+            return;
+
+        try
+        {
+            await Download(mod);
+            UpdateToastMod = null;
+            IsUpdateToastVisible = false;
+            await _modService.SaveConfigAsync(Config);
+        }
+        catch
+        {
+            // Download already reports the failure in the normal toast.
+        }
+    }
+
+    private async Task CheckForModUpdatesAsync()
+    {
+        if (Mods.Count == 0)
+            return;
+
+        var changed = false;
+        foreach (var mod in Mods.Where(m => m.IsInstalled))
+        {
+            if (!Config.InstalledModsMeta.TryGetValue(mod.Id, out var meta))
+            {
+                Config.InstalledModsMeta[mod.Id] = new InstalledModMeta
+                {
+                    Version = mod.Version,
+                    UpdatedAt = mod.LastUpdated
+                };
+                changed = true;
+                continue;
+            }
+
+            if (!IsNewerModVersion(mod, meta))
+                continue;
+
+            UpdateToastMod = mod;
+            IsUpdateToastVisible = true;
+            OnPropertyChanged(nameof(UpdateToastText));
+            break;
+        }
+
+        if (changed)
+            await _modService.SaveConfigAsync(Config);
+    }
+
+    private static bool IsNewerModVersion(ModItem mod, InstalledModMeta meta)
+    {
+        if (!string.Equals(mod.Version, meta.Version, StringComparison.OrdinalIgnoreCase))
+        {
+            var current = NormalizeVersion(mod.Version);
+            var installed = NormalizeVersion(meta.Version);
+            if (current is not null && installed is not null)
+                return current > installed;
+
+            return !string.Equals(mod.Version, meta.Version, StringComparison.OrdinalIgnoreCase);
+        }
+
+        return mod.LastUpdated.HasValue &&
+               meta.UpdatedAt.HasValue &&
+               mod.LastUpdated.Value > meta.UpdatedAt.Value;
+    }
+
+    private static Version? NormalizeVersion(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+
+        var text = value.Trim().TrimStart('v', 'V').Split('-', '+')[0];
+        return Version.TryParse(text, out var version) ? version : null;
+    }
+
+    private void RememberInstalledMod(ModItem mod)
+    {
+        Config.InstalledModsMeta[mod.Id] = new InstalledModMeta
+        {
+            Version = mod.Version,
+            UpdatedAt = mod.LastUpdated
+        };
     }
 
     [RelayCommand]
