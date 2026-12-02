@@ -7,14 +7,17 @@
     <UseWPF>true</UseWPF>
     <PublishReadyToRun>true</PublishReadyToRun>
     <TieredCompilation>true</TieredCompilation>
+    <PublishSingleFile>false</PublishSingleFile>
     <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <AssemblyName>HorizonLoader</AssemblyName>
     <RootNamespace>HorizonLoader</RootNamespace>
-    <Product>HorizonLoader</Product>
-    <Company>m11735394-beep</Company>
-    <Description>HorizonLoader — modern mod manager and launcher for The Long Drive.</Description>
+    <AssemblyTitle>HorizonLoader</AssemblyTitle>
+    <Product>HorizonLoader — Mod Manager for The Long Drive</Product>
+    <Company>HorizonLoader Open Source</Company>
+    <Copyright>Copyright © 2024-2026 HorizonLoader</Copyright>
+    <Description>Open-source mod manager and launcher for The Long Drive</Description>
     <Version>1.0.0</Version>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
     <FileVersion>1.0.0.0</FileVersion>
