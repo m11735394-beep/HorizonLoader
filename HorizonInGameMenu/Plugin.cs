@@ -28,7 +28,6 @@ public sealed class Plugin : BaseUnityPlugin
         PersistVerifiedPlugins();
         Logger.LogInfo("HorizonLoader Steam-style in-game overlay loaded. Press M to toggle.");
     }
-}
 
     private void PersistVerifiedPlugins()
     {
@@ -69,6 +68,8 @@ public sealed class Plugin : BaseUnityPlugin
         [DataMember(Name = "Version")] public string Version { get; set; } = string.Empty;
         [DataMember(Name = "VerifiedAtUtc")] public DateTimeOffset VerifiedAtUtc { get; set; }
     }
+}
+
 public sealed class HorizonOverlayBehaviour : MonoBehaviour
 {
     private const int WindowId = 73194;
