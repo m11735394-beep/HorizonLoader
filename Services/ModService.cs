@@ -1946,19 +1946,25 @@ public sealed class ModService
                 ? null
                 : Path.GetFullPath(Path.Combine(manifestDirectory, item.BackupPath));
 
-            if (backupPath is not null &&
-                backupPath.StartsWith(
+            if (backupPath is not null)
+            {
+                if (backupPath.StartsWith(
                     Path.GetFullPath(manifestDirectory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar,
                     StringComparison.OrdinalIgnoreCase) &&
-                File.Exists(backupPath))
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                File.Copy(backupPath, target, true);
+                    File.Exists(backupPath))
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                    File.Copy(backupPath, target, true);
+                }
+                // If a recorded backup is missing, preserve the current file rather
+                // than deleting data that can no longer be restored.
+                continue;
             }
-            else if (File.Exists(target))
-            {
+
+            if (File.Exists(target))
                 File.Delete(target);
-            }
+            if (File.Exists(target + ".disabled"))
+                File.Delete(target + ".disabled");
         }
 
         foreach (var directory in directoriesToClean
@@ -1986,12 +1992,7 @@ public sealed class ModService
         string gamePath)
     {
         if (!TryReadArchiveManifest(mod, out var manifest) || manifest is null)
-        {
-            if (mod.IsCoreLoader && DetectModLoaderStatic(gamePath).IsInstalled)
-                return (true, true);
-
             return (false, false);
-        }
 
         var currentRoot = Path.GetFullPath(GetArchiveRoot(mod, gamePath));
         if (!string.Equals(
@@ -2026,25 +2027,6 @@ public sealed class ModService
             throw new InvalidOperationException("Set the The Long Drive game directory first.");
 
         return Path.GetFullPath(gamePath);
-    }
-
-    private static ModLoaderInfo DetectModLoaderStatic(string gamePath)
-    {
-        if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath))
-            return new(false, "Game directory not found", string.Empty, false);
-
-        var winHttp = Path.Combine(gamePath, "winhttp.dll");
-        var versionDll = Path.Combine(gamePath, "version.dll");
-        var tldLoaderFolder = Path.Combine(gamePath, "TLDModLoader");
-
-        if (File.Exists(winHttp))
-            return new(true, "BepInEx detected • winhttp.dll", winHttp, true);
-        if (File.Exists(versionDll))
-            return new(true, "version.dll detected • legacy loader", versionDll, false);
-        if (Directory.Exists(tldLoaderFolder))
-            return new(true, "TLDModLoader detected • legacy loader", tldLoaderFolder, false);
-
-        return new(false, "No compatible mod loader detected", string.Empty, false);
     }
 
     private async Task InstallArchiveAsync(
@@ -2212,8 +2194,12 @@ public sealed class ModService
     {
         await Task.Run(() =>
         {
-            if (IsArchivePackage(mod) && RemoveArchiveInstall(mod))
+            if (IsArchivePackage(mod))
             {
+                if (!RemoveArchiveInstall(mod))
+                    throw new InvalidOperationException(
+                        "Archive installation tracking is missing. Reinstall this ZIP package once before removing it safely.");
+
                 mod.IsInstalled = false;
                 mod.IsEnabled = false;
                 return;
@@ -2239,8 +2225,12 @@ public sealed class ModService
     {
         await Task.Run(() =>
         {
-            if (IsArchivePackage(mod) && TryReadArchiveManifest(mod, out var manifest) && manifest is not null)
+            if (IsArchivePackage(mod))
             {
+                if (!TryReadArchiveManifest(mod, out var manifest) || manifest is null)
+                    throw new InvalidOperationException(
+                        "Archive installation tracking is missing. Reinstall this ZIP package once before toggling it.");
+
                 var dllFiles = manifest.Files
                     .Where(file => file.RelativePath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
                     .ToList();
