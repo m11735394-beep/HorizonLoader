@@ -398,12 +398,10 @@ public sealed class ModService
                 var release = verification.Release;
                 var asset = verification.Asset;
 
-                if (asset is null || string.IsNullOrWhiteSpace(asset.BrowserDownloadUrl))
-                    return null;
-
                 var current = verification.IsCurrentBuild;
                 var legacy = verification.IsLegacyBuild;
-                var isZip = asset.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+                var hasAsset = asset is not null && !string.IsNullOrWhiteSpace(asset.BrowserDownloadUrl);
+                var isZip = asset?.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) == true;
 
                 return new ModItem
                 {
@@ -418,21 +416,23 @@ public sealed class ModService
                         : repo.Description!,
                     Category = GuessCategory((repo.Name ?? string.Empty) + " " + (repo.Description ?? string.Empty)),
                     ImageUrl = string.Empty,
-                    DownloadUrl = asset.BrowserDownloadUrl!,
+                    DownloadUrl = asset?.BrowserDownloadUrl ?? string.Empty,
                     SourceUrl = repo.HtmlUrl ?? "https://github.com/" + repo.FullName,
-                    FileName = asset.Name,
-                    InstallPath = isZip ? string.Empty : "BepInEx/plugins/" + asset.Name,
-                    InstallMode = isZip ? "GameRoot" : "Plugin",
+                    FileName = asset?.Name ?? string.Empty,
+                    InstallPath = hasAsset && isZip ? string.Empty : hasAsset ? "BepInEx/plugins/" + asset!.Name : string.Empty,
+                    InstallMode = hasAsset && isZip ? "GameRoot" : "Plugin",
                     SupportedGameVersion = current ? AppConfig.CurrentTestBuild : AppConfig.LegacyBuild,
                     IsLiveDiscovery = true,
                     IsVerifiedCompatibility = current,
-                    CompatibilityStatus = current
-                        ? "Робочий • V2024.11.26b"
-                        : legacy
-                            ? "Застарілий (2023)"
-                            : "Застарілий (2023)",
-                    CompatibilityStatusKind = current ? "Current" : "Legacy",
-                    CanInstall = current
+                    CompatibilityStatus = !hasAsset
+                        ? "Немає файлів релізу"
+                        : current
+                            ? "Робочий • V2024.11.26b"
+                            : legacy
+                                ? "Застарілий (2023)"
+                                : "Застарілий (2023)",
+                    CompatibilityStatusKind = !hasAsset ? "Missing" : current ? "Current" : "Legacy",
+                    CanInstall = hasAsset
                 };
             }
             catch (OperationCanceledException)
@@ -465,9 +465,17 @@ public sealed class ModService
     private async Task<(GitHubRelease? Release, GitHubAsset? Asset, bool IsCurrentBuild, bool IsLegacyBuild)>
         ResolveVerifiedGitHubAssetAsync(GitHubRepository repo, CancellationToken ct)
     {
-        var release = await Http.GetFromJsonAsync<GitHubRelease>(
-            $"https://api.github.com/repos/{repo.FullName}/releases/latest",
-            JsonOptions, ct);
+        GitHubRelease? release = null;
+        try
+        {
+            release = await Http.GetFromJsonAsync<GitHubRelease>(
+                $"https://api.github.com/repos/{repo.FullName}/releases/latest",
+                JsonOptions, ct);
+        }
+        catch (HttpRequestException)
+        {
+            // No published release: continue with the default branch tree.
+        }
 
         var asset = release?.Assets?
             .Where(IsSupportedReleaseAsset)
