@@ -1028,7 +1028,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public async Task<BitmapSource?> GetImageAsync(
         string url) =>
         await _imageCache.GetImageAsync(
-            url, 640, _shutdown.Token);
+            url, 340, _shutdown.Token);
 
     public Task<string> GetModReadmeTextAsync(ModItem mod, CancellationToken ct = default, bool translateToUkrainian = false) =>
         _modService.GetModReadmeTextAsync(mod, ct, translateToUkrainian);
