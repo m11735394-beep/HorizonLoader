@@ -612,17 +612,6 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    private static T? FindVisualParent<T>(DependencyObject? child) where T : DependencyObject
-    {
-        while (child is not null)
-        {
-            if (child is T result)
-                return result;
-            child = VisualTreeHelper.GetParent(child);
-        }
-        return null;
-    }
-
 }
 
 public static class ImageCache
