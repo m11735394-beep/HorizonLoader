@@ -73,9 +73,9 @@ jobs:
             throw "BepInEx.Core compile-only reference is missing."
           }
 
-          $searchRequests = [regex]::Matches($service, 'api\\.github\\.com/search/repositories\\?').Count
+          $searchRequests = [regex]::Matches($service, 'api\.github\\.com/search/repositories\\?').Count
           if ($searchRequests -ne 2 -or
-              $service -notmatch 'q=%22The\\+Long\\+Drive%22\\+mod&sort=updated&per_page=60' -or
+              $service -notmatch 'q=%22The\+Long\+Drive%22\+mod&sort=updated&per_page=60' -or
               $service -notmatch 'q=topic:the-long-drive&per_page=60') {
             throw "Catalog discovery must use exactly the two 60-result GitHub searches."
           }
@@ -90,7 +90,7 @@ jobs:
           }
 
           if ($plugin -notmatch 'HorizonInGameMenuHost' -or
-              $plugin -notmatch 'HideFlags\\.HideAndDontSave' -or
+              $plugin -notmatch 'HideFlags\.HideAndDontSave' -or
               $plugin -notmatch 'HorizonOverlayBehaviour') {
             throw "Persistent in-game overlay host is missing."
           }
