@@ -462,6 +462,7 @@ jobs:
               $mainWindowCode -notmatch 'MinimumVerticalDragDistance' -or
               $viewModel -notmatch 'Config\.AutoCheckForUpdates' -or
               $viewModel -notmatch 'No local saves found' -or
+              $modService -notmatch 'using System\.Globalization;' -or
               $modService -notmatch 'Task<bool> BackupSavesAsync' -or
               $modService -notmatch 'steam_appid\.txt' -or
               $modService -notmatch 'steam://rungameid/1017180' -or
