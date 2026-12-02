@@ -2886,7 +2886,7 @@ public sealed class ModService
                 var contents = File.ReadAllText(libraryFile);
                 foreach (Match match in Regex.Matches(
                     contents,
-                    "\\\"path\\\"\\s*\\\"(?<path>(?:\\\\\\\\.|[^\\\"])+)\\\"",
+                    @"\x22path\x22\s*\x22(?<path>(?:\\.|[^\x22])*)\x22",
                     RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
                 {
                     var libraryPath = match.Groups["path"].Value.Replace("\\\\", "\\");
