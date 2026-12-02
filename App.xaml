@@ -129,11 +129,11 @@
          </Storyboard>
         </BeginStoryboard>
        </EventTrigger>
+       <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="B" Property="Opacity" Value="0.88"/>
+       </Trigger>
        <Trigger Property="IsEnabled" Value="False">
         <Setter TargetName="B" Property="Opacity" Value="0.35"/>
-       </Trigger>
-             <Trigger Property="IsMouseOver" Value="True">
-        <Setter TargetName="B" Property="Opacity" Value="0.88"/>
        </Trigger>
       </ControlTemplate.Triggers>
      </ControlTemplate>
@@ -175,8 +175,11 @@
         <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1.02" Duration="0:0:0.08"/>
         <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1.02" Duration="0:0:0.08"/>
        </Storyboard></BeginStoryboard></EventTrigger>
-             <Trigger Property="IsMouseOver" Value="True">
+       <Trigger Property="IsMouseOver" Value="True">
         <Setter TargetName="B" Property="Opacity" Value="0.88"/>
+       </Trigger>
+       <Trigger Property="IsEnabled" Value="False">
+        <Setter TargetName="B" Property="Opacity" Value="0.35"/>
        </Trigger>
       </ControlTemplate.Triggers>
      </ControlTemplate>
