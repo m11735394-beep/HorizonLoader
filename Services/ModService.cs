@@ -469,7 +469,8 @@ public sealed class ModService
             candidate = candidate[7..];
 
         if (!Uri.TryCreate(candidate, UriKind.Absolute, out var uri) ||
-            !uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase))
+            (!uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) &&
+             !uri.Host.Equals("www.github.com", StringComparison.OrdinalIgnoreCase)))
             return null;
 
         var parts = uri.AbsolutePath.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
@@ -1753,7 +1754,8 @@ public sealed class ModService
         var directIsReleasePage = false;
 
         if (Uri.TryCreate(direct, UriKind.Absolute, out var directUri) &&
-            directUri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase))
+            (directUri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) ||
+             directUri.Host.Equals("www.github.com", StringComparison.OrdinalIgnoreCase)))
         {
             var parts = directUri.AbsolutePath.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
             directIsReleasePage = parts.Length == 2 ||
@@ -1852,11 +1854,28 @@ public sealed class ModService
                         var seconds = Math.Max(stopwatch.Elapsed.TotalSeconds, 0.001); mod.SetDownloadProgress(current, total, current / seconds);
                     }
                 }
-                var isZip = Path.GetExtension(new Uri(downloadUrl).AbsolutePath).Equals(".zip", StringComparison.OrdinalIgnoreCase) || mod.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || response.Content.Headers.ContentType?.MediaType?.Contains("zip", StringComparison.OrdinalIgnoreCase) == true;
-                if (isZip) await InstallArchiveAsync(temp, root, mod, ct);
+                var isZip = Path.GetExtension(new Uri(downloadUrl).AbsolutePath).Equals(".zip", StringComparison.OrdinalIgnoreCase) ||
+                            mod.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ||
+                            response.Content.Headers.ContentType?.MediaType?.Contains("zip", StringComparison.OrdinalIgnoreCase) == true;
+                if (isZip)
+                {
+                    mod.InstallMode = "GameRoot";
+                    mod.InstallPath = string.Empty;
+                    if (!mod.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var archiveName = string.IsNullOrWhiteSpace(mod.FileName)
+                            ? mod.Name + ".zip"
+                            : mod.FileName;
+                        mod.FileName = SanitizeFileName(Path.ChangeExtension(archiveName, ".zip"));
+                    }
+
+                    await InstallArchiveAsync(temp, root, mod, ct);
+                }
                 else
                 {
-                    var target = ResolveInstallFilePath(mod, modsPath, gamePath); Directory.CreateDirectory(Path.GetDirectoryName(target)!); File.Move(temp, target, true);
+                    var target = ResolveInstallFilePath(mod, modsPath, gamePath);
+                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                    File.Move(temp, target, true);
                 }
                 mod.IsInstalled = true; mod.IsEnabled = true; mod.DownloadProgress = 100;
             }
@@ -1953,6 +1972,8 @@ public sealed class ModService
                     StringComparison.OrdinalIgnoreCase) &&
                     File.Exists(backupPath))
                 {
+                    if (File.Exists(target + ".disabled"))
+                        File.Delete(target + ".disabled");
                     Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                     File.Copy(backupPath, target, true);
                 }
@@ -2922,7 +2943,12 @@ public sealed class ModService
 
     private static async Task<string> ResolveDownloadUrlAsync(string url, CancellationToken ct)
     {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || !uri.Host.EndsWith("github.com", StringComparison.OrdinalIgnoreCase)) return url;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+            (!uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) &&
+             !uri.Host.Equals("www.github.com", StringComparison.OrdinalIgnoreCase)))
+        {
+            return url;
+        }
         var parts = uri.AbsolutePath.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length < 2) return url;
         if (parts.Length >= 5 && string.Equals(parts[2], "releases", StringComparison.OrdinalIgnoreCase) && string.Equals(parts[3], "download", StringComparison.OrdinalIgnoreCase)) return url;
