@@ -1053,26 +1053,71 @@ public sealed class ModService
         };
     }
 
-    private static string GetInstallRoot(ModItem mod, string modsPath, string gamePath)
+    private string GetInstallRoot(ModItem mod, string modsPath, string gamePath)
     {
         if (mod.InstallMode == "GameRoot" || mod.IsCoreLoader)
         {
             if (string.IsNullOrWhiteSpace(gamePath)) throw new InvalidOperationException("Set the The Long Drive game directory first.");
             return Path.GetFullPath(gamePath);
         }
-        if (mod.InstallMode == "ModsFolder") return Path.GetFullPath(modsPath);
-        if (string.IsNullOrWhiteSpace(gamePath)) throw new InvalidOperationException("Set the The Long Drive game directory first.");
+
+        if (mod.InstallMode == "Plugin")
+        {
+            // BepInEx plugins belong in the game's BepInEx\plugins directory.
+            // If BepInEx is not installed yet, keep a standalone DLL in Mods so
+            // installing a plugin never creates a fake BepInEx tree.
+            if (!string.IsNullOrWhiteSpace(gamePath) && DetectModLoader(gamePath).IsBepInEx)
+                return Path.GetFullPath(gamePath);
+
+            return Path.GetFullPath(modsPath);
+        }
+
+        if (mod.InstallMode == "ModsFolder")
+            return Path.GetFullPath(modsPath);
+
+        if (string.IsNullOrWhiteSpace(gamePath))
+            throw new InvalidOperationException("Set the The Long Drive game directory first.");
+
         return Path.GetFullPath(gamePath);
     }
 
-    private static string ResolveInstallFilePath(ModItem mod, string modsPath, string gamePath)
+    private string ResolveInstallFilePath(ModItem mod, string modsPath, string gamePath)
     {
         var root = GetInstallRoot(mod, modsPath, gamePath);
-        var relative = !string.IsNullOrWhiteSpace(mod.InstallPath) ? mod.InstallPath : mod.FileName;
-        if (string.IsNullOrWhiteSpace(relative)) throw new InvalidOperationException($"Mod \\\"{mod.Name}\\\" has no install path.");
+        string relative;
+
+        if (mod.InstallMode == "Plugin")
+        {
+            if (!string.IsNullOrWhiteSpace(gamePath) && DetectModLoader(gamePath).IsBepInEx)
+            {
+                // Preserve an explicitly requested BepInEx subpath, but default
+                // normal DLL plugins to BepInEx\plugins\<file>.
+                relative = !string.IsNullOrWhiteSpace(mod.InstallPath) &&
+                           mod.InstallPath.StartsWith("BepInEx" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+                    ? mod.InstallPath
+                    : !string.IsNullOrWhiteSpace(mod.InstallPath) &&
+                      mod.InstallPath.StartsWith("BepInEx/", StringComparison.OrdinalIgnoreCase)
+                        ? mod.InstallPath.Replace('/', Path.DirectorySeparatorChar)
+                        : Path.Combine("BepInEx", "plugins", mod.FileName);
+            }
+            else
+            {
+                relative = mod.FileName;
+            }
+        }
+        else
+        {
+            relative = !string.IsNullOrWhiteSpace(mod.InstallPath) ? mod.InstallPath : mod.FileName;
+        }
+
+        if (string.IsNullOrWhiteSpace(relative))
+            throw new InvalidOperationException($"Mod \\\"{mod.Name}\\\" has no install path.");
+
         var target = Path.GetFullPath(Path.Combine(root, relative));
         var safeRoot = root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        if (!target.StartsWith(safeRoot, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Invalid mod install path.");
+        if (!target.StartsWith(safeRoot, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Invalid mod install path.");
+
         return target;
     }
 
