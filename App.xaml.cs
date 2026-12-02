@@ -5,6 +5,7 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
 namespace HorizonLoader;
@@ -54,20 +55,49 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
     }
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
+        base.OnStartup(e);
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+        SplashWindow? splash = null;
         try
         {
-            base.OnStartup(e);
+            splash = new SplashWindow();
+            MainWindow = splash;
+            splash.Show();
 
-            // Create the first window explicitly. This keeps XAML/resource-loading
-            // exceptions inside this try/catch instead of letting StartupUri fail silently.
+            // Build the main window and load local settings/catalog state while
+            // the compact splash remains visible. The splash has a 1.2 s minimum.
             var window = new MainWindow();
+            var initialization = window.InitializeBeforeDisplayAsync();
+            await Task.WhenAll(initialization, Task.Delay(TimeSpan.FromMilliseconds(1200)));
+
             MainWindow = window;
+            ShutdownMode = ShutdownMode.OnMainWindowClose;
+            window.Opacity = 0;
             window.Show();
+
+            var fadeIn = new DoubleAnimation(0, 1, TimeSpan.FromSeconds(0.25))
+            {
+                FillBehavior = FillBehavior.HoldEnd,
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+            window.BeginAnimation(Window.OpacityProperty, fadeIn);
+
+            await Task.Delay(260);
+            if (splash.IsVisible)
+                splash.Close();
         }
         catch (Exception ex)
         {
+            try
+            {
+                if (splash?.IsVisible == true)
+                    splash.Close();
+            }
+            catch { }
+
             ReportException("Application startup / MainWindow initialization", ex);
             Shutdown(-1);
         }
