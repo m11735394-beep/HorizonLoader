@@ -342,9 +342,9 @@ public sealed class ModService
     {
         var endpoints = new[]
         {
-            "https://api.github.com/search/repositories?q=%22The%20Long%20Drive%22&sort=stars&per_page=50",
+            "https://api.github.com/search/repositories?q=%22The+Long+Drive%22&sort=stars&per_page=50",
             "https://api.github.com/search/repositories?q=topic:the-long-drive&per_page=50",
-            "https://api.github.com/search/repositories?q=%22TLD%22%20mod%20OR%20loader&per_page=50"
+            "https://api.github.com/search/repositories?q=%22TLD%22+mod+OR+loader&per_page=50"
         };
 
         var responses = await Task.WhenAll(endpoints.Select(endpoint =>
@@ -359,40 +359,37 @@ public sealed class ModService
             .ToList();
 
         var result = new List<ModItem>(repositories.Count);
-        using var releaseGate = new SemaphoreSlim(6, 6);
+        using var gate = new SemaphoreSlim(6, 6);
 
         var tasks = repositories.Select(async repo =>
         {
-            await releaseGate.WaitAsync(ct);
+            await gate.WaitAsync(ct);
             try
             {
                 if (string.IsNullOrWhiteSpace(repo.FullName))
                     return null;
 
-                var release = await Http.GetFromJsonAsync<GitHubRelease>(
-                    $"https://api.github.com/repos/{repo.FullName}/releases/latest",
-                    JsonOptions, ct);
-
-                var asset = release?.Assets?
-                    .Where(a => a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ||
-                                a.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-                    .OrderByDescending(a => ScoreReleaseAsset(a.Name))
-                    .FirstOrDefault();
+                var verification = await ResolveVerifiedGitHubAssetAsync(repo, ct);
+                var release = verification.Release;
+                var asset = verification.Asset;
 
                 if (asset is null || string.IsNullOrWhiteSpace(asset.BrowserDownloadUrl))
                     return null;
 
+                var current = verification.IsCurrentBuild;
+                var legacy = verification.IsLegacyBuild;
                 var isZip = asset.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+
                 return new ModItem
                 {
                     Id = "github:" + repo.FullName,
                     Name = CleanDisplayName(repo.Name ?? repo.FullName.Split('/').Last()),
-                    Version = release.TagName ?? "latest",
+                    Version = release?.TagName ?? "source",
                     Author = repo.Owner?.Login ?? repo.FullName.Split('/')[0],
                     Stars = repo.StargazersCount,
-                    LastUpdated = repo.UpdatedAt,
+                    LastUpdated = release?.PublishedAt ?? repo.UpdatedAt,
                     Description = string.IsNullOrWhiteSpace(repo.Description)
-                        ? "Discovered from GitHub. Review the release notes before installing."
+                        ? "Discovered from GitHub. Open the details panel for the full README."
                         : repo.Description!,
                     Category = GuessCategory((repo.Name ?? string.Empty) + " " + (repo.Description ?? string.Empty)),
                     ImageUrl = string.Empty,
@@ -401,9 +398,16 @@ public sealed class ModService
                     FileName = asset.Name,
                     InstallPath = isZip ? string.Empty : "BepInEx/plugins/" + asset.Name,
                     InstallMode = isZip ? "GameRoot" : "Plugin",
-                    SupportedGameVersion = AppConfig.CurrentTestBuild,
+                    SupportedGameVersion = current ? AppConfig.CurrentTestBuild : AppConfig.LegacyBuild,
                     IsLiveDiscovery = true,
-                    IsVerifiedCompatibility = false
+                    IsVerifiedCompatibility = current,
+                    CompatibilityStatus = current
+                        ? "Робочий • V2024.11.26b"
+                        : legacy
+                            ? "Застарілий (2023)"
+                            : "Застарілий (2023)",
+                    CompatibilityStatusKind = current ? "Current" : "Legacy",
+                    CanInstall = current
                 };
             }
             catch (OperationCanceledException)
@@ -416,7 +420,7 @@ public sealed class ModService
             }
             finally
             {
-                releaseGate.Release();
+                gate.Release();
             }
         }).ToArray();
 
@@ -431,6 +435,86 @@ public sealed class ModService
             .GroupBy(mod => mod.Id, StringComparer.OrdinalIgnoreCase)
             .Select(group => group.First())
             .ToList();
+    }
+
+    private async Task<(GitHubRelease? Release, GitHubAsset? Asset, bool IsCurrentBuild, bool IsLegacyBuild)>
+        ResolveVerifiedGitHubAssetAsync(GitHubRepository repo, CancellationToken ct)
+    {
+        var release = await Http.GetFromJsonAsync<GitHubRelease>(
+            $"https://api.github.com/repos/{repo.FullName}/releases/latest",
+            JsonOptions, ct);
+
+        var asset = release?.Assets?
+            .Where(IsSupportedReleaseAsset)
+            .OrderByDescending(a => ScoreReleaseAsset(a.Name))
+            .FirstOrDefault();
+
+        var evidence = string.Join(" ",
+            repo.Name ?? string.Empty,
+            repo.Description ?? string.Empty,
+            string.Join(" ", repo.Topics ?? []),
+            release?.TagName ?? string.Empty,
+            release?.Name ?? string.Empty,
+            release?.Body ?? string.Empty,
+            asset?.Name ?? string.Empty);
+
+        var current = ContainsCurrentBuildMarker(evidence);
+        var legacy = ContainsLegacyBuildMarker(evidence);
+
+        if (asset is not null)
+            return (release, asset, current, legacy);
+
+        // Some projects publish the binary in the default branch instead of releases.
+        if (!string.IsNullOrWhiteSpace(repo.DefaultBranch))
+        {
+            try
+            {
+                var treeUrl = $"https://api.github.com/repos/{repo.FullName}/git/trees/{Uri.EscapeDataString(repo.DefaultBranch)}?recursive=1";
+                var tree = await Http.GetFromJsonAsync<GitHubTreeResponse>(treeUrl, JsonOptions, ct);
+                var treeAsset = tree?.Tree?
+                    .Where(item => string.Equals(item.Type, "blob", StringComparison.OrdinalIgnoreCase))
+                    .Where(item => IsSupportedReleaseAsset(item.Path))
+                    .OrderByDescending(item => ScoreReleaseAsset(item.Path))
+                    .FirstOrDefault();
+
+                if (treeAsset is not null)
+                {
+                    var raw = $"https://raw.githubusercontent.com/{repo.FullName}/{Uri.EscapeDataString(repo.DefaultBranch)}/{treeAsset.Path}";
+                    var sourceAsset = new GitHubAsset
+                    {
+                        Name = Path.GetFileName(treeAsset.Path),
+                        BrowserDownloadUrl = raw
+                    };
+                    return (null, sourceAsset, current, legacy);
+                }
+            }
+            catch
+            {
+                // A repository without a readable recursive tree is simply not installable.
+            }
+        }
+
+        return (release, null, current, legacy);
+    }
+
+    private static bool IsSupportedReleaseAsset(string name) =>
+        name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ||
+        name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase);
+
+    private static bool ContainsCurrentBuildMarker(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        return text.Contains(AppConfig.CurrentTestBuild, StringComparison.OrdinalIgnoreCase) ||
+               text.Contains("2024.11.26b", StringComparison.OrdinalIgnoreCase) ||
+               text.Contains("2024 beta", StringComparison.OrdinalIgnoreCase) ||
+               text.Contains("2024 test", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool ContainsLegacyBuildMarker(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        return text.Contains("2023", StringComparison.OrdinalIgnoreCase) ||
+               text.Contains("legacy", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsRelevantGitHubMod(GitHubRepository repo)
@@ -969,11 +1053,25 @@ public sealed class ModService
         [JsonPropertyName("avatar_url")] public string? AvatarUrl { get; set; }
         [JsonPropertyName("stargazers_count")] public int StargazersCount { get; set; }
         [JsonPropertyName("updated_at")] public DateTimeOffset? UpdatedAt { get; set; }
+        [JsonPropertyName("default_branch")] public string? DefaultBranch { get; set; }
         [JsonPropertyName("topics")] public List<string> Topics { get; set; } = [];
         [JsonPropertyName("owner")] public GitHubOwner? Owner { get; set; }
     }
     private sealed class GitHubOwner { [JsonPropertyName("login")] public string? Login { get; set; } }
-    private sealed class GitHubRelease { [JsonPropertyName("tag_name")] public string? TagName { get; set; } [JsonPropertyName("assets")] public List<GitHubAsset> Assets { get; set; } = []; }
+    private sealed class GitHubRelease
+    {
+        [JsonPropertyName("tag_name")] public string? TagName { get; set; }
+        [JsonPropertyName("name")] public string? Name { get; set; }
+        [JsonPropertyName("body")] public string? Body { get; set; }
+        [JsonPropertyName("published_at")] public DateTimeOffset? PublishedAt { get; set; }
+        [JsonPropertyName("assets")] public List<GitHubAsset> Assets { get; set; } = [];
+    }
+    private sealed class GitHubTreeResponse { [JsonPropertyName("tree")] public List<GitHubTreeItem> Tree { get; set; } = []; }
+    private sealed class GitHubTreeItem
+    {
+        [JsonPropertyName("path")] public string Path { get; set; } = string.Empty;
+        [JsonPropertyName("type")] public string Type { get; set; } = string.Empty;
+    }
     private sealed class GitHubAsset { [JsonPropertyName("name")] public string Name { get; set; } = string.Empty; [JsonPropertyName("browser_download_url")] public string? BrowserDownloadUrl { get; set; } }
     private const string FallbackCatalog = """
 [
