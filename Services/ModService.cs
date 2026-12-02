@@ -2015,7 +2015,7 @@ public sealed class ModService
                     disabledBackup.StartsWith(backupRoot, StringComparison.OrdinalIgnoreCase) &&
                     File.Exists(disabledBackup))
                 {
-                    if (File.Exists(target))
+                    if (!hadActiveBackup && File.Exists(target))
                         File.Delete(target);
                     Directory.CreateDirectory(Path.GetDirectoryName(disabledTarget)!);
                     File.Copy(disabledBackup, disabledTarget, true);
@@ -2258,7 +2258,7 @@ public sealed class ModService
                             var disabledBackup = Path.Combine(pendingDirectory, item.BackupDisabledPath);
                             if (File.Exists(disabledBackup))
                             {
-                                if (File.Exists(target))
+                                if (string.IsNullOrWhiteSpace(item.BackupPath) && File.Exists(target))
                                     File.Delete(target);
                                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                                 File.Copy(disabledBackup, target + ".disabled", true);
