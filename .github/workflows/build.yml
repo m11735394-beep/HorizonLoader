@@ -259,17 +259,17 @@ jobs:
             throw "BepInEx.Core compile-only reference is missing."
           }
 
-          $searchRequests = [regex]::Matches($service, 'api\.github\.com/search/repositories\?').Count
+          $searchRequests = [regex]::Matches($service, 'api\\.github\\.com/search/repositories\\?').Count
           if ($searchRequests -ne 4 -or
-              $service -notmatch 'q=%22The\\+Long\\+Drive%22&sort=updated&per_page=100' -or
-              $service -notmatch 'q=%22TheLongDrive%22&sort=updated&per_page=100' -or
-              $service -notmatch 'q=topic:the-long-drive&per_page=100' -or
-              $service -notmatch 'q=%22TLD%22\\+mod\\+OR\\+plugin\\+OR\\+loader&per_page=100' -or
-              $service -notmatch 'github-mod-discovery-v2\\.json' -or
-              $service -notmatch 'CommunityTldJsonCacheDuration' -or
-              $service -notmatch 'tldloader-community-json-v2\\.json' -or
-              $service -notmatch 'catalog_cache_v2\\.json' -or
-              $service -notmatch 'CatalogCacheDuration') {
+              -not $service.Contains('q=%22The+Long+Drive%22&sort=updated&per_page=100') -or
+              -not $service.Contains('q=%22TheLongDrive%22&sort=updated&per_page=100') -or
+              -not $service.Contains('q=topic:the-long-drive&per_page=100') -or
+              -not $service.Contains('q=%22TLD%22+mod+OR+plugin+OR+loader&per_page=100') -or
+              -not $service.Contains('github-mod-discovery-v2.json') -or
+              -not $service.Contains('tldloader-community-json-v2.json') -or
+              -not $service.Contains('catalog_cache_v2.json') -or
+              -not $service.Contains('CommunityTldJsonCacheDuration') -or
+              -not $service.Contains('CatalogCacheDuration')) {
             throw "Catalog discovery must use the four requested 100-result searches with versioned one-hour caches."
           }
 
