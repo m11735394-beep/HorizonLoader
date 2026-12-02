@@ -389,6 +389,8 @@ public sealed class ModService
                     Name = CleanDisplayName(repo.Name ?? repo.FullName.Split('/').Last()),
                     Version = release.TagName ?? "latest",
                     Author = repo.Owner?.Login ?? repo.FullName.Split('/')[0],
+                    Stars = repo.StargazersCount,
+                    LastUpdated = repo.UpdatedAt,
                     Description = string.IsNullOrWhiteSpace(repo.Description)
                         ? "Discovered from GitHub. Review the release notes before installing."
                         : repo.Description!,
@@ -916,6 +918,41 @@ public sealed class ModService
         [JsonPropertyName("content")] public string? Content { get; set; }
         [JsonPropertyName("encoding")] public string? Encoding { get; set; }
     }
+    public async Task<string> GetModReadmeTextAsync(ModItem mod, CancellationToken ct = default)
+    {
+        if (mod is null) return string.Empty;
+        var repository = TryGetGitHubRepository(mod.SourceUrl, mod.Id);
+        if (repository is null) return string.Empty;
+        try
+        {
+            var readmeUrl = $"https://api.github.com/repos/{repository}/readme";
+            var readme = await Http.GetFromJsonAsync<GitHubReadmeResponse>(readmeUrl, JsonOptions, ct);
+            var markdown = DecodeGitHubContent(readme?.Content, readme?.Encoding);
+            return CleanReadmeMarkdown(markdown);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch { return string.Empty; }
+    }
+
+    private static string CleanReadmeMarkdown(string markdown)
+    {
+        if (string.IsNullOrWhiteSpace(markdown)) return string.Empty;
+        var text = markdown.Replace("\r\n", "\n").Replace("\r", "\n");
+        text = Regex.Replace(text, @"<!--.*?-->", string.Empty, RegexOptions.Singleline);
+        text = Regex.Replace(text, @"```[\s\S]*?```", string.Empty);
+        text = Regex.Replace(text, @"<img\b[^>]*>", string.Empty, RegexOptions.IgnoreCase);
+        text = Regex.Replace(text, @"<[^>]+>", string.Empty);
+        text = Regex.Replace(text, @"!\[([^\]]*)\]\([^\)]*\)", "$1");
+        text = Regex.Replace(text, @"\[([^\]]+)\]\([^\)]+\)", "$1");
+        text = Regex.Replace(text, @"^\s{0,3}#{1,6}\s*", string.Empty, RegexOptions.Multiline);
+        text = Regex.Replace(text, @"^\s*>\s?", string.Empty, RegexOptions.Multiline);
+        text = Regex.Replace(text, @"^\s*[-*+]\s+", "• ", RegexOptions.Multiline);
+        text = Regex.Replace(text, @"^\s*\d+[.)]\s+", "• ", RegexOptions.Multiline);
+        text = Regex.Replace(text, @"[*_~`]", string.Empty);
+        text = Regex.Replace(text, @"\s+\n", "\n");
+        text = Regex.Replace(text, @"\n{3,}", "\n\n");
+        return text.Trim();
+    }
 
     private sealed class GitHubSearchResponse { [JsonPropertyName("items")] public List<GitHubRepository> Items { get; set; } = []; }
     private sealed class GitHubRepository
@@ -925,6 +962,8 @@ public sealed class ModService
         [JsonPropertyName("description")] public string? Description { get; set; }
         [JsonPropertyName("html_url")] public string? HtmlUrl { get; set; }
         [JsonPropertyName("avatar_url")] public string? AvatarUrl { get; set; }
+        [JsonPropertyName("stargazers_count")] public int StargazersCount { get; set; }
+        [JsonPropertyName("updated_at")] public DateTimeOffset? UpdatedAt { get; set; }
         [JsonPropertyName("owner")] public GitHubOwner? Owner { get; set; }
     }
     private sealed class GitHubOwner { [JsonPropertyName("login")] public string? Login { get; set; } }
