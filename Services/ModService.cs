@@ -2858,18 +2858,57 @@ public sealed class ModService
 
     public static string FindGamePath()
     {
-        var candidates = new[]
+        var steamRoots = new[]
         {
             Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
-                "Steam", "steamapps", "common", "The Long Drive"),
-
+                "Steam"),
             Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-                "Steam", "steamapps", "common", "The Long Drive")
-        };
+                "Steam")
+        }
+        .Where(Directory.Exists)
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToList();
 
-        return candidates.FirstOrDefault(Directory.Exists) ?? string.Empty;
+        var candidates = new List<string>();
+        foreach (var steamRoot in steamRoots)
+        {
+            candidates.Add(Path.Combine(
+                steamRoot, "steamapps", "common", "The Long Drive"));
+
+            var libraryFile = Path.Combine(steamRoot, "steamapps", "libraryfolders.vdf");
+            if (!File.Exists(libraryFile))
+                continue;
+
+            try
+            {
+                var contents = File.ReadAllText(libraryFile);
+                foreach (Match match in Regex.Matches(
+                    contents,
+                    "\\\"path\\\"\\s*\\\"(?<path>(?:\\\\\\\\.|[^\\\"])+)\\\"",
+                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+                {
+                    var libraryPath = match.Groups["path"].Value.Replace("\\\\", "\\");
+                    if (string.IsNullOrWhiteSpace(libraryPath))
+                        continue;
+
+                    candidates.Add(Path.Combine(
+                        libraryPath, "steamapps", "common", "The Long Drive"));
+                }
+            }
+            catch
+            {
+                // A malformed VDF must not block the normal Steam path candidates.
+            }
+        }
+
+        return candidates
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .FirstOrDefault(candidate =>
+                Directory.Exists(candidate) &&
+                File.Exists(Path.Combine(candidate, "TheLongDrive.exe")))
+            ?? string.Empty;
     }
 
     public static string ResolveModsPath(string gamePath) =>
