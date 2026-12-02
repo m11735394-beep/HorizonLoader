@@ -53,7 +53,7 @@ public partial class ModItem : ObservableObject
     public bool IsCurrentBuildCompatible => string.Equals(CompatibilityStatusKind, "Current", StringComparison.OrdinalIgnoreCase);
     public bool IsLegacyCompatible => string.Equals(CompatibilityStatusKind, "Legacy", StringComparison.OrdinalIgnoreCase);
     public bool IsMissingRelease => string.Equals(CompatibilityStatusKind, "Missing", StringComparison.OrdinalIgnoreCase);
-    public bool CanInstallOrRemove => CanInstall || IsInstalled;
+    public bool CanInstallOrRemove => CanInstall || IsInstalled || IsExternalInstallOnly;
     public bool IsNexusMod => SourceUrl.Contains("nexusmods.com/thelongdrive/mods/", StringComparison.OrdinalIgnoreCase);
     public bool IsExternalInstallOnly => IsNexusMod && string.IsNullOrWhiteSpace(DownloadUrl);
 
