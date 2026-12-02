@@ -413,12 +413,12 @@
                          TextWrapping="Wrap" Margin="0,12,0,10" MaxHeight="58"/>
 
               <StackPanel Grid.Row="2" Orientation="Horizontal">
-               <Button Content="{Binding PrimaryAction}"
+               <Button Content="{Binding PrimaryActionText}"
                        Command="{Binding DataContext.DashboardActionCommand,RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
-                       CommandParameter="{Binding Id}" Padding="10,7" Margin="0,0,7,0"/>
-               <Button Content="{Binding SecondaryAction}"
+                       CommandParameter="{Binding PrimaryActionId}" Padding="10,7" Margin="0,0,7,0"/>
+               <Button Content="{Binding SecondaryActionText}"
                        Command="{Binding DataContext.DashboardActionCommand,RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
-                       CommandParameter="{Binding SecondaryAction}" Padding="10,7"/>
+                       CommandParameter="{Binding SecondaryActionId}" Padding="10,7"/>
               </StackPanel>
              </Grid>
             </Border>
