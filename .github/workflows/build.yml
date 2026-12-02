@@ -132,6 +132,14 @@ jobs:
             throw "The game FPS boost and temporary-cache maintenance are incomplete."
           }
 
+          if ($service -notmatch 'steam_appid\.txt' -or
+              $service -notmatch 'File\.WriteAllText\(steamAppIdPath, "705970"' -or
+              $service -notmatch 'IsSteamLibraryPath\(gamePath\)' -or
+              $service -notmatch 'steam://rungameid/705970' -or
+              $service -notmatch 'UseShellExecute = true') {
+            throw "Steam AppID creation or the official Steam launch protocol is missing."
+          }
+
           if ($main -notmatch 'Config\.EnableUnityPerformanceMode' -or
               $main -notmatch 'Config\.OptimizeBepInExLogging' -or
               $main -notmatch 'ClearGameCacheCommand') {
@@ -374,18 +382,11 @@ jobs:
           $response = Invoke-WebRequest -Uri $uri -Headers $headers -Method Get -SkipHttpErrorCheck
           if ($response.StatusCode -eq 404) {
             "create_release=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            Write-Host "The v1.0.0 release does not exist yet; it will be created."
           }
           elseif ($response.StatusCode -eq 200) {
-            $release = $response.Content | ConvertFrom-Json
-            $hasChecksum = @($release.assets | Where-Object { $_.name -eq "HorizonLoader-win-x64.zip.sha256" }).Count -gt 0
-            if (-not $hasChecksum) {
-              "create_release=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-              Write-Host "Release exists without the SHA-256 asset; refreshing v1.0.0 package and checksum."
-            }
-            else {
-              "create_release=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-              Write-Host "Release v1.0.0 and its checksum already exist; leaving the published release unchanged."
-            }
+            "create_release=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            Write-Host "The v1.0.0 release exists; its ZIP and SHA-256 asset will be refreshed from this main-branch build."
           }
           else {
             throw "Could not check v1.0.0 release. GitHub API returned HTTP $($response.StatusCode)."
@@ -439,6 +440,8 @@ jobs:
           files: |
             release/HorizonLoader-win-x64.zip
             release/HorizonLoader-win-x64.zip.sha256
+          overwrite_files: true
+          fail_on_unmatched_files: true
           draft: false
           prerelease: false
           make_latest: true
