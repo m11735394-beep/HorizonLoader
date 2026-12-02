@@ -21,7 +21,8 @@
            BorderBrush="#262C3A"
            BorderThickness="1"
            CornerRadius="14"
-           SnapsToDevicePixels="True">
+           SnapsToDevicePixels="True"
+           MouseLeftButtonUp="ModCard_MouseLeftButtonUp">
     <Border.RenderTransform>
      <TranslateTransform x:Name="CardTransform" Y="0"/>
     </Border.RenderTransform>
@@ -174,13 +175,16 @@
                     Visibility="{Binding IsDownloading,Converter={StaticResource BooleanToVisibilityConverter}}"
                     VerticalAlignment="Center" Margin="0,0,12,0"/>
 
-       <Button Grid.Column="1"
-               Style="{StaticResource AccentButton}"
-               Padding="15,8"
-               Content="{Binding DownloadButtonText}"
-               Command="{Binding DataContext.DownloadCommand,RelativeSource={RelativeSource AncestorType=Window}}"
-               CommandParameter="{Binding}"
-               IsEnabled="{Binding IsDownloading,Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
+       <StackPanel Grid.Column="1" Orientation="Horizontal">
+        <Button Style="{StaticResource AccentButton}"
+                Padding="13,8"
+                Content="{Binding DownloadButtonText}"
+                Command="{Binding DataContext.DownloadCommand,RelativeSource={RelativeSource AncestorType=Window}}"
+                CommandParameter="{Binding}"
+                IsEnabled="{Binding IsDownloading,Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
+        <Button Padding="11,8" Margin="7,0,0,0"
+                Content="Детальніше" Click="ModDetails_Click" Tag="{Binding}"/>
+       </StackPanel>
       </Grid>
      </Grid>
     </Grid>
@@ -702,6 +706,71 @@
      </StackPanel>
     </ScrollViewer>
    </Border>
+
+   <!-- MOD DETAILS MODAL -->
+   <Grid x:Name="ModDetailsOverlay" Visibility="Collapsed" Panel.ZIndex="1000"
+         Background="#B8000000" MouseLeftButtonUp="ModDetailsOverlay_MouseLeftButtonUp">
+    <Border Width="920" MaxHeight="780" Background="#10141D"
+            BorderBrush="#303849" BorderThickness="1" CornerRadius="20" Padding="22"
+            HorizontalAlignment="Center" VerticalAlignment="Center"
+            MouseLeftButtonUp="ModDetailsPanel_MouseLeftButtonUp">
+     <Grid>
+      <Grid.RowDefinitions>
+       <RowDefinition Height="250"/>
+       <RowDefinition Height="Auto"/>
+       <RowDefinition Height="*"/>
+       <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+      <Border Grid.Row="0" CornerRadius="14" ClipToBounds="True" Background="#171C27">
+       <Grid>
+        <Image x:Name="ModDetailsBanner" Stretch="UniformToFill"/>
+        <Border VerticalAlignment="Bottom" Height="100">
+         <Border.Background>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+           <GradientStop Color="#00000000"/>
+           <GradientStop Color="#E610141D" Offset="1"/>
+          </LinearGradientBrush>
+         </Border.Background>
+        </Border>
+        <StackPanel VerticalAlignment="Bottom" Margin="20,0,20,16">
+         <TextBlock x:Name="ModDetailsTitle" Foreground="White" FontSize="27" FontWeight="Bold"/>
+         <TextBlock x:Name="ModDetailsAuthor" Foreground="#B8C0CF" FontSize="11" Margin="0,4,0,0"/>
+        </StackPanel>
+       </Grid>
+      </Border>
+      <WrapPanel Grid.Row="1" Margin="0,14,0,12">
+       <Border Background="#1B202C" BorderBrush="#303849" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,8,6">
+        <TextBlock x:Name="ModDetailsCategory" Foreground="#D7DCE5" FontSize="10" FontWeight="Bold"/>
+       </Border>
+       <Border Background="#2A1C0A" BorderBrush="#8B5E16" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,8,6">
+        <TextBlock x:Name="ModDetailsCompatibility" Foreground="#FBBF24" FontSize="10" FontWeight="Bold"/>
+       </Border>
+       <Border Background="#1B202C" BorderBrush="#303849" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,8,6">
+        <TextBlock x:Name="ModDetailsStars" Foreground="#FBBF24" FontSize="10" FontWeight="Bold"/>
+       </Border>
+       <Border Background="#1B202C" BorderBrush="#303849" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,8,6">
+        <TextBlock x:Name="ModDetailsUpdated" Foreground="#B8C0CF" FontSize="10"/>
+       </Border>
+      </WrapPanel>
+      <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+       <StackPanel>
+        <TextBlock Text="ЩО РОБИТЬ ЦЕЙ МОД" Foreground="#F59E0B" FontSize="10" FontWeight="Bold"/>
+        <TextBlock x:Name="ModDetailsDescription" Foreground="#D6DAE3" FontSize="12"
+                   LineHeight="19" TextWrapping="Wrap" Margin="0,8,0,0"/>
+        <TextBlock x:Name="ModDetailsLoading" Text="Завантаження README…"
+                   Foreground="#FBBF24" FontSize="11" Margin="0,12,0,0" Visibility="Collapsed"/>
+       </StackPanel>
+      </ScrollViewer>
+      <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+       <Button x:Name="ModDetailsInstallButton" Style="{StaticResource AccentButton}"
+               Content="Встановити" Padding="18,10" Click="ModDetailsInstall_Click"/>
+       <Button Content="Відкрити сторінку на GitHub" Padding="16,10" Margin="8,0,0,0"
+               Click="ModDetailsGitHub_Click"/>
+       <Button Content="Закрити" Padding="16,10" Margin="8,0,0,0" Click="CloseModDetails_Click"/>
+      </StackPanel>
+     </Grid>
+    </Border>
+   </Grid>
 
    <!-- TOAST -->
    <Border Grid.Column="1" Grid.ColumnSpan="2"
