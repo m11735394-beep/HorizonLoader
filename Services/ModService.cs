@@ -3146,4 +3146,57 @@ public sealed class ModService
   }
 ]
 """;
+    private static string ClassifyGitHubGameVersion(GitHubRepository repo, string evidence)
+    {
+        var normalized = evidence ?? string.Empty;
+        var modernMarker =
+            normalized.Contains("beta", StringComparison.OrdinalIgnoreCase) ||
+            normalized.Contains("2024", StringComparison.OrdinalIgnoreCase) ||
+            normalized.Contains("2025", StringComparison.OrdinalIgnoreCase) ||
+            normalized.Contains("2026", StringComparison.OrdinalIgnoreCase) ||
+            normalized.Contains("v2024", StringComparison.OrdinalIgnoreCase) ||
+            normalized.Contains("bepinex", StringComparison.OrdinalIgnoreCase);
+
+        if (modernMarker ||
+            repo.PushedAt >= new DateTimeOffset(2024, 11, 1, 0, 0, 0, TimeSpan.Zero))
+            return AppConfig.CurrentTestBuild;
+
+        return AppConfig.LegacyBuild;
+    }
+
+    private static void ClearGameTemporaryLogs(string gamePath)
+    {
+        try
+        {
+            var candidates = new[]
+            {
+                Path.Combine(gamePath, "BepInEx", "LogOutput.log"),
+                Path.Combine(gamePath, "Player.log"),
+                Path.Combine(gamePath, "output_log.txt")
+            };
+
+            foreach (var file in candidates)
+            {
+                try { if (File.Exists(file)) File.Delete(file); } catch { }
+            }
+
+            // Unity cache cleanup is intentionally conservative.
+            var temp = Path.Combine(gamePath, "BepInEx", "cache");
+            if (Directory.Exists(temp))
+            {
+                foreach (var file in Directory.EnumerateFiles(temp, "*", SearchOption.TopDirectoryOnly))
+                {
+                    try
+                    {
+                        if (File.GetLastWriteTimeUtc(file) < DateTime.UtcNow.AddDays(-2))
+                            File.Delete(file);
+                    }
+                    catch { }
+                }
+            }
+        }
+        catch { }
+    }
+
+
 }
