@@ -854,8 +854,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsLauncherUpdateActionEnabled));
 
     [RelayCommand]
-    private Task OpenModsFolder() =>
-        _modService.OpenModsFolderAsync(Config.ModsPath);
+    private async Task OpenModsFolder()
+    {
+        try
+        {
+            await _modService.OpenModsFolderAsync(Config.ModsPath);
+        }
+        catch (Exception ex)
+        {
+            StatusText = Language == "EN"
+                ? $"Could not open mods folder: {ex.Message}"
+                : $"Не вдалося відкрити папку модів: {ex.Message}";
+            _ = ShowToastAsync(StatusText);
+        }
+    }
 
     [RelayCommand]
     private async Task LaunchGame()
