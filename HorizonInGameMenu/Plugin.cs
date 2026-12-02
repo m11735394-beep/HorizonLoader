@@ -104,6 +104,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private Rect _window;
     private string _modSearch = string.Empty;
     private string _catalogSearch = string.Empty;
+    private Vector2 _scrollPos;
+    private Vector2 _catalogScrollPos;
     private string _notes = string.Empty;
     private string _lastPersistedNotes = string.Empty;
     private string _operationMessage = string.Empty;
@@ -140,6 +142,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private GUIStyle? _dangerButtonStyle;
     private GUIStyle? _disabledButtonStyle;
     private GUIStyle? _inputStyle;
+    private GUIStyle? _wideVerticalScrollbarStyle;
     private GUIStyle? _placeholderStyle;
     private GUIStyle? _footerStatusStyle;
     private GUIStyle? _notesStyle;
@@ -199,6 +202,17 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         }
     }
 
+    private void LateUpdate()
+    {
+        if (!_isOpen)
+            return;
+
+        // The player camera controller may relock the cursor during Update.
+        // LateUpdate runs after regular gameplay scripts and reasserts UI input.
+        Cursor.visible = true;
+        Cursor.lockState = CursorLockMode.None;
+    }
+
     private void ToggleOverlay()
     {
         if (_lastToggleFrame == Time.frameCount)
@@ -252,6 +266,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     {
         if (!_isOpen)
             return;
+
+        Cursor.visible = true;
+        Cursor.lockState = CursorLockMode.None;
 
         EnsureStyles();
         EnsureWindowPosition();
@@ -493,7 +510,20 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             string.IsNullOrWhiteSpace(_modSearch) ||
             m.Name.IndexOf(_modSearch, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
 
-        GUILayout.BeginScrollView(Vector2.zero, false, true, GUILayout.Height(Mathf.Max(205f, height - 105f)));
+        var scrollHeight = Mathf.Max(205f, height - 105f);
+        var listRect = GUILayoutUtility.GetRect(0f, scrollHeight, GUILayout.ExpandWidth(true));
+        if (Event.current.type == EventType.ScrollWheel && listRect.Contains(Event.current.mousePosition))
+        {
+            _scrollPos.y += Event.current.delta.y * 28f;
+            Event.current.Use();
+        }
+
+        var contentHeight = Mathf.Max(scrollHeight, filtered.Count * 48f + (filtered.Count == 0 ? 70f : 12f));
+        var viewRect = new Rect(0f, 0f, Mathf.Max(10f, listRect.width - 14f), contentHeight);
+        _scrollPos = GUI.BeginScrollView(
+            listRect, _scrollPos, viewRect, false, true,
+            GUI.skin.horizontalScrollbar, _wideVerticalScrollbarStyle!);
+        GUILayout.BeginArea(new Rect(0f, 0f, viewRect.width, viewRect.height));
         foreach (var mod in filtered)
         {
             GUILayout.BeginHorizontal(_cardStyle!);
@@ -510,7 +540,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             GUILayout.Space(30f);
             GUILayout.Label(_mods.Count == 0 ? "У BepInEx\\plugins модів не знайдено." : "Нічого не знайдено.", _statusStyle);
         }
-        GUILayout.EndScrollView();
+        GUILayout.EndArea();
+        GUI.EndScrollView();
         GUILayout.EndArea();
     }
 
@@ -537,7 +568,23 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             (m.Description ?? string.Empty).IndexOf(_catalogSearch, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
 
         GUILayout.Space(6f);
-        GUILayout.BeginScrollView(Vector2.zero, false, true, GUILayout.Height(Mathf.Max(230f, height - 145f)));
+        var catalogScrollHeight = Mathf.Max(230f, height - 145f);
+        var catalogListRect = GUILayoutUtility.GetRect(0f, catalogScrollHeight, GUILayout.ExpandWidth(true));
+        if (Event.current.type == EventType.ScrollWheel && catalogListRect.Contains(Event.current.mousePosition))
+        {
+            _catalogScrollPos.y += Event.current.delta.y * 28f;
+            Event.current.Use();
+        }
+
+        var catalogContentHeight = Mathf.Max(
+            catalogScrollHeight,
+            filtered.Count * 82f + (filtered.Count == 0 ? 70f : 12f));
+        var catalogViewRect = new Rect(
+            0f, 0f, Mathf.Max(10f, catalogListRect.width - 14f), catalogContentHeight);
+        _catalogScrollPos = GUI.BeginScrollView(
+            catalogListRect, _catalogScrollPos, catalogViewRect, false, true,
+            GUI.skin.horizontalScrollbar, _wideVerticalScrollbarStyle!);
+        GUILayout.BeginArea(new Rect(0f, 0f, catalogViewRect.width, catalogViewRect.height));
         foreach (var item in filtered)
         {
             GUILayout.BeginHorizontal(_cardStyle!);
@@ -560,7 +607,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             GUILayout.Label(_catalogLoading ? "Завантаження..." : "Каталог порожній.", _statusStyle);
         }
 
-        GUILayout.EndScrollView();
+        GUILayout.EndArea();
+        GUI.EndScrollView();
         GUILayout.Label(_catalogMessage, _statusStyle);
         GUILayout.EndArea();
     }
@@ -1078,6 +1126,12 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         SetBackground(_inputStyle, _inputTexture!);
         _inputStyle.normal.textColor = TextPrimary;
         _inputStyle.focused.textColor = Color.white;
+
+        _wideVerticalScrollbarStyle = new GUIStyle(GUI.skin.verticalScrollbar)
+        {
+            fixedWidth = 14f,
+            stretchWidth = false
+        };
 
         _placeholderStyle = new GUIStyle(_inputStyle)
         {
