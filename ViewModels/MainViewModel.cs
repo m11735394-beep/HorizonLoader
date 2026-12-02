@@ -21,6 +21,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly ImageCacheService _imageCache;
     private readonly CancellationTokenSource _shutdown = new();
     private CancellationTokenSource? _searchDebounceCts;
+    private CancellationTokenSource? _accentSaveCts;
+    private bool _configReady;
     private readonly HashSet<string> _verifiedPluginKeys = new(StringComparer.OrdinalIgnoreCase);
 
     public ObservableCollection<ModItem> Mods { get; } = [];
@@ -119,7 +121,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string ClearCacheText => Language == "EN" ? "Clear cache" : "Очистити кеш";
     public string BackupText => Language == "EN" ? "Open save backups folder" : "Відкрити папку бекапів";
     public string AboutTitleText => Language == "EN" ? "About HorizonLoader" : "Про HorizonLoader";
-    public string AboutDescText => Language == "EN" ? "HorizonLoader • TLD mod management for the current test branch." : "HorizonLoader v1.0 • керування модами TLD для поточної тестової гілки.";
+    public string AboutDescText => Language == "EN" ? "HorizonLoader • TLD mod management for the current test branch." : "HorizonLoader • керування модами TLD для поточної тестової гілки.";
     public string GitHubText => Language == "EN" ? "Open GitHub repository" : "Відкрити репозиторій GitHub";
     public string CurrentLauncherVersionText => Language == "EN"
         ? $"Current version: {CurrentLauncherVersion}"
@@ -164,6 +166,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
             ApplyAccentBrush();
         if (e.PropertyName == nameof(AppConfig.TileDashboardMode))
             OnPropertyChanged(nameof(IsClassicDashboard));
+
+        if (e.PropertyName is nameof(AppConfig.AccentColor) or nameof(AppConfig.AccentHue))
+        {
+            ApplyAccentBrush();
+            if (_configReady)
+                _ = ScheduleConfigSaveAsync();
+        }
     }
 
     public bool IsClassicDashboard => !Config.TileDashboardMode;
@@ -293,6 +302,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 Mods, Config.ModsPath, Config.GamePath, _shutdown.Token);
 
             RebuildDerivedLists();
+            RebuildDashboardTiles();
+            _configReady = true;
             RebuildDashboardTiles();
             StatusText = Config.ModLoaderDetected
                 ? (Language == "EN" ? $"Ready • {Config.ModLoaderStatus}" : $"Готовий • {Config.ModLoaderStatus}")
@@ -448,14 +459,70 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void RebuildDashboardTiles()
     {
         DashboardTiles.Clear();
+        var latestInstalled = InstalledMods.FirstOrDefault();
+        var recommended = PopularMods
+            .Take(2)
+            .Select(m => m.Name)
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .ToList();
+
         var source = new Dictionary<string, DashboardTile>(StringComparer.OrdinalIgnoreCase)
         {
-            ["GameStatus"] = new("GameStatus", Language == "EN" ? "Game Status" : "Статус гри", Config.ModLoaderStatus, Config.GamePath),
-            ["InstalledMods"] = new("InstalledMods", Language == "EN" ? "Installed Mods" : "Встановлені моди", InstalledCount.ToString(), ActiveLibraryText),
-            ["Catalog"] = new("Catalog", Language == "EN" ? "Catalog" : "Каталог", Mods.Count.ToString(), CuratedEntriesText),
-            ["BepInEx"] = new("BepInEx", "BepInEx", Config.ModLoaderDetected ? "OK" : "Not detected", Config.DetectedLoaderFile),
-            ["FpsBoost"] = new("FpsBoost", "FPS Boost", Config.EnableUnityPerformanceMode ? "ON" : "OFF", "Unity Performance Pack"),
-            ["Updates"] = new("Updates", Language == "EN" ? "Updates" : "Оновлення", CurrentLauncherVersion, LauncherUpdateStatus)
+            ["GameStatus"] = new(
+                "GameStatus",
+                Language == "EN" ? "Game Status" : "Статус гри",
+                Config.ModLoaderStatus,
+                string.IsNullOrWhiteSpace(Config.GamePath) ? "The Long Drive folder is not configured." : Config.GamePath,
+                Language == "EN" ? "Launch game" : "Запустити гру",
+                Language == "EN" ? "Open settings" : "Налаштування"),
+
+            ["InstalledMods"] = new(
+                "InstalledMods",
+                Language == "EN" ? "Installed Mods" : "Встановлені моди",
+                InstalledCount.ToString(),
+                latestInstalled is null
+                    ? (Language == "EN" ? "No installed mods yet." : "Встановлених модів поки немає.")
+                    : (Language == "EN" ? $"Latest: {latestInstalled.Name}" : $"Останній: {latestInstalled.Name}"),
+                Language == "EN" ? "Toggle latest" : "Перемкнути останній",
+                Language == "EN" ? "Backup saves" : "Бекап сейвів"),
+
+            ["Catalog"] = new(
+                "Catalog",
+                Language == "EN" ? "Catalog" : "Каталог",
+                Mods.Count.ToString(),
+                recommended.Count == 0
+                    ? (Language == "EN" ? "Recommended mods appear here." : "Тут з'являться рекомендовані моди.")
+                    : (Language == "EN" ? "Recommended: " + string.Join(", ", recommended) : "Рекомендовані: " + string.Join(", ", recommended)),
+                Language == "EN" ? "Open catalog" : "Відкрити каталог",
+                Language == "EN" ? "Recommended mods" : "Рекомендовані"),
+
+            ["BepInEx"] = new(
+                "BepInEx",
+                "BepInEx",
+                Config.ModLoaderDetected
+                    ? (Language == "EN" ? "Detected" : "Виявлено")
+                    : (Language == "EN" ? "Not detected" : "Не знайдено"),
+                string.IsNullOrWhiteSpace(Config.DetectedLoaderFile) ? "BepInEx/plugins" : Config.DetectedLoaderFile,
+                Language == "EN" ? "Installed mods" : "Встановлені моди",
+                Language == "EN" ? "Open settings" : "Налаштування"),
+
+            ["FpsBoost"] = new(
+                "FpsBoost",
+                "FPS Boost",
+                Config.EnableUnityPerformanceMode ? "ON" : "OFF",
+                Language == "EN" ? "Unity Performance Pack • high priority • D3D11" : "Unity Performance Pack • високий пріоритет • D3D11",
+                Language == "EN" ? "Toggle FPS Boost" : "Перемкнути FPS Boost",
+                Language == "EN" ? "Open settings" : "Налаштування"),
+
+            ["Updates"] = new(
+                "Updates",
+                Language == "EN" ? "Updates" : "Оновлення",
+                CurrentLauncherVersion,
+                string.IsNullOrWhiteSpace(LauncherUpdateStatus)
+                    ? (Language == "EN" ? "Launcher and catalog are up to date." : "Лаунчер і каталог актуальні.")
+                    : LauncherUpdateStatus,
+                Language == "EN" ? "Check updates" : "Перевірити оновлення",
+                Language == "EN" ? "Open settings" : "Налаштування")
         };
 
         var order = Config.DashboardTileOrder?.Count > 0
@@ -467,6 +534,91 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         foreach (var tile in source.Values.Where(tile => !order.Contains(tile.Id, StringComparer.OrdinalIgnoreCase)))
             DashboardTiles.Add(tile);
+    }
+
+    private async Task ScheduleConfigSaveAsync()
+    {
+        _accentSaveCts?.Cancel();
+        _accentSaveCts?.Dispose();
+        _accentSaveCts = CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token);
+        var token = _accentSaveCts.Token;
+
+        try
+        {
+            await Task.Delay(250, token);
+            await _modService.SaveConfigAsync(Config);
+        }
+        catch (OperationCanceledException) { }
+        catch { }
+    }
+
+    [RelayCommand]
+    private async Task DashboardAction(string? action)
+    {
+        switch (action)
+        {
+            case "LaunchGame":
+                await LaunchGame();
+                break;
+            case "OpenSettings":
+                ShowSettings();
+                break;
+            case "ToggleLatest":
+                await ToggleLatestInstalledMod();
+                break;
+            case "BackupSaves":
+                await BackupSaves();
+                break;
+            case "OpenCatalog":
+            case "RecommendedMods":
+                ShowCatalog();
+                break;
+            case "OpenInstalled":
+                ShowInstalled();
+                break;
+            case "ToggleFps":
+                Config.EnableUnityPerformanceMode = !Config.EnableUnityPerformanceMode;
+                await _modService.SaveConfigAsync(Config);
+                RebuildDashboardTiles();
+                break;
+            case "CheckUpdates":
+                await CheckForLauncherUpdate();
+                break;
+        }
+    }
+
+    private async Task ToggleLatestInstalledMod()
+    {
+        var mod = InstalledMods.FirstOrDefault();
+        if (mod is null)
+        {
+            _ = ShowToastAsync(Language == "EN" ? "No installed mods to toggle." : "Немає встановлених модів для перемикання.");
+            return;
+        }
+
+        await _modService.SetModEnabledAsync(
+            mod, Config.ModsPath, Config.GamePath, mod.IsEnabled, _shutdown.Token);
+        await _modService.SaveConfigAsync(Config);
+        RebuildDerivedLists();
+        StatusText = mod.IsEnabled
+            ? $"Enabled • {mod.Name}"
+            : $"Disabled • {mod.Name}";
+    }
+
+    [RelayCommand]
+    private async Task BackupSaves()
+    {
+        try
+        {
+            var backup = await _modService.BackupSavesAsync(_shutdown.Token);
+            StatusText = Language == "EN" ? $"Save backup created • {backup}" : $"Бекап сейвів створено • {backup}";
+            _ = ShowToastAsync(StatusText);
+        }
+        catch (Exception ex)
+        {
+            StatusText = Language == "EN" ? $"Backup failed • {ex.Message}" : $"Бекап не створено • {ex.Message}";
+            _ = ShowToastAsync(StatusText);
+        }
     }
 
     public async Task SaveDashboardTileOrderAsync()
@@ -1063,10 +1215,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         _searchDebounceCts?.Cancel();
         _searchDebounceCts?.Dispose();
+        _accentSaveCts?.Cancel();
+        _accentSaveCts?.Dispose();
         _shutdown.Cancel();
     }
 
-    public sealed record DashboardTile(string Id, string Title, string Value, string Description);
+    public sealed record DashboardTile(
+        string Id,
+        string Title,
+        string Value,
+        string Description,
+        string PrimaryAction,
+        string SecondaryAction);
     private sealed class VerifiedModRecord
     {
         public string Guid { get; set; } = string.Empty;
