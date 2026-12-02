@@ -260,8 +260,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 }
             });
 
+            var installedSnapshot = await Application.Current.Dispatcher.InvokeAsync(() => Mods.ToList());
             await _modService.RefreshInstallationStateAsync(
-                Mods, Config.ModsPath, Config.GamePath, _shutdown.Token);
+                installedSnapshot, Config.ModsPath, Config.GamePath, _shutdown.Token);
 
             await Application.Current.Dispatcher.InvokeAsync(() => RebuildDerivedLists());
             var updateTask = await Application.Current.Dispatcher.InvokeAsync(CheckForModUpdatesAsync);
