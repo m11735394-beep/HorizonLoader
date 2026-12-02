@@ -15,6 +15,7 @@ public sealed class ModService
 {
     private static readonly Dictionary<string, string> _translationCache = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, Task<string>> _githubReadmeCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, Task<GitHubRelease?>> _githubReleaseCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, string> _githubBannerCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, string> _githubYouTubeCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly object _githubCacheLock = new();
@@ -82,10 +83,52 @@ public sealed class ModService
                 var json = await Http.GetStringAsync(config.CatalogUrl, ct);
                 catalog = JsonSerializer.Deserialize<List<ModItem>>(json, JsonOptions) ?? [];
             }
-            catch { }
+            catch
+            {
+                // Keep the built-in catalog available when the online catalog is offline.
+            }
         }
+
         if (catalog.Count == 0)
             catalog = JsonSerializer.Deserialize<List<ModItem>>(FallbackCatalog, JsonOptions) ?? [];
+
+        // Discovery is deliberately limited to two Search API requests. Release
+        // metadata and README content are fetched later, only after user action.
+        if (config.UseOnlineCatalog)
+        {
+            try
+            {
+                var discovered = await DiscoverLiveGitHubModsAsync(ct);
+                var knownRepositories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var item in catalog)
+                {
+                    var repository = TryGetGitHubRepository(item.SourceUrl, item.Id);
+                    if (!string.IsNullOrWhiteSpace(repository))
+                        knownRepositories.Add(repository);
+                }
+
+                foreach (var item in discovered)
+                {
+                    var repository = TryGetGitHubRepository(item.SourceUrl, item.Id);
+                    if (string.IsNullOrWhiteSpace(repository) || !knownRepositories.Add(repository))
+                        continue;
+
+                    if (catalog.Count >= 100)
+                        break;
+
+                    catalog.Add(item);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch
+            {
+                // Search failures (including rate limits) never hide curated entries.
+            }
+        }
+
         foreach (var mod in catalog)
         {
             if (mod.IsLiveDiscovery)
@@ -103,7 +146,8 @@ public sealed class ModService
                 mod.CompatibilityStatusKind = "Legacy";
                 mod.CanInstall = !string.IsNullOrWhiteSpace(mod.DownloadUrl);
             }
-            else if (string.IsNullOrWhiteSpace(mod.DownloadUrl))
+            else if (string.IsNullOrWhiteSpace(mod.DownloadUrl) &&
+                     TryGetGitHubRepository(mod.SourceUrl, mod.Id) is null)
             {
                 mod.CompatibilityStatus = "Немає файлів релізу";
                 mod.CompatibilityStatusKind = "Missing";
@@ -461,115 +505,113 @@ public sealed class ModService
     {
         var endpoints = new[]
         {
-            "https://api.github.com/search/repositories?q=%22The+Long+Drive%22&sort=stars&per_page=50",
-            "https://api.github.com/search/repositories?q=topic:the-long-drive&per_page=50",
-            "https://api.github.com/search/repositories?q=%22TLD%22+mod+OR+loader&per_page=50"
+            "https://api.github.com/search/repositories?q=%22The+Long+Drive%22+mod&sort=updated&per_page=60",
+            "https://api.github.com/search/repositories?q=topic:the-long-drive&per_page=60"
         };
 
+        // Exactly two Search API requests, regardless of how many repositories
+        // are returned. No per-repository release, tree, or README calls here.
         var responses = await Task.WhenAll(endpoints.Select(endpoint =>
             SearchGitHubRepositoriesSafeAsync(endpoint, ct)));
 
         var repositories = responses
             .SelectMany(response => response?.Items ?? [])
             .Where(IsRelevantGitHubMod)
+            .Where(repo => !IsHorizonLoaderRepository(repo))
             .GroupBy(GetRepositoryKey, StringComparer.OrdinalIgnoreCase)
             .Select(group => group.First())
-            .Where(repo => !IsHorizonLoaderRepository(repo))
+            .Take(100)
             .ToList();
 
         var result = new List<ModItem>(repositories.Count);
-        using var gate = new SemaphoreSlim(6, 6);
-
-        var tasks = repositories.Select(async repo =>
+        foreach (var repo in repositories)
         {
-            await gate.WaitAsync(ct);
-            try
-            {
-                if (string.IsNullOrWhiteSpace(repo.FullName))
-                    return null;
+            ct.ThrowIfCancellationRequested();
+            if (string.IsNullOrWhiteSpace(repo.FullName))
+                continue;
 
-                var verification = await ResolveVerifiedGitHubAssetAsync(repo, ct);
-                var release = verification.Release;
-                var asset = verification.Asset;
+            var evidence = string.Join(" ",
+                repo.Name ?? string.Empty,
+                repo.Description ?? string.Empty,
+                string.Join(" ", repo.Topics ?? []));
+            var current = ContainsCurrentBuildMarker(evidence);
+            var legacy = !current && ContainsLegacyBuildMarker(evidence);
+            var supportedVersion = current
+                ? AppConfig.CurrentTestBuild
+                : legacy
+                    ? AppConfig.LegacyBuild
+                    : "Unverified";
 
-                var current = verification.IsCurrentBuild;
-                var legacy = verification.IsLegacyBuild;
-                var hasAsset = asset is not null && !string.IsNullOrWhiteSpace(asset.BrowserDownloadUrl);
-                var isZip = asset?.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) == true;
-
-                return new ModItem
-                {
-                    Id = "github:" + repo.FullName,
-                    Name = CleanDisplayName(repo.Name ?? repo.FullName.Split('/').Last()),
-                    Version = release?.TagName ?? "source",
-                    Author = repo.Owner?.Login ?? repo.FullName.Split('/')[0],
-                    Stars = repo.StargazersCount,
-                    LastUpdated = release?.PublishedAt ?? repo.UpdatedAt,
-                    Description = string.IsNullOrWhiteSpace(repo.Description)
-                        ? "Discovered from GitHub. Open the details panel for the full README."
-                        : repo.Description!,
-                    Category = GuessCategory((repo.Name ?? string.Empty) + " " + (repo.Description ?? string.Empty)),
-                    ImageUrl = string.Empty,
-                    DownloadUrl = asset?.BrowserDownloadUrl ?? string.Empty,
-                    SourceUrl = repo.HtmlUrl ?? "https://github.com/" + repo.FullName,
-                    FileName = asset?.Name ?? string.Empty,
-                    InstallPath = hasAsset && isZip ? string.Empty : hasAsset ? "BepInEx/plugins/" + asset!.Name : string.Empty,
-                    InstallMode = hasAsset && isZip ? "GameRoot" : "Plugin",
-                    SupportedGameVersion = current ? AppConfig.CurrentTestBuild : AppConfig.LegacyBuild,
-                    IsLiveDiscovery = true,
-                    IsVerifiedCompatibility = current,
-                    CompatibilityStatus = !hasAsset
-                        ? "Немає файлів релізу"
-                        : current
-                            ? "Робочий • V2024.11.26b"
-                            : legacy
-                                ? "Застарілий (2023)"
-                                : "Застарілий (2023)",
-                    CompatibilityStatusKind = !hasAsset ? "Missing" : current ? "Current" : "Legacy",
-                    CanInstall = hasAsset
-                };
-            }
-            catch (OperationCanceledException)
+            result.Add(new ModItem
             {
-                throw;
-            }
-            catch
-            {
-                return null;
-            }
-            finally
-            {
-                gate.Release();
-            }
-        }).ToArray();
-
-        foreach (var task in tasks)
-        {
-            var mod = await task;
-            if (mod is not null)
-                result.Add(mod);
+                Id = "github:" + repo.FullName,
+                Name = CleanDisplayName(repo.Name ?? repo.FullName.Split('/').Last()),
+                Version = "latest",
+                Author = repo.Owner?.Login ?? repo.FullName.Split('/')[0],
+                Stars = repo.StargazersCount,
+                LastUpdated = repo.UpdatedAt,
+                Description = string.IsNullOrWhiteSpace(repo.Description)
+                    ? "GitHub project. Open Details to load its README."
+                    : repo.Description!,
+                Category = GuessCategory((repo.Name ?? string.Empty) + " " + (repo.Description ?? string.Empty)),
+                ImageUrl = string.Empty,
+                DownloadUrl = string.Empty,
+                SourceUrl = repo.HtmlUrl ?? "https://github.com/" + repo.FullName,
+                FileName = string.Empty,
+                InstallPath = string.Empty,
+                InstallMode = "Plugin",
+                SupportedGameVersion = supportedVersion,
+                IsLiveDiscovery = true,
+                IsVerifiedCompatibility = current,
+                CompatibilityStatus = current
+                    ? "Робочий • V2024.11.26b"
+                    : legacy
+                        ? "Застарілий (2023)"
+                        : "Сумісність не перевірена",
+                CompatibilityStatusKind = current ? "Current" : legacy ? "Legacy" : "Unknown",
+                CanInstall = true
+            });
         }
 
-        return result
-            .GroupBy(mod => mod.Id, StringComparer.OrdinalIgnoreCase)
-            .Select(group => group.First())
-            .ToList();
+        return result;
+    }
+
+    private static async Task<GitHubRelease?> GetGitHubReleaseAsync(string repository, CancellationToken ct)
+    {
+        Task<GitHubRelease?> task;
+        lock (_githubCacheLock)
+        {
+            if (!_githubReleaseCache.TryGetValue(repository, out task!))
+            {
+                task = FetchGitHubReleaseAsync(repository);
+                _githubReleaseCache[repository] = task;
+            }
+        }
+
+        return await task.WaitAsync(ct);
+    }
+
+    private static async Task<GitHubRelease?> FetchGitHubReleaseAsync(string repository)
+    {
+        try
+        {
+            var endpoint = $"https://api.github.com/repos/{repository}/releases/latest";
+            return await GetGitHubJsonAsync<GitHubRelease>(endpoint, CancellationToken.None);
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private async Task<(GitHubRelease? Release, GitHubAsset? Asset, bool IsCurrentBuild, bool IsLegacyBuild)>
         ResolveVerifiedGitHubAssetAsync(GitHubRepository repo, CancellationToken ct)
     {
-        GitHubRelease? release = null;
-        try
-        {
-            release = await GetGitHubJsonAsync<GitHubRelease>(
-                $"https://api.github.com/repos/{repo.FullName}/releases/latest", ct);
-        }
-        catch (HttpRequestException)
-        {
-            // No published release: continue with the default branch tree.
-        }
+        var repository = repo.FullName ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(repository))
+            return (null, null, false, false);
 
+        var release = await GetGitHubReleaseAsync(repository, ct);
         var asset = release?.Assets?
             .Where(a => IsSupportedReleaseAsset(a.Name))
             .OrderByDescending(a => ScoreReleaseAsset(a.Name))
@@ -584,43 +626,9 @@ public sealed class ModService
             release?.Body ?? string.Empty,
             asset?.Name ?? string.Empty);
 
-        var current = ContainsCurrentBuildMarker(evidence);
-        var legacy = ContainsLegacyBuildMarker(evidence);
-
-        if (asset is not null)
-            return (release, asset, current, legacy);
-
-        // Some projects publish the binary in the default branch instead of releases.
-        if (!string.IsNullOrWhiteSpace(repo.DefaultBranch))
-        {
-            try
-            {
-                var treeUrl = $"https://api.github.com/repos/{repo.FullName}/git/trees/{Uri.EscapeDataString(repo.DefaultBranch)}?recursive=1";
-                var tree = await GetGitHubJsonAsync<GitHubTreeResponse>(treeUrl, ct);
-                var treeAsset = tree?.Tree?
-                    .Where(item => string.Equals(item.Type, "blob", StringComparison.OrdinalIgnoreCase))
-                    .Where(item => IsSupportedReleaseAsset(item.Path))
-                    .OrderByDescending(item => ScoreReleaseAsset(item.Path))
-                    .FirstOrDefault();
-
-                if (treeAsset is not null)
-                {
-                    var raw = $"https://raw.githubusercontent.com/{repo.FullName}/{Uri.EscapeDataString(repo.DefaultBranch)}/{treeAsset.Path}";
-                    var sourceAsset = new GitHubAsset
-                    {
-                        Name = Path.GetFileName(treeAsset.Path),
-                        BrowserDownloadUrl = raw
-                    };
-                    return (null, sourceAsset, current, legacy);
-                }
-            }
-            catch
-            {
-                // A repository without a readable recursive tree is simply not installable.
-            }
-        }
-
-        return (release, null, current, legacy);
+        return (release, asset,
+            ContainsCurrentBuildMarker(evidence),
+            ContainsLegacyBuildMarker(evidence));
     }
 
     private static bool IsSupportedReleaseAsset(string name) =>
@@ -649,8 +657,7 @@ public sealed class ModService
     {
         try
         {
-            return await GetGitHubJsonAsync<GitHubSearchResponse>(
-                endpoint, ct);
+            return await GetGitHubJsonAsync<GitHubSearchResponse>(endpoint, ct);
         }
         catch (OperationCanceledException)
         {
@@ -845,30 +852,85 @@ public sealed class ModService
     private async Task<string> ResolveDownloadUrlAsync(ModItem mod, CancellationToken ct)
     {
         var direct = mod.DownloadUrl?.Trim() ?? string.Empty;
+        var directIsReleasePage = false;
+
+        if (Uri.TryCreate(direct, UriKind.Absolute, out var directUri) &&
+            directUri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase))
+        {
+            var parts = directUri.AbsolutePath.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+            directIsReleasePage = parts.Length == 2 ||
+                (parts.Length >= 3 &&
+                 parts[2].Equals("releases", StringComparison.OrdinalIgnoreCase) &&
+                 (parts.Length == 3 ||
+                  (parts.Length >= 4 && parts[3].Equals("latest", StringComparison.OrdinalIgnoreCase))));
+        }
+
         if (!string.IsNullOrWhiteSpace(direct) &&
             !direct.StartsWith("https://api.github.com/", StringComparison.OrdinalIgnoreCase) &&
-            !direct.StartsWith("http://api.github.com/", StringComparison.OrdinalIgnoreCase))
+            !direct.StartsWith("http://api.github.com/", StringComparison.OrdinalIgnoreCase) &&
+            !directIsReleasePage)
+        {
             return direct;
+        }
 
         var repository = TryGetGitHubRepository(mod.SourceUrl, mod.Id);
+        if (repository is null && directIsReleasePage)
+            repository = TryGetGitHubRepository(direct, mod.Id);
+
         if (repository is null)
             throw new InvalidOperationException($"Mod \"{mod.Name}\" has no direct download URL.");
-        var verification = await ResolveVerifiedGitHubAssetAsync(new GitHubRepository { FullName = repository }, ct);
-        var url = verification.Asset?.BrowserDownloadUrl;
-        if (string.IsNullOrWhiteSpace(url))
-            throw new InvalidOperationException($"No downloadable release asset was found for \"{mod.Name}\".");
-        return url;
+
+        var verification = await ResolveVerifiedGitHubAssetAsync(
+            new GitHubRepository { FullName = repository, Name = mod.Name, Description = mod.Description },
+            ct);
+        var asset = verification.Asset;
+        if (asset is null || string.IsNullOrWhiteSpace(asset.BrowserDownloadUrl))
+            throw new InvalidOperationException($"No downloadable .dll or .zip release asset was found for \"{mod.Name}\".");
+
+        var isZip = asset.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+        mod.DownloadUrl = asset.BrowserDownloadUrl!;
+        mod.FileName = SanitizeFileName(asset.Name);
+        mod.Version = verification.Release?.TagName ?? mod.Version;
+        mod.LastUpdated = verification.Release?.PublishedAt ?? mod.LastUpdated;
+        mod.InstallMode = isZip ? "GameRoot" : "Plugin";
+        mod.InstallPath = isZip ? string.Empty : "BepInEx/plugins/" + mod.FileName;
+
+        if (verification.IsCurrentBuild)
+        {
+            mod.SupportedGameVersion = AppConfig.CurrentTestBuild;
+            mod.IsVerifiedCompatibility = true;
+            mod.CompatibilityStatusKind = "Current";
+            mod.CompatibilityStatus = "Робочий • V2024.11.26b";
+        }
+        else if (verification.IsLegacyBuild)
+        {
+            mod.SupportedGameVersion = AppConfig.LegacyBuild;
+            mod.IsVerifiedCompatibility = false;
+            mod.CompatibilityStatusKind = "Legacy";
+            mod.CompatibilityStatus = "Застарілий (2023)";
+        }
+
+        mod.CanInstall = true;
+        return mod.DownloadUrl;
     }
 
     public async Task DownloadModAsync(ModItem mod, string modsPath, string gamePath, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(mod.DownloadUrl)) throw new InvalidOperationException($"Mod \\\"{mod.Name}\\\" has no download URL.");
-        if (mod.InstallMode == "Plugin" && !DetectModLoader(gamePath).IsBepInEx)
-            throw new InvalidOperationException("This mod targets BepInEx on V2024.11.26b_test. Install BepInEx first.");
-        if (string.Equals(mod.SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException($"The mod \\\"{mod.Name}\\\" is marked {AppConfig.LegacyBuild} and is not safe for {AppConfig.CurrentTestBuild}.");
+        if (string.IsNullOrWhiteSpace(mod.DownloadUrl) &&
+            TryGetGitHubRepository(mod.SourceUrl, mod.Id) is null)
+            throw new InvalidOperationException($"Mod \"{mod.Name}\" has no download URL.");
+
+        // A discovered GitHub result has no release URL until the user clicks
+        // Install. Resolve it now and cache the release response by repository.
         var downloadUrl = await ResolveDownloadUrlAsync(mod, ct);
         mod.DownloadUrl = downloadUrl;
+
+        if (string.Equals(mod.SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException($"The mod \"{mod.Name}\" is marked {AppConfig.LegacyBuild} and is not safe for {AppConfig.CurrentTestBuild}.");
+
+        if (mod.InstallMode == "Plugin" && !DetectModLoader(gamePath).IsBepInEx)
+            throw new InvalidOperationException("This mod targets BepInEx on V2024.11.26b_test. Install BepInEx first.");
+
         var root = GetInstallRoot(mod, modsPath, gamePath);
         Directory.CreateDirectory(root);
         mod.IsDownloading = true;
