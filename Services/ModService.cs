@@ -22,6 +22,7 @@ public sealed class ModService
     private const string LegacyTldRegistrySource = "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/WorkshopDatabase8.6/Workshop";
     private static readonly Dictionary<string, string> _githubBannerCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, string> _githubYouTubeCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, Task<NexusModMetadata>> _nexusMetadataCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly object _githubCacheLock = new();
     private static string _githubToken = string.Empty;
     public sealed record ModLoaderInfo(bool IsInstalled, string Status, string DetectedFile, bool IsBepInEx);
@@ -131,6 +132,25 @@ public sealed class ModService
             }
         }
 
+        var nexusMods = catalog.Where(m => IsNexusModsUrl(m.SourceUrl)).ToList();
+        if (nexusMods.Count > 0)
+        {
+            using var nexusGate = new SemaphoreSlim(3, 3);
+            await Task.WhenAll(nexusMods.Select(async mod =>
+            {
+                await nexusGate.WaitAsync(ct);
+                try
+                {
+                    await GetNexusModMetadataAsync(mod, ct);
+                    if (config.Language != "EN" && !string.IsNullOrWhiteSpace(mod.Description))
+                        mod.Description = await TranslateToUkrainianAsync(mod.Description, ct);
+                }
+                catch (OperationCanceledException) { throw; }
+                catch { }
+                finally { nexusGate.Release(); }
+            }));
+        }
+
         foreach (var mod in catalog)
         {
             if (mod.IsLiveDiscovery)
@@ -183,13 +203,33 @@ public sealed class ModService
     {
         if (!IsNexusModsUrl(mod.SourceUrl)) return new NexusModMetadata();
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, mod.SourceUrl);
+        var key = mod.SourceUrl.Trim();
+        Task<NexusModMetadata> task;
+        lock (_githubCacheLock)
+        {
+            if (!_nexusMetadataCache.TryGetValue(key, out task!))
+            {
+                task = FetchNexusModMetadataAsync(mod.SourceUrl);
+                _nexusMetadataCache[key] = task;
+            }
+        }
+
+        var metadata = await task.WaitAsync(ct);
+        if (!string.IsNullOrWhiteSpace(metadata.Title)) mod.Name = metadata.Title;
+        if (!string.IsNullOrWhiteSpace(metadata.Description)) mod.Description = metadata.Description;
+        if (!string.IsNullOrWhiteSpace(metadata.ImageUrl)) mod.ImageUrl = metadata.ImageUrl;
+        return metadata;
+    }
+
+    private static async Task<NexusModMetadata> FetchNexusModMetadataAsync(string url)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/158.0 Safari/537.36");
         request.Headers.Accept.ParseAdd("text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
-        using var response = await Http.SendAsync(request, HttpCompletionOption.ResponseContentRead, ct);
+        using var response = await Http.SendAsync(request, HttpCompletionOption.ResponseContentRead, CancellationToken.None);
         response.EnsureSuccessStatusCode();
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync(CancellationToken.None);
         var title = HtmlDecode(ExtractMetaContent(html, "og:title"));
         var image = ExtractMetaContent(html, "og:image");
         var description = HtmlDecode(ExtractMetaContent(html, "og:description"));
@@ -200,10 +240,6 @@ public sealed class ModService
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (match.Success) description = HtmlDecode(StripHtml(match.Groups[1].Value));
         }
-
-        if (!string.IsNullOrWhiteSpace(title)) mod.Name = title;
-        if (!string.IsNullOrWhiteSpace(description)) mod.Description = description;
-        if (IsUsableBannerUrl(image)) mod.ImageUrl = image!;
 
         return new NexusModMetadata
         {
