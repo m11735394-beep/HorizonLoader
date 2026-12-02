@@ -77,8 +77,12 @@ jobs:
             throw "Broad GitHub catalog search configuration is missing."
           }
 
-          if ($main -notmatch 'VirtualizingStackPanel') {
-            throw "Catalog virtualization is missing."
+          if ($main -notmatch '<WrapPanel Orientation="Horizontal" HorizontalAlignment="Left"/>') {
+            throw "Adaptive catalog WrapPanel is missing."
+          }
+
+          if ($main -notmatch 'Width="290"') {
+            throw "Catalog card width is not fixed at 290."
           }
 
           Write-Host "Static audit passed."
