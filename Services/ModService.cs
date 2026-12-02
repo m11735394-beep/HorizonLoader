@@ -7,6 +7,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using System.Reflection;
 using HorizonLoader.Models;
 
 namespace HorizonLoader.Services;
@@ -26,6 +27,7 @@ public sealed class ModService
     private static readonly object _githubCacheLock = new();
     private static string _githubToken = string.Empty;
     public sealed record ModLoaderInfo(bool IsInstalled, string Status, string DetectedFile, bool IsBepInEx);
+    public sealed record LauncherUpdateInfo(string CurrentVersion, string LatestVersion, string DownloadUrl, bool IsUpdateAvailable);
 
     private static readonly HttpClient Http = CreateHttpClient();
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
@@ -1704,6 +1706,171 @@ public sealed class ModService
         });
         return Task.CompletedTask;
     }
+
+    private const string LatestLauncherReleaseApiUrl =
+        "https://api.github.com/repos/m11735394-beep/HorizonLoader/releases/latest";
+
+    public async Task<LauncherUpdateInfo> CheckForLauncherUpdateAsync(CancellationToken ct = default)
+    {
+        // This is deliberately user-triggered: one request to the official latest-release endpoint.
+        var release = await GetGitHubJsonAsync<GitHubRelease>(LatestLauncherReleaseApiUrl, ct);
+        if (release is null || string.IsNullOrWhiteSpace(release.TagName))
+            throw new InvalidOperationException("GitHub did not return a valid latest HorizonLoader release.");
+
+        var assemblyVersion = Assembly.GetExecutingAssembly().GetName().Version ?? new Version(1, 0, 0, 0);
+        var currentVersion = NormalizeLauncherVersion(assemblyVersion);
+        var latestVersion = ParseLauncherReleaseVersion(release.TagName);
+        var latestVersionText = "v" + latestVersion.ToString(3);
+        var isUpdateAvailable = latestVersion > currentVersion;
+
+        var asset = release.Assets.FirstOrDefault(candidate =>
+            string.Equals(candidate.Name, "HorizonLoader-win-x64.zip", StringComparison.OrdinalIgnoreCase));
+
+        if (isUpdateAvailable && (asset is null || !IsOfficialLauncherAssetUrl(asset.BrowserDownloadUrl)))
+            throw new InvalidOperationException("A newer release exists, but its official HorizonLoader-win-x64.zip asset is missing or invalid.");
+
+        return new LauncherUpdateInfo(
+            FormatLauncherVersion(currentVersion),
+            latestVersionText,
+            asset?.BrowserDownloadUrl ?? string.Empty,
+            isUpdateAvailable);
+    }
+
+    private static Version ParseLauncherReleaseVersion(string tagName)
+    {
+        var match = Regex.Match(tagName.Trim(), @"^[vV]?(?<version>\d+(?:\.\d+){1,3})");
+        if (!match.Success || !Version.TryParse(match.Groups["version"].Value, out var parsed))
+            throw new InvalidOperationException($"GitHub release tag '{tagName}' is not a valid numeric version.");
+
+        return NormalizeLauncherVersion(parsed);
+    }
+
+    private static Version NormalizeLauncherVersion(Version version) =>
+        new(version.Major, version.Minor, Math.Max(0, version.Build), Math.Max(0, version.Revision));
+
+    private static string FormatLauncherVersion(Version version) =>
+        $"v{version.Major}.{version.Minor}.{Math.Max(0, version.Build)}";
+
+    private static bool IsOfficialLauncherAssetUrl(string? value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
+        uri.Scheme == Uri.UriSchemeHttps &&
+        uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) &&
+        uri.AbsolutePath.StartsWith("/m11735394-beep/HorizonLoader/releases/download/", StringComparison.OrdinalIgnoreCase);
+
+    public async Task StartLauncherUpdateAsync(
+        LauncherUpdateInfo update,
+        int currentProcessId,
+        CancellationToken ct = default)
+    {
+        if (update is null || !update.IsUpdateAvailable)
+            throw new InvalidOperationException("There is no confirmed launcher update to install.");
+        if (!IsOfficialLauncherAssetUrl(update.DownloadUrl))
+            throw new InvalidOperationException("The launcher update URL is not an official HorizonLoader GitHub release asset.");
+        if (currentProcessId <= 0)
+            throw new ArgumentOutOfRangeException(nameof(currentProcessId));
+
+        var updateRoot = Path.Combine(Path.GetTempPath(), "HorizonLoaderUpdate_" + Guid.NewGuid().ToString("N"));
+        var stagingDirectory = Path.Combine(updateRoot, "staged");
+        var archivePath = Path.Combine(updateRoot, "HorizonLoader-win-x64.zip");
+        var scriptPath = Path.Combine(updateRoot, "update_horizon.cmd");
+
+        try
+        {
+            Directory.CreateDirectory(stagingDirectory);
+            using (var response = await Http.GetAsync(update.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, ct))
+            {
+                response.EnsureSuccessStatusCode();
+                const long maxArchiveSize = 1024L * 1024L * 1024L;
+                if (response.Content.Headers.ContentLength is > maxArchiveSize)
+                    throw new InvalidOperationException("The release archive is unexpectedly large.");
+
+                await using var destination = new FileStream(archivePath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 131072, true);
+                await response.Content.CopyToAsync(destination, ct);
+            }
+
+            using (var archive = ZipFile.OpenRead(archivePath))
+            {
+                var stagingRoot = Path.GetFullPath(stagingDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                    + Path.DirectorySeparatorChar;
+                foreach (var entry in archive.Entries)
+                {
+                    var entryPath = Path.GetFullPath(Path.Combine(stagingDirectory, entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
+                    if (!entryPath.StartsWith(stagingRoot, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException("The release ZIP contains an unsafe file path.");
+
+                    var unixFileType = (entry.ExternalAttributes >> 16) & 0xF000;
+                    if (unixFileType == 0xA000)
+                        throw new InvalidDataException("The release ZIP contains an unsupported symbolic link.");
+                }
+
+                archive.ExtractToDirectory(stagingDirectory);
+            }
+
+            if (!File.Exists(Path.Combine(stagingDirectory, "HorizonLoader.exe")) ||
+                !File.Exists(Path.Combine(stagingDirectory, "HorizonInGameMenu.dll")))
+                throw new InvalidDataException("The release ZIP is incomplete: HorizonLoader.exe or HorizonInGameMenu.dll is missing.");
+
+            var installDirectory = Path.GetFullPath(AppContext.BaseDirectory);
+            var batchScript = $@"@echo off
+setlocal DisableDelayedExpansion
+chcp 65001 >nul
+set ""UPDATE_ROOT={EscapeBatchValue(updateRoot)}""
+set ""SOURCE_DIR=%UPDATE_ROOT%\staged""
+set ""TARGET_DIR={EscapeBatchValue(installDirectory)}""
+set ""APP_PID={currentProcessId}""
+timeout /t 2 /nobreak >nul
+
+:WAIT_FOR_LAUNCHER_EXIT
+tasklist /FI ""PID eq %APP_PID%"" /NH | findstr /C:""%APP_PID%"" >nul
+if not errorlevel 1 (
+    timeout /t 1 /nobreak >nul
+    goto WAIT_FOR_LAUNCHER_EXIT
+)
+
+xcopy ""%SOURCE_DIR%\*"" ""%TARGET_DIR%\"" /E /Y /I
+if errorlevel 1 exit /b 1
+
+start """" ""%TARGET_DIR%\HorizonLoader.exe""
+rd /s /q ""%SOURCE_DIR%""
+del /q ""%UPDATE_ROOT%\HorizonLoader-win-x64.zip""
+(goto) 2>nul & del ""%~f0""
+";
+
+            await File.WriteAllTextAsync(scriptPath, batchScript, new UTF8Encoding(false), ct);
+            var commandInterpreter = Environment.GetEnvironmentVariable("ComSpec");
+            if (string.IsNullOrWhiteSpace(commandInterpreter))
+                commandInterpreter = "cmd.exe";
+
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = commandInterpreter,
+                Arguments = $"/c \"\"{scriptPath}\"\"",
+                WorkingDirectory = updateRoot,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WindowStyle = ProcessWindowStyle.Hidden
+            };
+
+            if (Process.Start(startInfo) is null)
+                throw new InvalidOperationException("Windows could not start the launcher update script.");
+        }
+        catch
+        {
+            try
+            {
+                if (Directory.Exists(updateRoot))
+                    Directory.Delete(updateRoot, recursive: true);
+            }
+            catch
+            {
+                // Best-effort cleanup must not hide the actual updater failure.
+            }
+            throw;
+        }
+    }
+
+    private static string EscapeBatchValue(string value) =>
+        value.Replace("%", "%%", StringComparison.Ordinal);
 
     public Task LaunchGameAsync(string gamePath, bool enableUnityPerformanceMode)
     {
