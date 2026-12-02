@@ -190,6 +190,7 @@ jobs:
           if ($workflow -notmatch 'softprops/action-gh-release@v2' -or
               $workflow -notmatch 'contents:\s+write' -or
               $workflow -notmatch 'make_latest:\s+true' -or
+              $workflow -notmatch 'generate_release_notes:\s+true' -or
               $workflow -notmatch 'needs\.build\.outputs\.release_tag' -or
               $workflow -notmatch '\$env:GITHUB_RUN_NUMBER' -or
               $workflow -notmatch '-p:Version=1\.0\.\$\{\{ github\.run_number \}\}') {
@@ -249,6 +250,23 @@ jobs:
 
           if ($plugin -match "\binit\s*;") {
             throw "init-only property detected in netstandard2.1 companion."
+          }
+
+          if ($plugin -notmatch 'WindowWidth = 760f' -or
+              $plugin -notmatch 'WindowHeight = 520f' -or
+              $plugin -notmatch 'OverlayColor' -or
+              $plugin -notmatch 'HORIZON OVERLAY' -or
+              $plugin -notmatch 'Time.unscaledDeltaTime' -or
+              $plugin -notmatch '_wasCursorVisible' -or
+              $plugin -notmatch '_prevLockState' -or
+              $plugin -notmatch 'OverlayTab.MyMods' -or
+              $plugin -notmatch 'OverlayTab.Catalog' -or
+              $plugin -notmatch 'OverlayTab.Notes' -or
+              $plugin -notmatch 'SaveBackups' -or
+              $plugin -notmatch 'DownloadCatalogItemAsync' -or
+              $plugin -notmatch 'ingame_notes.txt' -or
+              $plugin -notmatch 'GUI.TextArea') {
+            throw "The Steam-style in-game overlay feature set is incomplete."
           }
 
           if ($companionProject -notmatch 'UnityEngine\.Modules" Version="2021\.3\.33" IncludeAssets="compile"') {
@@ -516,5 +534,6 @@ jobs:
           draft: false
           prerelease: false
           make_latest: true
+          generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
