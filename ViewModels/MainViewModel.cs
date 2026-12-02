@@ -255,6 +255,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         try
         {
+            if (Config.EnableInGameMenu && Config.ModLoaderDetected)
+                await _modService.InstallCompanionAsync(Config.GamePath, _shutdown.Token);
+
             await _modService.BackupSavesAsync(_shutdown.Token);
             await _modService.LaunchGameAsync();
             StatusText = Language == "EN" ? "Save backup created • launching game" : "Бекап сейвів створено • запускаю гру";
