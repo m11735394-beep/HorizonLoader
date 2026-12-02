@@ -340,45 +340,117 @@ public sealed class ModService
 
     public async Task<IReadOnlyList<ModItem>> DiscoverLiveGitHubModsAsync(CancellationToken ct = default)
     {
-        const string endpoint = "https://api.github.com/search/repositories?q=%22The%20Long%20Drive%22%20mod&sort=updated&per_page=12";
-        var search = await Http.GetFromJsonAsync<GitHubSearchResponse>(endpoint, JsonOptions, ct);
-        var result = new List<ModItem>();
-        foreach (var repo in search?.Items ?? [])
+        var endpoints = new[]
         {
-            ct.ThrowIfCancellationRequested();
-            if (string.IsNullOrWhiteSpace(repo.FullName) || !ContainsLongDrive(repo.Name) && !ContainsLongDrive(repo.Description)) continue;
+            "https://api.github.com/search/repositories?q=%22The%20Long%20Drive%22&sort=stars&per_page=50",
+            "https://api.github.com/search/repositories?q=topic:the-long-drive&per_page=50",
+            "https://api.github.com/search/repositories?q=%22TLD%22%20mod%20OR%20loader&per_page=50"
+        };
+
+        var responses = await Task.WhenAll(endpoints.Select(endpoint =>
+            Http.GetFromJsonAsync<GitHubSearchResponse>(endpoint, JsonOptions, ct)));
+
+        var repositories = responses
+            .SelectMany(response => response?.Items ?? [])
+            .Where(IsRelevantGitHubMod)
+            .GroupBy(GetRepositoryKey, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.First())
+            .Where(repo => !IsHorizonLoaderRepository(repo))
+            .ToList();
+
+        var result = new List<ModItem>(repositories.Count);
+        using var releaseGate = new SemaphoreSlim(6, 6);
+
+        var tasks = repositories.Select(async repo =>
+        {
+            await releaseGate.WaitAsync(ct);
             try
             {
-                var release = await Http.GetFromJsonAsync<GitHubRelease>($"https://api.github.com/repos/{repo.FullName}/releases/latest", JsonOptions, ct);
+                if (string.IsNullOrWhiteSpace(repo.FullName))
+                    return null;
+
+                var release = await Http.GetFromJsonAsync<GitHubRelease>(
+                    $"https://api.github.com/repos/{repo.FullName}/releases/latest",
+                    JsonOptions, ct);
+
                 var asset = release?.Assets?
-            .Where(a => a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || a.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-            .OrderByDescending(a => ScoreReleaseAsset(a.Name))
-            .FirstOrDefault();
-                if (asset is null || string.IsNullOrWhiteSpace(asset.BrowserDownloadUrl)) continue;
+                    .Where(a => a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ||
+                                a.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                    .OrderByDescending(a => ScoreReleaseAsset(a.Name))
+                    .FirstOrDefault();
+
+                if (asset is null || string.IsNullOrWhiteSpace(asset.BrowserDownloadUrl))
+                    return null;
+
                 var isZip = asset.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
-                result.Add(new ModItem
+                return new ModItem
                 {
                     Id = "github:" + repo.FullName,
-                    Name = CleanDisplayName(repo.Name),
-                    Version = release?.TagName ?? "latest",
+                    Name = CleanDisplayName(repo.Name ?? repo.FullName.Split('/').Last()),
+                    Version = release.TagName ?? "latest",
                     Author = repo.Owner?.Login ?? repo.FullName.Split('/')[0],
-                    Description = string.IsNullOrWhiteSpace(repo.Description) ? "Discovered from GitHub. Review the release notes before installing." : repo.Description!,
-                    Category = GuessCategory(repo.Name + " " + repo.Description),
+                    Description = string.IsNullOrWhiteSpace(repo.Description)
+                        ? "Discovered from GitHub. Review the release notes before installing."
+                        : repo.Description!,
+                    Category = GuessCategory((repo.Name ?? string.Empty) + " " + (repo.Description ?? string.Empty)),
                     ImageUrl = string.Empty,
                     DownloadUrl = asset.BrowserDownloadUrl!,
                     SourceUrl = repo.HtmlUrl ?? "https://github.com/" + repo.FullName,
-                    FileName = asset.Name!,
+                    FileName = asset.Name,
                     InstallPath = isZip ? string.Empty : "BepInEx/plugins/" + asset.Name,
                     InstallMode = isZip ? "GameRoot" : "Plugin",
                     SupportedGameVersion = AppConfig.CurrentTestBuild,
                     IsLiveDiscovery = true,
                     IsVerifiedCompatibility = false
-                });
+                };
             }
-            catch { }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch
+            {
+                return null;
+            }
+            finally
+            {
+                releaseGate.Release();
+            }
+        }).ToArray();
+
+        foreach (var task in tasks)
+        {
+            var mod = await task;
+            if (mod is not null)
+                result.Add(mod);
         }
-        return result;
+
+        return result
+            .GroupBy(mod => mod.Id, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.First())
+            .ToList();
     }
+
+    private static bool IsRelevantGitHubMod(GitHubRepository repo)
+    {
+        if (string.IsNullOrWhiteSpace(repo.FullName))
+            return false;
+
+        var text = (repo.Name ?? string.Empty) + " " + (repo.Description ?? string.Empty);
+        return ContainsLongDrive(text) ||
+               text.Contains("TLD", StringComparison.OrdinalIgnoreCase) ||
+               text.Contains("mod", StringComparison.OrdinalIgnoreCase) ||
+               text.Contains("loader", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsHorizonLoaderRepository(GitHubRepository repo) =>
+        string.Equals(repo.FullName, "m11735394-beep/HorizonLoader", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(repo.Name, "HorizonLoader", StringComparison.OrdinalIgnoreCase);
+
+    private static string GetRepositoryKey(GitHubRepository repo) =>
+        !string.IsNullOrWhiteSpace(repo.FullName)
+            ? repo.FullName.Trim().Trim('/')
+            : repo.HtmlUrl?.Trim().TrimEnd('/') ?? repo.Name ?? Guid.NewGuid().ToString("N");
 
     private static bool ContainsLongDrive(string? text) => !string.IsNullOrWhiteSpace(text) && text.Contains("The Long Drive", StringComparison.OrdinalIgnoreCase);
     private static string CleanDisplayName(string name) => name.Replace('-', ' ').Replace('_', ' ').Trim();
