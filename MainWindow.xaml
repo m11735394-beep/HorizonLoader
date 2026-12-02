@@ -546,6 +546,25 @@
         </Grid>
        </Border>
 
+       <Border Style="{StaticResource SectionCard}" Padding="20" Margin="0,0,0,14">
+        <StackPanel>
+         <TextBlock Text="Кастомізація інтерфейсу" Foreground="White" FontSize="15" FontWeight="Bold"/>
+         <TextBlock Text="Акцент застосовується миттєво без перезапуску."
+                    Foreground="#7F8A9D" FontSize="11" Margin="0,3,0,12"/>
+         <TextBlock Text="Акцентний колір" Foreground="#AEB7C7" FontSize="10"/>
+         <StackPanel Orientation="Horizontal" Margin="0,7,0,12">
+          <Button Tag="#F59E0B" Content="Бурштиновий" Background="#F59E0B" Foreground="#111722" Padding="10,7" Margin="0,0,6,0" Click="AccentPreset_Click"/>
+          <Button Tag="#10B981" Content="Смарагдовий" Background="#10B981" Foreground="#07130E" Padding="10,7" Margin="0,0,6,0" Click="AccentPreset_Click"/>
+          <Button Tag="#3B82F6" Content="Неоново-синій" Background="#3B82F6" Foreground="White" Padding="10,7" Margin="0,0,6,0" Click="AccentPreset_Click"/>
+          <Button Tag="#8B5CF6" Content="Фіолетовий" Background="#8B5CF6" Foreground="White" Padding="10,7" Margin="0,0,6,0" Click="AccentPreset_Click"/>
+          <Button Tag="#EC4899" Content="Малиновий" Background="#EC4899" Foreground="White" Padding="10,7" Click="AccentPreset_Click"/>
+         </StackPanel>
+         <CheckBox IsChecked="{Binding Config.TileDashboardMode}" Content="Плитковий дашборд" Margin="0,4,0,0"/>
+         <TextBlock Text="У плитковому режимі шість блоків Головної можна перетягувати мишкою; порядок зберігається у конфігурації."
+                    Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
+        </StackPanel>
+       </Border>
+
        <Border Style="{StaticResource SectionCard}" Padding="18" Margin="0,0,0,14">
         <StackPanel>
          <TextBlock Text="Оптимізація The Long Drive (FPS Boost)"
