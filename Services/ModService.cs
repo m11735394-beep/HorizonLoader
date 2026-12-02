@@ -18,6 +18,8 @@ public sealed class ModService
     private static readonly Dictionary<string, Task<GitHubRelease?>> _githubReleaseCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly SemaphoreSlim _githubDiscoveryGate = new(1, 1);
     private static readonly TimeSpan GitHubDiscoveryCacheDuration = TimeSpan.FromHours(1);
+    private const string LegacyTldRegistryUrl = "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Workshop/modlist_3.json";
+    private const string LegacyTldRegistrySource = "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/WorkshopDatabase8.6/Workshop";
     private static readonly Dictionary<string, string> _githubBannerCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, string> _githubYouTubeCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly object _githubCacheLock = new();
@@ -94,28 +96,26 @@ public sealed class ModService
         if (catalog.Count == 0)
             catalog = JsonSerializer.Deserialize<List<ModItem>>(FallbackCatalog, JsonOptions) ?? [];
 
-        // Discovery is deliberately limited to two Search API requests. Release
-        // metadata and README content are fetched later, only after user action.
+        // Online discovery combines the old community TLDModLoader registry
+        // with paged GitHub discovery. Legacy entries are kept as 2023 Legacy.
         if (config.UseOnlineCatalog)
         {
             try
             {
+                var legacy = await LoadLegacyTldModLoaderCatalogAsync(ct);
                 var discovered = await DiscoverLiveGitHubModsAsync(ct);
-                var knownRepositories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var item in catalog)
-                {
-                    var repository = TryGetGitHubRepository(item.SourceUrl, item.Id);
-                    if (!string.IsNullOrWhiteSpace(repository))
-                        knownRepositories.Add(repository);
-                }
+                var knownKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-                foreach (var item in discovered)
+                foreach (var item in catalog)
+                    knownKeys.Add(GetCatalogIdentity(item));
+
+                foreach (var item in legacy.Concat(discovered))
                 {
-                    var repository = TryGetGitHubRepository(item.SourceUrl, item.Id);
-                    if (string.IsNullOrWhiteSpace(repository) || !knownRepositories.Add(repository))
+                    var key = GetCatalogIdentity(item);
+                    if (string.IsNullOrWhiteSpace(key) || !knownKeys.Add(key))
                         continue;
 
-                    if (catalog.Count >= 100)
+                    if (catalog.Count >= 600)
                         break;
 
                     catalog.Add(item);
@@ -127,7 +127,7 @@ public sealed class ModService
             }
             catch
             {
-                // Search failures (including rate limits) never hide curated entries.
+                // Remote discovery failures never hide curated entries.
             }
         }
 
@@ -497,6 +497,21 @@ public sealed class ModService
         return null;
     }
 
+    private static IReadOnlyList<string> BuildGitHubDiscoveryEndpoints()
+    {
+        var queries = new[] { "topic:the-long-drive", "topic:tld-mod", "%22The+Long+Drive%22" };
+        return queries.SelectMany(query => Enumerable.Range(1, 3)
+            .Select(page => $"https://api.github.com/search/repositories?q={query}&sort=updated&per_page=100&page={page}"))
+            .ToArray();
+    }
+
+    private static string GetCatalogIdentity(ModItem item)
+    {
+        if (!string.IsNullOrWhiteSpace(item.SourceUrl))
+            return item.SourceUrl.Trim().TrimEnd('/');
+        return item.Id?.Trim() ?? item.Name.Trim();
+    }
+
     private static async Task<List<GitHubRepository>> GetGitHubDiscoveryRepositoriesAsync(CancellationToken ct)
     {
         await _githubDiscoveryGate.WaitAsync(ct);
@@ -528,14 +543,9 @@ public sealed class ModService
                 }
             }
 
-            var endpoints = new[]
-            {
-                "https://api.github.com/search/repositories?q=%22The+Long+Drive%22+mod&sort=updated&per_page=60",
-                "https://api.github.com/search/repositories?q=topic:the-long-drive&per_page=60"
-            };
+            var endpoints = BuildGitHubDiscoveryEndpoints();
 
-            // The only GitHub Search API requests made by discovery: two total,
-            // cached on disk for one hour and shared by concurrent callers.
+            // Three pages for each of three community-focused queries; cached for one hour.
             var responses = await Task.WhenAll(endpoints.Select(endpoint =>
                 SearchGitHubRepositoriesSafeAsync(endpoint, ct)));
 
@@ -548,7 +558,7 @@ public sealed class ModService
                 .Where(repo => !IsHorizonLoaderRepository(repo))
                 .GroupBy(GetRepositoryKey, StringComparer.OrdinalIgnoreCase)
                 .Select(group => group.First())
-                .Take(100)
+                .Take(500)
                 .ToList();
 
             var newCache = new GitHubDiscoveryCache
