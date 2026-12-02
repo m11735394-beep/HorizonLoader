@@ -290,6 +290,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (mod is null)
             return;
 
+        if (!mod.CanInstall)
+        {
+            StatusText = $"Install blocked • {mod.CompatibilityStatus}";
+            _ = ShowToastAsync($"Install blocked: {mod.Name} has no .dll/.zip release asset.");
+            return;
+        }
+
         if (SelectedGameVersion == AppConfig.CurrentTestBuild &&
             string.Equals(
                 mod.SupportedGameVersion,
@@ -315,7 +322,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
             RememberInstalledMod(mod);
             await _modService.SaveConfigAsync(Config);
             StatusText = $"Installed • {mod.Name}";
-            RememberInstalledMod(mod);
             _ = ShowToastAsync($"Installed {mod.Name}");
         }
         catch (Exception ex)
@@ -341,6 +347,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             Mods.Add(mod);
             CustomModUrl = string.Empty;
             RebuildDerivedLists();
+            RememberInstalledMod(mod);
+            await _modService.SaveConfigAsync(Config);
             StatusText = $"Installed • {mod.Name}";
             _ = ShowToastAsync($"Installed {mod.Name}");
         }
