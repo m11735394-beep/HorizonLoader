@@ -2914,6 +2914,48 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         style.focused.background = texture;
     }
 
+    private static Texture2D CreateRoundedTexture(int width, int height, Color fill, Color border, float radius)
+    {
+        var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+        {
+            hideFlags = HideFlags.HideAndDontSave,
+            filterMode = FilterMode.Bilinear,
+            wrapMode = TextureWrapMode.Clamp
+        };
+
+        var edgeRadius = Mathf.Max(1f, radius);
+        var innerRadius = Mathf.Max(0f, edgeRadius - 1f);
+
+        for (var y = 0; y < height; y++)
+        {
+            for (var x = 0; x < width; x++)
+            {
+                var px = x + 0.5f;
+                var py = y + 0.5f;
+                var dx = Mathf.Max(edgeRadius - px, 0f, px - (width - edgeRadius));
+                var dy = Mathf.Max(edgeRadius - py, 0f, py - (height - edgeRadius));
+                var distance = Mathf.Sqrt(dx * dx + dy * dy);
+
+                if (distance > edgeRadius)
+                {
+                    texture.SetPixel(x, y, Color.clear);
+                }
+                else if (distance > innerRadius)
+                {
+                    var t = Mathf.Clamp01(edgeRadius - distance);
+                    texture.SetPixel(x, y, Color.Lerp(border, fill, t));
+                }
+                else
+                {
+                    texture.SetPixel(x, y, fill);
+                }
+            }
+        }
+
+        texture.Apply(false, true);
+        return texture;
+    }
+
     private static Texture2D CreatePanelTexture(int width, int height, Color fill, Color border)
     {
         var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
