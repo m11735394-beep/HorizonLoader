@@ -379,7 +379,7 @@
 
   <Style TargetType="ComboBoxItem">
    <Setter Property="Foreground" Value="#F3F4F6"/>
-   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Background" Value="#161B26"/>
    <Setter Property="Padding" Value="12,9"/>
    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
    <Setter Property="Template">
