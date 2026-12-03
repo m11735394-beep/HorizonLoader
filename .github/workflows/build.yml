@@ -424,7 +424,7 @@ jobs:
               $main -notmatch 'HorizontalAlignment="Stretch"\s+Margin="5"' -or
               $main -notmatch '<UniformGrid Columns="5"\s*/>' -or
               $viewModel -notmatch 'i \+= 5' -or
-              $viewModel -notmatch 'filtered\.Skip\(i\)\.Take\(5\)' -or
+              $viewModel -notmatch 'var end = Math\.Min\(i \+ 5, filtered\.Count\)' -or
               $main -notmatch 'Padding="10,6"' -or
               $main -notmatch 'ModDetailsBannerHost' -or
               $main -notmatch 'ModDetailsVideoPreview_Click' -or
