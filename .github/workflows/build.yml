@@ -599,6 +599,20 @@ jobs:
               throw "The regular HorizonLoader.exe application host is missing."
           }
 
+          foreach ($requiredLegacyLoaderAsset in @(
+              "publish/tools/tldmodloader/TLDLoader.dll",
+              "publish/tools/tldmodloader/TLDLoader_Core/core.unity3d",
+              "publish/tools/tldmodloader/TLDLoader_Settings/settingsui.unity3d"
+          )) {
+              if (-not (Test-Path $requiredLegacyLoaderAsset)) {
+                  throw "Official TLDModLoader asset was not copied into publish output: $requiredLegacyLoaderAsset"
+              }
+              if ((Get-Item $requiredLegacyLoaderAsset).Length -le 0) {
+                  throw "Official TLDModLoader asset is empty: $requiredLegacyLoaderAsset"
+              }
+          }
+
+          Write-Host "Verified bundled TLDLoader.dll and Unity resources."
           Write-Host "Executable: $($exe.FullName)"
           Write-Host "Companion:  $($companion.FullName)"
           Write-Host "Publish directory:"
