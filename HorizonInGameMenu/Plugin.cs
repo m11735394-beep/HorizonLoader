@@ -371,9 +371,97 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     false));
             }
         }
+        QueueLegacyModStatuses(seenNames);
     }
 
-    private static string? FindPluginFailure(object pluginInfo, List<string> errors)
+        private void QueueLegacyModStatuses(HashSet<string> seenNames)
+    {
+        var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "TheLongDrive", "Mods");
+        if (!Directory.Exists(root)) return;
+
+        var lines = ReadLegacyLoaderLogLines();
+        IEnumerable<string> files;
+        try
+        {
+            files = Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories)
+                .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
+                               path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
+        }
+        catch { return; }
+
+        foreach (var path in files)
+        {
+            var name = Path.GetFileNameWithoutExtension(path);
+            if (string.IsNullOrWhiteSpace(name) || !seenNames.Add(name)) continue;
+
+            string? failure = null;
+            string? success = null;
+            foreach (var line in lines)
+            {
+                if (line.IndexOf(name, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                if (ContainsAny(line, "error", "exception", "failed", "could not", "unable", "missing"))
+                {
+                    failure = line; break;
+                }
+                if (ContainsAny(line, "loaded", "loading complete", "initialized", "initialised", "registered", "success"))
+                    success = line;
+            }
+
+            if (failure is not null)
+                _pendingPluginToasts.Enqueue(new PluginStatusToast("✕ Не запустився / Помилка: " + name, FitToastDetail(failure), false));
+            else if (success is not null)
+                _pendingPluginToasts.Enqueue(new PluginStatusToast("✓ Запрацювало: " + name, FitToastDetail(success), true));
+            else
+                _pendingPluginToasts.Enqueue(new PluginStatusToast(
+                    "⚠ Не підтверджено: " + name,
+                    "Мод знайдений у Documents\\TheLongDrive\\Mods, але output_log.txt не містить однозначного запису про завантаження.",
+                    false, true));
+        }
+    }
+
+    private List<string> ReadLegacyLoaderLogLines()
+    {
+        var result = new List<string>();
+        try
+        {
+            var root = Directory.GetParent(Paths.PluginPath)?.Parent?.FullName;
+            if (string.IsNullOrWhiteSpace(root)) return result;
+            foreach (var logPath in new[]
+            {
+                Path.Combine(root, "output_log.txt"),
+                Path.Combine(root, "TheLongDrive_Data", "output_log.txt"),
+                Path.Combine(root, "Player.log")
+            })
+            {
+                if (!File.Exists(logPath)) continue;
+                using var stream = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                const int maxBytes = 4 * 1024 * 1024;
+                var count = (int)Math.Min(stream.Length, maxBytes);
+                stream.Position = Math.Max(0L, stream.Length - count);
+                var buffer = new byte[count];
+                var readTotal = 0;
+                while (readTotal < buffer.Length)
+                {
+                    var read = stream.Read(buffer, readTotal, buffer.Length - readTotal);
+                    if (read <= 0) break;
+                    readTotal += read;
+                }
+                result.AddRange(Encoding.UTF8.GetString(buffer, 0, readTotal)
+                    .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries));
+            }
+        }
+        catch (Exception ex) { _logger?.LogDebug("HorizonLoader: legacy log read failed: " + ex.Message); }
+        return result;
+    }
+
+    private static bool ContainsAny(string value, params string[] tokens)
+    {
+        foreach (var token in tokens)
+            if (value.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+        return false;
+    }
+
+private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     {
         var identity = new List<string>();
         object? instance = null;
@@ -484,11 +572,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 GUI.color = new Color(1f, 1f, 1f, alpha);
                 GUI.DrawTexture(rect, _cardTexture!, ScaleMode.StretchToFill, false);
 
-                GUI.color = new Color(
-                    toast.IsSuccess ? GreenColor.r : RedColor.r,
-                    toast.IsSuccess ? GreenColor.g : RedColor.g,
-                    toast.IsSuccess ? GreenColor.b : RedColor.b,
-                    alpha);
+                var statusColor = toast.IsWarning ? YellowColor : (toast.IsSuccess ? GreenColor : RedColor);
+                GUI.color = new Color(statusColor.r, statusColor.g, statusColor.b, alpha);
                 GUI.DrawTexture(new Rect(rect.x, rect.y, 4f, rect.height), Texture2D.whiteTexture);
 
                 GUI.color = new Color(1f, 1f, 1f, alpha);
@@ -1792,13 +1877,15 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         public string Message { get; }
         public string Detail { get; }
         public bool IsSuccess { get; }
+        public bool IsWarning { get; }
         public float StartedAt { get; set; }
 
-        public PluginStatusToast(string message, string detail, bool isSuccess)
+        public PluginStatusToast(string message, string detail, bool isSuccess, bool isWarning = false)
         {
             Message = message;
             Detail = detail;
             IsSuccess = isSuccess;
+            IsWarning = isWarning;
         }
     }
 
