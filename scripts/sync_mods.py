@@ -521,13 +521,64 @@ def _write_verified_loader_asset(filename, data):
     return digest
 
 
+def _extract_loader_archive(archive_path, extract_root, archive_label):
+    """Safely extract a small upstream loader package and return provenance records."""
+    extracted = []
+    extract_root.mkdir(parents=True, exist_ok=True)
+    root_resolved = extract_root.resolve()
+
+    with zipfile.ZipFile(archive_path, "r") as archive:
+        for entry in archive.infolist():
+            normalized = entry.filename.replace("\\", "/").strip("/")
+            if not normalized or entry.is_dir():
+                continue
+
+            relative = Path(normalized)
+            if relative.is_absolute() or any(part in ("", ".", "..") for part in relative.parts):
+                log(f"Skipped unsafe path in {archive_label}: {entry.filename}")
+                continue
+            if entry.file_size <= 0 or entry.file_size > 100 * 1024 * 1024:
+                log(f"Skipped empty/oversized upstream payload in {archive_label}: {entry.filename}")
+                continue
+
+            destination = extract_root.joinpath(*relative.parts)
+            try:
+                destination.resolve().relative_to(root_resolved)
+            except ValueError:
+                log(f"Skipped path escaping loader mirror in {archive_label}: {entry.filename}")
+                continue
+
+            data = archive.read(entry)
+            if not data or len(data) > 100 * 1024 * 1024:
+                log(f"Skipped invalid-sized upstream payload in {archive_label}: {entry.filename}")
+                continue
+
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            if not destination.exists() or destination.read_bytes() != data:
+                temporary = destination.with_suffix(destination.suffix + ".tmp")
+                temporary.write_bytes(data)
+                temporary.replace(destination)
+
+            extracted.append({
+                "path": destination.relative_to(ROOT).as_posix(),
+                "source": f"{archive_label}!/{entry.filename}",
+                "size": len(data),
+                "sha256": hashlib.sha256(data).hexdigest(),
+            })
+
+    return extracted
+
+
 def sync_official_tld_loader_assets(workshop_root):
-    """Vendor the official KolbenLP loader binaries from its public Workshop branch."""
+    """Vendor KolbenLP's real managed loader and resource payloads; no version.dll is expected."""
     if not workshop_root or not workshop_root.is_dir():
         raise RuntimeError("The official KolbenLP Workshop clone is unavailable; cannot vendor TLDModLoader.")
 
-    # Prefer the canonical managed loader; use the renamed build only if the
-    # upstream project removes the canonical file.
+    # Start with a clean mirror to prevent obsolete or guessed bootstrap files
+    # from being carried into the package.
+    shutil.rmtree(TLD_LOADER_DIR, ignore_errors=True)
+    TLD_LOADER_DIR.mkdir(parents=True, exist_ok=True)
+
     tld_candidates = [
         workshop_root / "Workshop" / "TLDLoader.dll",
         workshop_root / "Workshop" / "TLDLoaderNew.dll",
@@ -536,132 +587,102 @@ def sync_official_tld_loader_assets(workshop_root):
     if tld_source is None:
         tld_source = next((path for path in workshop_root.rglob("TLDLoader.dll") if path.is_file()), None)
     if tld_source is None:
-        raise RuntimeError("Official KolbenLP branch contains neither Workshop/TLDLoader.dll nor a TLDLoader.dll fallback.")
+        raise RuntimeError("Official KolbenLP branch does not contain TLDLoader.dll.")
 
     tld_data = tld_source.read_bytes()
     if not _valid_pe_dll_bytes(tld_data):
         raise RuntimeError(f"Official managed loader is not a valid PE DLL: {tld_source}")
+
     tld_sha256 = _write_verified_loader_asset("TLDLoader.dll", tld_data)
+    upstream_files = [{
+        "path": "tools/tldmodloader/TLDLoader.dll",
+        "source": tld_source.relative_to(workshop_root).as_posix(),
+        "size": len(tld_data),
+        "sha256": tld_sha256,
+    }]
 
-    # The native bootstrap is included in the upstream loader/patcher packages.
-    package_candidates = [
-        workshop_root / "Workshop" / "ModLoader.zip",
-        workshop_root / "Workshop" / "TLDPatcherNew.zip",
-        workshop_root / "Workshop" / "TLDPatcher.zip",
-    ]
     workshop_folder = workshop_root / "Workshop"
-    if workshop_folder.is_dir():
-        package_candidates.extend(
-            path for path in workshop_folder.glob("*.zip")
-            if path.is_file() and
-            ("loader" in path.name.lower() or "patcher" in path.name.lower()) and
-            path not in package_candidates
-        )
-
-    version_data = None
-    version_origin = None
-    version_machine = None
-    for archive_path in package_candidates:
-        if not archive_path.is_file():
-            continue
+    patcher_candidates = [
+        workshop_folder / "TLDPatcherNew.zip",
+        workshop_folder / "TLDPatcher.zip",
+    ]
+    patcher_archive = next((path for path in patcher_candidates if path.is_file()), None)
+    if patcher_archive is not None:
         try:
-            with zipfile.ZipFile(archive_path, "r") as archive:
-                entries = [
-                    item for item in archive.infolist()
-                    if not item.is_dir() and Path(item.filename.replace("\\", "/")).name.lower() == "version.dll"
-                ]
-                for entry in entries:
-                    if entry.file_size <= 0 or entry.file_size > MAX_BYTES:
-                        continue
-                    candidate = archive.read(entry)
-                    if _valid_pe_dll_bytes(candidate):
-                        version_data = candidate
-                        version_origin = f"{archive_path.relative_to(workshop_root).as_posix()}!/{entry.filename}"
-                        version_machine = _pe_machine(candidate)
-                        break
-            if version_data is not None:
-                break
+            patcher_files = _extract_loader_archive(
+                patcher_archive, TLD_LOADER_DIR, patcher_archive.name)
+            upstream_files.extend(patcher_files)
+            log(f"Extracted {len(patcher_files)} official TLD loader resource files from {patcher_archive.name}.")
         except (OSError, zipfile.BadZipFile) as error:
-            log(f"Could not inspect official loader package {archive_path.name}: {error}")
+            log(f"Could not unpack optional TLD patcher resources ({patcher_archive.name}): {error}")
+    else:
+        log("Official Workshop branch has no TLDPatcherNew.zip/TLDPatcher.zip; TLDLoader.dll will still be mirrored.")
 
-    if version_data is None:
-        standalone = next((path for path in workshop_root.rglob("version.dll") if path.is_file()), None)
-        if standalone is not None:
-            candidate = standalone.read_bytes()
-            if _valid_pe_dll_bytes(candidate):
-                version_data = candidate
-                version_origin = standalone.relative_to(workshop_root).as_posix()
-                version_machine = _pe_machine(candidate)
+    # ModLoader.zip includes the upstream Workshop helper. Keep it in a
+    # separate ModLoader subtree; only managed loader resources are deployed
+    # into the game's Managed directory by HorizonLoader.
+    modloader_archive = workshop_folder / "ModLoader.zip"
+    if modloader_archive.is_file():
+        try:
+            modloader_files = _extract_loader_archive(
+                modloader_archive, TLD_LOADER_DIR, modloader_archive.name)
+            upstream_files.extend(modloader_files)
+            log(f"Extracted {len(modloader_files)} official files from ModLoader.zip.")
+        except (OSError, zipfile.BadZipFile) as error:
+            log(f"Could not unpack optional ModLoader.zip payload: {error}")
+    else:
+        log("Official Workshop branch has no ModLoader.zip; skipping its optional helper payload.")
 
-    if version_data is None:
-        inspected = []
-        for path in package_candidates:
-            if not path.is_file():
-                continue
-            try:
-                with zipfile.ZipFile(path, "r") as archive:
-                    names = archive.namelist()
-                    interesting = [name for name in names if any(token in name.lower() for token in ("version", "loader", "patcher"))]
-                    inspected.append(f"{path.name}: {interesting[:80]}")
-            except (OSError, zipfile.BadZipFile):
-                inspected.append(f"{path.name}: not a readable ZIP")
-        raise RuntimeError(
-            "Official KolbenLP source did not contain a valid version.dll in its standalone files "
-            f"or loader/patcher archives. Inspected archive entries: {inspected}"
-        )
-
-    # The Long Drive 2023 Windows client is 64-bit.
-    if version_machine != 0x8664:
-        raise RuntimeError(
-            f"Official version.dll has PE machine 0x{(version_machine or 0):04X}, expected AMD64 0x8664."
-        )
-
-    version_sha256 = _write_verified_loader_asset("version.dll", version_data)
     upstream_commit = subprocess.run(
         ["git", "-C", str(workshop_root), "rev-parse", "HEAD"],
         capture_output=True, text=True, check=True,
     ).stdout.strip()
+
     upstream_license = workshop_root / "LICENSE"
+    license_name = None
     if upstream_license.is_file():
         (TLD_LOADER_DIR / "LICENSE.upstream.txt").write_bytes(upstream_license.read_bytes())
+        license_name = "LICENSE.upstream.txt"
 
-    version_file = workshop_root / "Workshop" / "VERSION"
+    version_file = workshop_folder / "VERSION"
     upstream_version = version_file.read_text(encoding="utf-8-sig", errors="replace").strip() if version_file.is_file() else ""
+
+    core_bundle = TLD_LOADER_DIR / "TLDLoader_Core" / "core.unity3d"
+    if not core_bundle.is_file():
+        log("Warning: TLDLoader_Core/core.unity3d was not present in the upstream patcher archive.")
+    settings_bundle = TLD_LOADER_DIR / "TLDLoader_Settings" / "settingsui.unity3d"
+    if not settings_bundle.is_file():
+        log("Warning: TLDLoader_Settings/settingsui.unity3d was not present in the upstream patcher archive.")
+
     provenance = {
         "upstream": "https://gitlab.com/KolbenLP/WorkshopTLDMods",
         "upstream_branch": TLD_LOADER_UPSTREAM_BRANCH,
         "upstream_commit": upstream_commit,
         "upstream_version": upstream_version,
-        "license": "GPL-3.0-or-later (upstream LICENSE file included when present)",
-        "files": {
-            "version.dll": {
-                "source": version_origin,
-                "machine": f"0x{version_machine:04X}",
-                "sha256": version_sha256,
-                "size": len(version_data),
-            },
-            "TLDLoader.dll": {
-                "source": tld_source.relative_to(workshop_root).as_posix(),
-                "sha256": tld_sha256,
-                "size": len(tld_data),
-            },
-        },
+        "license_file": license_name,
+        "runtime_model": "Managed TLDLoader.dll + Unity resource directories; this upstream branch does not publish version.dll.",
+        "files": upstream_files,
     }
     (TLD_LOADER_DIR / "upstream.json").write_text(
         json.dumps(provenance, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     (TLD_LOADER_DIR / "README.md").write_text(
-        "# Official TLDModLoader binaries\n\n"
-        "Mirrored from KolbenLP's public WorkshopDatabase8.6 branch. See upstream.json for exact source paths, upstream commit and SHA-256 hashes.\n\n"
-        "- version.dll: native AMD64 bootstrap extracted from the upstream loader/patcher package.\n"
-        "- TLDLoader.dll: classic managed TLDLoader assembly.\n\n"
+        "# Official TLDModLoader files\n\n"
+        "Mirrored from KolbenLP's public WorkshopDatabase8.6 branch. "
+        "See upstream.json for the exact source commit, paths and SHA-256 hashes.\n\n"
+        "- TLDLoader.dll is the classic managed loader assembly.\n"
+        "- TLDLoader_Core/ and TLDLoader_Settings/ contain Unity resource bundles extracted from the official patcher archive.\n"
+        "- ModLoader/ contains the separately unpacked upstream Workshop helper package; it is not copied into the game installation.\n\n"
+        "This upstream release does not publish version.dll. HorizonLoader installs the managed loader and resources under TheLongDrive_Data/Managed.\n\n"
         "Upstream: https://gitlab.com/KolbenLP/WorkshopTLDMods\n",
         encoding="utf-8",
     )
+
     log(
-        "Verified and staged official TLDModLoader assets: "
-        f"version.dll from {version_origin}; TLDLoader.dll from {tld_source.relative_to(workshop_root)}; "
+        "Verified and staged official TLDModLoader payload: "
+        f"TLDLoader.dll ({len(tld_data)} bytes, SHA256 {tld_sha256}); "
+        f"{len(upstream_files) - 1} unpacked upstream files; "
         f"upstream commit {upstream_commit}; VERSION={upstream_version or 'not published'}."
     )
 
