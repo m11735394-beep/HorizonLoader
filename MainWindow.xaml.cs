@@ -187,7 +187,7 @@ public partial class MainWindow : Window
             System.Windows.Media.Imaging.BitmapSource? bannerImage = null;
             if (!string.IsNullOrWhiteSpace(bannerUrl))
             {
-                bannerImage = await vm.GetImageAsync(bannerUrl);
+                bannerImage = await vm.GetImageAsync(bannerUrl, 1280, ct);
                 if (bannerImage is not null)
                 {
                     ModDetailsBanner.Source = bannerImage;
@@ -208,7 +208,7 @@ public partial class MainWindow : Window
                 var videoId = ExtractYouTubeVideoId(_detailsVideoUrl);
                 if (!string.IsNullOrWhiteSpace(videoId))
                 {
-                    videoImage = await vm.GetImageAsync($"https://i.ytimg.com/vi/{videoId}/hqdefault.jpg");
+                    videoImage = await vm.GetImageAsync($"https://i.ytimg.com/vi/{videoId}/hqdefault.jpg", 640, ct);
                 }
 
                 // If README has no YouTube ID, use the repository's actual OG
@@ -742,7 +742,7 @@ public static class ImageCache
             if (window?.DataContext is not MainViewModel vm)
                 return;
 
-            var bitmap = await vm.GetImageAsync(url);
+            var bitmap = await vm.GetImageAsync(url, 480);
             if (bitmap is null)
                 return;
 
