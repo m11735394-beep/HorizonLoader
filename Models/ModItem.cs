@@ -14,6 +14,7 @@ public partial class ModItem : ObservableObject
     [ObservableProperty] private string description = string.Empty;
     [ObservableProperty] private string category = string.Empty;
     [ObservableProperty] private string imageUrl = string.Empty;
+    [ObservableProperty] private string bannerUrl = string.Empty;
     [ObservableProperty] private string downloadUrl = string.Empty;
     [ObservableProperty] private string fileName = string.Empty;
     [ObservableProperty] private string installPath = string.Empty;
@@ -70,17 +71,37 @@ public partial class ModItem : ObservableObject
 
     public bool IsCoreLoader => string.Equals(Category, "Core Loader", StringComparison.OrdinalIgnoreCase);
     public bool IsLegacy => string.Equals(SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase);
-    public string EnabledText => Language == "EN" ? "Enabled" : "Увімкнено";
-    [JsonIgnore]
-    public Brush CategoryAccentBrush => Category switch
+    public     [JsonIgnore]
+    public Brush CategoryAccentBrush => GetCategoryBrush(Category);
+
+    private static readonly IReadOnlyDictionary<string, Brush> CategoryBrushes = CreateCategoryBrushes();
+
+    private static IReadOnlyDictionary<string, Brush> CreateCategoryBrushes()
     {
-        "Core Loader" => new SolidColorBrush(Color.FromRgb(245, 158, 11)),
-        "Vehicles" => new SolidColorBrush(Color.FromRgb(56, 189, 248)),
-        "Gameplay" => new SolidColorBrush(Color.FromRgb(167, 139, 250)),
-        "Graphics" => new SolidColorBrush(Color.FromRgb(34, 211, 238)),
-        "Optimization" => new SolidColorBrush(Color.FromRgb(52, 211, 153)),
-        "Weapons" => new SolidColorBrush(Color.FromRgb(248, 113, 113)),
-        _ => new SolidColorBrush(Color.FromRgb(148, 163, 184))
+        var map = new Dictionary<string, Brush>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Core Loader"] = FrozenBrush(245, 158, 11),
+            ["Vehicles"] = FrozenBrush(56, 189, 248),
+            ["Gameplay"] = FrozenBrush(167, 139, 250),
+            ["Graphics"] = FrozenBrush(34, 211, 238),
+            ["Optimization"] = FrozenBrush(52, 211, 153),
+            ["Weapons"] = FrozenBrush(248, 113, 113)
+        };
+        return map;
+    }
+
+    private static Brush FrozenBrush(byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
+
+    private static Brush GetCategoryBrush(string? category) =>
+        !string.IsNullOrWhiteSpace(category) && CategoryBrushes.TryGetValue(category, out var brush)
+            ? brush
+            : CategoryBrushes.TryGetValue("Gameplay", out var fallback) ? fallback : Brushes.Gray;
+    _ => new SolidColorBrush(Color.FromRgb(148, 163, 184))
     };
 
     public string DownloadButtonText => IsExternalInstallOnly
