@@ -2545,7 +2545,7 @@ public sealed class ModService
                 }
 
                 throw new InvalidOperationException(
-                    $"Для мода "{mod.Name}" не знайдено сумісний GitHub Release/asset для 2023 Legacy. " +
+                    $"Для мода \"{mod.Name}\" не знайдено сумісний GitHub Release/asset для 2023 Legacy. " +
                     "Потрібен реліз із тегом 2023/legacy або випуск до 1 жовтня 2024 року.");
             }
 
