@@ -1578,9 +1578,9 @@ public sealed class ModService
         return "Gameplay";
     }
     /// <summary>
-    /// Detects the installed The Long Drive branch without changing any user setting.
-    /// Steam installations are classified from appmanifest_1017180.acf; non-Steam
-    /// installations fall back to the globalmanagers file timestamp.
+    /// Detects the exact installed The Long Drive version from Unity's
+    /// globalgamemanagers binary. File timestamps are deliberately ignored:
+    /// Steam/archives can rewrite them without changing the actual game build.
     /// </summary>
     public string DetectInstalledGameBranch(string gamePath)
     {
@@ -1590,6 +1590,51 @@ public sealed class ModService
         try
         {
             var fullGamePath = Path.GetFullPath(gamePath);
+            var globalManagers = Path.Combine(
+                fullGamePath,
+                "TheLongDrive_Data",
+                "globalgamemanagers");
+
+            if (File.Exists(globalManagers))
+            {
+                const int maxBytes = 512 * 1024;
+                using var stream = new FileStream(
+                    globalManagers,
+                    FileMode.Open,
+                    FileAccess.Read,
+                    FileShare.ReadWrite);
+
+                var length = (int)Math.Min(stream.Length, maxBytes);
+                if (length > 0)
+                {
+                    var bytes = new byte[length];
+                    var read = 0;
+                    while (read < length)
+                    {
+                        var count = stream.Read(bytes, read, length - read);
+                        if (count <= 0)
+                            break;
+                        read += count;
+                    }
+
+                    if (read > 0)
+                    {
+                        // Unity metadata is normally ASCII/UTF-8. Try both
+                        // decodings so malformed bytes cannot prevent detection.
+                        var ascii = Encoding.ASCII.GetString(bytes, 0, read);
+                        var utf8 = Encoding.UTF8.GetString(bytes, 0, read);
+
+                        var version = FindEmbeddedGameVersion(ascii)
+                                     ?? FindEmbeddedGameVersion(utf8);
+
+                        if (!string.IsNullOrWhiteSpace(version))
+                            return version;
+                    }
+                }
+            }
+
+            // Fallback for installations where globalgamemanagers cannot be
+            // opened: only a non-empty BetaKey inside UserConfig means Beta.
             var gameDirectory = new DirectoryInfo(fullGamePath);
             var commonDirectory = gameDirectory.Parent;
             var steamAppsDirectory = commonDirectory?.Parent;
@@ -1597,38 +1642,71 @@ public sealed class ModService
             if (steamAppsDirectory is not null &&
                 steamAppsDirectory.Name.Equals("steamapps", StringComparison.OrdinalIgnoreCase))
             {
-                var manifestPath = Path.Combine(steamAppsDirectory.FullName, "appmanifest_1017180.acf");
+                var manifestPath = Path.Combine(
+                    steamAppsDirectory.FullName,
+                    "appmanifest_1017180.acf");
+
                 if (File.Exists(manifestPath))
                 {
                     var manifest = File.ReadAllText(manifestPath);
-                    var betaMatch = Regex.Match(
+                    var userConfigMatch = Regex.Match(
                         manifest,
-                        @"""BetaKey""\s*""([^""]*)""",
-                        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+                        @"""UserConfig""\s*\{(?<block>.*?)\}",
+                        RegexOptions.IgnoreCase |
+                        RegexOptions.CultureInvariant |
+                        RegexOptions.Singleline);
 
-                    return betaMatch.Success && !string.IsNullOrWhiteSpace(betaMatch.Groups[1].Value)
-                        ? AppConfig.CurrentTestBuild
-                        : AppConfig.LegacyBuild;
+                    if (userConfigMatch.Success)
+                    {
+                        var betaMatch = Regex.Match(
+                            userConfigMatch.Groups["block"].Value,
+                            @"""BetaKey""\s*""(?<value>[^""]*)""",
+                            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+                        if (betaMatch.Success &&
+                            !string.IsNullOrWhiteSpace(betaMatch.Groups["value"].Value))
+                        {
+                            return AppConfig.CurrentTestBuild;
+                        }
+
+                        return AppConfig.LegacyBuild;
+                    }
                 }
             }
 
-            var globalManagers = Path.Combine(
-                fullGamePath,
-                "TheLongDrive_Data",
-                "globalgamemanagers");
-
-            if (!File.Exists(globalManagers))
-                return string.Empty;
-
-            var modifiedUtc = File.GetLastWriteTimeUtc(globalManagers);
-            return modifiedUtc >= new DateTime(2024, 11, 1, 0, 0, 0, DateTimeKind.Utc)
-                ? AppConfig.CurrentTestBuild
-                : AppConfig.LegacyBuild;
+            return string.Empty;
         }
         catch
         {
             return string.Empty;
         }
+    }
+
+    private static string? FindEmbeddedGameVersion(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return null;
+
+        var matches = Regex.Matches(
+            text,
+            @"v20\d{2}\.\d{2}\.\d{2}[a-zA-Z0-9_]*",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        // Prefer a real 2023/2024/2025 game build over unrelated version
+        // strings that might occur earlier in Unity metadata.
+        foreach (Match match in matches)
+        {
+            var value = match.Value;
+            if (value.Contains("2023", StringComparison.OrdinalIgnoreCase) ||
+                value.Contains("2024", StringComparison.OrdinalIgnoreCase) ||
+                value.Contains("2025", StringComparison.OrdinalIgnoreCase) ||
+                value.Contains("test", StringComparison.OrdinalIgnoreCase))
+            {
+                return value;
+            }
+        }
+
+        return matches.Count > 0 ? matches[0].Value : null;
     }
 
     public ModLoaderInfo DetectModLoader(string gamePath)
