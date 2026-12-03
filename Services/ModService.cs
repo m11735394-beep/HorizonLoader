@@ -3988,6 +3988,12 @@ public sealed class ModService
                DetectModLoader(gamePath).IsBepInEx;
     }
 
+    private static bool HasLegacyTldModLoader(string gamePath)
+    {
+        return !string.IsNullOrWhiteSpace(gamePath) &&
+               File.Exists(Path.Combine(gamePath, "version.dll"));
+    }
+
     private static bool IsDllMod(ModItem mod)
     {
         if (!string.IsNullOrWhiteSpace(mod.FileName) &&
@@ -4013,16 +4019,27 @@ public sealed class ModService
 
         if (mod.InstallMode == "Plugin")
         {
-            // BepInEx plugins belong in the game's BepInEx\plugins directory.
-            // Without BepInEx, preserve the legacy Mods folder behaviour.
             if (HasActiveBepInExPluginFolder(gamePath))
                 return Path.GetFullPath(gamePath);
+
+            if (HasLegacyTldModLoader(gamePath))
+                return Path.GetFullPath(modsPath);
+
+            if (IsDllMod(mod))
+                throw new InvalidOperationException(
+                    "Для встановлення DLL потрібен BepInEx 5 (winhttp.dll + BepInEx\\plugins) або TLDModLoader (version.dll).");
 
             return Path.GetFullPath(modsPath);
         }
 
         if (mod.InstallMode == "ModsFolder")
+        {
+            if (IsDllMod(mod) && !HasLegacyTldModLoader(gamePath))
+                throw new InvalidOperationException(
+                    "Папка Documents\\TheLongDrive\\Mods використовується для Legacy DLL лише з TLDModLoader (version.dll). Встановіть BepInEx 5 або TLDModLoader.");
+
             return Path.GetFullPath(modsPath);
+        }
 
         if (string.IsNullOrWhiteSpace(gamePath))
             throw new InvalidOperationException("Set the The Long Drive game directory first.");
