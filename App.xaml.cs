@@ -99,6 +99,7 @@ public partial class App : Application
             catch { }
 
             ReportException("Application startup / MainWindow initialization", ex);
+            await ShowEmergencyRecoveryAsync(ex);
             Shutdown(-1);
         }
     }
@@ -108,9 +109,8 @@ public partial class App : Application
         DispatcherUnhandledExceptionEventArgs e)
     {
         ReportException("DispatcherUnhandledException", e.Exception);
-
-        // The user gets a visible error and a crash log instead of a silent exit.
         e.Handled = true;
+        ShowEmergencyRecoveryDialog(e.Exception);
     }
 
     private static void OnDomainUnhandledException(
@@ -123,6 +123,12 @@ public partial class App : Application
         ReportException(
             $"AppDomain.UnhandledException (IsTerminating={e.IsTerminating})",
             exception);
+        try
+        {
+            if (Current.Dispatcher.HasShutdownStarted) return;
+            Current.Dispatcher.BeginInvoke(new Action(() => ShowEmergencyRecoveryDialog(exception)));
+        }
+        catch { }
     }
 
     private static void OnUnobservedTaskException(
@@ -131,6 +137,28 @@ public partial class App : Application
     {
         ReportException("TaskScheduler.UnobservedTaskException", e.Exception);
         e.SetObserved();
+    }
+
+    private static void ShowEmergencyRecoveryDialog(Exception exception)
+    {
+        try
+        {
+            if (Interlocked.CompareExchange(ref _crashDialogShown, 1, 0) != 0) return;
+            new EmergencyRecoveryWindow(exception).ShowDialog();
+        }
+        catch { }
+    }
+
+    private static async Task ShowEmergencyRecoveryAsync(Exception exception)
+    {
+        if (Interlocked.CompareExchange(ref _crashDialogShown, 1, 0) != 0) return;
+        try
+        {
+            var dialog = new EmergencyRecoveryWindow(exception);
+            dialog.ShowDialog();
+            await dialog.Completion;
+        }
+        catch { }
     }
 
     private static void ReportException(string source, Exception exception)
@@ -177,15 +205,102 @@ public partial class App : Application
                 ? "The crash log could not be written."
                 : $"Crash log: {logPath}";
 
-            MessageBox.Show(
-                $"{source}\n\n{exception.GetType().Name}: {exception.Message}\n\n{logLocation}",
-                "HorizonLoader — startup/runtime error",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            _ = logLocation;
         }
         catch
         {
             // Never allow the diagnostics UI itself to cause another crash.
+        }
+    }
+}
+
+internal sealed class EmergencyRecoveryWindow : Window
+{
+    private readonly TextBlock _status;
+    private readonly Button _recover;
+    private readonly TaskCompletionSource<bool> _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public Task Completion => _completion.Task;
+
+    public EmergencyRecoveryWindow(Exception exception)
+    {
+        Title = "HorizonLoader — Emergency Crash Recovery";
+        Width = 620;
+        Height = 300;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        ResizeMode = ResizeMode.NoResize;
+        Background = new SolidColorBrush(Color.FromRgb(11, 13, 18));
+        Foreground = Brushes.White;
+        ShowInTaskbar = true;
+
+        var root = new StackPanel { Margin = new Thickness(24) };
+        root.Children.Add(new TextBlock
+        {
+            Text = "HorizonLoader не зміг безпечно запуститися.",
+            FontSize = 20,
+            FontWeight = FontWeights.Bold,
+            Foreground = new SolidColorBrush(Color.FromRgb(245, 158, 11))
+        });
+        root.Children.Add(new TextBlock
+        {
+            Text = $"{exception.GetType().Name}: {exception.Message}",
+            Margin = new Thickness(0, 12, 0, 4),
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = Brushes.White
+        });
+        root.Children.Add(new TextBlock
+        {
+            Text = "Можна завантажити останній офіційний реліз HorizonLoader і замінити файли через Windows Robocopy.",
+            Margin = new Thickness(0, 0, 0, 14),
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = new SolidColorBrush(Color.FromRgb(174, 183, 199))
+        });
+        _status = new TextBlock
+        {
+            Text = "Оберіть дію.",
+            Margin = new Thickness(0, 0, 0, 14),
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = new SolidColorBrush(Color.FromRgb(251, 191, 36))
+        };
+        root.Children.Add(_status);
+
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        _recover = new Button { Content = "Перевірити та встановити екстрене оновлення", Padding = new Thickness(14, 9, 14, 9), Margin = new Thickness(0, 0, 8, 0) };
+        _recover.Click += Recover_Click;
+        var close = new Button { Content = "ОК (Закрити)", Padding = new Thickness(14, 9, 14, 9) };
+        close.Click += (_, _) => { _completion.TrySetResult(false); Close(); };
+        buttons.Children.Add(_recover);
+        buttons.Children.Add(close);
+        root.Children.Add(buttons);
+        Content = root;
+    }
+
+    private async void Recover_Click(object sender, RoutedEventArgs e)
+    {
+        _recover.IsEnabled = false;
+        _status.Text = "Перевіряю останній офіційний реліз GitHub...";
+        try
+        {
+            var service = new ModService();
+            var update = await service.CheckForLauncherUpdateAsync();
+            if (!update.IsUpdateAvailable)
+            {
+                _status.Text = $"Оновлення не потрібне. Поточна версія: {update.CurrentVersion}";
+                _recover.IsEnabled = true;
+                return;
+            }
+
+            _status.Text = $"Завантажую {update.LatestVersion}...";
+            var staging = await service.DownloadAndStageLauncherUpdateAsync(update);
+            service.StartRobocopyLauncherUpdate(staging);
+            _status.Text = "Файли передані Robocopy. Запустіть лаунчер знову після завершення копіювання.";
+            _completion.TrySetResult(true);
+            await Task.Delay(500);
+            Close();
+        }
+        catch (Exception ex)
+        {
+            _status.Text = $"Екстрене оновлення не вдалося: {ex.Message}";
+            _recover.IsEnabled = true;
         }
     }
 }
