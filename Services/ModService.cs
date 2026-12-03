@@ -1509,31 +1509,38 @@ public sealed class ModService
         return result;
     }
 
-    private static async Task<GitHubRelease?> GetGitHubReleaseAsync(string repository, CancellationToken ct)
+    private static async Task<GitHubRelease?> GetGitHubReleaseAsync(
+        string repository,
+        CancellationToken ct,
+        bool preferLegacyRelease = false)
     {
+        var cacheKey = repository + "|" + (preferLegacyRelease ? "legacy" : "latest");
         Task<GitHubRelease?> task;
         lock (_githubCacheLock)
         {
-            if (!_githubReleaseCache.TryGetValue(repository, out task!))
+            if (!_githubReleaseCache.TryGetValue(cacheKey, out task!))
             {
-                task = FetchGitHubReleaseAsync(repository);
-                _githubReleaseCache[repository] = task;
+                task = FetchGitHubReleaseAsync(repository, preferLegacyRelease);
+                _githubReleaseCache[cacheKey] = task;
             }
         }
 
         return await task.WaitAsync(ct);
     }
 
-    private static async Task<GitHubRelease?> FetchGitHubReleaseAsync(string repository)
+    private static async Task<GitHubRelease?> FetchGitHubReleaseAsync(
+        string repository,
+        bool preferLegacyRelease)
     {
         if (string.IsNullOrWhiteSpace(repository))
             return null;
 
-        var endpoint = $"https://api.github.com/repos/{repository}/releases/latest";
+        var endpoint = preferLegacyRelease
+            ? $"https://api.github.com/repos/{repository}/releases?per_page=100"
+            : $"https://api.github.com/repos/{repository}/releases/latest";
 
-        // GitHub API can temporarily return 429/403 even when the public
-        // github.com release page is still available. Retry once, then use
-        // the normal release HTML page as a no-API fallback.
+        // The legacy path intentionally does NOT fall back to /releases/latest:
+        // doing that could silently install a 2024/2025 build into a 2023 game.
         for (var attempt = 0; attempt < 2; attempt++)
         {
             try
@@ -1553,10 +1560,23 @@ public sealed class ModService
                         continue;
                     }
 
-                    return await FetchGitHubReleaseFromWebAsync(repository);
+                    return preferLegacyRelease
+                        ? null
+                        : await FetchGitHubReleaseFromWebAsync(repository);
                 }
 
                 response.EnsureSuccessStatusCode();
+
+                if (preferLegacyRelease)
+                {
+                    await using var releasesStream = await response.Content.ReadAsStreamAsync();
+                    var releases = await JsonSerializer.DeserializeAsync<List<GitHubRelease>>(
+                        releasesStream,
+                        JsonOptions);
+
+                    return SelectLegacyGitHubRelease(releases);
+                }
+
                 await using var stream = await response.Content.ReadAsStreamAsync();
                 return await JsonSerializer.DeserializeAsync<GitHubRelease>(stream, JsonOptions);
             }
@@ -1568,15 +1588,70 @@ public sealed class ModService
                     continue;
                 }
 
-                return await FetchGitHubReleaseFromWebAsync(repository);
+                return preferLegacyRelease
+                    ? null
+                    : await FetchGitHubReleaseFromWebAsync(repository);
             }
             catch
             {
-                return await FetchGitHubReleaseFromWebAsync(repository);
+                return preferLegacyRelease
+                    ? null
+                    : await FetchGitHubReleaseFromWebAsync(repository);
             }
         }
 
-        return await FetchGitHubReleaseFromWebAsync(repository);
+        return preferLegacyRelease
+            ? null
+            : await FetchGitHubReleaseFromWebAsync(repository);
+    }
+
+    private static GitHubRelease? SelectLegacyGitHubRelease(
+        IReadOnlyList<GitHubRelease>? releases)
+    {
+        if (releases is null || releases.Count == 0)
+            return null;
+
+        var cutoff = new DateTimeOffset(
+            2024, 10, 1, 0, 0, 0, TimeSpan.Zero);
+
+        return releases
+            .Where(release => release is not null && !release.Draft && !release.Prerelease)
+            .Select(release =>
+            {
+                var evidence = string.Join(
+                    " ",
+                    release.TagName ?? string.Empty,
+                    release.Name ?? string.Empty);
+
+                var explicitLegacy = ContainsLegacyReleaseMarker(evidence);
+                var releaseDate = release.PublishedAt ?? release.CreatedAt;
+                var beforeCutoff = releaseDate.HasValue && releaseDate.Value < cutoff;
+                var score = explicitLegacy ? 300 : beforeCutoff ? 200 : 0;
+
+                if (ContainsCurrentBuildMarker(evidence) && !explicitLegacy)
+                    score -= 100;
+
+                return new
+                {
+                    Release = release,
+                    Score = score,
+                    Date = releaseDate ?? DateTimeOffset.MinValue
+                };
+            })
+            .Where(candidate => candidate.Score > 0)
+            .OrderByDescending(candidate => candidate.Score)
+            .ThenByDescending(candidate => candidate.Date)
+            .Select(candidate => candidate.Release)
+            .FirstOrDefault();
+    }
+
+    private static bool ContainsLegacyReleaseMarker(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return false;
+
+        return text.Contains("2023", StringComparison.OrdinalIgnoreCase) ||
+               text.Contains("legacy", StringComparison.OrdinalIgnoreCase);
     }
 
     private static async Task<GitHubRelease?> FetchGitHubReleaseFromWebAsync(string repository)
@@ -1648,16 +1723,23 @@ public sealed class ModService
     }
 
     private async Task<(GitHubRelease? Release, GitHubAsset? Asset, bool IsCurrentBuild, bool IsLegacyBuild)>
-        ResolveVerifiedGitHubAssetAsync(GitHubRepository repo, CancellationToken ct)
+        ResolveVerifiedGitHubAssetAsync(
+            GitHubRepository repo,
+            CancellationToken ct,
+            bool preferLegacyRelease = false)
     {
         var repository = repo.FullName ?? string.Empty;
         if (string.IsNullOrWhiteSpace(repository))
             return (null, null, false, false);
 
-        var release = await GetGitHubReleaseAsync(repository, ct);
+        var release = await GetGitHubReleaseAsync(
+            repository,
+            ct,
+            preferLegacyRelease);
+
         var asset = release?.Assets?
             .Where(a => IsSupportedReleaseAsset(a.Name))
-            .OrderByDescending(a => ScoreReleaseAsset(a.Name))
+            .OrderByDescending(a => ScoreGitHubReleaseAsset(a.Name, preferLegacyRelease))
             .FirstOrDefault();
 
         var evidence = string.Join(" ",
@@ -2372,10 +2454,16 @@ public sealed class ModService
         catch { return string.Empty; }
     }
 
-    private async Task<string> ResolveDownloadUrlAsync(ModItem mod, CancellationToken ct)
+    private async Task<string> ResolveDownloadUrlAsync(
+        ModItem mod,
+        CancellationToken ct,
+        bool preferLegacyRelease = false)
     {
         var direct = mod.DownloadUrl?.Trim() ?? string.Empty;
         var directIsReleasePage = false;
+        var directIsGitHubReleaseAsset = TryGetGitHubReleaseRepository(
+            direct,
+            out var directReleaseRepository);
 
         if (Uri.TryCreate(direct, UriKind.Absolute, out var directUri) &&
             IsGitHubHost(directUri) &&
@@ -2397,14 +2485,21 @@ public sealed class ModService
                !direct.StartsWith("http://api.github.com/", StringComparison.OrdinalIgnoreCase)) &&
               !directIsReleasePage)))
         {
-            return direct;
+            if (!preferLegacyRelease ||
+                !directIsGitHubReleaseAsset ||
+                string.IsNullOrWhiteSpace(directReleaseRepository))
+            {
+                return direct;
+            }
         }
 
-        var repository = TryGetGitHubRepository(
-            mod.SourceUrl,
-            direct,
-            null,
-            mod.Id);
+        var repository = !string.IsNullOrWhiteSpace(directReleaseRepository)
+            ? directReleaseRepository
+            : TryGetGitHubRepository(
+                mod.SourceUrl,
+                direct,
+                null,
+                mod.Id);
 
         if (repository is null)
         {
@@ -2425,7 +2520,8 @@ public sealed class ModService
         {
             verification = await ResolveVerifiedGitHubAssetAsync(
                 new GitHubRepository { FullName = repository, Name = mod.Name, Description = mod.Description },
-                ct);
+                ct,
+                preferLegacyRelease);
         }
         catch (OperationCanceledException)
         {
@@ -2440,6 +2536,19 @@ public sealed class ModService
         var asset = verification.Asset;
         if (asset is null || string.IsNullOrWhiteSpace(asset.BrowserDownloadUrl))
         {
+            if (preferLegacyRelease)
+            {
+                if (directIsGitHubReleaseAsset &&
+                    ContainsLegacyReleaseMarker(direct))
+                {
+                    return direct;
+                }
+
+                throw new InvalidOperationException(
+                    $"Для мода "{mod.Name}" не знайдено сумісний GitHub Release/asset для 2023 Legacy. " +
+                    "Потрібен реліз із тегом 2023/legacy або випуск до 1 жовтня 2024 року.");
+            }
+
             var rawDllUrl = await FindGitHubRawDllUrlAsync(
                 repository,
                 ct,
@@ -2628,7 +2737,12 @@ public sealed class ModService
 
         // A discovered GitHub result has no release URL until the user clicks
         // Install. Resolve it now and cache the release response by repository.
-        var downloadUrl = await ResolveDownloadUrlAsync(mod, ct);
+        var installedBranch = DetectInstalledGameBranch(gamePath);
+        var preferLegacyRelease = AppConfig.IsLegacyGameVersion(installedBranch);
+        var downloadUrl = await ResolveDownloadUrlAsync(
+            mod,
+            ct,
+            preferLegacyRelease);
         mod.DownloadUrl = downloadUrl;
 
         if (AppConfig.IsLegacyGameVersion(mod.SupportedGameVersion) && !allowLegacy)
@@ -4667,7 +4781,12 @@ public sealed class ModService
             return nexusMod;
         }
 
-        var resolved = await ResolveDownloadUrlAsync(uri.ToString(), ct);
+        var preferLegacyRelease = AppConfig.IsLegacyGameVersion(
+            DetectInstalledGameBranch(gamePath));
+        var resolved = await ResolveDownloadUrlAsync(
+            uri.ToString(),
+            ct,
+            preferLegacyRelease);
         var sourcePath = new Uri(resolved).AbsolutePath;
         var sourceExtension = Path.GetExtension(sourcePath);
         var isGitHubHost = uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) ||
@@ -4693,25 +4812,71 @@ public sealed class ModService
         return mod;
     }
 
-    private static async Task<string> ResolveDownloadUrlAsync(string url, CancellationToken ct)
+    private static async Task<string> ResolveDownloadUrlAsync(
+        string url,
+        CancellationToken ct,
+        bool preferLegacyRelease = false)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
             return url;
 
-        if (IsDirectModFileUrl(url) || !IsGitHubHost(uri))
+        var isGitHubHost = IsGitHubHost(uri);
+        if (!isGitHubHost)
+            return url;
+
+        if (preferLegacyRelease &&
+            TryGetGitHubReleaseRepository(url, out var directRepository))
+        {
+            var legacyRelease = await GetGitHubReleaseAsync(
+                directRepository,
+                ct,
+                preferLegacyRelease: true);
+            var legacyAsset = legacyRelease?.Assets?
+                .Where(a => IsSupportedReleaseAsset(a.Name))
+                .OrderByDescending(a => ScoreGitHubReleaseAsset(a.Name, true))
+                .FirstOrDefault();
+
+            if (!string.IsNullOrWhiteSpace(legacyAsset?.BrowserDownloadUrl))
+                return legacyAsset.BrowserDownloadUrl!;
+
+            if (ContainsLegacyReleaseMarker(url))
+                return url;
+
+            throw new InvalidOperationException(
+                "Для 2023 Legacy не знайдено сумісний GitHub Release/asset.");
+        }
+
+        if (IsDirectModFileUrl(url))
             return url;
 
         var parts = uri.AbsolutePath.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length < 2) return url;
-        if (parts.Length >= 5 && string.Equals(parts[2], "releases", StringComparison.OrdinalIgnoreCase) && string.Equals(parts[3], "download", StringComparison.OrdinalIgnoreCase)) return url;
-        if (parts.Length == 2 || (parts.Length >= 4 && string.Equals(parts[2], "releases", StringComparison.OrdinalIgnoreCase)))
+        if (parts.Length < 2)
+            return url;
+
+        if (parts.Length == 2 ||
+            (parts.Length >= 4 && string.Equals(parts[2], "releases", StringComparison.OrdinalIgnoreCase)))
         {
-            var api = $"https://api.github.com/repos/{parts[0]}/{parts[1]}/releases/latest";
-            var release = await GetGitHubJsonAsync<GitHubRelease>(api, ct);
-            var asset = release?.Assets?.Where(a => a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || a.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)).OrderByDescending(a => ScoreReleaseAsset(a.Name)).FirstOrDefault();
-            if (!string.IsNullOrWhiteSpace(asset?.BrowserDownloadUrl)) return asset.BrowserDownloadUrl!;
+            var repository = parts[0] + "/" + parts[1];
+            var release = await GetGitHubReleaseAsync(
+                repository,
+                ct,
+                preferLegacyRelease);
+
+            var asset = release?.Assets?
+                .Where(a => IsSupportedReleaseAsset(a.Name))
+                .OrderByDescending(a => ScoreGitHubReleaseAsset(a.Name, preferLegacyRelease))
+                .FirstOrDefault();
+
+            if (!string.IsNullOrWhiteSpace(asset?.BrowserDownloadUrl))
+                return asset.BrowserDownloadUrl!;
+
+            if (preferLegacyRelease)
+                throw new InvalidOperationException(
+                    "Для 2023 Legacy не знайдено сумісний GitHub Release/asset.");
+
             throw new InvalidOperationException("The GitHub release has no .dll or .zip asset.");
         }
+
         return url;
     }
 
@@ -4962,6 +5127,16 @@ public sealed class ModService
         return null;
     }
 
+    private static int ScoreGitHubReleaseAsset(string name, bool preferLegacyRelease)
+    {
+        var score = ScoreReleaseAsset(name);
+
+        if (preferLegacyRelease && ContainsLegacyReleaseMarker(name))
+            score += 150;
+
+        return score;
+    }
+
     private static int ScoreReleaseAsset(string name)
     {
         var score = 0;
@@ -4971,6 +5146,31 @@ public sealed class ModService
         if (name.Contains("linux", StringComparison.OrdinalIgnoreCase) || name.Contains("macos", StringComparison.OrdinalIgnoreCase) || name.Contains("unix", StringComparison.OrdinalIgnoreCase)) score -= 100;
         if (name.Contains("arm64", StringComparison.OrdinalIgnoreCase) || name.Contains("x86", StringComparison.OrdinalIgnoreCase)) score -= 40;
         return score;
+    }
+
+    private static bool TryGetGitHubReleaseRepository(
+        string? url,
+        out string repository)
+    {
+        repository = string.Empty;
+        if (!Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri) ||
+            !IsGitHubHost(uri))
+        {
+            return false;
+        }
+
+        var parts = uri.AbsolutePath.Trim('/')
+            .Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+        if (parts.Length < 5 ||
+            !parts[2].Equals("releases", StringComparison.OrdinalIgnoreCase) ||
+            !parts[3].Equals("download", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        repository = parts[0] + "/" + parts[1];
+        return true;
     }
 
     private static string SanitizeFileName(string fileName)
@@ -5384,7 +5584,10 @@ public sealed class ModService
         [JsonPropertyName("tag_name")] public string? TagName { get; set; }
         [JsonPropertyName("name")] public string? Name { get; set; }
         [JsonPropertyName("body")] public string? Body { get; set; }
+        [JsonPropertyName("created_at")] public DateTimeOffset? CreatedAt { get; set; }
         [JsonPropertyName("published_at")] public DateTimeOffset? PublishedAt { get; set; }
+        [JsonPropertyName("draft")] public bool Draft { get; set; }
+        [JsonPropertyName("prerelease")] public bool Prerelease { get; set; }
         [JsonPropertyName("assets")] public List<GitHubAsset> Assets { get; set; } = [];
     }
     private sealed class GitHubTreeResponse { [JsonPropertyName("tree")] public List<GitHubTreeItem> Tree { get; set; } = []; }
