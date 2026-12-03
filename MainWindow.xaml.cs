@@ -62,7 +62,7 @@ public partial class MainWindow : Window
 
     internal Task InitializeBeforeDisplayAsync()
     {
-        if (_startupInitializationTask is not null)
+        if (_startupInitializationStarted && _startupInitializationTask is not null)
             return _startupInitializationTask;
 
         _startupInitializationStarted = true;
