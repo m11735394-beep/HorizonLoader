@@ -30,6 +30,11 @@
      </Grid.RowDefinitions>
      <Border Grid.Row="0" Height="76" CornerRadius="9,9,0,0" ClipToBounds="True" Background="#171C27">
       <Grid>
+       <Border Background="{Binding CategoryAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"
+               Width="42" Height="42" CornerRadius="10">
+        <Path Data="{Binding CategoryIconGeometry}" Fill="#F8FAFC" Width="22" Height="22"
+              Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+       </Border>
        <Image local:ImageCache.Url="{Binding ImageUrl}"
               Stretch="UniformToFill" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
        <Border Background="#52000000"/>
