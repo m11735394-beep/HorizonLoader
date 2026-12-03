@@ -43,7 +43,7 @@
             </StackPanel>
 
             <StackPanel Grid.Row="1" VerticalAlignment="Bottom" Margin="0,0,0,18">
-                <TextBlock Text="Ініціалізація каталогу та перевірка BepInEx..."
+                <TextBlock Text="Ініціалізація каталогу • перевірка BepInEx • перевірка GitHub-оновлення..."
                            Foreground="#C5CEDB" FontSize="11"
                            TextTrimming="CharacterEllipsis"/>
             </StackPanel>
