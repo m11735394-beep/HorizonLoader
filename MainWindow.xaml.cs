@@ -604,25 +604,32 @@ public partial class MainWindow : Window
 
     private void Toggle_Checked(object sender, RoutedEventArgs e)
     {
-        if (sender is CheckBox { DataContext: ModItem mod } &&
-            DataContext is MainViewModel vm &&
-            mod.IsInstalled &&
-            !mod.IsEnabled)
+        if (sender is not CheckBox checkBox ||
+            checkBox.DataContext is not ModItem mod ||
+            DataContext is not MainViewModel vm ||
+            !mod.IsInstalled)
         {
-            vm.ToggleModCommand.Execute(mod);
+            return;
         }
+
+        mod.IsEnabled = true;
+        vm.ToggleModCommand.Execute(mod);
     }
 
     private void Toggle_Unchecked(object sender, RoutedEventArgs e)
     {
-        if (sender is CheckBox { DataContext: ModItem mod } &&
-            DataContext is MainViewModel vm &&
-            mod.IsInstalled &&
-            mod.IsEnabled)
+        if (sender is not CheckBox checkBox ||
+            checkBox.DataContext is not ModItem mod ||
+            DataContext is not MainViewModel vm ||
+            !mod.IsInstalled)
         {
-            vm.ToggleModCommand.Execute(mod);
+            return;
         }
+
+        mod.IsEnabled = false;
+        vm.ToggleModCommand.Execute(mod);
     }
+
     private void AccentPreset_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainViewModel vm || sender is not Button button || button.Tag is not string tag)

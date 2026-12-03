@@ -3113,6 +3113,26 @@ public sealed class ModService
         return (manifest.Files.Count > 0 && allFilesPresent, enabled);
     }
 
+    private static string GetArchivePackageFolderName(ModItem mod)
+    {
+        var archiveName = string.IsNullOrWhiteSpace(mod.FileName)
+            ? mod.Name
+            : mod.FileName;
+        archiveName = (archiveName ?? string.Empty).Replace('\\', '/');
+        var folderName = Path.GetFileNameWithoutExtension(archiveName);
+        folderName = SanitizeFileName(folderName).Trim().TrimEnd('.', ' ');
+
+        if (string.IsNullOrWhiteSpace(folderName) || folderName == "." || folderName == "..")
+        {
+            var identity = string.IsNullOrWhiteSpace(mod.Id) ? mod.Name : mod.Id;
+            var hash = Convert.ToHexString(SHA256.HashData(
+                Encoding.UTF8.GetBytes(identity ?? "HorizonLoaderMod")));
+            folderName = "HorizonMod-" + hash.Substring(0, 8);
+        }
+
+        return folderName.Length > 80 ? folderName.Substring(0, 80) : folderName;
+    }
+
     private static string GetArchiveRoot(
         ModItem mod,
         string gamePath,
@@ -3125,34 +3145,36 @@ public sealed class ModService
 
         var fullGamePath = Path.GetFullPath(gamePath);
 
-        // Core loader packages are the only archives that intentionally keep
-        // their game-root layout (BepInEx/core, config, doorstop files, etc.).
+        // Loader installers keep their own complete directory layout.
         if (mod.IsCoreLoader)
             return fullGamePath;
 
         var references = GetArchiveAssemblyReferences(archivePath);
+        var packageFolder = GetArchivePackageFolderName(mod);
 
-        // The selected 2024+ target or an explicitly configured BepInEx
-        // plugins path outranks any stale catalog InstallMode value.
+        // The current BepInEx target and an explicit plugins path always win.
         if (IsBepInExInstallTarget(fullGamePath, modsPath, targetGameVersion) ||
             references.BepInEx)
         {
-            return Path.Combine(fullGamePath, "BepInEx", "plugins");
+            return Path.Combine(fullGamePath, "BepInEx", "plugins", packageFolder);
         }
 
-        // Documents is reserved for real TLDLoader AssemblyRefs under an
-        // explicitly selected 2023 Legacy target. BepInEx always wins.
+        // Documents is reserved for actual TLDLoader assemblies in Legacy mode.
         if (AppConfig.IsLegacyGameVersion(targetGameVersion) &&
             references.TldLoader &&
             !references.BepInEx)
         {
-            return Path.GetFullPath(AppConfig.DocumentsModsPath);
+            return Path.Combine(AppConfig.DocumentsModsPath, packageFolder);
         }
 
+        // Preserve intentional game-root installers; other mod ZIPs get a
+        // separate folder so their DLL dependencies and Assets stay together.
         if (string.Equals(mod.InstallMode, "GameRoot", StringComparison.OrdinalIgnoreCase))
             return fullGamePath;
 
-        return ResolveFallbackModRoot(fullGamePath, modsPath, targetGameVersion);
+        return Path.Combine(
+            ResolveFallbackModRoot(fullGamePath, modsPath, targetGameVersion),
+            packageFolder);
     }
 
     private async Task InstallArchiveAsync(
@@ -3190,13 +3212,26 @@ public sealed class ModService
                 }
 
                 using var archive = ZipFile.OpenRead(archivePath);
+                // Extract every file entry, not only the primary plugin DLL:
+                // companion libraries (UniverseLib/0Harmony), Assets, bundles,
+                // configs and nested data are part of the mod package.
                 var entries = archive.Entries
                     .Where(entry => !string.IsNullOrEmpty(entry.Name))
                     .ToList();
 
+                var bepInExPluginPrefix =
+                    "BepInEx" + Path.DirectorySeparatorChar + "plugins" + Path.DirectorySeparatorChar;
+                var legacyModsPrefix =
+                    "Mods" + Path.DirectorySeparatorChar;
+
                 var normalizedNames = entries
                     .Select(entry => entry.FullName.Replace('/', Path.DirectorySeparatorChar)
                         .TrimStart(Path.DirectorySeparatorChar))
+                    .Select(path => path.StartsWith(bepInExPluginPrefix, StringComparison.OrdinalIgnoreCase)
+                        ? path[bepInExPluginPrefix.Length..]
+                        : path.StartsWith(legacyModsPrefix, StringComparison.OrdinalIgnoreCase)
+                            ? path[legacyModsPrefix.Length..]
+                            : path)
                     .ToList();
 
                 string? wrapperRoot = null;
@@ -3407,6 +3442,8 @@ public sealed class ModService
         CancellationToken ct = default,
         string? targetGameVersion = null)
     {
+        string? updatedInstallPath = null;
+
         await Task.Run(() =>
         {
             if (IsArchivePackage(mod))
@@ -3424,10 +3461,10 @@ public sealed class ModService
                     .ToList();
 
                 if (paths.Count == 0 || paths.Any(path =>
-                    !File.Exists(path.Active) && !File.Exists(path.Disabled)))
+                    File.Exists(path.Active) == File.Exists(path.Disabled)))
                 {
-                    throw new FileNotFoundException(
-                        "One or more files from this archive mod are missing. Refresh the library and reinstall the package.");
+                    throw new IOException(
+                        "One or more archive files are missing or exist in both enabled and disabled states. Reinstall this mod package to repair it.");
                 }
 
                 var changed = new List<(string Active, string Disabled)>();
@@ -3437,12 +3474,12 @@ public sealed class ModService
                     {
                         ct.ThrowIfCancellationRequested();
 
-                        if (enabled && !File.Exists(path.Active) && File.Exists(path.Disabled))
+                        if (enabled && File.Exists(path.Disabled))
                         {
                             File.Move(path.Disabled, path.Active);
                             changed.Add(path);
                         }
-                        else if (!enabled && File.Exists(path.Active) && !File.Exists(path.Disabled))
+                        else if (!enabled && File.Exists(path.Active))
                         {
                             File.Move(path.Active, path.Disabled);
                             changed.Add(path);
@@ -3466,6 +3503,7 @@ public sealed class ModService
                     throw;
                 }
 
+                updatedInstallPath = Path.GetFullPath(manifest.InstallRoot);
                 return;
             }
 
@@ -3474,14 +3512,34 @@ public sealed class ModService
             var hasActive = File.Exists(active);
             var hasDisabled = File.Exists(disabled);
 
-            if (!hasActive && !hasDisabled)
-                throw new FileNotFoundException("The installed mod file is missing.", active);
+            if (hasActive == hasDisabled)
+            {
+                throw new IOException(hasActive
+                    ? "Both enabled and disabled copies exist. Resolve the duplicate file before toggling this mod."
+                    : "The installed mod file is missing. Refresh the library and reinstall the mod.");
+            }
 
-            if (enabled && !hasActive && hasDisabled)
+            if (enabled && hasDisabled)
                 File.Move(disabled, active);
-            else if (!enabled && hasActive && !hasDisabled)
+            else if (!enabled && hasActive)
                 File.Move(active, disabled);
-        }, ct);
+
+            var expectedPath = enabled ? active : disabled;
+            if (!File.Exists(expectedPath) || File.Exists(enabled ? disabled : active))
+                throw new IOException("The mod file could not be switched to the requested state.");
+
+            // Local-only items keep the canonical active path because the
+            // resolver uses it as the base name for the .disabled suffix.
+            // Catalog DLL entries show their actual on-disk path in the list.
+            updatedInstallPath = mod.IsLocalOnly
+                ? active
+                : IsDllMod(mod)
+                    ? GetInstalledPathForDisplay(gamePath, expectedPath)
+                    : null;
+        }, ct).ConfigureAwait(false);
+
+        if (!string.IsNullOrWhiteSpace(updatedInstallPath))
+            mod.InstallPath = updatedInstallPath;
 
         mod.IsEnabled = enabled;
     }
@@ -4992,6 +5050,25 @@ public sealed class ModService
         }
         catch { }
         return DllLoaderType.Unknown;
+    }
+
+    private static string GetInstalledPathForDisplay(string gamePath, string physicalPath)
+    {
+        try
+        {
+            var fullGamePath = Path.GetFullPath(gamePath)
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var fullPath = Path.GetFullPath(physicalPath);
+            var prefix = fullGamePath + Path.DirectorySeparatorChar;
+            if (fullPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                return Path.GetRelativePath(fullGamePath, fullPath).Replace('\\', '/');
+
+            return fullPath;
+        }
+        catch
+        {
+            return physicalPath;
+        }
     }
 
     private string GetInstallRoot(

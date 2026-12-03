@@ -302,9 +302,12 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     var line = lines[i];
                     if (line.IndexOf("Error", StringComparison.OrdinalIgnoreCase) < 0 &&
                         line.IndexOf("Exception", StringComparison.OrdinalIgnoreCase) < 0 &&
-                        line.IndexOf("Failed to load", StringComparison.OrdinalIgnoreCase) < 0 &&
+                        line.IndexOf("Failed", StringComparison.OrdinalIgnoreCase) < 0 &&
                         line.IndexOf("Could not load", StringComparison.OrdinalIgnoreCase) < 0 &&
-                        line.IndexOf("Missing dependencies", StringComparison.OrdinalIgnoreCase) < 0)
+                        line.IndexOf("Missing", StringComparison.OrdinalIgnoreCase) < 0 &&
+                        line.IndexOf("dependenc", StringComparison.OrdinalIgnoreCase) < 0 &&
+                        line.IndexOf("not loaded", StringComparison.OrdinalIgnoreCase) < 0 &&
+                        line.IndexOf("incompatib", StringComparison.OrdinalIgnoreCase) < 0)
                         continue;
 
                     var start = Math.Max(0, i - 2);
@@ -334,17 +337,19 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         {
             foreach (var dependencyError in Chainloader.DependencyErrors)
             {
-                if (dependencyError.IndexOf("Could not load", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    dependencyError.IndexOf("because it has a dependency that was not loaded", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
+                if (!string.IsNullOrWhiteSpace(dependencyError))
                     errors.Add(dependencyError);
-                }
             }
         }
         catch (Exception ex)
         {
             _logger?.LogDebug("HorizonLoader: could not inspect BepInEx dependency errors: " + ex.Message);
         }
+
+        errors = errors
+            .Where(error => !string.IsNullOrWhiteSpace(error))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
         var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         try
@@ -390,7 +395,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             string? matchingError = null;
             foreach (var error in errors)
             {
-                if (error.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0)
+                if (ErrorReferencesPlugin(error, name))
                 {
                     matchingError = error;
                     break;
@@ -1510,11 +1515,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         {
             foreach (var token in identity)
             {
-                if (token.Length >= 3 &&
-                    error.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0)
-                {
+                if (token.Length >= 3 && ErrorReferencesPlugin(error, token))
                     return error;
-                }
             }
         }
 
@@ -1526,6 +1528,22 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         if (!string.IsNullOrWhiteSpace(value) &&
             !values.Contains(value, StringComparer.OrdinalIgnoreCase))
             values.Add(value!);
+    }
+
+    private static bool ErrorReferencesPlugin(string error, string pluginName)
+    {
+        if (string.IsNullOrWhiteSpace(error) || string.IsNullOrWhiteSpace(pluginName))
+            return false;
+
+        if (error.IndexOf(pluginName, StringComparison.OrdinalIgnoreCase) >= 0)
+            return true;
+
+        static string Normalize(string value) =>
+            new string(value.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
+
+        var normalizedName = Normalize(pluginName);
+        return normalizedName.Length >= 4 &&
+               Normalize(error).IndexOf(normalizedName, StringComparison.Ordinal) >= 0;
     }
 
     private static string FitToastDetail(string value)
@@ -2278,22 +2296,33 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     {
         try
         {
-            var enabledPath = mod.Enabled ? mod.Path : mod.Path.Substring(0, mod.Path.Length - ".disabled".Length);
+            var isDisabledPath = mod.Path.EndsWith(".dll.disabled", StringComparison.OrdinalIgnoreCase);
+            var enabledPath = isDisabledPath
+                ? mod.Path.Substring(0, mod.Path.Length - ".disabled".Length)
+                : mod.Path;
             var disabledPath = enabledPath + ".disabled";
 
-            if (mod.Enabled && File.Exists(enabledPath))
+            var hasEnabled = File.Exists(enabledPath);
+            var hasDisabled = File.Exists(disabledPath);
+            if (hasEnabled == hasDisabled)
             {
-                if (File.Exists(disabledPath)) File.Delete(disabledPath);
-                File.Move(enabledPath, disabledPath);
-            }
-            else if (!mod.Enabled && File.Exists(disabledPath))
-            {
-                if (File.Exists(enabledPath)) File.Delete(enabledPath);
-                File.Move(disabledPath, enabledPath);
+                throw new IOException(hasEnabled
+                    ? "Знайдено одночасно активний і вимкнений файл мода."
+                    : "Файл мода більше не існує на диску.");
             }
 
+            if (hasEnabled)
+                File.Move(enabledPath, disabledPath);
+            else
+                File.Move(disabledPath, enabledPath);
+
             RefreshMods();
-            _operationMessage = (mod.Enabled ? "Вимкнено: " : "Увімкнено: ") + mod.Name;
+            var action = hasEnabled ? "Вимкнено: " : "Увімкнено: ";
+            _operationMessage = action + mod.Name +
+                ". Зміни набудуть чинності після перезапуску гри.";
+            _logger?.LogInfo(
+                "HorizonLoader: mod file state changed on disk: " +
+                (hasEnabled ? enabledPath + " -> " + disabledPath : disabledPath + " -> " + enabledPath));
         }
         catch (Exception ex)
         {

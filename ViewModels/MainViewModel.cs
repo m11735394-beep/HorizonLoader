@@ -1603,15 +1603,25 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (mod is null || !mod.IsInstalled)
             return;
 
+        var requestedEnabled = mod.IsEnabled;
         try
         {
             await _modService.SetModEnabledAsync(
-                mod, Config.ModsPath, Config.GamePath, mod.IsEnabled, _shutdown.Token,
+                mod, Config.ModsPath, Config.GamePath, requestedEnabled, _shutdown.Token,
                 targetGameVersion: Config.TargetGameVersion);
 
-            StatusText = mod.IsEnabled
-                ? $"Enabled • {mod.Name}"
-                : $"Disabled • {mod.Name}";
+            if (!Config.InstalledModsMeta.ContainsKey(mod.Id))
+                RememberInstalledMod(mod);
+
+            await _modService.SaveConfigAsync(Config);
+            RebuildDerivedLists();
+
+            var restartHint = Language == "EN"
+                ? "Changes take effect after restarting the game."
+                : "Зміни набудуть чинності після перезапуску гри";
+            StatusText = (requestedEnabled ? $"Enabled • {mod.Name}" : $"Disabled • {mod.Name}") +
+                " • " + restartHint;
+            _ = ShowToastAsync(StatusText);
         }
         catch (Exception ex)
         {
