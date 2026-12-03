@@ -658,6 +658,82 @@ jobs:
 
           Write-Host "Static audit passed."
 
+      - name: WPF CheckBox XAML runtime smoke test
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          Add-Type -AssemblyName PresentationFramework
+          Add-Type -AssemblyName PresentationCore
+          Add-Type -AssemblyName WindowsBase
+
+          $xamlNamespace = "http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+          $xamlXNamespace = "http://schemas.microsoft.com/winfx/2006/xaml"
+
+          function Test-CheckBoxStyle([string]$filePath) {
+            $content = Get-Content -Raw $filePath
+            $matches = [regex]::Matches(
+              $content,
+              '(?s)<Style\b[^>]*TargetType="(?:\{x:Type CheckBox\}|CheckBox)"[^>]*>.*?</Style>'
+            )
+
+            foreach ($match in $matches) {
+              $styleText = $match.Value
+              if ($styleText -match '(?s)<Trigger\b.*?<BeginStoryboard>') {
+                throw "$filePath contains a BeginStoryboard directly inside a Trigger; use Trigger.EnterActions/ExitActions or VisualStateManager."
+              }
+
+              $dictionaryXaml = "<ResourceDictionary xmlns=""$xamlNamespace"" xmlns:x=""$xamlXNamespace"">$styleText</ResourceDictionary>"
+              $stringReader = New-Object System.IO.StringReader($dictionaryXaml)
+              $xmlReader = [System.Xml.XmlReader]::Create($stringReader)
+
+              try {
+                $dictionary = [System.Windows.Markup.XamlReader]::Load($xmlReader)
+                $style = $dictionary.Values | Where-Object { $_ -is [System.Windows.Style] } | Select-Object -First 1
+                if ($null -eq $style) {
+                  throw "No WPF Style object was produced from $filePath."
+                }
+
+                $checkBox = New-Object System.Windows.Controls.CheckBox
+                $checkBox.Style = $style
+                $checkBox.IsChecked = $false
+                [void]$checkBox.ApplyTemplate()
+                $checkBox.IsChecked = $true
+                [void]$checkBox.ApplyTemplate()
+                $checkBox.IsChecked = $false
+                [void]$checkBox.ApplyTemplate()
+              }
+              finally {
+                $xmlReader.Dispose()
+                $stringReader.Dispose()
+              }
+            }
+
+            if ($matches.Count -eq 0) {
+              throw "No CheckBox Style was found in $filePath."
+            }
+          }
+
+          Test-CheckBoxStyle "MainWindow.xaml"
+          Test-CheckBoxStyle "App.xaml"
+
+          $main = Get-Content -Raw "MainWindow.xaml"
+          $styleBlock = [regex]::Match(
+            $main,
+            '(?s)<Style\s+x:Key="ModernToggleSwitchStyle".*?</Style>'
+          ).Value
+
+          if ($styleBlock -notmatch 'x:Name="TrackBorder"' -or
+              $styleBlock -notmatch 'x:Name="ThumbTranslate"' -or
+              $styleBlock -notmatch 'Storyboard\.TargetName="ThumbTranslate"' -or
+              $styleBlock -notmatch 'TargetName="TrackBorder"') {
+            throw "ModernToggleSwitchStyle target names are inconsistent."
+          }
+
+          if ($styleBlock -match '<ColorAnimation\b') {
+            throw "ModernToggleSwitchStyle must not use ColorAnimation; use setter-based colors for WPF runtime compatibility."
+          }
+
+          Write-Host "WPF CheckBox XAML runtime smoke test passed."
       - name: Restore HorizonInGameMenu
         run: dotnet restore HorizonInGameMenu/HorizonInGameMenu.csproj --configfile NuGet.Config --verbosity minimal
 
