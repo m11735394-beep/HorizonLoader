@@ -278,7 +278,7 @@ jobs:
           if (-not $viewModel.Contains('LaunchParametersMode') -or
               -not $viewModel.Contains('ManualLaunchArguments') -or
               -not $viewModel.Contains('AutoLaunchProfileText') -or
-              -not $windowCode.Contains('LaunchGameCommand') -or
+              -not $viewModel.Contains('private async Task LaunchGame()') -or
               -not $main.Contains('Автопідбір під мій ПК') -or
               -not $main.Contains('Ручні параметри запуску') -or
               -not $main.Contains('Config.ManualLaunchArguments')) {
