@@ -2625,8 +2625,7 @@ public sealed class ModService
         if (AppConfig.IsLegacyGameVersion(mod.SupportedGameVersion) && !allowLegacy)
             throw new InvalidOperationException($"The mod \"{mod.Name}\" is marked {AppConfig.LegacyBuild} and is not safe for {AppConfig.CurrentTestBuild}.");
 
-        if (AppConfig.IsLegacyGameVersion(mod.SupportedGameVersion) &&
-            AppConfig.IsLegacyGameVersion(DetectInstalledGameBranch(gamePath)) && ensureLegacyLoaders)
+        if (AppConfig.IsLegacyGameVersion(DetectInstalledGameBranch(gamePath)) && ensureLegacyLoaders)
         {
             await EnsureLegacySupportAsync(Array.Empty<ModItem>(), gamePath, modsPath, ct);
         }
@@ -3237,9 +3236,13 @@ public sealed class ModService
         var tldInstalled = File.Exists(Path.Combine(gamePath, "version.dll")) &&
                            File.Exists(Path.Combine(gamePath, "TheLongDrive_Data", "Managed", "TLDLoader.dll"));
 
+        var loaderCatalog = catalog?.ToList() ?? new List<ModItem>();
+        if (loaderCatalog.Count == 0)
+            loaderCatalog = (await LoadCatalogCacheAsync(ct)).ToList();
+
         if (!bepinexInstalled)
         {
-            var bepinex = catalog.FirstOrDefault(mod =>
+            var bepinex = loaderCatalog.FirstOrDefault(mod =>
                 mod.IsCoreLoader &&
                 (mod.Name.IndexOf("BepInEx", StringComparison.OrdinalIgnoreCase) >= 0 ||
                  (mod.FileName ?? string.Empty).IndexOf("BepInEx_win_x64", StringComparison.OrdinalIgnoreCase) >= 0));
