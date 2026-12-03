@@ -26,6 +26,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private CancellationTokenSource? _accentSaveCts;
     private bool _configReady;
     private readonly HashSet<string> _verifiedPluginKeys = new(StringComparer.OrdinalIgnoreCase);
+    private double _lastDashboardUpdatePaint = -1d;
 
     public ObservableCollection<ModItem> Mods { get; } = [];
     public ObservableCollection<ModItem> PopularMods { get; } = [];
@@ -71,6 +72,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool hasLauncherUpdate;
     [ObservableProperty] private bool hasStagedLauncherUpdate;
     [ObservableProperty] private string launcherUpdateStatus = string.Empty;
+    [ObservableProperty] private double launcherUpdateProgress;
+    [ObservableProperty] private string launcherUpdateProgressText = string.Empty;
+    [ObservableProperty] private bool isLauncherUpdateProgressVisible;
     private ModService.LauncherUpdateInfo? _availableLauncherUpdate;
     [ObservableProperty] private int steamPlayers;
     [ObservableProperty] private string modPackCode = string.Empty;
@@ -79,6 +83,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string CurrentLauncherVersion { get; } = GetCurrentLauncherVersion();
     public string AppVersion => CurrentLauncherVersion;
     public bool IsLauncherUpdateActionEnabled => !IsCheckingLauncherUpdate && !IsDownloadingLauncherUpdate;
+    public bool IsLiveAnimatedBackground => Config.LiveAnimatedBackground;
     public string InstalledGameBranchText =>
         string.Equals(InstalledGameBranch, AppConfig.CurrentTestBuild, StringComparison.OrdinalIgnoreCase)
             ? (Language == "EN" ? "Installed version: V2024.11.26b_test (Beta)" : "Встановлена версія: V2024.11.26b_test (Beta)")
@@ -181,21 +186,29 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         value.PropertyChanged += Config_PropertyChanged;
         ApplyAccentBrush();
+        OnPropertyChanged(nameof(IsLiveAnimatedBackground));
     }
 
     private void Config_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(AppConfig.AccentColor))
-            ApplyAccentBrush();
-        if (e.PropertyName == nameof(AppConfig.TileDashboardMode))
-            OnPropertyChanged(nameof(IsClassicDashboard));
-
-        if (e.PropertyName is nameof(AppConfig.AccentColor) or nameof(AppConfig.AccentHue))
+        if (e.PropertyName is nameof(AppConfig.AccentColor)
+            or nameof(AppConfig.AccentHue)
+            or nameof(AppConfig.AccentGradientColor1)
+            or nameof(AppConfig.AccentGradientColor2))
         {
             ApplyAccentBrush();
             if (_configReady)
                 _ = ScheduleConfigSaveAsync();
         }
+
+        if (e.PropertyName == nameof(AppConfig.TileDashboardMode))
+            OnPropertyChanged(nameof(IsClassicDashboard));
+
+        if (e.PropertyName == nameof(AppConfig.LiveAnimatedBackground))
+            OnPropertyChanged(nameof(IsLiveAnimatedBackground));
+
+        if (e.PropertyName is nameof(AppConfig.DashboardTileWidths) or nameof(AppConfig.CustomDashboardTiles))
+            RebuildDashboardTiles();
     }
 
     public bool IsClassicDashboard => !Config.TileDashboardMode;
@@ -203,12 +216,28 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void ApplyAccentBrush()
     {
         if (Application.Current is null) return;
+
         try
         {
-            var color = (Color)System.Windows.Media.ColorConverter.ConvertFromString(Config.AccentColor);
-            Application.Current.Resources["AccentBrush"] = new SolidColorBrush(color);
+            var color1 = (Color)System.Windows.Media.ColorConverter.ConvertFromString(Config.AccentGradientColor1);
+            var color2 = (Color)System.Windows.Media.ColorConverter.ConvertFromString(Config.AccentGradientColor2);
+
+            var solid = new SolidColorBrush(color1);
+            solid.Freeze();
+
+            var gradient = new LinearGradientBrush(color1, color2, 45d)
+            {
+                MappingMode = BrushMappingMode.RelativeToBoundingBox,
+                SpreadMethod = GradientSpreadMethod.Pad
+            };
+            gradient.Freeze();
+
+            Application.Current.Resources["AccentBrush"] = solid;
+            Application.Current.Resources["AccentGradientBrush"] = gradient;
         }
-        catch { }
+        catch
+        {
+        }
     }
 
     partial async void OnSearchTextChanged(string value)
@@ -368,7 +397,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _ = RefreshCacheSizeInBackgroundAsync();
         _ = InstallCompanionInBackgroundAsync();
         _ = RefreshSteamPlayersInBackgroundAsync();
-        _ = CheckForLauncherUpdateInBackgroundAsync();
     }
 
     private async Task RefreshCatalogInBackgroundAsync()
@@ -517,86 +545,86 @@ public partial class MainViewModel : ObservableObject, IDisposable
         DashboardTiles.Clear();
 
         var latestInstalled = InstalledMods.FirstOrDefault();
-        var recommended = PopularMods
-            .Take(2)
+        var recommended = PopularMods.Take(2)
             .Select(m => m.Name)
             .Where(name => !string.IsNullOrWhiteSpace(name))
             .ToList();
 
         var source = new Dictionary<string, DashboardTile>(StringComparer.OrdinalIgnoreCase)
         {
-            ["GameStatus"] = new(
-                "GameStatus",
-                Language == "EN" ? "Game Status" : "Статус гри",
+            ["GameStatus"] = new DashboardTile(
+                "GameStatus", Language == "EN" ? "Game Status" : "Статус гри",
                 Config.ModLoaderStatus,
                 string.IsNullOrWhiteSpace(Config.GamePath) ? "The Long Drive folder is not configured." : Config.GamePath,
-                Language == "EN" ? "Launch game" : "Запустити гру",
-                "LaunchGame",
-                Language == "EN" ? "Open settings" : "Налаштування",
-                "OpenSettings"),
+                Language == "EN" ? "Launch game" : "Запустити гру", "LaunchGame",
+                Language == "EN" ? "Open settings" : "Налаштування", "OpenSettings",
+                false, GetDashboardTileWidth("GameStatus")),
 
-            ["InstalledMods"] = new(
-                "InstalledMods",
-                Language == "EN" ? "Installed Mods" : "Встановлені моди",
+            ["InstalledMods"] = new DashboardTile(
+                "InstalledMods", Language == "EN" ? "Installed Mods" : "Встановлені моди",
                 InstalledCount.ToString(),
                 latestInstalled is null
                     ? (Language == "EN" ? "No installed mods yet." : "Встановлених модів поки немає.")
                     : (Language == "EN" ? $"First in library: {latestInstalled.Name}" : $"Перший у бібліотеці: {latestInstalled.Name}"),
-                Language == "EN" ? "Toggle first" : "Перемкнути перший",
-                "ToggleLatest",
-                Language == "EN" ? "Backup saves" : "Бекап сейвів",
-                "BackupSaves"),
+                Language == "EN" ? "Toggle first" : "Перемкнути перший", "ToggleLatest",
+                Language == "EN" ? "Backup saves" : "Бекап сейвів", "BackupSaves",
+                false, GetDashboardTileWidth("InstalledMods")),
 
-            ["Catalog"] = new(
-                "Catalog",
-                Language == "EN" ? "Catalog" : "Каталог",
-                Mods.Count.ToString(),
+            ["Catalog"] = new DashboardTile(
+                "Catalog", Language == "EN" ? "Catalog" : "Каталог", Mods.Count.ToString(),
                 recommended.Count == 0
                     ? (Language == "EN" ? "Recommended mods appear here." : "Тут з'являться рекомендовані моди.")
                     : (Language == "EN" ? "Recommended: " + string.Join(", ", recommended) : "Рекомендовані: " + string.Join(", ", recommended)),
-                Language == "EN" ? "Open catalog" : "Відкрити каталог",
-                "OpenCatalog",
-                Language == "EN" ? "Recommended mods" : "Рекомендовані",
-                "RecommendedMods"),
+                Language == "EN" ? "Open catalog" : "Відкрити каталог", "OpenCatalog",
+                Language == "EN" ? "Recommended mods" : "Рекомендовані", "RecommendedMods",
+                false, GetDashboardTileWidth("Catalog")),
 
-            ["BepInEx"] = new(
-                "BepInEx",
-                "BepInEx",
-                Config.ModLoaderDetected
-                    ? (Language == "EN" ? "Detected" : "Виявлено")
-                    : (Language == "EN" ? "Not detected" : "Не знайдено"),
+            ["BepInEx"] = new DashboardTile(
+                "BepInEx", "BepInEx",
+                Config.ModLoaderDetected ? (Language == "EN" ? "Detected" : "Виявлено") : (Language == "EN" ? "Not detected" : "Не знайдено"),
                 string.IsNullOrWhiteSpace(Config.DetectedLoaderFile) ? "BepInEx/plugins" : Config.DetectedLoaderFile,
-                Language == "EN" ? "Installed mods" : "Встановлені моди",
-                "OpenInstalled",
-                Language == "EN" ? "Open settings" : "Налаштування",
-                "OpenSettings"),
+                Language == "EN" ? "Installed mods" : "Встановлені моди", "OpenInstalled",
+                Language == "EN" ? "Open settings" : "Налаштування", "OpenSettings",
+                false, GetDashboardTileWidth("BepInEx")),
 
-            ["FpsBoost"] = new(
-                "FpsBoost",
-                "FPS Boost",
+            ["FpsBoost"] = new DashboardTile(
+                "FpsBoost", "FPS Boost",
                 Config.EnableUnityPerformanceMode ? "ON" : "OFF",
                 Language == "EN" ? "Unity Performance Pack • high priority • D3D11" : "Unity Performance Pack • високий пріоритет • D3D11",
-                Language == "EN" ? "Toggle FPS Boost" : "Перемкнути FPS Boost",
-                "ToggleFps",
-                Language == "EN" ? "Open settings" : "Налаштування",
-                "OpenSettings"),
+                Language == "EN" ? "Toggle FPS Boost" : "Перемкнути FPS Boost", "ToggleFps",
+                Language == "EN" ? "Open settings" : "Налаштування", "OpenSettings",
+                false, GetDashboardTileWidth("FpsBoost")),
 
-            ["Updates"] = new(
-                "Updates",
-                Language == "EN" ? "Updates" : "Оновлення",
-                CurrentLauncherVersion,
+            ["Updates"] = new DashboardTile(
+                "Updates", Language == "EN" ? "Updates" : "Оновлення",
+                HasLauncherUpdate && _availableLauncherUpdate is not null ? _availableLauncherUpdate.LatestVersion : CurrentLauncherVersion,
                 string.IsNullOrWhiteSpace(LauncherUpdateStatus)
                     ? (Language == "EN" ? "Launcher and catalog are up to date." : "Лаунчер і каталог актуальні.")
                     : LauncherUpdateStatus,
-                Language == "EN" ? "Check updates" : "Перевірити оновлення",
-                "CheckUpdates",
-                Language == "EN" ? "Open settings" : "Налаштування",
-                "OpenSettings")
+                Language == "EN" ? "Check updates" : "Перевірити оновлення", "CheckUpdates",
+                Language == "EN" ? "Open settings" : "Налаштування", "OpenSettings",
+                false, GetDashboardTileWidth("Updates"))
         };
 
-        var order = Config.DashboardTileOrder?.Count > 0
-            ? Config.DashboardTileOrder
-            : source.Keys.ToList();
+        foreach (var custom in Config.CustomDashboardTiles ?? new List<CustomDashboardTileConfig>())
+        {
+            if (string.IsNullOrWhiteSpace(custom.Id) || source.ContainsKey(custom.Id))
+                continue;
+
+            source[custom.Id] = new DashboardTile(
+                custom.Id,
+                string.IsNullOrWhiteSpace(custom.Title) ? "Custom tile" : custom.Title.Trim(),
+                GetCustomActionValue(custom.ActionType),
+                custom.Description ?? string.Empty,
+                GetCustomActionText(custom.ActionType),
+                "Custom:" + custom.Id,
+                string.Empty,
+                string.Empty,
+                true,
+                GetDashboardTileWidth(custom.Id, custom.WidthUnits));
+        }
+
+        var order = Config.DashboardTileOrder?.Count > 0 ? Config.DashboardTileOrder : source.Keys.ToList();
 
         foreach (var id in order.Where(source.ContainsKey))
             DashboardTiles.Add(source[id]);
@@ -604,6 +632,33 @@ public partial class MainViewModel : ObservableObject, IDisposable
         foreach (var tile in source.Values.Where(tile => !order.Contains(tile.Id, StringComparer.OrdinalIgnoreCase)))
             DashboardTiles.Add(tile);
     }
+
+    private int GetDashboardTileWidth(string id, int fallback = 1)
+    {
+        if (Config.DashboardTileWidths is not null &&
+            Config.DashboardTileWidths.TryGetValue(id, out var configured))
+            return Math.Clamp(configured, 1, 3);
+
+        return Math.Clamp(fallback, 1, 3);
+    }
+
+    private static string GetCustomActionValue(string actionType) =>
+        actionType switch
+        {
+            "GameFolder" => "GAME",
+            "ModsFolder" => "MODS",
+            "Url" => "LINK",
+            _ => "NOTE"
+        };
+
+    private string GetCustomActionText(string actionType) =>
+        actionType switch
+        {
+            "GameFolder" => Language == "EN" ? "Open game folder" : "Папка гри",
+            "ModsFolder" => Language == "EN" ? "Open mods folder" : "Папка модів",
+            "Url" => Language == "EN" ? "Open link" : "Відкрити посилання",
+            _ => Language == "EN" ? "Show note" : "Показати нотатку"
+        };
 
     private async Task ScheduleConfigSaveAsync()
     {
@@ -653,6 +708,49 @@ public partial class MainViewModel : ObservableObject, IDisposable
             case "CheckUpdates":
                 await CheckForLauncherUpdate();
                 break;
+        }
+
+        if (!string.IsNullOrWhiteSpace(action) &&
+            action.StartsWith("Custom:", StringComparison.OrdinalIgnoreCase))
+        {
+            await ExecuteCustomDashboardTileAsync(action["Custom:".Length..]);
+        }
+    }
+
+    private async Task ExecuteCustomDashboardTileAsync(string id)
+    {
+        var tile = Config.CustomDashboardTiles?.FirstOrDefault(x =>
+            string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
+        if (tile is null)
+            return;
+
+        try
+        {
+            switch (tile.ActionType)
+            {
+                case "GameFolder":
+                    await _modService.OpenGameFolderAsync(Config.GamePath);
+                    break;
+                case "ModsFolder":
+                    await _modService.OpenModsFolderAsync(Config.ModsPath);
+                    break;
+                case "Url":
+                    await _modService.OpenExternalUrlAsync(tile.ActionValue);
+                    break;
+                default:
+                    StatusText = string.IsNullOrWhiteSpace(tile.Description)
+                        ? (Language == "EN" ? "Custom note opened." : "Власну нотатку відкрито.")
+                        : tile.Description;
+                    _ = ShowToastAsync(StatusText);
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            StatusText = Language == "EN"
+                ? $"Custom tile failed • {ex.Message}"
+                : $"Не вдалося виконати плитку • {ex.Message}";
+            _ = ShowToastAsync(StatusText);
         }
     }
 
@@ -707,6 +805,63 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         Config.DashboardTileOrder = DashboardTiles.Select(x => x.Id).ToList();
         await _modService.SaveConfigAsync(Config);
+    }
+
+    public async Task AddCustomDashboardTileAsync(CustomDashboardTileConfig tile)
+    {
+        if (tile is null || string.IsNullOrWhiteSpace(tile.Title))
+            throw new InvalidOperationException("A custom tile needs a title.");
+
+        var id = "Custom-" + Guid.NewGuid().ToString("N");
+        tile.Id = id;
+        tile.Title = tile.Title.Trim();
+        tile.Description = tile.Description?.Trim() ?? string.Empty;
+        tile.ActionType = string.IsNullOrWhiteSpace(tile.ActionType) ? "Note" : tile.ActionType;
+        tile.ActionValue = tile.ActionValue?.Trim() ?? string.Empty;
+        tile.WidthUnits = Math.Clamp(tile.WidthUnits, 1, 3);
+
+        Config.CustomDashboardTiles ??= new List<CustomDashboardTileConfig>();
+        Config.DashboardTileWidths ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        Config.CustomDashboardTiles.Add(tile);
+        Config.DashboardTileWidths[id] = tile.WidthUnits;
+        Config.DashboardTileOrder ??= new List<string>();
+        Config.DashboardTileOrder.Add(id);
+
+        await _modService.SaveConfigAsync(Config);
+        RebuildDashboardTiles();
+    }
+
+    public async Task ResizeDashboardTileAsync(string id, int widthUnits)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+            return;
+
+        widthUnits = Math.Clamp(widthUnits, 1, 3);
+        Config.DashboardTileWidths ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        Config.DashboardTileWidths[id] = widthUnits;
+
+        var custom = Config.CustomDashboardTiles?.FirstOrDefault(x =>
+            string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
+        if (custom is not null)
+            custom.WidthUnits = widthUnits;
+
+        await _modService.SaveConfigAsync(Config);
+        RebuildDashboardTiles();
+    }
+
+    public async Task DeleteCustomDashboardTileAsync(string id)
+    {
+        var custom = Config.CustomDashboardTiles?.FirstOrDefault(x =>
+            string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
+        if (custom is null)
+            return;
+
+        Config.CustomDashboardTiles.Remove(custom);
+        Config.DashboardTileWidths?.Remove(id);
+        Config.DashboardTileOrder?.RemoveAll(x => string.Equals(x, id, StringComparison.OrdinalIgnoreCase));
+
+        await _modService.SaveConfigAsync(Config);
+        RebuildDashboardTiles();
     }
 
     [RelayCommand]
@@ -847,24 +1002,45 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
 
         IsDownloadingLauncherUpdate = true;
+        HasStagedLauncherUpdate = false;
+        IsLauncherUpdateProgressVisible = true;
+        LauncherUpdateProgress = 0;
+        LauncherUpdateProgressText = Language == "EN" ? "Preparing update..." : "Готую оновлення...";
+        ActiveDownloadName = $"HorizonLoader {update.LatestVersion}";
+        ActiveDownloadStatus = Language == "EN" ? "Preparing update..." : "Підготовка оновлення...";
+        ActiveDownloadProgress = 0;
+        ActiveDownloadProgressText = "0%";
+        IsDownloadProgressIndeterminate = false;
+        IsDownloadBarVisible = true;
         LauncherUpdateStatus = Language == "EN"
             ? $"Downloading {update.LatestVersion}..."
             : $"Завантажую {update.LatestVersion}...";
+        RebuildDashboardTiles();
+
+        var progress = new Progress<ModService.LauncherUpdateProgress>(ReportLauncherUpdateProgress);
 
         try
         {
             var stagingDirectory = await _modService.DownloadAndStageLauncherUpdateAsync(
                 update,
-                _shutdown.Token);
+                _shutdown.Token,
+                progress);
 
             var robocopyLog = _modService.StartRobocopyLauncherUpdate(stagingDirectory);
             HasLauncherUpdate = false;
             HasStagedLauncherUpdate = true;
+            LauncherUpdateProgress = 100;
+            LauncherUpdateProgressText = Language == "EN"
+                ? "100% • staged; copying files..."
+                : "100% • підготовлено; копіюю файли...";
+            ActiveDownloadProgress = 100;
+            ActiveDownloadProgressText = "100%";
+            ActiveDownloadStatus = Language == "EN" ? "Staged • closing..." : "Підготовлено • закриваюсь...";
             LauncherUpdateStatus = Language == "EN"
                 ? $"Update files are being copied with Windows Robocopy. HorizonLoader will close now; wait a few seconds before reopening it.{Environment.NewLine}Log: {robocopyLog}"
                 : $"Файли оновлення копіюються системною утилітою Robocopy. Лаунчер зараз закриється; зачекайте кілька секунд і запустіть його знову.{Environment.NewLine}Журнал: {robocopyLog}";
+            RebuildDashboardTiles();
 
-            // Robocopy retries locked files; closing this process releases them.
             await Task.Delay(750);
             Application.Current?.Shutdown();
         }
@@ -873,15 +1049,37 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
+            IsLauncherUpdateProgressVisible = false;
+            IsDownloadBarVisible = false;
             LauncherUpdateStatus = Language == "EN"
-                ? $"Update failed: {ex.Message}"
-                : $"Помилка оновлення: {ex.Message}";
+                ? $"Launcher update failed: {ex.Message}"
+                : $"Не вдалося оновити лаунчер: {ex.Message}";
             _ = ShowToastAsync(LauncherUpdateStatus);
         }
         finally
         {
             IsDownloadingLauncherUpdate = false;
         }
+    }
+
+    private void ReportLauncherUpdateProgress(ModService.LauncherUpdateProgress update)
+    {
+        var percent = Math.Clamp(update.Percent, 0d, 100d);
+        LauncherUpdateProgress = percent;
+        LauncherUpdateProgressText = update.Status;
+        ActiveDownloadProgress = percent;
+        ActiveDownloadProgressText = $"{percent:0}%";
+        ActiveDownloadStatus = update.Status;
+        IsDownloadProgressIndeterminate = false;
+        IsDownloadBarVisible = true;
+
+        if (percent >= 100d || _lastDashboardUpdatePaint < 0d || Math.Abs(percent - _lastDashboardUpdatePaint) >= 2d)
+        {
+            _lastDashboardUpdatePaint = percent;
+            RebuildDashboardTiles();
+        }
+
+        LauncherUpdateStatus = update.Status;
     }
 
     [RelayCommand]
