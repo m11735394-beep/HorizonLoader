@@ -516,29 +516,68 @@ public sealed class ModService
         await Task.WhenAll(tasks);
     }
 
-    private static string? TryGetGitHubRepository(string? sourceUrl, string? id)
+    private static string? TryGetGitHubRepository(string? sourceUrl, string? id) =>
+        TryGetGitHubRepository(sourceUrl, null, null, id);
+
+    private static string? TryGetGitHubRepository(
+        string? sourceUrl,
+        string? downloadUrl,
+        string? pageUrl,
+        string? id)
     {
-        var candidate = sourceUrl;
-        if (string.IsNullOrWhiteSpace(candidate) && id?.StartsWith("github:", StringComparison.OrdinalIgnoreCase) == true)
-            candidate = id[7..];
+        var candidates = new[] { sourceUrl, downloadUrl, pageUrl, id };
+        foreach (var candidateValue in candidates)
+        {
+            if (string.IsNullOrWhiteSpace(candidateValue))
+                continue;
 
-        if (string.IsNullOrWhiteSpace(candidate)) return null;
+            var candidate = candidateValue.Trim();
+            if (candidate.StartsWith("github:", StringComparison.OrdinalIgnoreCase))
+                candidate = candidate[7..];
 
-        if (candidate.StartsWith("github:", StringComparison.OrdinalIgnoreCase))
-            candidate = candidate[7..];
+            if (Uri.TryCreate(candidate, UriKind.Absolute, out var uri))
+            {
+                var host = uri.Host;
+                string[] parts;
 
-        if (!Uri.TryCreate(candidate, UriKind.Absolute, out var uri) ||
-            (!uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) &&
-             !uri.Host.Equals("www.github.com", StringComparison.OrdinalIgnoreCase)))
-            return null;
+                if (host.Equals("api.github.com", StringComparison.OrdinalIgnoreCase))
+                {
+                    parts = uri.AbsolutePath.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+                    if (parts.Length >= 3 && parts[0].Equals("repos", StringComparison.OrdinalIgnoreCase))
+                        return Uri.UnescapeDataString(parts[1]) + "/" + Uri.UnescapeDataString(parts[2]);
+                    continue;
+                }
 
-        var parts = uri.AbsolutePath.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length < 2) return null;
-        if (parts[0].Equals("features", StringComparison.OrdinalIgnoreCase) ||
-            parts[0].Equals("topics", StringComparison.OrdinalIgnoreCase)) return null;
+                if (!host.Equals("github.com", StringComparison.OrdinalIgnoreCase) &&
+                    !host.Equals("www.github.com", StringComparison.OrdinalIgnoreCase) &&
+                    !host.Equals("raw.githubusercontent.com", StringComparison.OrdinalIgnoreCase))
+                    continue;
 
-        return Uri.UnescapeDataString(parts[0]) + "/" + Uri.UnescapeDataString(parts[1]);
+                parts = uri.AbsolutePath.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length < 2 ||
+                    parts[0].Equals("features", StringComparison.OrdinalIgnoreCase) ||
+                    parts[0].Equals("topics", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                return Uri.UnescapeDataString(parts[0]) + "/" + Uri.UnescapeDataString(parts[1]);
+            }
+
+            var repositoryParts = candidate.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (repositoryParts.Length == 2 &&
+                repositoryParts.All(part => part.Length > 0 &&
+                    part.All(character => char.IsLetterOrDigit(character) ||
+                                          character is '-' or '_' or '.')))
+            {
+                return Uri.UnescapeDataString(repositoryParts[0]) + "/" +
+                       Uri.UnescapeDataString(repositoryParts[1]);
+            }
+        }
+
+        return null;
     }
+
+    private static string? ToGitHubRepositoryUrl(string? repository) =>
+        string.IsNullOrWhiteSpace(repository) ? null : "https://github.com/" + repository;
 
     private static string DecodeGitHubContent(string? content, string? encoding)
     {
@@ -1033,8 +1072,10 @@ public sealed class ModService
                 var author = FirstJsonString(entry, "Author", "author", "creator");
                 var version = FirstJsonString(entry, "Version", "version");
                 var description = FirstJsonString(entry, "Description", "description", "desc");
-                var downloadUrl = FirstJsonString(entry, "Link", "downloadURL", "downloadUrl", "download", "url");
-                var sourceUrl = FirstJsonString(entry, "modURL", "modUrl", "sourceUrl", "source", "repository");
+                var downloadUrl = FirstJsonString(entry, "Link", "DownloadUrl", "DownloadURL", "downloadURL", "downloadUrl", "download", "url");
+                var pageUrl = FirstJsonString(entry, "PageUrl", "pageUrl", "page_url", "modPageUrl", "mod_page_url");
+                var repositoryUrl = FirstJsonString(entry, "RepositoryUrl", "repositoryUrl", "repository_url", "repoUrl", "repo_url", "modURL", "modUrl", "sourceUrl", "source", "repository");
+                var sourceUrl = repositoryUrl ?? pageUrl;
                 var imageUrl = FirstJsonString(entry, "PictureLink", "imageUrl", "image", "thumbnail", "icon");
                 var fileName = FirstJsonString(entry, "FileName", "fileName", "filename");
                 var category = FirstJsonString(entry, "Category", "category");
@@ -1042,10 +1083,15 @@ public sealed class ModService
                 if (string.IsNullOrWhiteSpace(name))
                     continue;
 
-                if (string.IsNullOrWhiteSpace(downloadUrl))
-                    downloadUrl = sourceUrl;
-                if (string.IsNullOrWhiteSpace(sourceUrl))
-                    sourceUrl = downloadUrl;
+                var repository = TryGetGitHubRepository(
+                    repositoryUrl,
+                    downloadUrl,
+                    pageUrl,
+                    FirstJsonString(entry, "id", "Id"));
+                if (!string.IsNullOrWhiteSpace(repository))
+                    sourceUrl = ToGitHubRepositoryUrl(repository);
+                else if (string.IsNullOrWhiteSpace(sourceUrl))
+                    sourceUrl = pageUrl ?? repositoryUrl ?? downloadUrl;
 
                 if (string.IsNullOrWhiteSpace(downloadUrl) &&
                     string.IsNullOrWhiteSpace(sourceUrl))
@@ -1216,13 +1262,17 @@ public sealed class ModService
             {
                 var name = FirstJsonString(entry, "name", "title", "modName", "mod_name", "displayName", "file");
                 var url = FirstJsonString(entry, "url", "download", "downloadUrl", "download_url", "link", "href", "fileUrl", "file_url");
+                var pageUrl = FirstJsonString(entry, "PageUrl", "pageUrl", "page_url", "modURL", "modUrl", "sourceUrl", "source");
+                var repositoryUrl = FirstJsonString(entry, "RepositoryUrl", "repositoryUrl", "repository_url", "repoUrl", "repo_url", "repository");
                 var image = FirstJsonString(entry, "image", "imageUrl", "image_url", "picture", "thumbnail", "icon");
                 var description = FirstJsonString(entry, "description", "desc", "text");
                 var author = FirstJsonString(entry, "author", "creator", "username", "owner");
 
-                if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(url))
+                if (string.IsNullOrWhiteSpace(name))
                     continue;
-                if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+
+                var linkCandidate = !string.IsNullOrWhiteSpace(url) ? url : pageUrl ?? repositoryUrl;
+                if (!Uri.TryCreate(linkCandidate, UriKind.Absolute, out var uri) ||
                     (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
                     continue;
 
@@ -1232,6 +1282,8 @@ public sealed class ModService
                 var direct = uri.AbsolutePath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
                              uri.AbsolutePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
                 var fileName = direct ? SanitizeFileName(Path.GetFileName(uri.AbsolutePath)) : string.Empty;
+                var repository = TryGetGitHubRepository(repositoryUrl, url, pageUrl, null);
+                var canonicalRepositoryUrl = ToGitHubRepositoryUrl(repository);
 
                 result.Add(new ModItem
                 {
@@ -1245,7 +1297,7 @@ public sealed class ModService
                     Category = GuessCategory(name + " " + description),
                     ImageUrl = IsUsableBannerUrl(image) ? image! : string.Empty,
                     DownloadUrl = direct ? uri.ToString() : string.Empty,
-                    SourceUrl = LegacyTldRegistrySource,
+                    SourceUrl = canonicalRepositoryUrl ?? pageUrl ?? repositoryUrl ?? LegacyTldRegistrySource,
                     FileName = fileName,
                     InstallPath = direct && uri.AbsolutePath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
                         ? fileName : string.Empty,
@@ -1255,7 +1307,7 @@ public sealed class ModService
                     IsVerifiedCompatibility = false,
                     CompatibilityStatus = "Застарілий (2023)",
                     CompatibilityStatusKind = "Legacy",
-                    CanInstall = direct
+                    CanInstall = direct || !string.IsNullOrWhiteSpace(repository)
                 });
             }
 
@@ -1275,7 +1327,9 @@ public sealed class ModService
         if (element.ValueKind != JsonValueKind.Object) return;
 
         var hasName = FirstJsonString(element, "name", "title", "modName", "mod_name", "displayName") is not null;
-        var hasUrl = FirstJsonString(element, "url", "download", "downloadUrl", "download_url", "link", "href", "fileUrl", "file_url") is not null;
+        var hasUrl = FirstJsonString(element,
+            "url", "download", "downloadUrl", "download_url", "link", "href", "fileUrl", "file_url",
+            "PageUrl", "pageUrl", "page_url", "RepositoryUrl", "repositoryUrl", "repository_url") is not null;
         if (hasName && hasUrl) entries.Add(element);
 
         foreach (var property in element.EnumerateObject())
@@ -2187,12 +2241,23 @@ public sealed class ModService
             return direct;
         }
 
-        var repository = TryGetGitHubRepository(mod.SourceUrl, mod.Id);
-        if (repository is null && directIsReleasePage)
-            repository = TryGetGitHubRepository(direct, mod.Id);
+        var repository = TryGetGitHubRepository(
+            mod.SourceUrl,
+            direct,
+            null,
+            mod.Id);
 
         if (repository is null)
-            throw new InvalidOperationException($"Mod \"{mod.Name}\" has no direct download URL.");
+        {
+            var mirrorUrl = await FindGitHubMirrorDllUrlAsync(mod, ct);
+            if (!string.IsNullOrWhiteSpace(mirrorUrl))
+            {
+                ConfigureRawDllMod(mod, mirrorUrl, "DLL знайдено через GitHub Search API");
+                return mod.DownloadUrl;
+            }
+
+            throw new InvalidOperationException($"Mod \"{mod.Name}\" has no GitHub repository or direct download URL.");
+        }
 
         (GitHubRelease? Release, GitHubAsset? Asset, bool IsCurrentBuild, bool IsLegacyBuild) verification =
             (null, null, false, false);
@@ -2216,21 +2281,22 @@ public sealed class ModService
         var asset = verification.Asset;
         if (asset is null || string.IsNullOrWhiteSpace(asset.BrowserDownloadUrl))
         {
-            var rawDllUrl = await FindGitHubRawDllUrlAsync(repository, ct);
-            if (string.IsNullOrWhiteSpace(rawDllUrl))
-            {
-                throw new InvalidOperationException(
-                    $"У репозиторії модифікації \"{mod.Name}\" не знайдено DLL у Releases або корені репозиторію.");
-            }
+            var rawDllUrl = await FindGitHubRawDllUrlAsync(
+                repository,
+                ct,
+                mod.FileName,
+                mod.Name);
 
-            mod.DownloadUrl = rawDllUrl;
-            mod.FileName = SanitizeFileName(Path.GetFileName(new Uri(rawDllUrl).AbsolutePath));
-            mod.InstallMode = "Plugin";
-            mod.InstallPath = "BepInEx/plugins/" + mod.FileName;
-            mod.IsVerifiedCompatibility = false;
-            mod.CompatibilityStatusKind = "Unknown";
-            mod.CompatibilityStatus = "DLL знайдено безпосередньо в репозиторії";
-            mod.CanInstall = true;
+            if (string.IsNullOrWhiteSpace(rawDllUrl))
+                rawDllUrl = await FindGitHubMirrorDllUrlAsync(mod, ct);
+
+            if (string.IsNullOrWhiteSpace(rawDllUrl))
+                throw new InvalidOperationException(GetDeletedGitHubModMessage());
+
+            ConfigureRawDllMod(
+                mod,
+                rawDllUrl,
+                "DLL знайдено в репозиторії або дзеркалі GitHub");
             return mod.DownloadUrl;
         }
 
@@ -2297,13 +2363,25 @@ public sealed class ModService
                 continue;
             }
 
-            var repository = TryGetGitHubRepository(mod.SourceUrl, mod.Id) ??
-                             TryGetGitHubRepository(currentUrl, mod.Id);
-            if (repository is null)
-                throw new InvalidOperationException(
-                    "GitHub не дозволив завантажити файл (404/403/429), а адресу репозиторію для резервного пошуку не визначено.");
+            var repository = TryGetGitHubRepository(
+                mod.SourceUrl,
+                mod.DownloadUrl,
+                currentUrl,
+                mod.Id);
 
-            var rawDllUrl = await FindGitHubRawDllUrlAsync(repository, ct);
+            string? rawDllUrl = null;
+            if (!string.IsNullOrWhiteSpace(repository))
+            {
+                rawDllUrl = await FindGitHubRawDllUrlAsync(
+                    repository,
+                    ct,
+                    mod.FileName,
+                    mod.Name);
+            }
+
+            if (string.IsNullOrWhiteSpace(rawDllUrl) && statusCode == HttpStatusCode.NotFound)
+                rawDllUrl = await FindGitHubMirrorDllUrlAsync(mod, ct);
+
             if (!string.IsNullOrWhiteSpace(rawDllUrl) &&
                 !string.Equals(rawDllUrl, currentUrl, StringComparison.OrdinalIgnoreCase))
             {
@@ -2316,21 +2394,18 @@ public sealed class ModService
 
                 if (rawResponse.IsSuccessStatusCode)
                 {
-                    mod.DownloadUrl = rawDllUrl;
-                    mod.FileName = SanitizeFileName(Path.GetFileName(new Uri(rawDllUrl).AbsolutePath));
-                    mod.InstallMode = "Plugin";
-                    mod.InstallPath = "BepInEx/plugins/" + mod.FileName;
-                    mod.IsVerifiedCompatibility = false;
-                    mod.CompatibilityStatusKind = "Unknown";
-                    mod.CompatibilityStatus = "DLL завантажується з raw.githubusercontent.com";
+                    ConfigureRawDllMod(mod, rawDllUrl, "DLL завантажується з GitHub");
                     return (rawResponse, rawDllUrl);
                 }
 
                 rawResponse.Dispose();
             }
 
+            if (statusCode == HttpStatusCode.NotFound)
+                throw new InvalidOperationException(GetDeletedGitHubModMessage());
+
             throw new InvalidOperationException(
-                "GitHub Releases недоступний (404/403/429), а резервний пошук DLL у гілках main/master не знайшов доступного файлу.");
+                "GitHub тимчасово обмежив завантаження (403/429), а резервний пошук DLL не знайшов доступного файлу.");
         }
 
         throw new InvalidOperationException(
@@ -3997,7 +4072,11 @@ public sealed class ModService
         return url;
     }
 
-    private static async Task<string?> FindGitHubRawDllUrlAsync(string repository, CancellationToken ct)
+    private static async Task<string?> FindGitHubRawDllUrlAsync(
+        string repository,
+        CancellationToken ct,
+        string? expectedFileName = null,
+        string? modName = null)
     {
         if (string.IsNullOrWhiteSpace(repository))
             return null;
@@ -4058,7 +4137,11 @@ public sealed class ModService
                 continue;
 
             var selected = candidates
-                .OrderByDescending(item => ScoreGitHubDllPath(item.Path, repoName))
+                .OrderByDescending(item => ScoreGitHubDllPath(
+                    item.Path,
+                    repoName,
+                    expectedFileName,
+                    modName))
                 .ThenBy(item => item.Path.Length)
                 .First();
 
@@ -4072,11 +4155,33 @@ public sealed class ModService
         return null;
     }
 
-    private static int ScoreGitHubDllPath(string path, string repositoryName)
+    private static int ScoreGitHubDllPath(
+        string path,
+        string repositoryName,
+        string? expectedFileName = null,
+        string? modName = null)
     {
         var fileName = Path.GetFileName(path);
         var baseName = Path.GetFileNameWithoutExtension(fileName);
         var score = path.Contains('/') ? 0 : 1000;
+
+        if (!string.IsNullOrWhiteSpace(expectedFileName))
+        {
+            if (string.Equals(fileName, Path.GetFileName(expectedFileName), StringComparison.OrdinalIgnoreCase))
+                score += 2000;
+            else if (string.Equals(baseName, Path.GetFileNameWithoutExtension(expectedFileName), StringComparison.OrdinalIgnoreCase))
+                score += 1200;
+        }
+
+        if (!string.IsNullOrWhiteSpace(modName))
+        {
+            var normalizedName = Regex.Replace(modName, @"[^a-zA-Z0-9]+", string.Empty);
+            var normalizedFile = Regex.Replace(baseName, @"[^a-zA-Z0-9]+", string.Empty);
+            if (normalizedName.Length > 2 &&
+                (normalizedFile.Contains(normalizedName, StringComparison.OrdinalIgnoreCase) ||
+                 normalizedName.Contains(normalizedFile, StringComparison.OrdinalIgnoreCase)))
+                score += 900;
+        }
 
         if (string.Equals(baseName, repositoryName, StringComparison.OrdinalIgnoreCase))
             score += 300;
@@ -4097,6 +4202,121 @@ public sealed class ModService
             score -= 100;
 
         return score;
+    }
+
+    private static void ConfigureRawDllMod(ModItem mod, string rawDllUrl, string status)
+    {
+        mod.DownloadUrl = rawDllUrl;
+        mod.FileName = SanitizeFileName(Path.GetFileName(new Uri(rawDllUrl).AbsolutePath));
+        mod.InstallMode = "Plugin";
+        mod.InstallPath = "BepInEx/plugins/" + mod.FileName;
+        mod.IsVerifiedCompatibility = false;
+        mod.CompatibilityStatusKind = "Unknown";
+        mod.CompatibilityStatus = status;
+        mod.CanInstall = true;
+    }
+
+    private static string GetDeletedGitHubModMessage() =>
+        "Файл моду видалено автором із GitHub (404). Спробуйте інший мод або вставте нове посилання через \"+ Додати за URL\"";
+
+    private async Task<string?> FindGitHubMirrorDllUrlAsync(ModItem mod, CancellationToken ct)
+    {
+        var fileNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!string.IsNullOrWhiteSpace(mod.FileName) &&
+            mod.FileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            fileNames.Add(Path.GetFileName(mod.FileName));
+
+        if (Uri.TryCreate(mod.DownloadUrl, UriKind.Absolute, out var downloadUri))
+        {
+            var linkedFile = Path.GetFileName(downloadUri.AbsolutePath);
+            if (linkedFile.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                fileNames.Add(Uri.UnescapeDataString(linkedFile));
+        }
+
+        foreach (var fileName in fileNames)
+        {
+            ct.ThrowIfCancellationRequested();
+            var query = "filename:" + fileName + " extension:dll";
+            var endpoint = "https://api.github.com/search/code?q=" +
+                           Uri.EscapeDataString(query) + "&per_page=10";
+
+            try
+            {
+                var response = await GetGitHubJsonAsync<GitHubCodeSearchResponse>(endpoint, ct);
+                var selected = (response?.Items ?? [])
+                    .Where(item => item.Path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) &&
+                                   !string.IsNullOrWhiteSpace(item.Repository?.FullName))
+                    .OrderByDescending(item =>
+                        string.Equals(Path.GetFileName(item.Path), fileName, StringComparison.OrdinalIgnoreCase))
+                    .FirstOrDefault();
+
+                if (selected?.Repository?.FullName is { Length: > 0 } repositoryName &&
+                    !string.IsNullOrWhiteSpace(selected.Path))
+                {
+                    var branch = string.IsNullOrWhiteSpace(selected.Repository.DefaultBranch)
+                        ? "main"
+                        : selected.Repository.DefaultBranch!;
+                    var escapedPath = string.Join(
+                        "/",
+                        selected.Path.Split('/').Select(Uri.EscapeDataString));
+                    return $"https://raw.githubusercontent.com/{repositoryName}/{Uri.EscapeDataString(branch)}/{escapedPath}";
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch
+            {
+                // Code search can be unavailable for tokens without code-search permission.
+            }
+        }
+
+        var searchTerms = new List<string>();
+        if (!string.IsNullOrWhiteSpace(mod.Name))
+            searchTerms.Add($"\"{mod.Name.Trim()}\" \"The Long Drive\"");
+        if (fileNames.Count > 0)
+            searchTerms.Add("\"" + Path.GetFileNameWithoutExtension(fileNames.First()) + "\" \"The Long Drive\"");
+
+        foreach (var terms in searchTerms.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            ct.ThrowIfCancellationRequested();
+            var endpoint = "https://api.github.com/search/repositories?q=" +
+                           Uri.EscapeDataString(terms) +
+                           "&sort=updated&order=desc&per_page=10";
+
+            GitHubSearchResponse? search;
+            try
+            {
+                search = await GetGitHubJsonAsync<GitHubSearchResponse>(endpoint, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch
+            {
+                continue;
+            }
+
+            foreach (var candidate in search?.Items ?? [])
+            {
+                ct.ThrowIfCancellationRequested();
+                if (string.IsNullOrWhiteSpace(candidate.FullName))
+                    continue;
+
+                var mirrorUrl = await FindGitHubRawDllUrlAsync(
+                    candidate.FullName,
+                    ct,
+                    fileNames.FirstOrDefault(),
+                    mod.Name);
+
+                if (!string.IsNullOrWhiteSpace(mirrorUrl))
+                    return mirrorUrl;
+            }
+        }
+
+        return null;
     }
 
     private static int ScoreReleaseAsset(string name)
@@ -4485,6 +4705,16 @@ public sealed class ModService
         [JsonPropertyName("repositories")] public List<GitHubRepository> Repositories { get; set; } = [];
     }
     private sealed class GitHubSearchResponse { [JsonPropertyName("items")] public List<GitHubRepository> Items { get; set; } = []; }
+    private sealed class GitHubCodeSearchResponse
+    {
+        [JsonPropertyName("items")] public List<GitHubCodeSearchItem> Items { get; set; } = [];
+    }
+    private sealed class GitHubCodeSearchItem
+    {
+        [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
+        [JsonPropertyName("path")] public string Path { get; set; } = string.Empty;
+        [JsonPropertyName("repository")] public GitHubRepository? Repository { get; set; }
+    }
     private sealed class GitHubRepository
     {
         public GitHubRepository() { }
