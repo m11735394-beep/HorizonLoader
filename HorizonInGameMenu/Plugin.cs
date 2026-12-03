@@ -155,6 +155,11 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private Texture2D? _dangerActive;
     private Texture2D? _inputTexture;
     private Texture2D? _tabSelectedTexture;
+    private Texture2D? _toggleOffTexture;
+    private Texture2D? _toggleOnTexture;
+    private Texture2D? _toggleKnobTexture;
+    private GUIStyle? _toggleTextStyle;
+    private float _compatibilityToggleVisual;
 
     private GUIStyle? _windowStyle;
     private GUIStyle? _logoStyle;
@@ -2017,7 +2022,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.Space(5f);
         GUILayout.BeginHorizontal();
         GUILayout.Label("Режим сумісності (Емулятор 2023 → 2024)", _mutedStyle, GUILayout.ExpandWidth(true));
-        var compatibilityEnabled = GUILayout.Toggle(_compatibilityEmulatorEnabled, "Увімкнено", GUILayout.Width(112f), GUILayout.Height(24f));
+        var compatibilityEnabled = DrawCompatibilityToggle();
         GUILayout.EndHorizontal();
         if (compatibilityEnabled != _compatibilityEmulatorEnabled)
         {
@@ -2049,8 +2054,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         }
 
         var contentWidth = Mathf.Max(10f, listRect.width - 20f);
-        var cardHeight = 48f;
-        var totalHeight = Mathf.Max(scrollHeight, filtered.Count * (cardHeight + 5f) + (filtered.Count == 0 ? 70f : 0f));
+        var cardHeight = 60f;
+        var totalHeight = Mathf.Max(scrollHeight, filtered.Count * (cardHeight + 7f) + (filtered.Count == 0 ? 70f : 0f));
 
         _scrollPos = GUI.BeginScrollView(
             listRect,
@@ -2067,18 +2072,28 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             var cardRect = new Rect(0f, y, contentWidth, cardHeight);
             GUI.DrawTexture(cardRect, _cardTexture!, ScaleMode.StretchToFill, false);
 
-            var textWidth = Mathf.Max(40f, contentWidth - 220f);
+            var buttonWidth = 102f;
+            var statusWidth = 92f;
+            var nameWidth = Mathf.Clamp(contentWidth * 0.38f, 150f, 330f);
+            var centerWidth = Mathf.Max(60f, contentWidth - nameWidth - statusWidth - buttonWidth - 28f);
+
             GUI.Label(
-                new Rect(12f, y + 7f, textWidth, 34f),
+                new Rect(12f, y + 10f, nameWidth, 40f),
                 mod.Name,
                 _bodyStyle!);
 
+            var fileName = string.IsNullOrWhiteSpace(mod.Path) ? string.Empty : System.IO.Path.GetFileName(mod.Path);
             GUI.Label(
-                new Rect(contentWidth - 202f, y + 7f, 82f, 34f),
+                new Rect(12f + nameWidth + 8f, y + 10f, centerWidth, 40f),
+                fileName,
+                _mutedStyle!);
+
+            GUI.Label(
+                new Rect(contentWidth - buttonWidth - statusWidth - 10f, y + 10f, statusWidth, 40f),
                 mod.Enabled ? "Увімкнено" : "Вимкнено",
                 mod.Enabled ? _fpsStyle! : _mutedStyle!);
 
-            var buttonRect = new Rect(contentWidth - 112f, y + 8f, 102f, 31f);
+            var buttonRect = new Rect(contentWidth - buttonWidth, y + 14f, buttonWidth, 32f);
             if (GUI.Button(
                     buttonRect,
                     mod.Enabled ? "Вимкнути" : "Увімкнути",
@@ -2087,7 +2102,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                 ToggleMod(mod);
             }
 
-            y += cardHeight + 5f;
+            y += cardHeight + 7f;
         }
 
         if (filtered.Count == 0)
@@ -2102,6 +2117,41 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.EndArea();
     }
 
+    private bool DrawCompatibilityToggle()
+    {
+        EnsureStyles();
+
+        const float toggleWidth = 46f;
+        const float toggleHeight = 22f;
+        var rect = GUILayoutUtility.GetRect(toggleWidth, toggleHeight, GUILayout.Width(toggleWidth), GUILayout.Height(toggleHeight));
+
+        var target = _compatibilityEmulatorEnabled ? 1f : 0f;
+        _compatibilityToggleVisual = Mathf.MoveTowards(
+            _compatibilityToggleVisual,
+            target,
+            Mathf.Max(0.01f, Time.unscaledDeltaTime * 8f));
+
+        if (GUI.Button(rect, GUIContent.none, GUIStyle.none))
+            return !_compatibilityEmulatorEnabled;
+
+        var track = _compatibilityToggleVisual >= 0.5f ? _toggleOnTexture : _toggleOffTexture;
+        if (track != null)
+            GUI.DrawTexture(rect, track, ScaleMode.StretchToFill, false);
+
+        var knobX = Mathf.Lerp(2f, toggleWidth - 20f, _compatibilityToggleVisual);
+        var knobRect = new Rect(rect.x + knobX, rect.y + 2f, 18f, 18f);
+        if (_toggleKnobTexture != null)
+            GUI.DrawTexture(knobRect, _toggleKnobTexture, ScaleMode.StretchToFill, false);
+
+        var labelRect = _compatibilityToggleVisual >= 0.5f
+            ? new Rect(rect.x + 2f, rect.y + 1f, 20f, 20f)
+            : new Rect(rect.x + 24f, rect.y + 1f, 20f, 20f);
+        if (_toggleTextStyle != null)
+            GUI.Label(labelRect, _compatibilityToggleVisual >= 0.5f ? "ON" : "OFF", _toggleTextStyle);
+
+        return _compatibilityEmulatorEnabled;
+    }
+
     private void DrawCatalog(float width, float height)
     {
         GUILayout.BeginArea(new Rect(0f, 0f, width, height));
@@ -2112,8 +2162,10 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         _catalogSearch = GUILayout.TextField(_catalogSearch, _inputStyle, GUILayout.Height(34f));
         GUILayout.Space(7f);
 
-        GUILayout.BeginHorizontal(_cardStyle!);
+        GUILayout.BeginHorizontal(_cardStyle!, GUILayout.Height(40f));
         GUILayout.Label(_catalogLoading ? "Оновлюю каталог..." : _catalog.Count + " модів у базі", _bodyStyle, GUILayout.ExpandWidth(true));
+        if (!string.IsNullOrWhiteSpace(_catalogMessage))
+            GUILayout.Label(_catalogMessage, _statusStyle, GUILayout.Width(220f), GUILayout.Height(30f));
         if (GUILayout.Button("Оновити", _buttonStyle, GUILayout.Width(105f), GUILayout.Height(30f)) && !_catalogLoading)
             _ = LoadCatalogInBackground(true);
         GUILayout.EndHorizontal();
@@ -2125,7 +2177,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             (m.Description ?? string.Empty).IndexOf(_catalogSearch, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
 
         GUILayout.Space(6f);
-        var catalogScrollHeight = Mathf.Max(230f, height - 145f);
+        var catalogScrollHeight = Mathf.Max(210f, height - 175f);
         var catalogListRect = GUILayoutUtility.GetRect(0f, catalogScrollHeight, GUILayout.ExpandWidth(true));
         if (Event.current.type == EventType.ScrollWheel && catalogListRect.Contains(Event.current.mousePosition))
         {
@@ -2134,7 +2186,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         }
 
         var contentWidth = Mathf.Max(10f, catalogListRect.width - 20f);
-        var cardHeight = 110f;
+        var cardHeight = 136f;
         var totalHeight = Mathf.Max(
             catalogScrollHeight,
             filtered.Count * (cardHeight + 6f) + (filtered.Count == 0 ? 70f : 0f));
@@ -2165,7 +2217,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                 name,
                 _bodyStyle!);
             GUI.Label(
-                new Rect(12f, y + 43f, textWidth, 54f),
+                new Rect(12f, y + 43f, textWidth, 76f),
                 description,
                 _mutedStyle!);
 
@@ -2192,7 +2244,6 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         }
 
         GUI.EndScrollView();
-        GUI.Label(new Rect(0f, catalogScrollHeight + 4f, contentWidth, 24f), _catalogMessage, _statusStyle!);
         GUILayout.EndArea();
     }
 
@@ -2726,6 +2777,10 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
         _inputTexture = CreateNineSlice(new Color(0.045f, 0.058f, 0.085f, 1f), new Color(0.17f, 0.21f, 0.29f, 1f));
         _tabSelectedTexture = CreateNineSlice(new Color(0.19f, 0.14f, 0.06f, 1f), new Color(0.74f, 0.45f, 0.02f, 1f));
+        _toggleOffTexture = CreateRoundedTexture(46, 22, new Color(0.12f, 0.15f, 0.20f, 1f), new Color(0.22f, 0.26f, 0.33f, 1f), 11f);
+        _toggleOnTexture = CreateRoundedTexture(46, 22, new Color(0.96f, 0.62f, 0.04f, 1f), new Color(1.0f, 0.72f, 0.12f, 1f), 11f);
+        _toggleKnobTexture = CreateRoundedTexture(18, 18, Color.white, new Color(0.88f, 0.90f, 0.94f, 1f), 9f);
+        _toggleTextStyle = LabelStyle(8, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
 
         _windowStyle = new GUIStyle(GUIStyle.none)
         {
@@ -2928,6 +2983,9 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         DestroyTexture(_dangerActive);
         DestroyTexture(_inputTexture);
         DestroyTexture(_tabSelectedTexture);
+        DestroyTexture(_toggleOffTexture);
+        DestroyTexture(_toggleOnTexture);
+        DestroyTexture(_toggleKnobTexture);
         _http.Dispose();
     }
 
