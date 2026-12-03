@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private Task? _startupInitializationTask;
     private Point? _dashboardDragStartPoint;
     private string? _dashboardDragTileId;
+    private Storyboard? _liveBackgroundStoryboard;
     public MainWindow()
     {
         InitializeComponent();
@@ -39,7 +40,10 @@ public partial class MainWindow : Window
         {
             await InitializeBeforeDisplayAsync();
             if (DataContext is MainViewModel vm)
+            {
                 AnimatePageEnter(vm.SelectedSection);
+                ApplyLiveBackgroundAnimation(vm.IsLiveAnimatedBackground);
+            }
         };
 
         Closed += (_, _) =>
@@ -50,6 +54,9 @@ public partial class MainWindow : Window
                 vm.ModDetailsRequested -= Vm_ModDetailsRequested;
                 vm.Dispose();
             }
+
+            _liveBackgroundStoryboard?.Remove(this);
+            _liveBackgroundStoryboard = null;
         };
     }
 
@@ -437,11 +444,31 @@ public partial class MainWindow : Window
 
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MainViewModel.SelectedSection) &&
-            sender is MainViewModel vm)
-        {
+        if (sender is not MainViewModel vm)
+            return;
+
+        if (e.PropertyName == nameof(MainViewModel.SelectedSection))
             Dispatcher.BeginInvoke(new Action(() => AnimatePageEnter(vm.SelectedSection)));
+
+        if (e.PropertyName == nameof(MainViewModel.IsLiveAnimatedBackground))
+            ApplyLiveBackgroundAnimation(vm.IsLiveAnimatedBackground);
+    }
+
+    private void ApplyLiveBackgroundAnimation(bool enabled)
+    {
+        _liveBackgroundStoryboard?.Remove(this);
+        _liveBackgroundStoryboard = null;
+
+        if (!enabled)
+        {
+            LiveBackgroundLayer.Visibility = Visibility.Collapsed;
+            return;
         }
+
+        LiveBackgroundLayer.Visibility = Visibility.Visible;
+        var storyboard = (Storyboard)FindResource("LiveBackgroundStoryboard");
+        _liveBackgroundStoryboard = storyboard.Clone();
+        _liveBackgroundStoryboard.Begin(this, true);
     }
 
     private void AnimatePageEnter(string section)
@@ -593,16 +620,154 @@ public partial class MainWindow : Window
     }
     private void AccentPreset_Click(object sender, RoutedEventArgs e)
     {
-        if (DataContext is not MainViewModel vm || sender is not Button button || button.Tag is not string color)
+        if (DataContext is not MainViewModel vm || sender is not Button button || button.Tag is not string tag)
             return;
 
-        vm.Config.AccentColor = color;
-        try
+        var colors = tag.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var color1 = colors.Length > 0 ? colors[0] : "#F59E0B";
+        var color2 = colors.Length > 1 ? colors[1] : color1;
+
+        vm.Config.AccentGradientColor1 = color1;
+        vm.Config.AccentGradientColor2 = color2;
+        vm.Config.AccentColor = color1;
+    }
+
+    private async void DashboardTileResize_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm ||
+            sender is not Button button ||
+            button.DataContext is not MainViewModel.DashboardTile tile ||
+            !int.TryParse(button.Tag?.ToString(), out var width))
+            return;
+
+        await vm.ResizeDashboardTileAsync(tile.Id, width);
+    }
+
+    private async void DashboardTileDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm ||
+            sender is not Button button ||
+            button.DataContext is not MainViewModel.DashboardTile tile ||
+            !tile.IsCustom)
+            return;
+
+        await vm.DeleteCustomDashboardTileAsync(tile.Id);
+    }
+
+    private async void CreateDashboardTile_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        var dialog = new Window
         {
-            var parsed = (Color)System.Windows.Media.ColorConverter.ConvertFromString(color);
-            Application.Current.Resources["AccentBrush"] = new SolidColorBrush(parsed);
-        }
-        catch { }
+            Owner = this,
+            Width = 520,
+            Height = 560,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ResizeMode = ResizeMode.NoResize,
+            WindowStyle = WindowStyle.None,
+            Background = new SolidColorBrush(Color.FromRgb(11, 13, 18)),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(42, 52, 69)),
+            BorderThickness = new Thickness(1),
+            ShowInTaskbar = false
+        };
+
+        var root = new StackPanel { Margin = new Thickness(22) };
+        root.Children.Add(new TextBlock
+        {
+            Text = "Створити власну плитку",
+            Foreground = Brushes.White,
+            FontSize = 20,
+            FontWeight = FontWeights.Bold,
+            Margin = new Thickness(0, 0, 0, 16)
+        });
+
+        root.Children.Add(new TextBlock { Text = "Заголовок", Foreground = Brushes.LightGray, FontSize = 10 });
+        var titleBox = new TextBox { Style = (Style)FindResource("DarkTextBoxStyle") };
+        root.Children.Add(titleBox);
+
+        root.Children.Add(new TextBlock { Text = "Опис / нотатка", Foreground = Brushes.LightGray, FontSize = 10, Margin = new Thickness(0, 12, 0, 0) });
+        var descriptionBox = new TextBox
+        {
+            Style = (Style)FindResource("DarkTextBoxStyle"),
+            Height = 86,
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalContentAlignment = VerticalAlignment.Top
+        };
+        root.Children.Add(descriptionBox);
+
+        root.Children.Add(new TextBlock { Text = "Дія при кліку", Foreground = Brushes.LightGray, FontSize = 10, Margin = new Thickness(0, 12, 0, 0) });
+        var actionBox = new ComboBox { Height = 38, SelectedIndex = 0 };
+        actionBox.Items.Add(new ComboBoxItem { Content = "Просто нотатка", Tag = "Note" });
+        actionBox.Items.Add(new ComboBoxItem { Content = "Відкрити папку гри", Tag = "GameFolder" });
+        actionBox.Items.Add(new ComboBoxItem { Content = "Відкрити папку модів", Tag = "ModsFolder" });
+        actionBox.Items.Add(new ComboBoxItem { Content = "Відкрити посилання", Tag = "Url" });
+        root.Children.Add(actionBox);
+
+        root.Children.Add(new TextBlock { Text = "Посилання", Foreground = Brushes.LightGray, FontSize = 10, Margin = new Thickness(0, 12, 0, 0) });
+        var urlBox = new TextBox { Style = (Style)FindResource("DarkTextBoxStyle"), IsEnabled = false };
+        root.Children.Add(urlBox);
+
+        root.Children.Add(new TextBlock { Text = "Початковий розмір", Foreground = Brushes.LightGray, FontSize = 10, Margin = new Thickness(0, 12, 0, 0) });
+        var widthBox = new ComboBox { Height = 38, SelectedIndex = 0 };
+        widthBox.Items.Add(new ComboBoxItem { Content = "1x", Tag = 1 });
+        widthBox.Items.Add(new ComboBoxItem { Content = "2x", Tag = 2 });
+        widthBox.Items.Add(new ComboBoxItem { Content = "3x", Tag = 3 });
+        root.Children.Add(widthBox);
+
+        actionBox.SelectionChanged += (_, _) =>
+        {
+            urlBox.IsEnabled = actionBox.SelectedItem is ComboBoxItem item &&
+                               string.Equals(item.Tag?.ToString(), "Url", StringComparison.OrdinalIgnoreCase);
+        };
+
+        var buttons = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 18, 0, 0)
+        };
+        var cancel = new Button { Content = "Скасувати", Padding = new Thickness(14, 8), Margin = new Thickness(0, 0, 8, 0) };
+        var save = new Button { Content = "Створити", Padding = new Thickness(16, 8) };
+        buttons.Children.Add(cancel);
+        buttons.Children.Add(save);
+        root.Children.Add(buttons);
+        cancel.Click += (_, _) => dialog.Close();
+        save.Click += async (_, _) =>
+        {
+            if (string.IsNullOrWhiteSpace(titleBox.Text))
+            {
+                MessageBox.Show(dialog, "Вкажіть заголовок плитки.", "HorizonLoader", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var action = (actionBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "Note";
+            var url = urlBox.Text.Trim();
+
+            if (action == "Url" &&
+                (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+                 (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)))
+            {
+                MessageBox.Show(dialog, "Вкажіть коректне HTTP/HTTPS-посилання.", "HorizonLoader", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var width = (widthBox.SelectedItem as ComboBoxItem)?.Tag is int value ? value : 1;
+            await vm.AddCustomDashboardTileAsync(new CustomDashboardTileConfig
+            {
+                Title = titleBox.Text,
+                Description = descriptionBox.Text,
+                ActionType = action,
+                ActionValue = url,
+                WidthUnits = width
+            });
+            dialog.Close();
+        };
+
+        dialog.Content = root;
+        dialog.ShowDialog();
     }
 
     private void DashboardTile_MouseDown(object sender, MouseButtonEventArgs e)
