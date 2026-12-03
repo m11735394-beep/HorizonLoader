@@ -268,6 +268,8 @@
                     Foreground="{StaticResource Muted}" FontSize="13" Margin="0,6,0,0"/>
          <TextBlock Text="{Binding SteamPlayersText}" Foreground="#5EEA9A" FontSize="10"
                     FontWeight="SemiBold" Margin="0,8,0,0"/>
+         <TextBlock Text="{Binding InstalledGameBranchText}" Foreground="#FBBF24" FontSize="10"
+                    FontWeight="SemiBold" Margin="0,4,0,0"/>
         </StackPanel>
         <Button Style="{StaticResource AccentButton}" Width="220" Height="44"
                 HorizontalAlignment="Right" Content="{Binding LaunchGameText}"
@@ -861,6 +863,8 @@
                  FontWeight="Bold" Margin="0,18,0,12"/>
 
       <ToggleButton Content="All versions" Style="{StaticResource Chip}" IsChecked="True"
+                    Click="GameVersionChip_Click"/>
+      <ToggleButton Content="Встановлена версія" Style="{StaticResource Chip}"
                     Click="GameVersionChip_Click"/>
       <ToggleButton Content="V2024.11.26b_test" Style="{StaticResource Chip}"
                     Click="GameVersionChip_Click"/>
