@@ -826,7 +826,7 @@
          </ComboBox>
          <TextBlock Text="{Binding AutoLaunchProfileText}"
                     Foreground="#5EEA9A" FontSize="10" TextWrapping="Wrap" Margin="0,7,0,0"/>
-         <TextBlock Text="Автопідбір завжди запускає Steam через чистий steam://rungameid/1017180 без //<параметрів>."
+         <TextBlock Text="Автопідбір завжди запускає Steam через чистий steam://rungameid/1017180 без //&lt;параметрів&gt;."
                     Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,8"/>
 
          <TextBox Style="{StaticResource DarkTextBoxStyle}"
