@@ -72,12 +72,13 @@ public sealed class ImageCacheService
                 try
                 {
                     File.Move(temporaryPath, path, false);
+                    temporaryPath = null;
                 }
                 catch (IOException) when (File.Exists(path))
                 {
                     // Another request for the same URL completed the cache entry.
+                    // Keep temporaryPath set so the finally block deletes our loser file.
                 }
-                temporaryPath = null;
             }
 
             await using var imageStream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true);
