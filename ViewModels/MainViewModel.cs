@@ -1708,7 +1708,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
 
         var desired = AppConfig.IsCurrentTestGameVersion(Config.TargetGameVersion) ||
-                      _modService.HasBepInExInstallation(Config.GamePath)
+                      ModService.HasBepInExInstallation(Config.GamePath)
             ? Path.Combine(Config.GamePath, "BepInEx", "plugins")
             : AppConfig.DocumentsModsPath;
 

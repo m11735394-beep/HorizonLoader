@@ -20,12 +20,13 @@ public static class LegacyEmulator
 
     public static bool Is2024OrNewer(string? version)
     {
-        if (string.IsNullOrWhiteSpace(version))
+        var versionText = version ?? string.Empty;
+        if (versionText.Length == 0)
             return false;
 
         for (var year = 2024; year <= 2039; year++)
         {
-            if (version.IndexOf(year.ToString(), StringComparison.OrdinalIgnoreCase) >= 0)
+            if (versionText.IndexOf(year.ToString(), StringComparison.OrdinalIgnoreCase) >= 0)
                 return true;
         }
 
@@ -43,10 +44,18 @@ public static class LegacyEmulator
 
         rewrittenReferenceCount = 0;
         using var input = new MemoryStream(assemblyBytes, writable: false);
+        using var resolver = new DefaultAssemblyResolver();
+
+        var gameRoot = Directory.GetParent(Application.dataPath)?.FullName
+            ?? Application.dataPath;
+        resolver.AddSearchDirectory(Path.Combine(gameRoot, "BepInEx", "core"));
+        resolver.AddSearchDirectory(Path.Combine(Application.dataPath, "Managed"));
+
         using var assembly = AssemblyDefinition.ReadAssembly(
             input,
             new ReaderParameters
             {
+                AssemblyResolver = resolver,
                 InMemory = true,
                 ReadWrite = false,
                 ReadingMode = ReadingMode.Immediate

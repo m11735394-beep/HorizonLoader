@@ -11,6 +11,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using HorizonLoader.Models;
 
 namespace HorizonLoader.Services;
@@ -2593,7 +2595,7 @@ public sealed class ModService
             if (!string.IsNullOrWhiteSpace(mirrorUrl))
             {
                 ConfigureRawDllMod(mod, mirrorUrl, "DLL знайдено через GitHub Search API");
-                return mod.DownloadUrl;
+                return mirrorUrl;
             }
 
             throw new InvalidOperationException($"Mod \"{mod.Name}\" has no GitHub repository or direct download URL.");
@@ -2659,7 +2661,7 @@ public sealed class ModService
                 mod,
                 rawDllUrl,
                 "DLL знайдено в репозиторії або дзеркалі GitHub");
-            return mod.DownloadUrl;
+            return rawDllUrl;
         }
 
         var isZip = asset.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
@@ -3741,6 +3743,43 @@ public sealed class ModService
                bytes[peOffset + 3] == 0;
     }
 
+    private static bool ReferencesBepInExAssembly(string assemblyPath)
+    {
+        if (string.IsNullOrWhiteSpace(assemblyPath) || !File.Exists(assemblyPath))
+            return false;
+
+        try
+        {
+            using var stream = File.OpenRead(assemblyPath);
+            using var peReader = new PEReader(stream);
+            if (!peReader.HasMetadata)
+                return false;
+
+            var metadata = peReader.GetMetadataReader();
+            foreach (var handle in metadata.AssemblyReferences)
+            {
+                var reference = metadata.GetAssemblyReference(handle);
+                var name = metadata.GetString(reference.Name);
+                if (name.StartsWith("BepInEx", StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+        }
+        catch (BadImageFormatException)
+        {
+            return false;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
+
+        return false;
+    }
+
     private async Task InstallDllForDetectedLoaderAsync(string source, ModItem mod, string gamePath, string modsPath, CancellationToken ct)
     {
         var fileName = !string.IsNullOrWhiteSpace(mod.FileName)
@@ -3749,14 +3788,23 @@ public sealed class ModService
         if (!fileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)) fileName += ".dll";
 
         var legacy = AppConfig.IsLegacyGameVersion(DetectInstalledGameBranch(gamePath));
-        var type = DetectDllLoaderType(source);
+        var referencesBepInEx = ReferencesBepInExAssembly(source);
+        var type = referencesBepInEx
+            ? DllLoaderType.BepInEx
+            : DetectDllLoaderType(source);
         var targets = new List<string>();
-        if (!legacy)
+
+        // An explicit BepInEx assembly reference is authoritative even when
+        // the selected game branch still contains the old TLDLoader files.
+        // Never leak a BepInEx plugin into Documents\\TheLongDrive\\Mods.
+        if (referencesBepInEx || !legacy || type == DllLoaderType.BepInEx)
+        {
             targets.Add(Path.Combine(gamePath, "BepInEx", "plugins", fileName));
-        else if (type == DllLoaderType.BepInEx)
-            targets.Add(Path.Combine(gamePath, "BepInEx", "plugins", fileName));
+        }
         else if (type == DllLoaderType.TldModLoader)
+        {
             targets.Add(Path.Combine(AppConfig.DocumentsModsPath, fileName));
+        }
         else
         {
             targets.Add(Path.Combine(gamePath, "BepInEx", "plugins", fileName));
