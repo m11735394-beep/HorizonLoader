@@ -93,9 +93,7 @@ def _wait_for_gitlab_slot():
 
 def open_url(url, accept="application/octet-stream,*/*", timeout=HTTP_TIMEOUT_SECONDS, deadline=None):
     parsed = urlparse(url)
-    encoded_path = quote(parsed.path, safe="/%:@!def open_url(url, accept="application/octet-stream,*/*", timeout=HTTP_TIMEOUT_SECONDS, deadline=None):
-    parsed = urlparse(url)
-    if parsed.scheme not in ("https", "http"):'*+,;=-._~")
+    encoded_path = quote(parsed.path, safe="/%:@!*-._~")
     if encoded_path != parsed.path:
         url = parsed._replace(path=encoded_path).geturl()
         parsed = urlparse(url)
