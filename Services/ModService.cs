@@ -34,8 +34,7 @@ public sealed class ModService
     private const string LegacyTldRegistryUrl = "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Workshop/modlist_3.json";
     private const string LegacyTldRegistrySource = "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/WorkshopDatabase8.6/Workshop";
     private const string MirrorCatalogUrl = "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/catalog.json";
-    private const string LegacyTldLoaderGitLabArchiveUrl = "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Workshop/ModLoader.zip";
-    private const string LegacyTldLoaderGitLabDllUrl = "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Workshop/TLDLoader.dll";
+    private const string LegacyTldLoaderRawBaseUrl = "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/tools/tldmodloader/";
     private static readonly Dictionary<string, string> _githubBannerCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, string> _githubYouTubeCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, Task<NexusModMetadata>> _nexusMetadataCache = new(StringComparer.OrdinalIgnoreCase);
@@ -3352,121 +3351,105 @@ public sealed class ModService
         bool installTldLoaderDll,
         CancellationToken ct)
     {
-        var tempRoot = Path.Combine(Path.GetTempPath(), "HorizonLoader-TLDModLoader");
-        Directory.CreateDirectory(tempRoot);
-        var archivePath = Path.Combine(tempRoot, Guid.NewGuid().ToString("N") + ".zip");
-        var tldPath = Path.Combine(tempRoot, Guid.NewGuid().ToString("N") + "-TLDLoader.dll");
+        var managed = Path.Combine(gamePath, "TheLongDrive_Data", "Managed");
+        Directory.CreateDirectory(managed);
 
-        try
+        if (installVersionDll)
         {
-            var managed = Path.Combine(gamePath, "TheLongDrive_Data", "Managed");
-            Directory.CreateDirectory(managed);
-
-            // When only the managed loader assembly is missing, fetch that
-            // single direct GitLab raw file. Do not download/reinstall version.dll.
-            if (!installVersionDll && installTldLoaderDll)
-            {
-                using var dllResponse = await Http.GetAsync(
-                    LegacyTldLoaderGitLabDllUrl,
-                    HttpCompletionOption.ResponseHeadersRead,
-                    ct);
-                dllResponse.EnsureSuccessStatusCode();
-                await using var input = await dllResponse.Content.ReadAsStreamAsync(ct);
-                await using var output = new FileStream(
-                    tldPath, FileMode.Create, FileAccess.Write, FileShare.None, 65536, true);
-                await input.CopyToAsync(output, ct);
-                await output.FlushAsync(ct);
-                File.Move(tldPath, Path.Combine(managed, "TLDLoader.dll"), true);
-                return;
-            }
-
-            // Direct GitLab file URL (no GitHub Releases API / api.github.com).
-            using var response = await Http.GetAsync(
-                LegacyTldLoaderGitLabArchiveUrl,
-                HttpCompletionOption.ResponseHeadersRead,
+            await InstallOfficialLegacyLoaderAssetAsync(
+                "version.dll",
+                Path.Combine(gamePath, "version.dll"),
                 ct);
-            response.EnsureSuccessStatusCode();
-            await using (var input = await response.Content.ReadAsStreamAsync(ct))
-            await using (var output = new FileStream(
-                archivePath, FileMode.Create, FileAccess.Write, FileShare.None, 65536, true))
-            {
-                await input.CopyToAsync(output, ct);
-                await output.FlushAsync(ct);
-            }
-
-            string? versionEntry = null;
-            string? tldEntry = null;
-            using (var archive = ZipFile.OpenRead(archivePath))
-            {
-                foreach (var entry in archive.Entries)
-                {
-                    if (entry.FullName.EndsWith("/", StringComparison.Ordinal))
-                        continue;
-
-                    var fileName = Path.GetFileName(entry.FullName);
-                    if (fileName.Equals("version.dll", StringComparison.OrdinalIgnoreCase))
-                        versionEntry = entry.FullName;
-                    else if (fileName.Equals("TLDLoader.dll", StringComparison.OrdinalIgnoreCase))
-                        tldEntry = entry.FullName;
-                }
-            }
-
-            if (installVersionDll)
-            {
-                if (versionEntry is null)
-                    throw new InvalidDataException("ModLoader.zip не містить version.dll.");
-                ExtractArchiveEntry(archivePath, versionEntry, Path.Combine(gamePath, "version.dll"));
-            }
-
-            if (installTldLoaderDll)
-            {
-                if (tldEntry is not null)
-                {
-                    ExtractArchiveEntry(archivePath, tldEntry, Path.Combine(managed, "TLDLoader.dll"));
-                }
-                else
-                {
-                    using var dllResponse = await Http.GetAsync(
-                        LegacyTldLoaderGitLabDllUrl,
-                        HttpCompletionOption.ResponseHeadersRead,
-                        ct);
-                    dllResponse.EnsureSuccessStatusCode();
-                    await using var input = await dllResponse.Content.ReadAsStreamAsync(ct);
-                    await using var output = new FileStream(
-                        tldPath, FileMode.Create, FileAccess.Write, FileShare.None, 65536, true);
-                    await input.CopyToAsync(output, ct);
-                    await output.FlushAsync(ct);
-                    File.Move(tldPath, Path.Combine(managed, "TLDLoader.dll"), true);
-                }
-            }
-
-            if (installVersionDll && !File.Exists(Path.Combine(gamePath, "version.dll")))
-                throw new InvalidDataException("Не вдалося встановити version.dll.");
-            if (installTldLoaderDll && !File.Exists(Path.Combine(managed, "TLDLoader.dll")))
-                throw new InvalidDataException("Не вдалося встановити TLDLoader.dll.");
         }
-        finally
+
+        if (installTldLoaderDll)
         {
-            try { if (File.Exists(archivePath)) File.Delete(archivePath); } catch { }
-            try { if (File.Exists(tldPath)) File.Delete(tldPath); } catch { }
+            await InstallOfficialLegacyLoaderAssetAsync(
+                "TLDLoader.dll",
+                Path.Combine(managed, "TLDLoader.dll"),
+                ct);
         }
     }
 
-    private static void ExtractArchiveEntry(string archivePath, string entryName, string destination)
+    /// <summary>
+    /// Uses the vendored upstream binary from the release package. Older
+    /// launcher builds without the bundled files fall back to raw.githubusercontent.com
+    /// directly; no GitHub Releases or api.github.com requests are made.
+    /// </summary>
+    private static async Task InstallOfficialLegacyLoaderAssetAsync(
+        string fileName,
+        string destination,
+        CancellationToken ct)
     {
-        using var archive = ZipFile.OpenRead(archivePath);
-        var entry = archive.GetEntry(entryName);
-        if (entry is null) throw new InvalidDataException("Required loader file is missing from archive.");
-        Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-        var temp = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        var bundledPath = Path.Combine(
+            AppContext.BaseDirectory,
+            "tools",
+            "tldmodloader",
+            fileName);
+
+        var destinationDirectory = Path.GetDirectoryName(destination);
+        if (string.IsNullOrWhiteSpace(destinationDirectory))
+            throw new InvalidOperationException("Invalid legacy loader destination.");
+        Directory.CreateDirectory(destinationDirectory);
+
+        var temporary = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            using var input = entry.Open();
-            using var output = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None);
-            input.CopyTo(output);
-            File.Move(temp, destination, true);
+            if (File.Exists(bundledPath))
+            {
+                File.Copy(bundledPath, temporary, true);
+            }
+            else
+            {
+                var assetUrl = LegacyTldLoaderRawBaseUrl + Uri.EscapeDataString(fileName);
+                using var response = await Http.GetAsync(
+                    assetUrl,
+                    HttpCompletionOption.ResponseHeadersRead,
+                    ct);
+                response.EnsureSuccessStatusCode();
+
+                if (response.Content.Headers.ContentLength is > 25 * 1024 * 1024)
+                    throw new InvalidDataException("The official legacy loader asset exceeds 25 MiB.");
+
+                await using var input = await response.Content.ReadAsStreamAsync(ct);
+                await using var output = new FileStream(
+                    temporary,
+                    FileMode.CreateNew,
+                    FileAccess.Write,
+                    FileShare.None,
+                    65536,
+                    true);
+                await input.CopyToAsync(output, ct);
+                await output.FlushAsync(ct);
+            }
+
+            var bytes = await File.ReadAllBytesAsync(temporary, ct);
+            if (!IsValidPortableExecutableDll(bytes))
+                throw new InvalidDataException("The official loader file is not a valid PE DLL: " + fileName);
+
+            File.Move(temporary, destination, true);
+            Trace.TraceInformation(
+                "HorizonLoader: installed official KolbenLP legacy loader asset " +
+                fileName + " -> " + destination);
         }
-        finally { try { if (File.Exists(temp)) File.Delete(temp); } catch { } }
+        finally
+        {
+            try { if (File.Exists(temporary)) File.Delete(temporary); } catch { }
+        }
+    }
+
+    private static bool IsValidPortableExecutableDll(byte[] bytes)
+    {
+        if (bytes is null || bytes.Length < 64 || bytes[0] != (byte)'M' || bytes[1] != (byte)'Z')
+            return false;
+
+        var peOffset = BitConverter.ToInt32(bytes, 0x3C);
+        return peOffset >= 0x40 &&
+               peOffset <= bytes.Length - 24 &&
+               bytes[peOffset] == (byte)'P' &&
+               bytes[peOffset + 1] == (byte)'E' &&
+               bytes[peOffset + 2] == 0 &&
+               bytes[peOffset + 3] == 0;
     }
 
     private async Task InstallDllForDetectedLoaderAsync(string source, ModItem mod, string gamePath, string modsPath, CancellationToken ct)

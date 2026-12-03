@@ -48,6 +48,8 @@ SEARCH_QUERIES = [
 ]
 MIRROR_DIR = ROOT / "mods_mirror"
 CATALOG_FILE = ROOT / "catalog.json"
+TLD_LOADER_DIR = ROOT / "tools" / "tldmodloader"
+TLD_LOADER_UPSTREAM_BRANCH = "WorkshopDatabase8.6"
 
 
 def log(message):
@@ -491,6 +493,179 @@ def attach_local_workshop_files(candidates, workshop_root):
     return matched
 
 
+def _valid_pe_dll_bytes(data):
+    if not data or len(data) < 64 or data[:2] != b"MZ":
+        return False
+    pe_offset = int.from_bytes(data[0x3C:0x40], "little")
+    return 0x40 <= pe_offset <= len(data) - 24 and data[pe_offset:pe_offset + 4] == b"PE\0\0"
+
+
+def _pe_machine(data):
+    if not _valid_pe_dll_bytes(data):
+        return None
+    pe_offset = int.from_bytes(data[0x3C:0x40], "little")
+    return int.from_bytes(data[pe_offset + 4:pe_offset + 6], "little")
+
+
+def _write_verified_loader_asset(filename, data):
+    if not _valid_pe_dll_bytes(data):
+        raise ValueError(f"Official loader asset is not a valid PE DLL: {filename}")
+    destination = TLD_LOADER_DIR / filename
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if not destination.exists() or destination.read_bytes() != data:
+        temporary = destination.with_suffix(destination.suffix + ".tmp")
+        temporary.write_bytes(data)
+        temporary.replace(destination)
+    digest = hashlib.sha256(data).hexdigest()
+    log(f"Prepared official TLDModLoader asset: {destination.relative_to(ROOT)} ({len(data)} bytes, SHA256 {digest})")
+    return digest
+
+
+def sync_official_tld_loader_assets(workshop_root):
+    """Vendor the official KolbenLP loader binaries from its public Workshop branch."""
+    if not workshop_root or not workshop_root.is_dir():
+        raise RuntimeError("The official KolbenLP Workshop clone is unavailable; cannot vendor TLDModLoader.")
+
+    # Prefer the canonical managed loader; use the renamed build only if the
+    # upstream project removes the canonical file.
+    tld_candidates = [
+        workshop_root / "Workshop" / "TLDLoader.dll",
+        workshop_root / "Workshop" / "TLDLoaderNew.dll",
+    ]
+    tld_source = next((path for path in tld_candidates if path.is_file()), None)
+    if tld_source is None:
+        tld_source = next((path for path in workshop_root.rglob("TLDLoader.dll") if path.is_file()), None)
+    if tld_source is None:
+        raise RuntimeError("Official KolbenLP branch contains neither Workshop/TLDLoader.dll nor a TLDLoader.dll fallback.")
+
+    tld_data = tld_source.read_bytes()
+    if not _valid_pe_dll_bytes(tld_data):
+        raise RuntimeError(f"Official managed loader is not a valid PE DLL: {tld_source}")
+    tld_sha256 = _write_verified_loader_asset("TLDLoader.dll", tld_data)
+
+    # The native bootstrap is included in the upstream loader/patcher packages.
+    package_candidates = [
+        workshop_root / "Workshop" / "ModLoader.zip",
+        workshop_root / "Workshop" / "TLDPatcherNew.zip",
+        workshop_root / "Workshop" / "TLDPatcher.zip",
+    ]
+    workshop_folder = workshop_root / "Workshop"
+    if workshop_folder.is_dir():
+        package_candidates.extend(
+            path for path in workshop_folder.glob("*.zip")
+            if path.is_file() and
+            ("loader" in path.name.lower() or "patcher" in path.name.lower()) and
+            path not in package_candidates
+        )
+
+    version_data = None
+    version_origin = None
+    version_machine = None
+    for archive_path in package_candidates:
+        if not archive_path.is_file():
+            continue
+        try:
+            with zipfile.ZipFile(archive_path, "r") as archive:
+                entries = [
+                    item for item in archive.infolist()
+                    if not item.is_dir() and Path(item.filename.replace("\\", "/")).name.lower() == "version.dll"
+                ]
+                for entry in entries:
+                    if entry.file_size <= 0 or entry.file_size > MAX_BYTES:
+                        continue
+                    candidate = archive.read(entry)
+                    if _valid_pe_dll_bytes(candidate):
+                        version_data = candidate
+                        version_origin = f"{archive_path.relative_to(workshop_root).as_posix()}!/{entry.filename}"
+                        version_machine = _pe_machine(candidate)
+                        break
+            if version_data is not None:
+                break
+        except (OSError, zipfile.BadZipFile) as error:
+            log(f"Could not inspect official loader package {archive_path.name}: {error}")
+
+    if version_data is None:
+        standalone = next((path for path in workshop_root.rglob("version.dll") if path.is_file()), None)
+        if standalone is not None:
+            candidate = standalone.read_bytes()
+            if _valid_pe_dll_bytes(candidate):
+                version_data = candidate
+                version_origin = standalone.relative_to(workshop_root).as_posix()
+                version_machine = _pe_machine(candidate)
+
+    if version_data is None:
+        inspected = []
+        for path in package_candidates:
+            if not path.is_file():
+                continue
+            try:
+                with zipfile.ZipFile(path, "r") as archive:
+                    names = archive.namelist()
+                    interesting = [name for name in names if any(token in name.lower() for token in ("version", "loader", "patcher"))]
+                    inspected.append(f"{path.name}: {interesting[:80]}")
+            except (OSError, zipfile.BadZipFile):
+                inspected.append(f"{path.name}: not a readable ZIP")
+        raise RuntimeError(
+            "Official KolbenLP source did not contain a valid version.dll in its standalone files "
+            f"or loader/patcher archives. Inspected archive entries: {inspected}"
+        )
+
+    # The Long Drive 2023 Windows client is 64-bit.
+    if version_machine != 0x8664:
+        raise RuntimeError(
+            f"Official version.dll has PE machine 0x{(version_machine or 0):04X}, expected AMD64 0x8664."
+        )
+
+    version_sha256 = _write_verified_loader_asset("version.dll", version_data)
+    upstream_commit = subprocess.run(
+        ["git", "-C", str(workshop_root), "rev-parse", "HEAD"],
+        capture_output=True, text=True, check=True,
+    ).stdout.strip()
+    upstream_license = workshop_root / "LICENSE"
+    if upstream_license.is_file():
+        (TLD_LOADER_DIR / "LICENSE.upstream.txt").write_bytes(upstream_license.read_bytes())
+
+    version_file = workshop_root / "Workshop" / "VERSION"
+    upstream_version = version_file.read_text(encoding="utf-8-sig", errors="replace").strip() if version_file.is_file() else ""
+    provenance = {
+        "upstream": "https://gitlab.com/KolbenLP/WorkshopTLDMods",
+        "upstream_branch": TLD_LOADER_UPSTREAM_BRANCH,
+        "upstream_commit": upstream_commit,
+        "upstream_version": upstream_version,
+        "license": "GPL-3.0-or-later (upstream LICENSE file included when present)",
+        "files": {
+            "version.dll": {
+                "source": version_origin,
+                "machine": f"0x{version_machine:04X}",
+                "sha256": version_sha256,
+                "size": len(version_data),
+            },
+            "TLDLoader.dll": {
+                "source": tld_source.relative_to(workshop_root).as_posix(),
+                "sha256": tld_sha256,
+                "size": len(tld_data),
+            },
+        },
+    }
+    (TLD_LOADER_DIR / "upstream.json").write_text(
+        json.dumps(provenance, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    (TLD_LOADER_DIR / "README.md").write_text(
+        "# Official TLDModLoader binaries\n\n"
+        "Mirrored from KolbenLP's public WorkshopDatabase8.6 branch. See upstream.json for exact source paths, upstream commit and SHA-256 hashes.\n\n"
+        "- version.dll: native AMD64 bootstrap extracted from the upstream loader/patcher package.\n"
+        "- TLDLoader.dll: classic managed TLDLoader assembly.\n\n"
+        "Upstream: https://gitlab.com/KolbenLP/WorkshopTLDMods\n",
+        encoding="utf-8",
+    )
+    log(
+        "Verified and staged official TLDModLoader assets: "
+        f"version.dll from {version_origin}; TLDLoader.dll from {tld_source.relative_to(workshop_root)}; "
+        f"upstream commit {upstream_commit}; VERSION={upstream_version or 'not published'}."
+    )
+
+
 def merge_candidates(primary, additional):
     seen = set()
     merged = []
@@ -838,7 +1013,7 @@ def try_candidate(candidate, used_ids, processed_urls):
 def commit_changes():
     subprocess.run(["git", "config", "user.name", "github-actions[bot]"], cwd=ROOT, check=True)
     subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], cwd=ROOT, check=True)
-    subprocess.run(["git", "add", "catalog.json", "mods_mirror"], cwd=ROOT, check=True)
+    subprocess.run(["git", "add", "catalog.json", "mods_mirror", "tools/tldmodloader"], cwd=ROOT, check=True)
     staged = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT)
     if staged.returncode == 0:
         log("No changes to commit.")
@@ -854,6 +1029,7 @@ def main():
     MIRROR_DIR.mkdir(parents=True, exist_ok=True)
 
     workshop_root = clone_legacy_workshop()
+    sync_official_tld_loader_assets(workshop_root)
     candidates = load_candidates()
     if workshop_root:
         legacy_candidates = load_legacy_workshop_registry(workshop_root)
