@@ -38,7 +38,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string[] Categories { get; } =
         ["All", "Vehicles", "Gameplay", "Optimization", "Graphics", "Weapons", "Core Loader"];
 
-    public const string InstalledGameVersionFilter = "Installed game";
+    public const string InstalledGameVersionFilter = "Встановлена версія";
     public string[] GameVersions { get; } =
         ["All versions", InstalledGameVersionFilter, AppConfig.CurrentTestBuild, AppConfig.LegacyBuild];
 
@@ -1313,6 +1313,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (string.IsNullOrWhiteSpace(Config.ModsPath))
                 Config.ModsPath = ModService.ResolveModsPath(Config.GamePath);
 
+            InstalledGameBranch = _modService.DetectInstalledGameBranch(Config.GamePath);
+            OnPropertyChanged(nameof(InstalledGameBranchText));
+
             Directory.CreateDirectory(Config.ModsPath);
 
             _modService.RefreshRuntimeStatus(Config);
@@ -1345,6 +1348,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         Config.GamePath = ModService.FindGamePath();
         Config.ModsPath = ModService.ResolveModsPath(Config.GamePath);
+        InstalledGameBranch = _modService.DetectInstalledGameBranch(Config.GamePath);
+        OnPropertyChanged(nameof(InstalledGameBranchText));
 
         _modService.RefreshRuntimeStatus(Config);
 
