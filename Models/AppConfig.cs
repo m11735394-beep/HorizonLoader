@@ -37,6 +37,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     private string _accentColor = "#F59E0B";
     private double _accentHue = 38.4d;
     private bool _tileDashboardMode;
+    private bool _legacySupportEnabled;
     private List<string> _dashboardTileOrder = new()
     {
         "GameStatus", "InstalledMods", "Catalog", "BepInEx", "FpsBoost", "Updates"
@@ -96,6 +97,7 @@ public sealed class AppConfig : INotifyPropertyChanged
         }
     }
     public bool TileDashboardMode { get => _tileDashboardMode; set => Set(ref _tileDashboardMode, value); }
+    public bool LegacySupportEnabled { get => _legacySupportEnabled; set => Set(ref _legacySupportEnabled, value); }
     public List<string> DashboardTileOrder { get => _dashboardTileOrder; set => _dashboardTileOrder = value ?? new List<string>(); }
 
     public Dictionary<string, InstalledModMeta> InstalledModsMeta { get; set; } =
