@@ -3465,6 +3465,23 @@ public sealed class ModService
         }
     }
 
+    private static bool IsValidPortableExecutableDll(byte[] bytes)
+    {
+        if (bytes is null || bytes.Length < 64 ||
+            bytes[0] != (byte)'M' || bytes[1] != (byte)'Z')
+        {
+            return false;
+        }
+
+        var peOffset = BitConverter.ToInt32(bytes, 0x3C);
+        return peOffset >= 0x40 &&
+               peOffset <= bytes.Length - 24 &&
+               bytes[peOffset] == (byte)'P' &&
+               bytes[peOffset + 1] == (byte)'E' &&
+               bytes[peOffset + 2] == 0 &&
+               bytes[peOffset + 3] == 0;
+    }
+
     private async Task InstallDllForDetectedLoaderAsync(string source, ModItem mod, string gamePath, string modsPath, CancellationToken ct)
     {
         var fileName = !string.IsNullOrWhiteSpace(mod.FileName)
