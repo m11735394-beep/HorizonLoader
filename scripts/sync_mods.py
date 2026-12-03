@@ -295,6 +295,14 @@ def category_for(name, description):
 
 
 def candidate_from(record, legacy=False):
+    source_hint = " ".join([
+        first(record, "repositoryUrl", "RepositoryUrl", "repository_url", "repoUrl", "repo_url", "repository"),
+        first(record, "pageUrl", "PageUrl", "page_url", "modURL", "modUrl", "sourceUrl", "source"),
+        first(record, "downloadUrl", "downloadURL", "download_url", "download", "url", "link", "Link", "href", "fileUrl"),
+    ])
+    is_workshop_source = "workshoptldmods" in source_hint.lower()
+    legacy = legacy or is_workshop_source
+
     name = first(record, "name", "title", "displayName", "modName", "mod_name", "file")
     download = first(record, "downloadUrl", "downloadURL", "download_url", "download", "url", "link", "Link", "href", "fileUrl")
     fallback = first(record, "fallbackUrl", "FallbackUrl", "fallback_url") or download
@@ -313,7 +321,9 @@ def candidate_from(record, legacy=False):
     if not name:
         return None
     filename = first(record, "fileName", "FileName", "filename") or safe_name(Path(urlparse(fallback).path).name)
-    supported = first(record, "supportedGameVersion", "SupportedGameVersion") or ("2023 Legacy" if legacy else "Unverified")
+    supported = "2023 Legacy" if legacy else (
+        first(record, "supportedGameVersion", "SupportedGameVersion") or "Unverified"
+    )
     size = first(record, "fileSize", "FileSize")
     return {
         "id": first(record, "id", "Id"),
@@ -927,8 +937,13 @@ def promote_current_github_candidate(candidate):
     if name not in CURRENT_POPULAR_MOD_NAMES:
         return False
 
-    repository = CURRENT_REPOSITORY_OVERRIDES.get(name) or candidate.get("repository") or ""
-    if not repository or candidate.get("legacy") or _is_gitlab_host(
+    override_repository = CURRENT_REPOSITORY_OVERRIDES.get(name)
+    repository = override_repository or candidate.get("repository") or ""
+
+    if override_repository:
+        # A curated official source must win over the legacy Workshop URL.
+        repository = override_repository
+    elif not repository or candidate.get("legacy") or _is_gitlab_host(
         urlparse(candidate.get("source", "")).hostname or ""
     ):
         repository = find_current_github_repository(candidate.get("name", ""))
