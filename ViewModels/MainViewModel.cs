@@ -38,8 +38,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string[] Categories { get; } =
         ["All", "Vehicles", "Gameplay", "Optimization", "Graphics", "Weapons", "Core Loader"];
 
+    public const string InstalledGameVersionFilter = "Installed game";
     public string[] GameVersions { get; } =
-        ["All versions", AppConfig.CurrentTestBuild, AppConfig.LegacyBuild];
+        ["All versions", InstalledGameVersionFilter, AppConfig.CurrentTestBuild, AppConfig.LegacyBuild];
 
     [ObservableProperty] private string searchText = string.Empty;
     [ObservableProperty] private string selectedSection = "Home";
@@ -48,6 +49,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string statusText = "Готовий";
     [ObservableProperty] private string selectedCategory = "All";
     [ObservableProperty] private string selectedGameVersion = "All versions";
+    [ObservableProperty] private string installedGameBranch = string.Empty;
     [ObservableProperty] private int installedCount;
     [ObservableProperty] private string toastText = string.Empty;
     [ObservableProperty] private bool isToastVisible;
@@ -77,6 +79,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string CurrentLauncherVersion { get; } = GetCurrentLauncherVersion();
     public string AppVersion => CurrentLauncherVersion;
     public bool IsLauncherUpdateActionEnabled => !IsCheckingLauncherUpdate && !IsDownloadingLauncherUpdate;
+    public string InstalledGameBranchText =>
+        string.Equals(InstalledGameBranch, AppConfig.CurrentTestBuild, StringComparison.OrdinalIgnoreCase)
+            ? (Language == "EN" ? "Installed version: V2024.11.26b_test (Beta)" : "Встановлена версія: V2024.11.26b_test (Beta)")
+            : string.Equals(InstalledGameBranch, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase)
+                ? (Language == "EN" ? "Installed version: 2023 Legacy (Stable)" : "Встановлена версія: 2023 Legacy (Stable)")
+                : (Language == "EN" ? "Installed version: not detected" : "Встановлена версія: не визначена");
+
     public string SteamPlayersText => SteamPlayers > 0
         ? (Language == "EN" ? $"The Long Drive online: {SteamPlayers:N0} players" : $"Зараз у The Long Drive: {SteamPlayers:N0} гравців")
         : (Language == "EN" ? "The Long Drive online: unavailable" : "Онлайн The Long Drive: дані недоступні");
@@ -251,7 +260,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private void RefreshLocalizedProperties()
     {
-        foreach (var name in new[] { nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(CurrentLauncherVersionText), nameof(CheckLauncherUpdateText), nameof(UpdateLauncherNowText), nameof(OpenLauncherUpdateFolderText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(BepInExInstallText), nameof(BepInExInstallDescription), nameof(DetailsButtonText), nameof(SteamPlayersText) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(CurrentLauncherVersionText), nameof(CheckLauncherUpdateText), nameof(UpdateLauncherNowText), nameof(OpenLauncherUpdateFolderText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(BepInExInstallText), nameof(BepInExInstallDescription), nameof(DetailsButtonText), nameof(SteamPlayersText), nameof(InstalledGameBranchText) }) OnPropertyChanged(name);
     }
 
     private bool FilterMod(object obj)
@@ -266,6 +275,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (SelectedGameVersion != "All versions")
         {
             var version = mod.SupportedGameVersion ?? string.Empty;
+            if (SelectedGameVersion == InstalledGameVersionFilter)
+            {
+                if (string.IsNullOrWhiteSpace(InstalledGameBranch))
+                    return true;
+
+                if (string.Equals(InstalledGameBranch, AppConfig.CurrentTestBuild, StringComparison.OrdinalIgnoreCase))
+                    return version.Contains("2024", StringComparison.OrdinalIgnoreCase);
+
+                if (string.Equals(InstalledGameBranch, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase))
+                    return version.Contains("2023", StringComparison.OrdinalIgnoreCase) ||
+                           version.Contains("Legacy", StringComparison.OrdinalIgnoreCase);
+
+                return true;
+            }
             if (SelectedGameVersion.Contains("2024", StringComparison.OrdinalIgnoreCase) &&
                 !version.Contains("2024", StringComparison.OrdinalIgnoreCase))
                 return false;
@@ -298,6 +321,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             // Only local disk work is awaited before the first usable UI state.
             Config = await _modService.LoadConfigAsync();
             Language = Config.Language;
+            InstalledGameBranch = _modService.DetectInstalledGameBranch(Config.GamePath);
             if (!string.IsNullOrWhiteSpace(Config.ModsPath))
                 Directory.CreateDirectory(Config.ModsPath);
 
@@ -318,6 +342,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
             RebuildDerivedLists();
             RebuildDashboardTiles();
+            OnPropertyChanged(nameof(InstalledGameBranchText));
             _configReady = true;
             StatusText = Config.ModLoaderDetected
                 ? (Language == "EN" ? $"Ready • {Config.ModLoaderStatus}" : $"Готовий • {Config.ModLoaderStatus}")
@@ -350,6 +375,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         try
         {
+            InstalledGameBranch = _modService.DetectInstalledGameBranch(Config.GamePath);
+            OnPropertyChanged(nameof(InstalledGameBranchText));
+
             var catalogConfig = new AppConfig
             {
                 CatalogUrl = Config.CatalogUrl,
