@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
 using System.Net.Http;
+using System.Windows;
 using System.Reflection;
 using System.Text.Json;
 using System.Windows.Data;
@@ -70,10 +71,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool hasStagedLauncherUpdate;
     [ObservableProperty] private string launcherUpdateStatus = string.Empty;
     private ModService.LauncherUpdateInfo? _availableLauncherUpdate;
+    [ObservableProperty] private int steamPlayers;
+    [ObservableProperty] private string modPackCode = string.Empty;
+    [ObservableProperty] private string modPackStatus = string.Empty;
 
     public string CurrentLauncherVersion { get; } = GetCurrentLauncherVersion();
     public string AppVersion => CurrentLauncherVersion;
     public bool IsLauncherUpdateActionEnabled => !IsCheckingLauncherUpdate && !IsDownloadingLauncherUpdate;
+    public string SteamPlayersText => SteamPlayers > 0
+        ? (Language == "EN" ? $"The Long Drive online: {SteamPlayers:N0} players" : $"Зараз у The Long Drive: {SteamPlayers:N0} гравців")
+        : (Language == "EN" ? "The Long Drive online: unavailable" : "Онлайн The Long Drive: дані недоступні");
 
     private static string GetCurrentLauncherVersion()
     {
@@ -152,7 +159,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public MainViewModel()
     {
         _imageCache = new ImageCacheService(
-            new HttpClient(), AppConfig.CacheDirectory);
+            ModService.SharedHttpClient, AppConfig.CacheDirectory);
 
         ModsView = CollectionViewSource.GetDefaultView(Mods);
         ModsView.Filter = FilterMod;
@@ -245,7 +252,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private void RefreshLocalizedProperties()
     {
-        foreach (var name in new[] { nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(CurrentLauncherVersionText), nameof(CheckLauncherUpdateText), nameof(UpdateLauncherNowText), nameof(OpenLauncherUpdateFolderText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(BepInExInstallText), nameof(BepInExInstallDescription), nameof(DetailsButtonText) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(CurrentLauncherVersionText), nameof(CheckLauncherUpdateText), nameof(UpdateLauncherNowText), nameof(OpenLauncherUpdateFolderText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(BepInExInstallText), nameof(BepInExInstallDescription), nameof(DetailsButtonText), nameof(SteamPlayersText) }) OnPropertyChanged(name);
     }
 
     private bool FilterMod(object obj)
@@ -336,6 +343,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _ = RefreshCatalogInBackgroundAsync();
         _ = RefreshCacheSizeInBackgroundAsync();
         _ = InstallCompanionInBackgroundAsync();
+        _ = RefreshSteamPlayersInBackgroundAsync();
+        _ = CheckForLauncherUpdateInBackgroundAsync();
     }
 
     private async Task RefreshCatalogInBackgroundAsync()
@@ -865,6 +874,63 @@ public partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsLauncherUpdateActionEnabled));
 
     [RelayCommand]
+    private void ShareModPack()
+    {
+        try
+        {
+            var code = ModService.CreateModPackCode(Mods, Config.TargetGameVersion);
+            Clipboard.SetText(code);
+            ModPackCode = code;
+            ModPackStatus = $"HLD-PACK скопійовано • {Mods.Count(mod => mod.IsInstalled && mod.IsEnabled)} увімкнених модів.";
+        }
+        catch (Exception ex) { ModPackStatus = $"Не вдалося створити збірку: {ex.Message}"; }
+    }
+
+    [RelayCommand]
+    private async Task ImportModPack()
+    {
+        try
+        {
+            var code = string.IsNullOrWhiteSpace(ModPackCode) ? Clipboard.GetText() : ModPackCode.Trim();
+            var pack = ModService.ParseModPackCode(code);
+            var names = string.Join(", ", pack.Mods.Select(item => item.Name).Where(name => !string.IsNullOrWhiteSpace(name)));
+            ModPackStatus = $"Збірка {pack.GameVersion}: {names}";
+
+            foreach (var entry in pack.Mods)
+            {
+                var mod = Mods.FirstOrDefault(candidate =>
+                    string.Equals(candidate.Id, entry.Id, StringComparison.OrdinalIgnoreCase) ||
+                    (!string.IsNullOrWhiteSpace(entry.SourceUrl) &&
+                     string.Equals(candidate.SourceUrl, entry.SourceUrl, StringComparison.OrdinalIgnoreCase)));
+
+                if (mod is null)
+                {
+                    mod = new ModItem
+                    {
+                        Id = entry.Id, Name = entry.Name, Version = entry.Version,
+                        SourceUrl = entry.SourceUrl, DownloadUrl = entry.DownloadUrl,
+                        SupportedGameVersion = pack.GameVersion, Language = Language, CanInstall = true
+                    };
+                    Mods.Add(mod);
+                }
+
+                if (!mod.IsInstalled) await Download(mod);
+                if (mod.IsInstalled && !mod.IsEnabled)
+                    await _modService.SetModEnabledAsync(mod, Config.ModsPath, Config.GamePath, true, _shutdown.Token);
+            }
+
+            RebuildDerivedLists();
+            await _modService.SaveConfigAsync(Config);
+            ModPackStatus = $"Збірку встановлено: {pack.Mods.Count} модів.";
+        }
+        catch (Exception ex)
+        {
+            ModPackStatus = $"Не вдалося завантажити збірку: {ex.Message}";
+            _ = ShowToastAsync(ModPackStatus);
+        }
+    }
+
+    [RelayCommand]
     private async Task OpenModsFolder()
     {
         try
@@ -885,7 +951,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         try
         {
-            if (Config.EnableInGameMenu && Config.ModLoaderDetected)
+            if (string.Equals(Config.TargetGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase))
+                await _modService.EnsureLegacySupportAsync(Mods, Config.GamePath, Config.ModsPath, _shutdown.Token);
+
+            if (Config.EnableInGameMenu && Config.ModLoaderDetected &&
+                !string.Equals(Config.TargetGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase))
                 await _modService.InstallCompanionAsync(Config.GamePath, _shutdown.Token);
 
             _modService.ApplyBepInExLoggingOptimization(Config.GamePath, Config);
@@ -946,11 +1016,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        if (SelectedGameVersion == AppConfig.CurrentTestBuild &&
-            string.Equals(
-                mod.SupportedGameVersion,
-                AppConfig.LegacyBuild,
-                StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(Config.TargetGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(mod.SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase))
         {
             CompatibilityWarningText =
                 $"“{mod.Name}” is marked {AppConfig.LegacyBuild}. " +
@@ -975,7 +1042,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             await _modService.DownloadModAsync(
-                mod, Config.ModsPath, Config.GamePath, _shutdown.Token);
+                mod, Config.ModsPath, Config.GamePath, _shutdown.Token,
+                allowLegacy: string.Equals(Config.TargetGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase));
 
             RebuildDerivedLists();
             RememberInstalledMod(mod);
@@ -1384,10 +1452,39 @@ public partial class MainViewModel : ObservableObject, IDisposable
         IsDownloadProgressIndeterminate = false;
     }
 
-    public async Task<BitmapSource?> GetImageAsync(
-        string url) =>
-        await _imageCache.GetImageAsync(
-            url, 640, _shutdown.Token);
+    public async Task<BitmapSource?> GetImageAsync(string url, int decodePixelWidth = 640, CancellationToken? cancellationToken = null) =>
+        await _imageCache.GetImageAsync(url, decodePixelWidth, cancellationToken ?? _shutdown.Token);
+
+    public async Task RefreshSteamPlayersInBackgroundAsync()
+    {
+        try
+        {
+            var count = await _modService.GetCurrentSteamPlayersAsync(_shutdown.Token);
+            await Application.Current.Dispatcher.InvokeAsync(() => SteamPlayers = count);
+        }
+        catch (OperationCanceledException) { }
+        catch { }
+    }
+
+    public async Task CheckForLauncherUpdateInBackgroundAsync()
+    {
+        if (!Config.AutoCheckForUpdates) return;
+        try
+        {
+            var update = await _modService.CheckForLauncherUpdateAsync(_shutdown.Token);
+            if (!update.IsUpdateAvailable) return;
+            await Application.Current.Dispatcher.InvokeAsync(() =>
+            {
+                _availableLauncherUpdate = update;
+                HasLauncherUpdate = true;
+                LauncherUpdateStatus = Language == "EN"
+                    ? $"Available new version: {update.LatestVersion}"
+                    : $"Доступний новий реліз: {update.LatestVersion}";
+            });
+        }
+        catch (OperationCanceledException) { }
+        catch { }
+    }
 
     public Task<string> GetModReadmeTextAsync(ModItem mod, CancellationToken ct = default, bool translateToUkrainian = false) =>
         _modService.GetModReadmeTextAsync(mod, ct, translateToUkrainian);
