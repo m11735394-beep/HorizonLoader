@@ -558,8 +558,8 @@
           <Button Content="Завантажити збірку за кодом" Padding="13,8" Margin="8,0,0,0"
                   Command="{Binding ImportModPackCommand}"/>
          </StackPanel>
-         <TextBox Style="{StaticResource DarkTextBoxStyle}" Height="70" Margin="0,10,0,0"
-                  VerticalContentAlignment="Top" AcceptsReturn="True" TextWrapping="Wrap"
+         <TextBox Style="{StaticResource DarkTextBoxStyle}" Height="38" Margin="0,10,0,0"
+                  VerticalContentAlignment="Center" HorizontalAlignment="Stretch"
                   Text="{Binding ModPackCode,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                   ToolTip="Встав сюди HLD-PACK-... або залиш порожнім — код буде взято з буфера обміну."/>
          <TextBlock Text="{Binding ModPackStatus}" Foreground="#AEB7C7" FontSize="10"
