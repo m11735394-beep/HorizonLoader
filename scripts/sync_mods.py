@@ -52,18 +52,18 @@ TLD_LOADER_DIR = ROOT / "tools" / "tldmodloader"
 TLD_LOADER_UPSTREAM_BRANCH = "WorkshopDatabase8.6"
 CURRENT_GAME_VERSION = "V2024.11.26b_test"
 CURRENT_POPULAR_MOD_NAMES = {
-    "m-ultitool",
+    "multitool",
     "shattered",
     "attachanything",
-    "attach-everything",
-    "tld-mp",
-    "tld-revamp",
+    "attacheverything",
+    "tldmp",
+    "tldrevamp",
 }
 CURRENT_REPOSITORY_OVERRIDES = {
-    "m-ultitool": "OfficiallyM/M-ultiTool",
-    "tld-mp": "TLD-RevaMP/TLD-RevaMP",
-    "tld-revamp": "TLD-RevaMP/TLD-RevaMP",
-    "tld-revamp-core": "TLD-RevaMP/TLD-RevaMP",
+    "multitool": "OfficiallyM/M-ultiTool",
+    "tldmp": "TLD-RevaMP/TLD-RevaMP",
+    "tldrevamp": "TLD-RevaMP/TLD-RevaMP",
+    "tldrevampcore": "TLD-RevaMP/TLD-RevaMP",
 }
 
 
