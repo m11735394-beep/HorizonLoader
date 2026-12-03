@@ -231,6 +231,14 @@
               BorderThickness="1" CornerRadius="6" Padding="7,3" Margin="10,0,0,0">
        <TextBlock Text="{Binding AppVersion}" Foreground="#FBBF24" FontSize="9" FontWeight="Bold"/>
       </Border>
+      <Border Background="#123D2A" BorderBrush="#1F9D5A" BorderThickness="1"
+              CornerRadius="6" Padding="7,3" Margin="8,0,0,0"
+              Visibility="{Binding HasLauncherUpdate,Converter={StaticResource BoolToVis}}">
+       <Button Content="Доступне оновлення • Оновити"
+               Style="{StaticResource AccentButton}" Padding="7,2" FontSize="9"
+               Command="{Binding UpdateLauncherNowCommand}"
+               IsEnabled="{Binding IsLauncherUpdateActionEnabled}"/>
+      </Border>
      </StackPanel>
 
      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
