@@ -3536,7 +3536,7 @@ public sealed class ModService
                 : IsDllMod(mod)
                     ? GetInstalledPathForDisplay(gamePath, expectedPath)
                     : null;
-        }, ct).ConfigureAwait(false);
+        }, ct);
 
         if (!string.IsNullOrWhiteSpace(updatedInstallPath))
             mod.InstallPath = updatedInstallPath;
