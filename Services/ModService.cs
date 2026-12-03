@@ -1796,7 +1796,7 @@ public sealed class ModService
             asset?.Name ?? string.Empty);
 
         return (release, asset,
-            ContainsCurrentBuildMarker(evidence),
+            preferCurrentRelease || ContainsCurrentBuildMarker(evidence),
             ContainsLegacyBuildMarker(evidence));
     }
 
@@ -4881,12 +4881,17 @@ public sealed class ModService
             return nexusMod;
         }
 
-        var preferLegacyRelease = AppConfig.IsLegacyGameVersion(
-            DetectInstalledGameBranch(gamePath));
+        var installedBranch = DetectInstalledGameBranch(gamePath);
+        var preferLegacyRelease = AppConfig.IsLegacyGameVersion(installedBranch);
+        var preferCurrentRelease = string.Equals(
+            installedBranch,
+            AppConfig.CurrentTestBuild,
+            StringComparison.OrdinalIgnoreCase);
         var resolved = await ResolveDownloadUrlAsync(
             uri.ToString(),
             ct,
-            preferLegacyRelease);
+            preferLegacyRelease,
+            preferCurrentRelease);
         var sourcePath = new Uri(resolved).AbsolutePath;
         var sourceExtension = Path.GetExtension(sourcePath);
         var isGitHubHost = uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) ||
@@ -4915,7 +4920,8 @@ public sealed class ModService
     private static async Task<string> ResolveDownloadUrlAsync(
         string url,
         CancellationToken ct,
-        bool preferLegacyRelease = false)
+        bool preferLegacyRelease = false,
+        bool preferCurrentRelease = false)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
             return url;
@@ -4924,30 +4930,55 @@ public sealed class ModService
         if (!isGitHubHost)
             return url;
 
-        if (preferLegacyRelease &&
+        if ((preferLegacyRelease || preferCurrentRelease) &&
             TryGetGitHubReleaseRepository(url, out var directRepository))
         {
-            var legacyRelease = await GetGitHubReleaseAsync(
+            var selectedRelease = await GetGitHubReleaseAsync(
                 directRepository,
                 ct,
-                preferLegacyRelease: true);
-            var legacyAsset = legacyRelease?.Assets?
+                preferLegacyRelease,
+                preferCurrentRelease);
+            var selectedAsset = selectedRelease?.Assets?
                 .Where(a => IsSupportedReleaseAsset(a.Name))
-                .OrderByDescending(a => ScoreGitHubReleaseAsset(a.Name, true))
+                .OrderByDescending(a => ScoreGitHubReleaseAsset(a.Name, preferLegacyRelease))
                 .FirstOrDefault();
 
-            if (!string.IsNullOrWhiteSpace(legacyAsset?.BrowserDownloadUrl))
-                return legacyAsset.BrowserDownloadUrl!;
+            if (!string.IsNullOrWhiteSpace(selectedAsset?.BrowserDownloadUrl))
+                return selectedAsset.BrowserDownloadUrl!;
 
-            if (ContainsLegacyReleaseMarker(url))
+            if (preferLegacyRelease && ContainsLegacyReleaseMarker(url))
                 return url;
 
             throw new InvalidOperationException(
-                "Для 2023 Legacy не знайдено сумісний GitHub Release/asset.");
+                preferLegacyRelease
+                    ? "Для 2023 Legacy не знайдено сумісний GitHub Release/asset."
+                    : $"Для {AppConfig.CurrentTestBuild} не знайдено сумісний GitHub Release/asset.");
         }
 
         if (IsDirectModFileUrl(url))
-            return url;
+        {
+            if (!preferCurrentRelease)
+                return url;
+
+            if (!TryGetGitHubReleaseRepository(url, out var repositoryFromDirectAsset))
+                return url;
+
+            var currentRelease = await GetGitHubReleaseAsync(
+                repositoryFromDirectAsset,
+                ct,
+                preferLegacyRelease: false,
+                preferCurrentRelease: true);
+            var currentAsset = currentRelease?.Assets?
+                .Where(a => IsSupportedReleaseAsset(a.Name))
+                .OrderByDescending(a => ScoreGitHubReleaseAsset(a.Name, false))
+                .FirstOrDefault();
+
+            if (!string.IsNullOrWhiteSpace(currentAsset?.BrowserDownloadUrl))
+                return currentAsset.BrowserDownloadUrl!;
+
+            throw new InvalidOperationException(
+                $"Для {AppConfig.CurrentTestBuild} не знайдено актуальний GitHub Release/asset.");
+        }
 
         var parts = uri.AbsolutePath.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length < 2)
@@ -4960,7 +4991,8 @@ public sealed class ModService
             var release = await GetGitHubReleaseAsync(
                 repository,
                 ct,
-                preferLegacyRelease);
+                preferLegacyRelease,
+                preferCurrentRelease);
 
             var asset = release?.Assets?
                 .Where(a => IsSupportedReleaseAsset(a.Name))
@@ -4973,6 +5005,10 @@ public sealed class ModService
             if (preferLegacyRelease)
                 throw new InvalidOperationException(
                     "Для 2023 Legacy не знайдено сумісний GitHub Release/asset.");
+
+            if (preferCurrentRelease)
+                throw new InvalidOperationException(
+                    $"Для {AppConfig.CurrentTestBuild} не знайдено актуальний GitHub Release/asset.");
 
             throw new InvalidOperationException("The GitHub release has no .dll or .zip asset.");
         }
