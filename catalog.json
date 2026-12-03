@@ -2107,5 +2107,24 @@
     "fileSize": 8189440,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
+  },
+  {
+    "id": "m-worldtweaker-5b508486",
+    "name": "World Tweaker",
+    "version": "2.0.1",
+    "author": "M-",
+    "description": "Alter the world however you want it\n\nAllows you to alter the following world settings:\n- Road length\n  - Less than 5,000 km roads won't count towards the Long Driver role\n- Straight or normal roads\n- Building density\n- Object density\n  - Small rocks, cacti, foliage, etc\n- Large rock density\n- Item spawn rate\n  - Controls the amount of items that spawn in buildings and buried underground\n  - This also works for SgtJoe's Points of Interest mod buildings\n- Fluid amount\n  - Controls the quantity of fluids that spawn in containers and building taps\n- Crate modifier\n  - Allows modifying crates to reduce the quantity of items and randomise their conditions\n- Munkas spawn rate\n- World types\n  - Flat worlds\n  - Vanilla world\n  - Canyon - The road spawns in a canyon deep beneath the surface\n  - Road bridge - The road is suspended on ground high above the surface\n  - Tropical\n    - Inspired by RUNDEN's tropical mod for the winter 2019 build\n    - Adds water, swimming, buoyancy and palm trees\n  - Lava\n    - Similar to road bridge, but the world is lava\n    - Don't fall in, it might be a little hot\n\nSettings accessible by clicking 'Start' on the main menu\nCannot be applied to existing saves, except for item settings",
+    "category": "Gameplay",
+    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/WorldTweaker.png",
+    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-worldtweaker-5b508486/M_WorldTweaker.dll",
+    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_WorldTweaker.dll",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_WorldTweaker.dll",
+    "fileName": "M_WorldTweaker.dll",
+    "installPath": "BepInEx/plugins/M_WorldTweaker.dll",
+    "installMode": "Plugin",
+    "supportedGameVersion": "Unverified",
+    "fileSize": 8189440,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   }
 ]
