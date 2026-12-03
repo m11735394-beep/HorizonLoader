@@ -431,7 +431,7 @@
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
            <DataTemplate>
-            <Border Width="330" MinWidth="320" Height="155" Margin="6" Padding="16"
+            <Border Width="{Binding Width}" MinWidth="330" Height="155" Margin="6" Padding="16"
                     Background="#151B26" BorderBrush="#2A3445" BorderThickness="1" CornerRadius="14"
                     AllowDrop="True">
              <Grid>
@@ -441,16 +441,83 @@
                <RowDefinition Height="Auto"/>
               </Grid.RowDefinitions>
               <Grid Grid.Row="0">
-               <StackPanel Orientation="Horizontal">
+               <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+               </Grid.ColumnDefinitions>
+               <StackPanel Grid.Column="0" Orientation="Horizontal" MinWidth="0">
                 <Border Background="{DynamicResource AccentBrush}" Width="5" Height="22" CornerRadius="3" Margin="0,0,9,0"/>
-                <TextBlock Text="{Binding Title}" Foreground="#F3F4F6" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding Title}" Foreground="#F3F4F6" FontSize="16" FontWeight="Bold"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                </StackPanel>
-               <TextBlock Text="{Binding Value}" Foreground="{DynamicResource AccentBrush}" FontSize="18" FontWeight="Bold"
-                          HorizontalAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+               <TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{DynamicResource AccentBrush}"
+                          FontSize="18" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"
+                          Margin="10,0,0,0" MaxWidth="150" TextTrimming="CharacterEllipsis"/>
               </Grid>
 
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"
+                          Panel.ZIndex="5" Margin="0,-10,-10,0">
+               <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                 <Setter Property="Opacity" Value="0"/>
+                 <Style.Triggers>
+                  <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType={x:Type Border}},Path=IsMouseOver}" Value="True">
+                   <Setter Property="Opacity" Value="1"/>
+                  </DataTrigger>
+                 </Style.Triggers>
+                </Style>
+               </StackPanel.Style>
+               <Button Content="1x" Width="28" Height="24" Padding="0" FontSize="8" Tag="1"
+                       Click="DashboardTileResize_Click" ToolTip="Ширина 1x"/>
+               <Button Content="2x" Width="28" Height="24" Padding="0" FontSize="8" Tag="2"
+                       Click="DashboardTileResize_Click" ToolTip="Ширина 2x"/>
+               <Button Content="3x" Width="28" Height="24" Padding="0" FontSize="8" Tag="3"
+                       Click="DashboardTileResize_Click" ToolTip="Ширина 3x"/>
+               <Button Content="×" Width="28" Height="24" Padding="0" FontSize="11" Margin="4,0,0,0"
+                       Click="DashboardTileDelete_Click" ToolTip="Видалити власну плитку"
+                       Visibility="{Binding IsCustom,Converter={StaticResource BoolToVis}}"/>
+              </StackPanel>
+
               <TextBlock Grid.Row="1" Text="{Binding Description}" Foreground="#B7BFCE" FontSize="11"
-                         TextWrapping="Wrap" Margin="0,12,0,10" MaxHeight="58"/>
+                         TextWrapping="Wrap" Margin="0,12,0,7" MaxHeight="46"/>
+
+              <ProgressBar Grid.Row="1" Height="5" Margin="0,0,0,4" VerticalAlignment="Bottom"
+                           Minimum="0" Maximum="100"
+                           Value="{Binding DataContext.LauncherUpdateProgress,RelativeSource={RelativeSource AncestorType={x:Type Window}}}">
+               <ProgressBar.Style>
+                <Style TargetType="ProgressBar">
+                 <Setter Property="Visibility" Value="Collapsed"/>
+                 <Style.Triggers>
+                  <MultiDataTrigger>
+                   <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding Id}" Value="Updates"/>
+                    <Condition Binding="{Binding DataContext.IsLauncherUpdateProgressVisible,RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="True"/>
+                   </MultiDataTrigger.Conditions>
+                   <Setter Property="Visibility" Value="Visible"/>
+                  </MultiDataTrigger>
+                 </Style.Triggers>
+                </Style>
+               </ProgressBar.Style>
+              </ProgressBar>
+
+              <TextBlock Grid.Row="1" VerticalAlignment="Bottom" Margin="0,0,0,11"
+                         FontSize="8" Foreground="#FBBF24" TextTrimming="CharacterEllipsis"
+                         Text="{Binding DataContext.LauncherUpdateProgressText,RelativeSource={RelativeSource AncestorType={x:Type Window}}}">
+               <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                 <Setter Property="Visibility" Value="Collapsed"/>
+                 <Style.Triggers>
+                  <MultiDataTrigger>
+                   <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding Id}" Value="Updates"/>
+                    <Condition Binding="{Binding DataContext.IsLauncherUpdateProgressVisible,RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="True"/>
+                   </MultiDataTrigger.Conditions>
+                   <Setter Property="Visibility" Value="Visible"/>
+                  </MultiDataTrigger>
+                 </Style.Triggers>
+                </Style>
+               </TextBlock.Style>
+              </TextBlock>
 
               <StackPanel Grid.Row="2" Orientation="Horizontal">
                <Button Content="{Binding PrimaryActionText}"
@@ -458,7 +525,8 @@
                        CommandParameter="{Binding PrimaryActionId}" Padding="10,7" Margin="0,0,7,0"/>
                <Button Content="{Binding SecondaryActionText}"
                        Command="{Binding DataContext.DashboardActionCommand,RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
-                       CommandParameter="{Binding SecondaryActionId}" Padding="10,7"/>
+                       CommandParameter="{Binding SecondaryActionId}" Padding="10,7"
+                       Visibility="{Binding IsCustom,Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
               </StackPanel>
              </Grid>
             </Border>
