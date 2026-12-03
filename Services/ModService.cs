@@ -200,7 +200,12 @@ public sealed class ModService
         {
             try
             {
-                var json = await Http.GetStringAsync(config.CatalogUrl, ct);
+                using var response = await SendGitHubGetAsync(
+                    config.CatalogUrl,
+                    HttpCompletionOption.ResponseContentRead,
+                    ct);
+                response.EnsureSuccessStatusCode();
+                var json = await response.Content.ReadAsStringAsync(ct);
                 catalog = JsonSerializer.Deserialize<List<ModItem>>(json, JsonOptions) ?? [];
             }
             catch
@@ -1347,11 +1352,12 @@ public sealed class ModService
         {
             try
             {
-                using var request = CreateGitHubRequest(endpoint);
-                using var response = await Http.SendAsync(
-                    request,
+                using var response = await SendGitHubGetAsync(
+                    endpoint,
                     HttpCompletionOption.ResponseHeadersRead,
-                    CancellationToken.None);
+                    CancellationToken.None,
+                    "application/vnd.github+json",
+                    "HorizonLoader/1.0");
 
                 if ((int)response.StatusCode == 429 || response.StatusCode == HttpStatusCode.Forbidden)
                 {
@@ -1392,17 +1398,13 @@ public sealed class ModService
         try
         {
             var url = $"https://github.com/{repository}/releases/latest";
-            using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            request.Headers.UserAgent.ParseAdd(
+            using var response = await SendGitHubGetAsync(
+                url,
+                HttpCompletionOption.ResponseContentRead,
+                CancellationToken.None,
+                "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
                 "(KHTML, like Gecko) Chrome/158.0 Safari/537.36");
-            request.Headers.Accept.ParseAdd(
-                "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
-
-            using var response = await Http.SendAsync(
-                request,
-                HttpCompletionOption.ResponseContentRead,
-                CancellationToken.None);
 
             if ((int)response.StatusCode == 429)
                 throw new InvalidOperationException(
@@ -1985,20 +1987,69 @@ public sealed class ModService
         _githubToken = token?.Trim() ?? string.Empty;
     }
 
-    private static HttpRequestMessage CreateGitHubRequest(string url)
+    private static bool IsGitHubHost(Uri uri) =>
+        uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) ||
+        uri.Host.EndsWith(".github.com", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsDirectModFileUrl(string? value)
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, url);
-        request.Headers.Accept.ParseAdd("application/vnd.github+json");
-        request.Headers.UserAgent.ParseAdd("HorizonLoader/1.0");
-        if (!string.IsNullOrWhiteSpace(_githubToken))
-            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _githubToken);
-        return request;
+        return Uri.TryCreate(value?.Trim(), UriKind.Absolute, out var uri) &&
+               (Path.GetExtension(uri.AbsolutePath).Equals(".dll", StringComparison.OrdinalIgnoreCase) ||
+                Path.GetExtension(uri.AbsolutePath).Equals(".zip", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static async Task<HttpResponseMessage> SendGitHubGetAsync(
+        string url,
+        HttpCompletionOption completionOption,
+        CancellationToken ct,
+        string? accept = null,
+        string? userAgent = null)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            throw new InvalidOperationException("A valid absolute URL is required.");
+
+        var token = IsGitHubHost(uri) ? _githubToken?.Trim() ?? string.Empty : string.Empty;
+        var attempts = string.IsNullOrWhiteSpace(token) ? 1 : 2;
+
+        for (var attempt = 0; attempt < attempts; attempt++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+            if (!string.IsNullOrWhiteSpace(accept))
+                request.Headers.Accept.ParseAdd(accept);
+            if (!string.IsNullOrWhiteSpace(userAgent))
+                request.Headers.UserAgent.ParseAdd(userAgent);
+
+            // Never send a configured token to non-GitHub hosts. A 401 with
+            // the token triggers one clean retry without Authorization.
+            if (attempt == 0 && !string.IsNullOrWhiteSpace(token))
+            {
+                request.Headers.Authorization =
+                    new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+            }
+
+            var response = await Http.SendAsync(request, completionOption, ct);
+            if (attempt == 0 &&
+                !string.IsNullOrWhiteSpace(token) &&
+                response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                response.Dispose();
+                continue;
+            }
+
+            return response;
+        }
+
+        throw new InvalidOperationException("The GitHub request could not be completed.");
     }
 
     private static async Task<T?> GetGitHubJsonAsync<T>(string url, CancellationToken ct)
     {
-        using var request = CreateGitHubRequest(url);
-        using var response = await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        using var response = await SendGitHubGetAsync(
+            url,
+            HttpCompletionOption.ResponseHeadersRead,
+            ct,
+            "application/vnd.github+json",
+            "HorizonLoader/1.0");
         response.EnsureSuccessStatusCode();
         await using var stream = await response.Content.ReadAsStreamAsync(ct);
         return await JsonSerializer.DeserializeAsync<T>(stream, JsonOptions, ct);
@@ -2037,8 +2088,8 @@ public sealed class ModService
         var directIsReleasePage = false;
 
         if (Uri.TryCreate(direct, UriKind.Absolute, out var directUri) &&
-            (directUri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) ||
-             directUri.Host.Equals("www.github.com", StringComparison.OrdinalIgnoreCase)))
+            IsGitHubHost(directUri) &&
+            !IsDirectModFileUrl(direct))
         {
             var parts = directUri.AbsolutePath.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
             directIsReleasePage = parts.Length == 2 ||
@@ -2048,10 +2099,13 @@ public sealed class ModService
                   (parts.Length >= 4 && parts[3].Equals("latest", StringComparison.OrdinalIgnoreCase))));
         }
 
+        // A catalog/community entry with an actual DLL/ZIP URL is already
+        // resolved. Do not spend an API request looking up the latest release.
         if (!string.IsNullOrWhiteSpace(direct) &&
-            !direct.StartsWith("https://api.github.com/", StringComparison.OrdinalIgnoreCase) &&
-            !direct.StartsWith("http://api.github.com/", StringComparison.OrdinalIgnoreCase) &&
-            !directIsReleasePage)
+            (IsDirectModFileUrl(direct) ||
+             ((!direct.StartsWith("https://api.github.com/", StringComparison.OrdinalIgnoreCase) &&
+               !direct.StartsWith("http://api.github.com/", StringComparison.OrdinalIgnoreCase)) &&
+              !directIsReleasePage)))
         {
             return direct;
         }
@@ -2106,7 +2160,7 @@ public sealed class ModService
 
         for (var attempt = 0; attempt < 2; attempt++)
         {
-            var response = await Http.GetAsync(
+            var response = await SendGitHubGetAsync(
                 currentUrl,
                 HttpCompletionOption.ResponseHeadersRead,
                 ct);
@@ -2128,6 +2182,13 @@ public sealed class ModService
                 await Task.Delay(TimeSpan.FromSeconds(1.5), ct);
                 continue;
             }
+
+            // Direct .dll/.zip URLs must remain direct even when the CDN is
+            // rate-limited. Do not turn a failed file download into another
+            // API/release-page discovery request.
+            if (IsDirectModFileUrl(currentUrl))
+                throw new InvalidOperationException(
+                    "GitHub тимчасово обмежив пряме завантаження (429/403). Перевірте GitHub Token або спробуйте пізніше.");
 
             var repository = TryGetGitHubRepository(mod.SourceUrl, mod.Id);
             if (repository is null)
@@ -3059,7 +3120,7 @@ public sealed class ModService
 
             progress?.Report(new LauncherUpdateProgress(0, "Download: connecting to GitHub..."));
 
-            using (var response = await Http.GetAsync(
+            using (var response = await SendGitHubGetAsync(
                        update.DownloadUrl,
                        HttpCompletionOption.ResponseHeadersRead,
                        ct))
@@ -3793,12 +3854,12 @@ public sealed class ModService
 
     private static async Task<string> ResolveDownloadUrlAsync(string url, CancellationToken ct)
     {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
-            (!uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) &&
-             !uri.Host.Equals("www.github.com", StringComparison.OrdinalIgnoreCase)))
-        {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
             return url;
-        }
+
+        if (IsDirectModFileUrl(url) || !IsGitHubHost(uri))
+            return url;
+
         var parts = uri.AbsolutePath.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length < 2) return url;
         if (parts.Length >= 5 && string.Equals(parts[2], "releases", StringComparison.OrdinalIgnoreCase) && string.Equals(parts[3], "download", StringComparison.OrdinalIgnoreCase)) return url;
