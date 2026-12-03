@@ -265,6 +265,28 @@ jobs:
             throw "FPS Boost settings card or its commands are missing."
           }
 
+          if ($service -notmatch 'GetAutoPerformanceProfile' -or
+              $service -notmatch 'Environment\.ProcessorCount' -or
+              $service -notmatch 'GC\.GetGCMemoryInfo\(\)' -or
+              $service -notmatch 'ProcessPriorityClass\.AboveNormal' -or
+              $service -notmatch 'ProcessPriorityClass\.High' -or
+              $service -notmatch 'ProcessorAffinity' -or
+              $service -notmatch 'MinWorkingSet' -or
+              $service -notmatch 'Uri\.EscapeDataString' -or
+              $service -notmatch 'steam://rungameid/1017180') {
+            throw "Automatic PC profiling and clean Steam/manual launch parameter handling are incomplete."
+          }
+
+          if ($viewModel -notmatch 'LaunchParametersMode' -or
+              $viewModel -notmatch 'ManualLaunchArguments' -or
+              $viewModel -notmatch 'AutoLaunchProfileText' -or
+              $windowCode -notmatch 'LaunchGameCommand' -or
+              $main -notmatch 'Автопідбір під мій ПК' -or
+              $main -notmatch 'Ручні параметри запуску' -or
+              $main -notmatch 'Config\.ManualLaunchArguments') {
+            throw "Automatic/manual launch parameter controls are missing."
+          }
+
           if ($project -notmatch '<PublishSingleFile>false</PublishSingleFile>' -or
               $project -match '<PublishSingleFile>true</PublishSingleFile>' -or
               $project -notmatch '<AssemblyTitle>HorizonLoader</AssemblyTitle>' -or
