@@ -24,6 +24,19 @@ public sealed class AppConfig : INotifyPropertyChanged
 {
     public const string CurrentTestBuild = "V2024.11.26b_test";
     public const string LegacyBuild = "2023 Legacy";
+    public const string LegacyMultiplayerBuild = "v2023.05.02d_nonVR_Multi";
+
+    public static bool IsLegacyGameVersion(string? version) =>
+        !string.IsNullOrWhiteSpace(version) &&
+        (version.IndexOf("2023", StringComparison.OrdinalIgnoreCase) >= 0 ||
+         version.IndexOf("legacy", StringComparison.OrdinalIgnoreCase) >= 0);
+
+    public static bool IsCurrentTestGameVersion(string? version) =>
+        !string.IsNullOrWhiteSpace(version) &&
+        (version.IndexOf("2024", StringComparison.OrdinalIgnoreCase) >= 0 ||
+         version.IndexOf("2025", StringComparison.OrdinalIgnoreCase) >= 0 ||
+         version.IndexOf("2026", StringComparison.OrdinalIgnoreCase) >= 0 ||
+         version.IndexOf("test", StringComparison.OrdinalIgnoreCase) >= 0);
     public const string AutoLaunchParametersMode = "Auto";
     public const string ManualLaunchParametersMode = "Manual";
     public const string DefaultCatalogUrl = "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/catalog.json";
@@ -69,6 +82,7 @@ public sealed class AppConfig : INotifyPropertyChanged
         ["Updates"] = 1
     };
     private List<CustomDashboardTileConfig> _customDashboardTiles = new();
+    private Dictionary<string, InstalledModMeta> _installedModsMeta = new(StringComparer.OrdinalIgnoreCase);
 
     public string ModsPath { get => _modsPath; set => Set(ref _modsPath, value ?? string.Empty); }
     public string GamePath { get => _gamePath; set => Set(ref _gamePath, value ?? string.Empty); }
@@ -178,20 +192,53 @@ public sealed class AppConfig : INotifyPropertyChanged
     public bool TileDashboardMode { get => _tileDashboardMode; set => Set(ref _tileDashboardMode, value); }
     public bool LiveAnimatedBackground { get => _liveAnimatedBackground; set => Set(ref _liveAnimatedBackground, value); }
     public bool LegacySupportEnabled { get => _legacySupportEnabled; set => Set(ref _legacySupportEnabled, value); }
-    public List<string> DashboardTileOrder { get => _dashboardTileOrder; set => _dashboardTileOrder = value ?? new List<string>(); }
+    public List<string> DashboardTileOrder
+    {
+        get => _dashboardTileOrder;
+        set
+        {
+            var normalized = value ?? new List<string>();
+            if (ReferenceEquals(_dashboardTileOrder, normalized)) return;
+            _dashboardTileOrder = normalized;
+            OnPropertyChanged();
+        }
+    }
+
     public Dictionary<string, int> DashboardTileWidths
     {
         get => _dashboardTileWidths;
-        set => _dashboardTileWidths = value ?? new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        set
+        {
+            var normalized = value ?? new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            if (ReferenceEquals(_dashboardTileWidths, normalized)) return;
+            _dashboardTileWidths = normalized;
+            OnPropertyChanged();
+        }
     }
+
     public List<CustomDashboardTileConfig> CustomDashboardTiles
     {
         get => _customDashboardTiles;
-        set => _customDashboardTiles = value ?? new List<CustomDashboardTileConfig>();
+        set
+        {
+            var normalized = value ?? new List<CustomDashboardTileConfig>();
+            if (ReferenceEquals(_customDashboardTiles, normalized)) return;
+            _customDashboardTiles = normalized;
+            OnPropertyChanged();
+        }
     }
 
-    public Dictionary<string, InstalledModMeta> InstalledModsMeta { get; set; } =
-        new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, InstalledModMeta> InstalledModsMeta
+    {
+        get => _installedModsMeta;
+        set
+        {
+            var normalized = value ?? new Dictionary<string, InstalledModMeta>(StringComparer.OrdinalIgnoreCase);
+            if (ReferenceEquals(_installedModsMeta, normalized)) return;
+            _installedModsMeta = normalized;
+            OnPropertyChanged();
+        }
+    }
 
     public string TargetGameVersion
     {
@@ -231,7 +278,7 @@ public sealed class AppConfig : INotifyPropertyChanged
         CacheSizeBytes <= 0 ? "0 MB" : $"{CacheSizeBytes / 1024d / 1024d:0.0} MB";
 
     public static string AppDirectory =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "HorizonLoader");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HorizonLoader");
 
     public static string ConfigPath => Path.Combine(AppDirectory, "config.json");
     public static string CacheDirectory => Path.Combine(AppDirectory, "cache");

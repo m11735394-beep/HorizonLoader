@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -13,6 +14,7 @@ using BepInEx;
 using BepInEx.Logging;
 using BepInEx.Bootstrap;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace HorizonInGameMenu;
 
@@ -92,6 +94,10 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private readonly HttpClient _http = CreateHttpClient();
     private readonly List<ModEntry> _mods = new List<ModEntry>();
     private readonly List<CatalogItem> _catalog = new List<CatalogItem>();
+    private readonly Queue<PluginStatusToast> _pendingPluginToasts = new Queue<PluginStatusToast>();
+    private readonly List<PluginStatusToast> _activePluginToasts = new List<PluginStatusToast>();
+    private readonly List<string> _capturedPluginErrors = new List<string>();
+    private readonly object _pluginErrorLock = new object();
 
     private ManualLogSource? _logger;
     private bool _isOpen;
@@ -114,6 +120,10 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private bool _operationBusy;
     private float _fps = 60f;
     private float _sessionSeconds;
+    private float _statusFallbackAt;
+    private float _nextPluginToastAt;
+    private bool _pluginStatusCheckStarted;
+    private const float PluginToastLifetime = 7.2f;
 
     private Texture2D? _windowTexture;
     private Texture2D? _panelBgTex;
@@ -168,7 +178,329 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         RefreshMods();
         _notes = LoadNotes();
         _lastPersistedNotes = _notes;
+
+        Application.logMessageReceived += OnUnityLogMessage;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+        _statusFallbackAt = Time.unscaledTime + 12f;
+
         _ = LoadCatalogInBackground(false);
+    }
+
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (_pluginStatusCheckStarted)
+            return;
+
+        var sceneName = scene.name ?? string.Empty;
+        if (scene.buildIndex == 0 ||
+            sceneName.IndexOf("menu", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            StartPluginStatusCheck();
+        }
+    }
+
+    private void StartPluginStatusCheck()
+    {
+        if (_pluginStatusCheckStarted)
+            return;
+
+        _pluginStatusCheckStarted = true;
+        StartCoroutine(ShowPluginStatusesAfterMenu());
+    }
+
+    private IEnumerator ShowPluginStatusesAfterMenu()
+    {
+        // Let BepInEx finish the plugin chain and give the game its main-menu
+        // initialization window before evaluating Awake/initialization errors.
+        yield return new WaitForSecondsRealtime(4.5f);
+        QueuePluginStatuses();
+    }
+
+    private void OnUnityLogMessage(string condition, string stackTrace, LogType type)
+    {
+        if (type != LogType.Error && type != LogType.Exception)
+            return;
+
+        var combined = (condition ?? string.Empty) + "\n" + (stackTrace ?? string.Empty);
+        lock (_pluginErrorLock)
+        {
+            if (_capturedPluginErrors.Count >= 80)
+                _capturedPluginErrors.RemoveAt(0);
+
+            _capturedPluginErrors.Add(combined);
+        }
+    }
+
+    private List<string> ReadBepInExErrorBlocks()
+    {
+        var blocks = new List<string>();
+        try
+        {
+            var bepinExDirectory = Directory.GetParent(Paths.PluginPath)?.FullName;
+            if (string.IsNullOrWhiteSpace(bepinExDirectory))
+                return blocks;
+
+            var logPath = Path.Combine(bepinExDirectory, "LogOutput.log");
+            if (!File.Exists(logPath) ||
+                DateTime.UtcNow - File.GetLastWriteTimeUtc(logPath) > TimeSpan.FromMinutes(2))
+                return blocks;
+
+            using (var stream = new FileStream(
+                logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            {
+                const int maxLogBytes = 2 * 1024 * 1024;
+                var byteCount = (int)Math.Min(stream.Length, maxLogBytes);
+                stream.Position = Math.Max(0L, stream.Length - byteCount);
+                var buffer = new byte[byteCount];
+                var totalRead = 0;
+                while (totalRead < buffer.Length)
+                {
+                    var read = stream.Read(buffer, totalRead, buffer.Length - totalRead);
+                    if (read <= 0) break;
+                    totalRead += read;
+                }
+
+                var lines = Encoding.UTF8.GetString(buffer, 0, totalRead)
+                    .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+
+                for (var i = 0; i < lines.Length; i++)
+                {
+                    var line = lines[i];
+                    if (line.IndexOf("Error", StringComparison.OrdinalIgnoreCase) < 0 &&
+                        line.IndexOf("Exception", StringComparison.OrdinalIgnoreCase) < 0 &&
+                        line.IndexOf("Failed to load", StringComparison.OrdinalIgnoreCase) < 0)
+                        continue;
+
+                    var start = Math.Max(0, i - 2);
+                    var end = Math.Min(lines.Length, i + 13);
+                    blocks.Add(string.Join("\n", lines.Skip(start).Take(end - start)));
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogDebug("HorizonLoader: could not inspect BepInEx LogOutput.log: " + ex.Message);
+        }
+
+        return blocks;
+    }
+
+    private void QueuePluginStatuses()
+    {
+        List<string> errors;
+        lock (_pluginErrorLock)
+            errors = new List<string>(_capturedPluginErrors);
+        errors.AddRange(ReadBepInExErrorBlocks());
+
+        var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var info in Chainloader.PluginInfos.Values)
+            {
+                var guid = info.Metadata.GUID ?? string.Empty;
+                if (guid.Equals("m11735394-beep.horizonloader.ingame", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                var name = string.IsNullOrWhiteSpace(info.Metadata.Name) ? guid : info.Metadata.Name;
+                if (string.IsNullOrWhiteSpace(name) || !seenNames.Add(name))
+                    continue;
+
+                var failure = FindPluginFailure(info, errors);
+                var success = string.IsNullOrWhiteSpace(failure);
+                var title = success
+                    ? "✓ Запрацювало: " + name
+                    : "✕ Не запустився / Помилка: " + name;
+                var detail = success
+                    ? "BepInEx ініціалізував плагін без зафіксованих винятків."
+                    : FitToastDetail(failure!);
+
+                _pendingPluginToasts.Enqueue(new PluginStatusToast(title, detail, success));
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning("HorizonLoader: plugin status scan failed: " + ex.Message);
+        }
+
+        // Also surface initialization errors for installed DLLs that BepInEx
+        // rejected before adding a PluginInfo entry.
+        foreach (var mod in _mods)
+        {
+            if (!mod.Enabled)
+                continue;
+
+            var name = Path.GetFileNameWithoutExtension(mod.Path);
+            if (string.IsNullOrWhiteSpace(name) || !seenNames.Add(name))
+                continue;
+
+            string? matchingError = null;
+            foreach (var error in errors)
+            {
+                if (error.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    matchingError = error;
+                    break;
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(matchingError))
+            {
+                _pendingPluginToasts.Enqueue(new PluginStatusToast(
+                    "✕ Не запустився / Помилка: " + name,
+                    FitToastDetail(matchingError),
+                    false));
+            }
+        }
+    }
+
+    private static string? FindPluginFailure(object pluginInfo, List<string> errors)
+    {
+        var identity = new List<string>();
+        try
+        {
+            var metadata = pluginInfo.GetType().GetProperty("Metadata")?.GetValue(pluginInfo);
+            if (metadata is not null)
+            {
+                AddIdentity(identity, metadata.GetType().GetProperty("GUID")?.GetValue(metadata)?.ToString());
+                AddIdentity(identity, metadata.GetType().GetProperty("Name")?.GetValue(metadata)?.ToString());
+            }
+
+            var instance = pluginInfo.GetType().GetProperty("Instance")?.GetValue(pluginInfo);
+            if (instance is not null)
+            {
+                AddIdentity(identity, instance.GetType().FullName);
+                AddIdentity(identity, instance.GetType().Assembly.GetName().Name);
+            }
+        }
+        catch
+        {
+            // Metadata matching is a best-effort compatibility path across BepInEx 5 builds.
+        }
+
+        foreach (var error in errors)
+        {
+            foreach (var token in identity)
+            {
+                if (token.Length >= 3 &&
+                    error.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return error;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static void AddIdentity(List<string> values, string? value)
+    {
+        if (!string.IsNullOrWhiteSpace(value) &&
+            !values.Contains(value, StringComparer.OrdinalIgnoreCase))
+            values.Add(value);
+    }
+
+    private static string FitToastDetail(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return "Плагін завершив ініціалізацію з помилкою.";
+
+        var normalized = value.Replace("\r", " ").Replace("\n", " ").Trim();
+        return normalized.Length <= 110 ? normalized : normalized.Substring(0, 107) + "...";
+    }
+
+    private void UpdatePluginToastQueue()
+    {
+        for (var i = _activePluginToasts.Count - 1; i >= 0; i--)
+        {
+            if (Time.unscaledTime - _activePluginToasts[i].StartedAt >= PluginToastLifetime)
+                _activePluginToasts.RemoveAt(i);
+        }
+
+        if (_pendingPluginToasts.Count == 0 ||
+            _activePluginToasts.Count >= 4 ||
+            Time.unscaledTime < _nextPluginToastAt)
+            return;
+
+        var next = _pendingPluginToasts.Dequeue();
+        next.StartedAt = Time.unscaledTime;
+        _activePluginToasts.Add(next);
+        _nextPluginToastAt = Time.unscaledTime + 0.85f;
+    }
+
+    private void DrawPluginToasts()
+    {
+        if (_activePluginToasts.Count == 0)
+            return;
+
+        var previousColor = GUI.color;
+        var previousDepth = GUI.depth;
+        GUI.depth = -1100;
+
+        try
+        {
+            const float width = 430f;
+            const float height = 70f;
+            const float gap = 9f;
+            var safeWidth = Mathf.Min(width, Mathf.Max(220f, Screen.width - 24f));
+
+            for (var i = 0; i < _activePluginToasts.Count; i++)
+            {
+                var toast = _activePluginToasts[i];
+                var elapsed = Time.unscaledTime - toast.StartedAt;
+                var fadeIn = Mathf.Clamp01(elapsed / 0.28f);
+                var fadeOut = Mathf.Clamp01((PluginToastLifetime - elapsed) / 0.65f);
+                var alpha = Mathf.Min(fadeIn, fadeOut);
+                var slide = (1f - fadeIn) * 18f;
+                var rect = new Rect(
+                    Screen.width - safeWidth - 18f + slide,
+                    18f + i * (height + gap),
+                    safeWidth,
+                    height);
+
+                GUI.color = new Color(1f, 1f, 1f, alpha);
+                GUI.DrawTexture(rect, _cardTexture!, ScaleMode.StretchToFill, false);
+
+                GUI.color = new Color(
+                    toast.IsSuccess ? GreenColor.r : RedColor.r,
+                    toast.IsSuccess ? GreenColor.g : RedColor.g,
+                    toast.IsSuccess ? GreenColor.b : RedColor.b,
+                    alpha);
+                GUI.DrawTexture(new Rect(rect.x, rect.y, 4f, rect.height), Texture2D.whiteTexture);
+
+                GUI.color = new Color(1f, 1f, 1f, alpha);
+                GUI.Label(
+                    new Rect(rect.x + 16f, rect.y + 8f, safeWidth - 62f, 28f),
+                    toast.Message,
+                    _bodyStyle!);
+                GUI.Label(
+                    new Rect(rect.x + 16f, rect.y + 36f, safeWidth - 62f, 25f),
+                    toast.Detail,
+                    _mutedStyle!);
+
+                if (GUI.Button(
+                    new Rect(rect.xMax - 35f, rect.y + 10f, 26f, 26f),
+                    "×",
+                    _closeStyle!))
+                {
+                    _activePluginToasts.RemoveAt(i);
+                    var current = Event.current;
+                    if (current != null) current.Use();
+                    i--;
+                    continue;
+                }
+
+                var evt = Event.current;
+                if (evt != null && rect.Contains(evt.mousePosition) &&
+                    (evt.type == EventType.MouseDown || evt.type == EventType.MouseUp ||
+                     evt.type == EventType.MouseDrag || evt.type == EventType.ScrollWheel))
+                    evt.Use();
+            }
+        }
+        finally
+        {
+            GUI.color = previousColor;
+            GUI.depth = previousDepth;
+        }
     }
 
     private static HttpClient CreateHttpClient()
@@ -188,6 +520,11 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         }
 
         _sessionSeconds += Mathf.Max(0f, delta);
+
+        if (!_pluginStatusCheckStarted && Time.unscaledTime >= _statusFallbackAt)
+            StartPluginStatusCheck();
+
+        UpdatePluginToastQueue();
 
         if (Input.GetKeyDown(KeyCode.M))
             ToggleOverlay();
@@ -252,66 +589,80 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
     private void EnsureWindowPosition()
     {
+        var availableWidth = Mathf.Max(1f, Screen.width - 24f);
+        var availableHeight = Mathf.Max(1f, Screen.height - 24f);
+
         if (!_windowPositionInitialized)
         {
-            _window = new Rect((Screen.width - WindowWidth) / 2f, (Screen.height - WindowHeight) / 2f, WindowWidth, WindowHeight);
+            _window = new Rect(
+                (Screen.width - Mathf.Min(WindowWidth, availableWidth)) / 2f,
+                (Screen.height - Mathf.Min(WindowHeight, availableHeight)) / 2f,
+                Mathf.Min(WindowWidth, availableWidth),
+                Mathf.Min(WindowHeight, availableHeight));
             _windowPositionInitialized = true;
         }
 
-        _window.x = Mathf.Clamp(_window.x, 0f, Mathf.Max(0f, Screen.width - WindowWidth));
-        _window.y = Mathf.Clamp(_window.y, 0f, Mathf.Max(0f, Screen.height - WindowHeight));
+        _window.width = Mathf.Min(WindowWidth, availableWidth);
+        _window.height = Mathf.Min(WindowHeight, availableHeight);
+        _window.x = Mathf.Clamp(_window.x, 0f, Mathf.Max(0f, Screen.width - _window.width));
+        _window.y = Mathf.Clamp(_window.y, 0f, Mathf.Max(0f, Screen.height - _window.height));
     }
 
     private void OnGUI()
     {
-        if (!_isOpen)
+        if (!_isOpen && _activePluginToasts.Count == 0)
             return;
 
-        Cursor.visible = true;
-        Cursor.lockState = CursorLockMode.None;
-
         EnsureStyles();
-        EnsureWindowPosition();
 
-        var oldDepth = GUI.depth;
-        var oldColor = GUI.color;
-        var oldBackground = GUI.backgroundColor;
-        var oldContent = GUI.contentColor;
-
-        try
+        if (_isOpen)
         {
-            GUI.depth = -1000;
-            GUI.color = OverlayColor;
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+            Cursor.visible = true;
+            Cursor.lockState = CursorLockMode.None;
+            EnsureWindowPosition();
 
-            GUI.color = Color.white;
-            GUI.backgroundColor = Color.white;
-            GUI.contentColor = Color.white;
-            _window = GUI.Window(WindowId, _window, DrawWindow, GUIContent.none, _windowStyle!);
+            var oldDepth = GUI.depth;
+            var oldColor = GUI.color;
+            var oldBackground = GUI.backgroundColor;
+            var oldContent = GUI.contentColor;
 
-            var e = Event.current;
-            if (e != null)
+            try
             {
-                if (e.type != EventType.Used &&
-                    (e.type == EventType.MouseDown || e.type == EventType.MouseUp ||
-                     e.type == EventType.MouseDrag || e.type == EventType.ScrollWheel))
-                {
-                    // Consume unhandled clicks inside the panel too, so blank
-                    // overlay space never leaks mouse input into the game.
-                    e.Use();
-                }
+                GUI.depth = -1000;
+                GUI.color = OverlayColor;
+                GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
 
-                if (e.type == EventType.KeyDown || e.type == EventType.KeyUp)
-                    e.Use();
+                GUI.color = Color.white;
+                GUI.backgroundColor = Color.white;
+                GUI.contentColor = Color.white;
+                _window = GUI.Window(WindowId, _window, DrawWindow, GUIContent.none, _windowStyle!);
+
+                var e = Event.current;
+                if (e != null)
+                {
+                    if (e.type != EventType.Used &&
+                        (e.type == EventType.MouseDown || e.type == EventType.MouseUp ||
+                         e.type == EventType.MouseDrag || e.type == EventType.ScrollWheel))
+                    {
+                        // Consume unhandled clicks inside the panel too, so blank
+                        // overlay space never leaks mouse input into the game.
+                        e.Use();
+                    }
+
+                    if (e.type == EventType.KeyDown || e.type == EventType.KeyUp)
+                        e.Use();
+                }
+            }
+            finally
+            {
+                GUI.depth = oldDepth;
+                GUI.color = oldColor;
+                GUI.backgroundColor = oldBackground;
+                GUI.contentColor = oldContent;
             }
         }
-        finally
-        {
-            GUI.depth = oldDepth;
-            GUI.color = oldColor;
-            GUI.backgroundColor = oldBackground;
-            GUI.contentColor = oldContent;
-        }
+
+        DrawPluginToasts();
     }
 
     private void DrawWindow(int id)
@@ -361,7 +712,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         GUILayout.EndVertical();
         DrawOverlayFooter(panelRect);
 
-        GUI.DragWindow(new Rect(0f, 0f, WindowWidth, 48f));
+        GUI.DragWindow(new Rect(0f, 0f, _window.width, 48f));
     }
 
     private void DrawOverlayFooter(Rect panelRect)
@@ -471,30 +822,34 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
     private void DrawTabs()
     {
-        GUILayout.BeginHorizontal(_cardStyle!);
-        if (DrawTab("Мої моди", OverlayTab.MyMods))
+        var tabWidth = Mathf.Max(60f, (_window.width - 32f) / 3f);
+        GUILayout.BeginHorizontal(_cardStyle!, GUILayout.ExpandWidth(true));
+        if (DrawTab("Мої моди", OverlayTab.MyMods, tabWidth))
             _tab = OverlayTab.MyMods;
-        if (DrawTab("Каталог (Встановити в грі)", OverlayTab.Catalog))
+        if (DrawTab("Каталог (Встановити в грі)", OverlayTab.Catalog, tabWidth))
         {
             _tab = OverlayTab.Catalog;
             _ = LoadCatalogInBackground(false);
         }
-        if (DrawTab("Нотатки", OverlayTab.Notes))
+        if (DrawTab("Нотатки", OverlayTab.Notes, tabWidth))
             _tab = OverlayTab.Notes;
-        GUILayout.FlexibleSpace();
         GUILayout.EndHorizontal();
     }
 
-    private bool DrawTab(string title, OverlayTab tab)
+    private bool DrawTab(string title, OverlayTab tab, float width)
     {
-        return GUILayout.Button(title, _tab == tab ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f));
+        return GUILayout.Button(
+            title,
+            _tab == tab ? _tabSelectedStyle : _tabStyle,
+            GUILayout.Width(width),
+            GUILayout.Height(34f));
     }
 
     private void DrawMyMods(float width, float height)
     {
         GUILayout.BeginArea(new Rect(0f, 0f, width, height));
         GUILayout.Label("Мої моди", _titleStyle);
-        GUILayout.Label("BepInEx\\plugins • увімкнення/вимкнення без виходу з гри", _mutedStyle);
+        GUILayout.Label("BepInEx\\plugins + Documents\\TheLongDrive\\Mods • керування локальними DLL", _mutedStyle);
         GUILayout.Space(7f);
         GUI.SetNextControlName("HorizonModSearch");
         var searchRect = GUILayoutUtility.GetRect(0f, 34f, GUILayout.ExpandWidth(true));
@@ -564,7 +919,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         {
             GUI.Label(
                 new Rect(12f, 30f, Mathf.Max(10f, contentWidth - 24f), 34f),
-                _mods.Count == 0 ? "У BepInEx\\plugins модів не знайдено." : "Нічого не знайдено.",
+                _mods.Count == 0 ? "У BepInEx\\plugins та Documents\\TheLongDrive\\Mods модів не знайдено." : "Нічого не знайдено.",
                 _statusStyle!);
         }
 
@@ -1371,6 +1726,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private void OnDestroy()
     {
         SetOverlayVisible(false);
+        Application.logMessageReceived -= OnUnityLogMessage;
+        SceneManager.sceneLoaded -= OnSceneLoaded;
         DestroyTexture(_panelBgTex);
         DestroyTexture(_windowTexture);
         DestroyTexture(_cardTexture);
@@ -1388,7 +1745,34 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         _http.Dispose();
     }
 
-    private sealed record ModEntry(string Name, string Path, bool Enabled);
+    private sealed class ModEntry
+    {
+        public string Name { get; }
+        public string Path { get; }
+        public bool Enabled { get; }
+
+        public ModEntry(string name, string path, bool enabled)
+        {
+            Name = name;
+            Path = path;
+            Enabled = enabled;
+        }
+    }
+
+    private sealed class PluginStatusToast
+    {
+        public string Message { get; }
+        public string Detail { get; }
+        public bool IsSuccess { get; }
+        public float StartedAt { get; set; }
+
+        public PluginStatusToast(string message, string detail, bool isSuccess)
+        {
+            Message = message;
+            Detail = detail;
+            IsSuccess = isSuccess;
+        }
+    }
 
     [DataContract]
     private sealed class CatalogCacheV2

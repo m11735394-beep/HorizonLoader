@@ -22,8 +22,13 @@ public partial class MainWindow : Window
     private Point? _dashboardDragStartPoint;
     private string? _dashboardDragTileId;
     private Storyboard? _liveBackgroundStoryboard;
-    public MainWindow()
+    public MainWindow() : this(new MainViewModel())
     {
+    }
+
+    public MainWindow(MainViewModel viewModel)
+    {
+        DataContext = viewModel;
         InitializeComponent();
 
         Loaded += (_, _) =>

@@ -313,6 +313,12 @@ jobs:
           $companionProject = Get-Content -Raw "HorizonInGameMenu/HorizonInGameMenu.csproj"
           $service = Get-Content -Raw "Services/ModService.cs"
 
+          if ($companionProject -notmatch '<TargetFramework>netstandard2.0</TargetFramework>' -or
+              $loaderProject -notmatch 'netstandard2.0\\HorizonInGameMenu.dll' -or
+              $workflow -notmatch 'netstandard2.0/HorizonInGameMenu.dll') {
+            throw "The in-game companion must target and bundle .NET Standard 2.0."
+          }
+
           if ($app -match "BannerScale" -or $main -match "BannerScale") {
             throw "BannerScale reference remains in XAML."
           }
@@ -329,7 +335,7 @@ jobs:
           }
 
           if ($plugin -match "\binit\s*;") {
-            throw "init-only property detected in netstandard2.1 companion."
+            throw "init-only property detected in netstandard2.0 companion."
           }
 
           if ($plugin -notmatch 'WindowWidth = 760f' -or
@@ -550,7 +556,7 @@ jobs:
       - name: Bundle in-game companion DLL
         shell: pwsh
         run: |
-          $source = "HorizonInGameMenu/bin/Release/netstandard2.1/HorizonInGameMenu.dll"
+          $source = "HorizonInGameMenu/bin/Release/netstandard2.0/HorizonInGameMenu.dll"
           $destination = "publish/HorizonInGameMenu.dll"
 
           if (-not (Test-Path $source)) {

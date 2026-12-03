@@ -71,12 +71,10 @@ public partial class App : Application
 
             // Build the main window and load local settings/catalog state while
             // the compact splash remains visible. The splash has a 1.2 s minimum.
-            var window = new MainWindow();
-            if (window.DataContext is ViewModels.MainViewModel startupVm)
-            {
-                _ = startupVm.CheckForLauncherUpdateInBackgroundAsync(force: true);
-                _ = startupVm.RefreshSteamPlayersInBackgroundAsync();
-            }
+            var startupViewModel = new ViewModels.MainViewModel();
+            var window = new MainWindow(startupViewModel);
+            _ = startupViewModel.CheckForLauncherUpdateInBackgroundAsync(force: true);
+            _ = startupViewModel.RefreshSteamPlayersInBackgroundAsync();
             var initialization = window.InitializeBeforeDisplayAsync();
             await Task.WhenAll(initialization, Task.Delay(TimeSpan.FromMilliseconds(1200)));
 

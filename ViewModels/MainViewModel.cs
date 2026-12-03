@@ -23,8 +23,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly SemaphoreSlim _downloadOperationGate = new(1, 1);
     private ModItem? _trackedDownloadMod;
     private CancellationTokenSource? _searchDebounceCts;
-    private CancellationTokenSource? _accentSaveCts;
     private bool _configReady;
+    private AppConfig? _observedConfig;
     private readonly HashSet<string> _verifiedPluginKeys = new(StringComparer.OrdinalIgnoreCase);
     private double _lastDashboardUpdatePaint = -1d;
 
@@ -41,7 +41,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public const string InstalledGameVersionFilter = "Встановлена версія";
     public string[] GameVersions { get; } =
-        ["All versions", InstalledGameVersionFilter, AppConfig.CurrentTestBuild, AppConfig.LegacyBuild];
+        ["All versions", InstalledGameVersionFilter, AppConfig.CurrentTestBuild, AppConfig.LegacyBuild, AppConfig.LegacyMultiplayerBuild];
 
     [ObservableProperty] private string searchText = string.Empty;
     [ObservableProperty] private string selectedSection = "Home";
@@ -216,7 +216,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string CurrentTargetText => Language == "EN" ? "Current target" : "Поточна ціль";
     public string LegacyWarningText => Language == "EN" ? "Legacy mods are intentionally separated. Installing a 2023 mod on the 2024 test branch can cause a startup crash." : "Моди Legacy навмисно відокремлені. Встановлення мода 2023 року на тестову гілку 2024 може спричинити збій під час запуску.";
     public string LanguageText => Language == "EN" ? "Language" : "Мова";
-    public string BepInExInstallText => Language == "EN" ? $"Install BepInEx for {AppConfig.CurrentTestBuild}" : $"Встановити BepInEx для {AppConfig.CurrentTestBuild}";
+    public string BepInExInstallText => Language == "EN" ? "Install BepInEx 5 (x64)" : "Встановити BepInEx 5 (x64)";
     public string BepInExInstallDescription => Language == "EN" ? "Install the first compatible Core Loader from the catalog in one click." : "Встанови перший сумісний Core Loader з каталогу в один клік.";
 
     public MainViewModel()
@@ -228,13 +228,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
         ModsView.Filter = FilterMod;
 
         InstalledModsView = CollectionViewSource.GetDefaultView(InstalledMods);
-        Config.PropertyChanged += Config_PropertyChanged;
+
+        // Load settings synchronously before MainWindow initializes any controls.
+        Config = _modService.LoadConfig();
+        Language = Config.Language;
         ApplyAccentBrush();
     }
 
     partial void OnConfigChanged(AppConfig value)
     {
-        value.PropertyChanged += Config_PropertyChanged;
+        if (_observedConfig is not null)
+            _observedConfig.PropertyChanged -= Config_PropertyChanged;
+
+        _observedConfig = value;
+        _observedConfig.PropertyChanged += Config_PropertyChanged;
         ApplyAccentBrush();
         OnPropertyChanged(nameof(IsLiveAnimatedBackground));
     }
@@ -247,8 +254,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
             or nameof(AppConfig.AccentGradientColor2))
         {
             ApplyAccentBrush();
-            if (_configReady)
-                _ = ScheduleConfigSaveAsync();
         }
 
         if (e.PropertyName == nameof(AppConfig.TileDashboardMode))
@@ -265,8 +270,34 @@ public partial class MainViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(AutoLaunchProfileText));
         }
 
-        if (e.PropertyName is nameof(AppConfig.DashboardTileWidths) or nameof(AppConfig.CustomDashboardTiles))
+        if (e.PropertyName is nameof(AppConfig.DashboardTileWidths)
+            or nameof(AppConfig.CustomDashboardTiles)
+            or nameof(AppConfig.DashboardTileOrder))
+        {
             RebuildDashboardTiles();
+        }
+
+        // Write the small JSON file synchronously on every change. This ensures
+        // the last toggle is durable even when the window is closed immediately.
+        if (_configReady)
+            PersistConfigChange();
+    }
+
+    private void PersistConfigChange()
+    {
+        try
+        {
+            _modService.SaveConfig(Config);
+        }
+        catch (Exception ex)
+        {
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher is not null && !dispatcher.HasShutdownStarted)
+            {
+                var message = $"Не вдалося зберегти налаштування: {ex.Message}";
+                _ = dispatcher.BeginInvoke(new Action(() => StatusText = message));
+            }
+        }
     }
 
     public bool IsClassicDashboard => !Config.TileDashboardMode;
@@ -368,12 +399,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 if (string.IsNullOrWhiteSpace(InstalledGameBranch))
                     return true;
 
-                if (string.Equals(InstalledGameBranch, AppConfig.CurrentTestBuild, StringComparison.OrdinalIgnoreCase))
-                    return version.Contains("2024", StringComparison.OrdinalIgnoreCase);
+                if (AppConfig.IsCurrentTestGameVersion(InstalledGameBranch))
+                    return version.Contains("2024", StringComparison.OrdinalIgnoreCase) || mod.IsCoreLoader;
 
-                if (string.Equals(InstalledGameBranch, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase))
+                if (AppConfig.IsLegacyGameVersion(InstalledGameBranch))
                     return version.Contains("2023", StringComparison.OrdinalIgnoreCase) ||
-                           version.Contains("Legacy", StringComparison.OrdinalIgnoreCase);
+                           version.Contains("Legacy", StringComparison.OrdinalIgnoreCase) || mod.IsCoreLoader;
 
                 return true;
             }
@@ -384,7 +415,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if ((SelectedGameVersion.Contains("2023", StringComparison.OrdinalIgnoreCase) ||
                  SelectedGameVersion.Contains("Legacy", StringComparison.OrdinalIgnoreCase)) &&
                 !version.Contains("2023", StringComparison.OrdinalIgnoreCase) &&
-                !version.Contains("Legacy", StringComparison.OrdinalIgnoreCase))
+                !version.Contains("Legacy", StringComparison.OrdinalIgnoreCase) &&
+                !mod.IsCoreLoader)
                 return false;
         }
 
@@ -407,7 +439,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             // Only local disk work is awaited before the first usable UI state.
-            Config = await _modService.LoadConfigAsync();
             Language = Config.Language;
             InstalledGameBranch = _modService.DetectInstalledGameBranch(Config.GamePath);
             if (!string.IsNullOrWhiteSpace(InstalledGameBranch))
@@ -433,6 +464,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             RebuildDerivedLists();
             RebuildDashboardTiles();
             OnPropertyChanged(nameof(InstalledGameBranchText));
+            await _modService.SaveConfigAsync(Config);
             _configReady = true;
             StatusText = Config.ModLoaderDetected
                 ? (Language == "EN" ? $"Ready • {Config.ModLoaderStatus}" : $"Готовий • {Config.ModLoaderStatus}")
@@ -548,7 +580,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private async Task InstallCompanionInBackgroundAsync()
     {
-        if (!Config.EnableInGameMenu || !Config.ModLoaderDetected)
+        if (!Config.EnableInGameMenu || !_modService.DetectModLoader(Config.GamePath).IsBepInEx)
             return;
 
         try
@@ -730,22 +762,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
             "Url" => Language == "EN" ? "Open link" : "Відкрити посилання",
             _ => Language == "EN" ? "Show note" : "Показати нотатку"
         };
-
-    private async Task ScheduleConfigSaveAsync()
-    {
-        _accentSaveCts?.Cancel();
-        _accentSaveCts?.Dispose();
-        _accentSaveCts = CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token);
-        var token = _accentSaveCts.Token;
-
-        try
-        {
-            await Task.Delay(250, token);
-            await _modService.SaveConfigAsync(Config);
-        }
-        catch (OperationCanceledException) { }
-        catch { }
-    }
 
     [RelayCommand]
     private async Task DashboardAction(string? action)
@@ -1258,11 +1274,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         try
         {
-            if (string.Equals(Config.TargetGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase))
+            if (AppConfig.IsLegacyGameVersion(Config.TargetGameVersion))
                 await _modService.EnsureLegacySupportAsync(Mods, Config.GamePath, Config.ModsPath, _shutdown.Token);
 
-            if (Config.EnableInGameMenu && Config.ModLoaderDetected &&
-                !string.Equals(Config.TargetGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase))
+            if (Config.EnableInGameMenu && _modService.DetectModLoader(Config.GamePath).IsBepInEx)
                 await _modService.InstallCompanionAsync(Config.GamePath, _shutdown.Token);
 
             var isAutoLaunchMode = string.Equals(
@@ -1346,8 +1361,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        if (!string.Equals(Config.TargetGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(mod.SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase))
+        if (!AppConfig.IsLegacyGameVersion(Config.TargetGameVersion) &&
+            AppConfig.IsLegacyGameVersion(mod.SupportedGameVersion))
         {
             CompatibilityWarningText =
                 $"“{mod.Name}” is marked {AppConfig.LegacyBuild}. " +
@@ -1373,7 +1388,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             await _modService.DownloadModAsync(
                 mod, Config.ModsPath, Config.GamePath, _shutdown.Token,
-                allowLegacy: string.Equals(Config.TargetGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase));
+                allowLegacy: AppConfig.IsLegacyGameVersion(Config.TargetGameVersion));
 
             RebuildDerivedLists();
             RememberInstalledMod(mod);
@@ -1618,7 +1633,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _modService.RefreshRuntimeStatus(Config);
             _modService.ApplyBepInExLoggingOptimization(Config.GamePath, Config);
 
-            if (Config.EnableInGameMenu && Config.ModLoaderDetected)
+            if (Config.EnableInGameMenu && _modService.DetectModLoader(Config.GamePath).IsBepInEx)
                 await _modService.InstallCompanionAsync(Config.GamePath, _shutdown.Token);
             else if (!Config.EnableInGameMenu && !string.IsNullOrWhiteSpace(Config.GamePath))
                 await _modService.RemoveCompanionAsync(Config.GamePath, _shutdown.Token);
@@ -1861,8 +1876,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         _searchDebounceCts?.Cancel();
         _searchDebounceCts?.Dispose();
-        _accentSaveCts?.Cancel();
-        _accentSaveCts?.Dispose();
         _shutdown.Cancel();
     }
 

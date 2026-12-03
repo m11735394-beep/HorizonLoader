@@ -39,7 +39,7 @@
   </ItemGroup>
 
   <Target Name="CopyInGameCompanion" AfterTargets="Build">
-    <Copy SourceFiles="$(MSBuildProjectDirectory)\HorizonInGameMenu\bin\$(Configuration)\netstandard2.1\HorizonInGameMenu.dll"
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\HorizonInGameMenu\bin\$(Configuration)\netstandard2.0\HorizonInGameMenu.dll"
           DestinationFolder="$(TargetDir)"
           SkipUnchangedFiles="true" />
   </Target>

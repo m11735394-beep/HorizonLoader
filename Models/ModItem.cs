@@ -72,7 +72,7 @@ public partial class ModItem : ObservableObject
 
     public string EnabledText => Language == "EN" ? "Enabled" : "Увімкнено";
     public bool IsCoreLoader => string.Equals(Category, "Core Loader", StringComparison.OrdinalIgnoreCase);
-    public bool IsLegacy => string.Equals(SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase);
+    public bool IsLegacy => AppConfig.IsLegacyGameVersion(SupportedGameVersion);
 
     [JsonIgnore]
     public Brush CategoryAccentBrush => GetCategoryBrush(Category);

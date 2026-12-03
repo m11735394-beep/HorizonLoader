@@ -23,6 +23,7 @@ public sealed class ModService
     private static readonly SemaphoreSlim _githubDiscoveryGate = new(1, 1);
     private static readonly SemaphoreSlim _legacyRegistryGate = new(1, 1);
     private static readonly SemaphoreSlim _companionInstallGate = new(1, 1);
+    private readonly object _configSaveSync = new object();
     private static readonly TimeSpan GitHubDiscoveryCacheDuration = TimeSpan.FromHours(1);
     private static readonly TimeSpan LegacyTldRegistryCacheDuration = TimeSpan.FromHours(1);
     private static readonly TimeSpan CommunityTldJsonCacheDuration = TimeSpan.FromHours(1);
@@ -111,17 +112,59 @@ public sealed class ModService
         };
     }
 
-    public async Task<AppConfig> LoadConfigAsync()
+    public AppConfig LoadConfig()
     {
         Directory.CreateDirectory(AppConfig.AppDirectory);
-        if (!File.Exists(AppConfig.ConfigPath))
-            return CreateDefaultConfig();
 
-        await using var stream = new FileStream(
-            AppConfig.ConfigPath, FileMode.Open, FileAccess.Read, FileShare.Read, 40960, true);
+        AppConfig? config = null;
+        string? migratedFrom = null;
+        if (File.Exists(AppConfig.ConfigPath))
+        {
+            try
+            {
+                config = JsonSerializer.Deserialize<AppConfig>(
+                    File.ReadAllText(AppConfig.ConfigPath), JsonOptions);
+            }
+            catch
+            {
+                // Keep the damaged file for manual recovery and fall back safely.
+            }
+        }
+        else
+        {
+            var roamingConfig = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                "HorizonLoader", "config.json");
+            var legacyCandidates = new[]
+            {
+                Path.Combine(AppContext.BaseDirectory, "config.json"),
+                roamingConfig
+            };
 
-        var config = await JsonSerializer.DeserializeAsync<AppConfig>(stream, JsonOptions)
-                     ?? CreateDefaultConfig();
+            foreach (var candidate in legacyCandidates.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if (!File.Exists(candidate) ||
+                    string.Equals(Path.GetFullPath(candidate), Path.GetFullPath(AppConfig.ConfigPath), StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                try
+                {
+                    var legacyJson = File.ReadAllText(candidate);
+                    var migratedConfig = JsonSerializer.Deserialize<AppConfig>(legacyJson, JsonOptions);
+                    if (migratedConfig is null) continue;
+
+                    config = migratedConfig;
+                    migratedFrom = candidate;
+                    break;
+                }
+                catch
+                {
+                    // An unreadable old location must not prevent startup.
+                }
+            }
+        }
+
+        config ??= CreateDefaultConfig();
 
         if (string.IsNullOrWhiteSpace(config.CatalogUrl) ||
             config.CatalogUrl.Contains("HorizonLoaderCatalog", StringComparison.OrdinalIgnoreCase) ||
@@ -133,24 +176,74 @@ public sealed class ModService
         if (string.IsNullOrWhiteSpace(config.GamePath))
             config.GamePath = FindGamePath();
 
-        if (string.IsNullOrWhiteSpace(config.ModsPath))
+        var hasBepInEx = !string.IsNullOrWhiteSpace(config.GamePath) &&
+                         File.Exists(Path.Combine(config.GamePath, "winhttp.dll"));
+        var hasLegacyLoader = !string.IsNullOrWhiteSpace(config.GamePath) &&
+                              File.Exists(Path.Combine(config.GamePath, "version.dll"));
+
+        if (hasLegacyLoader && !hasBepInEx)
+            config.ModsPath = AppConfig.DocumentsModsPath;
+        else if (string.IsNullOrWhiteSpace(config.ModsPath))
             config.ModsPath = ResolveModsPath(config.GamePath);
+
+        if (!string.IsNullOrWhiteSpace(config.GamePath))
+        {
+            var detectedBuild = DetectInstalledGameBranch(config.GamePath);
+            if (!string.IsNullOrWhiteSpace(detectedBuild))
+                config.TargetGameVersion = detectedBuild;
+        }
 
         if (string.IsNullOrWhiteSpace(config.TargetGameVersion))
             config.TargetGameVersion = AppConfig.CurrentTestBuild;
 
         ConfigureGitHubToken(config.GitHubToken);
+
+        // Write the canonical copy now, before any WPF controls are created.
+        var temporaryPath = AppConfig.ConfigPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(config, JsonOptions), Encoding.UTF8);
+            File.Move(temporaryPath, AppConfig.ConfigPath, true);
+
+            if (!string.IsNullOrWhiteSpace(migratedFrom))
+            {
+                try { File.Delete(migratedFrom); } catch { }
+            }
+        }
+        finally
+        {
+            try { if (File.Exists(temporaryPath)) File.Delete(temporaryPath); } catch { }
+        }
+
         return config;
     }
 
-    public async Task SaveConfigAsync(AppConfig config)
+    public Task<AppConfig> LoadConfigAsync() => Task.FromResult(LoadConfig());
+
+    public void SaveConfig(AppConfig config)
     {
-        ConfigureGitHubToken(config.GitHubToken);
-        Directory.CreateDirectory(AppConfig.AppDirectory);
-        await using var stream = new FileStream(
-            AppConfig.ConfigPath, FileMode.Create, FileAccess.Write, FileShare.None, 40960, true);
-        await JsonSerializer.SerializeAsync(stream, config, JsonOptions);
+        lock (_configSaveSync)
+        {
+            ConfigureGitHubToken(config.GitHubToken);
+            Directory.CreateDirectory(AppConfig.AppDirectory);
+            var temporaryPath = AppConfig.ConfigPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllText(
+                    temporaryPath,
+                    JsonSerializer.Serialize(config, JsonOptions),
+                    new UTF8Encoding(false));
+                File.Move(temporaryPath, AppConfig.ConfigPath, true);
+            }
+            finally
+            {
+                try { if (File.Exists(temporaryPath)) File.Delete(temporaryPath); } catch { }
+            }
+        }
     }
+
+    public Task SaveConfigAsync(AppConfig config) =>
+        Task.Run(() => SaveConfig(config));
 
     private static async Task<List<ModItem>?> TryLoadCatalogCacheAsync(CancellationToken ct)
     {
@@ -314,16 +407,16 @@ public sealed class ModService
             if (mod.IsLiveDiscovery)
                 continue;
 
-            if (mod.IsVerifiedCompatibility)
-            {
-                mod.CompatibilityStatus = "Робочий • V2024.11.26b";
-                mod.CompatibilityStatusKind = "Current";
-                mod.CanInstall = !string.IsNullOrWhiteSpace(mod.DownloadUrl);
-            }
-            else if (string.Equals(mod.SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase))
+            if (AppConfig.IsLegacyGameVersion(mod.SupportedGameVersion))
             {
                 mod.CompatibilityStatus = "Застарілий (2023)";
                 mod.CompatibilityStatusKind = "Legacy";
+                mod.CanInstall = !string.IsNullOrWhiteSpace(mod.DownloadUrl);
+            }
+            else if (mod.IsVerifiedCompatibility)
+            {
+                mod.CompatibilityStatus = "Робочий • V2024.11.26b";
+                mod.CompatibilityStatusKind = "Current";
                 mod.CanInstall = !string.IsNullOrWhiteSpace(mod.DownloadUrl);
             }
             else if (string.IsNullOrWhiteSpace(mod.DownloadUrl) &&
@@ -1372,7 +1465,7 @@ public sealed class ModService
                 string.Join(" ", repo.Topics ?? []));
             var supportedVersion = ClassifyGitHubGameVersion(repo, evidence);
             var current = string.Equals(supportedVersion, AppConfig.CurrentTestBuild, StringComparison.OrdinalIgnoreCase);
-            var legacy = string.Equals(supportedVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase);
+            var legacy = AppConfig.IsLegacyGameVersion(supportedVersion);
 
             result.Add(new ModItem
             {
@@ -1686,7 +1779,7 @@ public sealed class ModService
             {
                 try
                 {
-                    const int maxBytes = 512 * 1024;
+                    const int maxBytes = 2 * 1024 * 1024;
                     using var stream = new FileStream(
                         globalManagers,
                         FileMode.Open,
@@ -1712,9 +1805,11 @@ public sealed class ModService
                             // decodings so malformed bytes cannot prevent detection.
                             var ascii = Encoding.ASCII.GetString(bytes, 0, read);
                             var utf8 = Encoding.UTF8.GetString(bytes, 0, read);
+                            var unicode = Encoding.Unicode.GetString(bytes, 0, read - (read % 2));
 
                             var version = FindEmbeddedGameVersion(ascii)
-                                         ?? FindEmbeddedGameVersion(utf8);
+                                         ?? FindEmbeddedGameVersion(utf8)
+                                         ?? FindEmbeddedGameVersion(unicode);
 
                             if (!string.IsNullOrWhiteSpace(version))
                                 return version;
@@ -1750,6 +1845,14 @@ public sealed class ModService
                         RegexOptions.CultureInvariant |
                         RegexOptions.Singleline);
 
+                    if (Regex.IsMatch(
+                        manifest,
+                        @"""buildid""\s*""11140900""",
+                        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+                    {
+                        return AppConfig.LegacyMultiplayerBuild;
+                    }
+
                     if (userConfigMatch.Success)
                     {
                         var betaMatch = Regex.Match(
@@ -1760,7 +1863,11 @@ public sealed class ModService
                         if (betaMatch.Success &&
                             !string.IsNullOrWhiteSpace(betaMatch.Groups["value"].Value))
                         {
-                            return AppConfig.CurrentTestBuild;
+                            var betaKey = betaMatch.Groups["value"].Value;
+                            return betaKey.IndexOf("old_multiplayer_test", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                   betaKey.IndexOf("20230502d", StringComparison.OrdinalIgnoreCase) >= 0
+                                ? AppConfig.LegacyMultiplayerBuild
+                                : AppConfig.CurrentTestBuild;
                         }
 
                         return AppConfig.LegacyBuild;
@@ -1780,6 +1887,13 @@ public sealed class ModService
     {
         if (string.IsNullOrEmpty(text))
             return null;
+
+        var legacyMultiplayer = Regex.Match(
+            text,
+            @"v?2023\.05\.02d[_-]?nonVR[_-]?Multi",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        if (legacyMultiplayer.Success)
+            return AppConfig.LegacyMultiplayerBuild;
 
         var matches = Regex.Matches(
             text,
@@ -2505,11 +2619,16 @@ public sealed class ModService
         var downloadUrl = await ResolveDownloadUrlAsync(mod, ct);
         mod.DownloadUrl = downloadUrl;
 
-        if (string.Equals(mod.SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase) && !allowLegacy)
+        if (AppConfig.IsLegacyGameVersion(mod.SupportedGameVersion) && !allowLegacy)
             throw new InvalidOperationException($"The mod \"{mod.Name}\" is marked {AppConfig.LegacyBuild} and is not safe for {AppConfig.CurrentTestBuild}.");
 
-        if (mod.InstallMode == "Plugin" && !DetectModLoader(gamePath).IsBepInEx)
-            throw new InvalidOperationException("This mod targets BepInEx on V2024.11.26b_test. Install BepInEx first.");
+        if (mod.InstallMode == "Plugin" &&
+            !DetectModLoader(gamePath).IsBepInEx &&
+            !HasLegacyTldModLoader(gamePath))
+        {
+            throw new InvalidOperationException(
+                "Для DLL потрібен активний BepInEx 5 (winhttp.dll) або Legacy TLDModLoader (version.dll).");
+        }
 
         mod.IsDownloading = true;
         mod.DownloadProgress = 0;
@@ -3107,20 +3226,34 @@ public sealed class ModService
         if (string.IsNullOrWhiteSpace(gamePath))
             throw new InvalidOperationException("Set the The Long Drive game directory first.");
 
+        var hasBepInEx = File.Exists(Path.Combine(gamePath, "winhttp.dll"));
+        var hasLegacyLoader = File.Exists(Path.Combine(gamePath, "version.dll"));
         var loader = catalog.FirstOrDefault(mod =>
             mod.IsCoreLoader &&
-            string.Equals(mod.SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase) &&
-            (mod.Name.Contains("TLDModLoader", StringComparison.OrdinalIgnoreCase) ||
-             mod.Name.Contains("version.dll", StringComparison.OrdinalIgnoreCase) ||
-             mod.Name.Contains("winhttp.dll", StringComparison.OrdinalIgnoreCase)))
-            ?? catalog.FirstOrDefault(mod =>
-                string.Equals(mod.SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase) &&
-                (mod.Name.Contains("TLDModLoader", StringComparison.OrdinalIgnoreCase) ||
-                 mod.Name.Contains("version.dll", StringComparison.OrdinalIgnoreCase) ||
-                 mod.Name.Contains("winhttp.dll", StringComparison.OrdinalIgnoreCase)));
+            AppConfig.IsLegacyGameVersion(mod.SupportedGameVersion) &&
+            (mod.Name.IndexOf("TLDModLoader", StringComparison.OrdinalIgnoreCase) >= 0 ||
+             mod.Name.IndexOf("version.dll", StringComparison.OrdinalIgnoreCase) >= 0));
 
-        if (loader is not null && !loader.IsInstalled)
-            await DownloadModAsync(loader, modsPath, gamePath, ct, allowLegacy: true);
+        if (!hasBepInEx && !hasLegacyLoader && loader is not null && !loader.IsInstalled)
+        {
+            await DownloadModAsync(loader, AppConfig.DocumentsModsPath, gamePath, ct, allowLegacy: true);
+            hasLegacyLoader = File.Exists(Path.Combine(gamePath, "version.dll"));
+        }
+
+        // If the old branch has no Legacy TLDModLoader package in the catalog,
+        // install the x64 BepInEx 5 bootstrap as a supported alternative.
+        if (!hasBepInEx && !hasLegacyLoader)
+        {
+            var bepinex = catalog.FirstOrDefault(mod =>
+                mod.IsCoreLoader &&
+                (mod.Name.IndexOf("BepInEx", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 (mod.FileName ?? string.Empty).IndexOf("BepInEx_win_x64", StringComparison.OrdinalIgnoreCase) >= 0) &&
+                ((mod.FileName ?? string.Empty).IndexOf("win_x64", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 (mod.DownloadUrl ?? string.Empty).IndexOf("win_x64", StringComparison.OrdinalIgnoreCase) >= 0));
+
+            if (bepinex is not null && !bepinex.IsInstalled)
+                await DownloadModAsync(bepinex, AppConfig.DocumentsModsPath, gamePath, ct, allowLegacy: true);
+        }
 
         await UnblockLegacyModsAsync(gamePath, ct);
     }
@@ -3984,10 +4117,20 @@ public sealed class ModService
             ?? string.Empty;
     }
 
-    public static string ResolveModsPath(string gamePath) =>
-        !string.IsNullOrWhiteSpace(gamePath)
-            ? Path.Combine(gamePath, "Mods")
-            : AppConfig.DocumentsModsPath;
+    public static string ResolveModsPath(string gamePath)
+    {
+        if (string.IsNullOrWhiteSpace(gamePath))
+            return AppConfig.DocumentsModsPath;
+
+        var fullGamePath = Path.GetFullPath(gamePath);
+        var hasBepInExBootstrap = File.Exists(Path.Combine(fullGamePath, "winhttp.dll"));
+        var hasLegacyBootstrap = File.Exists(Path.Combine(fullGamePath, "version.dll"));
+
+        if (hasLegacyBootstrap && !hasBepInExBootstrap)
+            return AppConfig.DocumentsModsPath;
+
+        return Path.Combine(fullGamePath, "Mods");
+    }
 
     private static AppConfig CreateDefaultConfig()
     {
@@ -4007,9 +4150,9 @@ public sealed class ModService
         if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath))
             return false;
 
-        var winHttp = Path.Combine(gamePath, "winhttp.dll");
-        var pluginDirectory = Path.Combine(gamePath, "BepInEx", "plugins");
-        return File.Exists(winHttp) && Directory.Exists(pluginDirectory) &&
+        // winhttp.dll is the actual BepInEx/Doorstop bootstrap marker. The
+        // plugins directory may not exist until the first DLL mod is installed.
+        return File.Exists(Path.Combine(gamePath, "winhttp.dll")) &&
                DetectModLoader(gamePath).IsBepInEx;
     }
 
@@ -4048,7 +4191,7 @@ public sealed class ModService
                 return Path.GetFullPath(gamePath);
 
             if (HasLegacyTldModLoader(gamePath))
-                return Path.GetFullPath(modsPath);
+                return Path.GetFullPath(AppConfig.DocumentsModsPath);
 
             if (IsDllMod(mod))
                 throw new InvalidOperationException(
@@ -4063,7 +4206,9 @@ public sealed class ModService
                 throw new InvalidOperationException(
                     "Папка Documents\\TheLongDrive\\Mods використовується для Legacy DLL лише з TLDModLoader (version.dll). Встановіть BepInEx 5 або TLDModLoader.");
 
-            return Path.GetFullPath(modsPath);
+            return HasLegacyTldModLoader(gamePath)
+                ? Path.GetFullPath(AppConfig.DocumentsModsPath)
+                : Path.GetFullPath(modsPath);
         }
 
         if (string.IsNullOrWhiteSpace(gamePath))
