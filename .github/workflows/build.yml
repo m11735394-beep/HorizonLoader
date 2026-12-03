@@ -696,6 +696,15 @@ jobs:
               throw "The regular HorizonLoader.exe application host is missing."
           }
 
+          $publishedCatalogPath = "publish/catalog.json"
+          if (-not (Test-Path $publishedCatalogPath)) {
+              throw "catalog.json was not copied beside HorizonLoader.exe into publish output."
+          }
+          $publishedCatalogItems = @(Get-Content -Raw $publishedCatalogPath | ConvertFrom-Json)
+          if ($publishedCatalogItems.Count -lt 112) {
+              throw "Published catalog.json contains fewer than 112 mod records."
+          }
+
           foreach ($requiredLegacyLoaderAsset in @(
               "publish/tools/tldmodloader/TLDLoader.dll",
               "publish/tools/tldmodloader/TLDLoader_Core/core.unity3d",
