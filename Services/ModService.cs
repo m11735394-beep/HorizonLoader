@@ -36,6 +36,7 @@ public sealed class ModService
     private static string _githubToken = string.Empty;
     public sealed record ModLoaderInfo(bool IsInstalled, string Status, string DetectedFile, bool IsBepInEx);
     public sealed record LauncherUpdateInfo(string CurrentVersion, string LatestVersion, string DownloadUrl, bool IsUpdateAvailable);
+    public sealed record LauncherUpdateProgress(double Percent, string Status);
 
     private sealed class ArchiveInstallManifest
     {
@@ -2669,13 +2670,46 @@ public sealed class ModService
         return Task.CompletedTask;
     }
 
+    public Task OpenGameFolderAsync(string gamePath)
+    {
+        if (string.IsNullOrWhiteSpace(gamePath))
+            throw new InvalidOperationException("The game folder is not configured.");
+
+        Directory.CreateDirectory(gamePath);
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{gamePath}\"")
+        {
+            UseShellExecute = true
+        });
+        return Task.CompletedTask;
+    }
+
+    public Task OpenExternalUrlAsync(string url)
+    {
+        if (!Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+        {
+            throw new InvalidOperationException("The tile URL must be a valid HTTP or HTTPS address.");
+        }
+
+        Process.Start(new ProcessStartInfo(uri.ToString())
+        {
+            UseShellExecute = true
+        });
+        return Task.CompletedTask;
+    }
+
     private const string LatestLauncherReleaseApiUrl =
         "https://api.github.com/repos/m11735394-beep/HorizonLoader/releases/latest";
 
     public async Task<LauncherUpdateInfo> CheckForLauncherUpdateAsync(CancellationToken ct = default)
     {
-        // This is deliberately user-triggered: one request to the official latest-release endpoint.
-        var release = await GetGitHubJsonAsync<GitHubRelease>(LatestLauncherReleaseApiUrl, ct);
+        // Keep startup checks bounded so GitHub/network latency never blocks the launcher for long.
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(2));
+
+        var release = await GetGitHubJsonAsync<GitHubRelease>(
+            LatestLauncherReleaseApiUrl,
+            timeout.Token);
         if (release is null || string.IsNullOrWhiteSpace(release.TagName))
             throw new InvalidOperationException("GitHub did not return a valid latest HorizonLoader release.");
 
@@ -2733,7 +2767,8 @@ public sealed class ModService
 
     public async Task<string> DownloadAndStageLauncherUpdateAsync(
         LauncherUpdateInfo update,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        IProgress<LauncherUpdateProgress>? progress = null)
     {
         if (update is null || !update.IsUpdateAvailable)
             throw new InvalidOperationException("There is no confirmed launcher update to install.");
@@ -2757,6 +2792,8 @@ public sealed class ModService
 
             Directory.CreateDirectory(stagingDirectory);
 
+            progress?.Report(new LauncherUpdateProgress(0, "Download: connecting to GitHub..."));
+
             using (var response = await Http.GetAsync(
                        update.DownloadUrl,
                        HttpCompletionOption.ResponseHeadersRead,
@@ -2768,6 +2805,7 @@ public sealed class ModService
                 if (response.Content.Headers.ContentLength is > maxArchiveSize)
                     throw new InvalidOperationException("The release archive is unexpectedly large.");
 
+                var totalBytes = response.Content.Headers.ContentLength ?? 0L;
                 await using var source = await response.Content.ReadAsStreamAsync(ct);
                 await using var destination = new FileStream(
                     archivePath,
@@ -2780,6 +2818,7 @@ public sealed class ModService
                 var buffer = new byte[131072];
                 long downloadedBytes = 0;
                 int bytesRead;
+
                 while ((bytesRead = await source.ReadAsync(buffer.AsMemory(0, buffer.Length), ct)) > 0)
                 {
                     downloadedBytes += bytesRead;
@@ -2787,8 +2826,18 @@ public sealed class ModService
                         throw new InvalidOperationException("The release archive exceeded the allowed download size.");
 
                     await destination.WriteAsync(buffer.AsMemory(0, bytesRead), ct);
+
+                    var downloadPercent = totalBytes > 0
+                        ? Math.Clamp(downloadedBytes * 70d / totalBytes, 0d, 70d)
+                        : 0d;
+                    var status = totalBytes > 0
+                        ? $"Download: {downloadPercent:0}%"
+                        : "Download: receiving release archive...";
+                    progress?.Report(new LauncherUpdateProgress(downloadPercent, status));
                 }
             }
+
+            progress?.Report(new LauncherUpdateProgress(70, "Unpacking: validating release archive..."));
 
             using (var archive = ZipFile.OpenRead(archivePath))
             {
@@ -2816,8 +2865,39 @@ public sealed class ModService
                         throw new InvalidDataException("The release ZIP expands beyond the allowed size.");
                 }
 
-                archive.ExtractToDirectory(stagingDirectory);
+                var totalEntries = Math.Max(1, archive.Entries.Count);
+                var completedEntries = 0;
+
+                foreach (var entry in archive.Entries)
+                {
+                    ct.ThrowIfCancellationRequested();
+
+                    var entryPath = Path.GetFullPath(Path.Combine(
+                        stagingDirectory,
+                        entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
+
+                    if (entry.FullName.EndsWith("/", StringComparison.Ordinal))
+                    {
+                        Directory.CreateDirectory(entryPath);
+                    }
+                    else
+                    {
+                        var parent = Path.GetDirectoryName(entryPath);
+                        if (!string.IsNullOrWhiteSpace(parent))
+                            Directory.CreateDirectory(parent);
+
+                        entry.ExtractToFile(entryPath, overwrite: true);
+                    }
+
+                    completedEntries++;
+                    var unpackPercent = 70d + completedEntries * 27d / totalEntries;
+                    progress?.Report(new LauncherUpdateProgress(
+                        unpackPercent,
+                        $"Unpacking: {completedEntries}/{totalEntries} files"));
+                }
             }
+
+            progress?.Report(new LauncherUpdateProgress(98, "Finalizing update package..."));
 
             if (!File.Exists(Path.Combine(stagingDirectory, "HorizonLoader.exe")) ||
                 !File.Exists(Path.Combine(stagingDirectory, "HorizonInGameMenu.dll")))
@@ -2826,6 +2906,7 @@ public sealed class ModService
                     "The release ZIP is incomplete: HorizonLoader.exe or HorizonInGameMenu.dll is missing.");
             }
 
+            progress?.Report(new LauncherUpdateProgress(100, "Update staged successfully."));
             return stagingDirectory;
         }
         catch
