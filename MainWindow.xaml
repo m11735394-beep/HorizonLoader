@@ -761,77 +761,52 @@
        </Border>
 
        <Border Style="{StaticResource SectionCard}" Padding="20" Margin="0,0,0,14">
-        <StackPanel>
-         <TextBlock Text="Кастомізація інтерфейсу" Foreground="White" FontSize="15" FontWeight="Bold"/>
-         <TextBlock Text="Комбіновані теми або власний відтінок застосовуються одразу та зберігаються автоматично."
-                    Foreground="#7F8A9D" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,12"/>
-
-         <TextBlock Text="Комбіновані теми" Foreground="#AEB7C7" FontSize="10"/>
-         <WrapPanel Margin="0,8,0,14">
-          <Button Tag="#FF7A18" Content="Захід сонця" Foreground="#F3F4F6" Padding="11,8" Margin="0,0,7,7" Click="AccentPreset_Click">
-           <Button.Background>
-            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-             <GradientStop Color="#F97316" Offset="0"/>
-             <GradientStop Color="#EC4899" Offset="1"/>
-            </LinearGradientBrush>
-           </Button.Background>
-          </Button>
-          <Button Tag="#A855F7" Content="Кіберпанк" Foreground="#F3F4F6" Padding="11,8" Margin="0,0,7,7" Click="AccentPreset_Click">
-           <Button.Background>
-            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-             <GradientStop Color="#8B5CF6" Offset="0"/>
-             <GradientStop Color="#06B6D4" Offset="1"/>
-            </LinearGradientBrush>
-           </Button.Background>
-          </Button>
-          <Button Tag="#10B981" Content="Смарагдовий ліс" Foreground="#F3F4F6" Padding="11,8" Margin="0,0,7,7" Click="AccentPreset_Click">
-           <Button.Background>
-            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-             <GradientStop Color="#064E3B" Offset="0"/>
-             <GradientStop Color="#10B981" Offset="1"/>
-            </LinearGradientBrush>
-           </Button.Background>
-          </Button>
-          <Button Tag="#F59E0B" Content="Бурштиновий стандарт" Foreground="#F3F4F6" Padding="11,8" Margin="0,0,7,7" Click="AccentPreset_Click">
-           <Button.Background>
-            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-             <GradientStop Color="#92400E" Offset="0"/>
-             <GradientStop Color="#F59E0B" Offset="1"/>
-            </LinearGradientBrush>
-           </Button.Background>
-          </Button>
-          <Button Tag="#06B6D4" Content="Неоновий океан" Foreground="#F3F4F6" Padding="11,8" Margin="0,0,7,7" Click="AccentPreset_Click">
-           <Button.Background>
-            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-             <GradientStop Color="#0F172A" Offset="0"/>
-             <GradientStop Color="#06B6D4" Offset="1"/>
-            </LinearGradientBrush>
-           </Button.Background>
-          </Button>
-         </WrapPanel>
-
-         <TextBlock Text="Власний відтінок" Foreground="#AEB7C7" FontSize="10"/>
-         <Grid Margin="0,8,0,0">
-          <Grid.RowDefinitions>
-           <RowDefinition Height="28"/>
-           <RowDefinition Height="Auto"/>
-          </Grid.RowDefinitions>
-          <Slider Grid.Row="0" Style="{StaticResource HueSlider}"
-                  Value="{Binding Config.AccentHue,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
-          <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
-           <Border Background="{DynamicResource AccentBrush}" BorderBrush="#FFFFFF33" BorderThickness="1" Width="34" Height="24" CornerRadius="6"/>
-           <TextBlock Text="{Binding Config.AccentHue,StringFormat=Hue: {0:0}°}" Foreground="#D5D9E2" FontSize="11" VerticalAlignment="Center" Margin="9,0,0,0"/>
-           <TextBlock Text="{Binding Config.AccentColor}" Foreground="#F3F4F6" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="14,0,0,0"/>
+         <StackPanel>
+          <TextBlock Text="Кастомізація інтерфейсу" Foreground="White" FontSize="15" FontWeight="Bold"/>
+          <TextBlock Text="Два кольори формують єдиний градієнт для кнопок, прогресу та акцентів."
+                     Foreground="#7F8A9D" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,12"/>
+          <TextBlock Text="Готові двоколірні схеми" Foreground="#AEB7C7" FontSize="10"/>
+          <WrapPanel Margin="0,8,0,8">
+           <Button Tag="#2563EB|#8B5CF6" Content="Синьо-фіолетовий" Padding="11,8" Margin="0,0,7,7" Click="AccentPreset_Click"/>
+           <Button Tag="#10B981|#06B6D4" Content="Смарагдово-бірюзовий" Padding="11,8" Margin="0,0,7,7" Click="AccentPreset_Click"/>
+           <Button Tag="#F59E0B|#E11D48" Content="Бурштиново-малиновий" Padding="11,8" Margin="0,0,7,7" Click="AccentPreset_Click"/>
+           <Button Tag="#F97316|#EC4899" Content="Неоновий захід" Padding="11,8" Margin="0,0,7,7" Click="AccentPreset_Click"/>
+          </WrapPanel>
+          <Grid Margin="0,2,0,0">
+           <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="*"/>
+           </Grid.ColumnDefinitions>
+           <StackPanel Grid.Column="0" Margin="0,0,6,0">
+            <TextBlock Text="Колір 1" Foreground="#7F8A9D" FontSize="9"/>
+            <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B"
+                     VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch"
+                     Text="{Binding Config.AccentGradientColor1,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+           </StackPanel>
+           <StackPanel Grid.Column="1" Margin="6,0,0,0">
+            <TextBlock Text="Колір 2" Foreground="#7F8A9D" FontSize="9"/>
+            <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B"
+                     VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch"
+                     Text="{Binding Config.AccentGradientColor2,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+           </StackPanel>
+          </Grid>
+          <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+           <Border Background="{DynamicResource AccentGradientBrush}" BorderBrush="#FFFFFF33" BorderThickness="1"
+                   Width="64" Height="26" CornerRadius="6"/>
+           <TextBlock Text="Градієнт 1 → 2 застосовується одразу." Foreground="#D5D9E2"
+                      FontSize="10" VerticalAlignment="Center" Margin="9,0,0,0"/>
+          </StackPanel>
+          <TextBlock Text="Додаткові налаштування" Foreground="#AEB7C7" FontSize="10" Margin="0,12,0,0"/>
+          <CheckBox IsChecked="{Binding Config.LiveAnimatedBackground}" Content="Живий анімований фон" Margin="0,8,0,0"/>
+          <TextBlock Text="Легкі GPU-кешовані світіння рухаються у фоні через TranslateTransform/Opacity."
+                     Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
+          <CheckBox IsChecked="{Binding Config.TileDashboardMode}" Content="Плитковий дашборд" Margin="0,12,0,0"/>
+          <TextBlock Text="У плитковому режимі зверху залишається запуск гри, а нижче — великі перетягувані плитки."
+                     Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
          </StackPanel>
-         </Grid>
+        </Border>
 
-         <CheckBox IsChecked="{Binding Config.TileDashboardMode}" Content="Плитковий дашборд" Margin="0,14,0,0"/>
-         <TextBlock Text="У плитковому режимі зверху залишається запуск гри, а нижче — великі перетягувані плитки з реальними діями."
-                    Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
-        </StackPanel>
-       </Border>
-
-       <Border Style="{StaticResource SectionCard}" Padding="18" Margin="0,0,0,14">
+        <Border Style="{StaticResource SectionCard}" Padding="18" Margin="0,0,0,14">
         <StackPanel>
          <TextBlock Text="Оптимізація The Long Drive (FPS Boost)"
                     Foreground="White" FontSize="15" FontWeight="Bold"/>
