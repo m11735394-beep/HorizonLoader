@@ -137,7 +137,7 @@ jobs:
               -not $app.Contains('TextElement.Foreground="{TemplateBinding Foreground}"') -or
               -not $app.Contains('Foreground="{TemplateBinding Foreground}"') -or
               -not $app.Contains('VerticalAlignment="Stretch"') -or
-              $app -notmatch '<Setter Property="Height" Value="38"/>') {
+              -not $app.Contains('<Setter Property="Height" Value="38"/>')) {
             throw "DarkTextBoxStyle must explicitly bind the text host foreground and provide a 38px stretched content host."
           }
 
