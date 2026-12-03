@@ -682,7 +682,12 @@ jobs:
                 throw "$filePath contains a BeginStoryboard directly inside a Trigger; use Trigger.EnterActions/ExitActions or VisualStateManager."
               }
 
-              $dictionaryXaml = "<ResourceDictionary xmlns=""$xamlNamespace"" xmlns:x=""$xamlXNamespace"">$styleText</ResourceDictionary>"
+              $prefix = if ($styleText -match '\{StaticResource\s+Text\}') {
+                '<SolidColorBrush x:Key="Text" Color="#F3F4F6"/>'
+              } else {
+                ''
+              }
+              $dictionaryXaml = "<ResourceDictionary xmlns=""$xamlNamespace"" xmlns:x=""$xamlXNamespace"">$prefix$styleText</ResourceDictionary>"
               $stringReader = New-Object System.IO.StringReader($dictionaryXaml)
               $xmlReader = [System.Xml.XmlReader]::Create($stringReader)
 
