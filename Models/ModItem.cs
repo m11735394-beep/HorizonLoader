@@ -69,6 +69,7 @@ public partial class ModItem : ObservableObject
     public bool IsNexusMod => SourceUrl.Contains("nexusmods.com/thelongdrive/mods/", StringComparison.OrdinalIgnoreCase);
     public bool IsExternalInstallOnly => IsNexusMod && string.IsNullOrWhiteSpace(DownloadUrl);
 
+    public string EnabledText => Language == "EN" ? "Enabled" : "Увімкнено";
     public bool IsCoreLoader => string.Equals(Category, "Core Loader", StringComparison.OrdinalIgnoreCase);
     public bool IsLegacy => string.Equals(SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase);
 
