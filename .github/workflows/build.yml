@@ -122,8 +122,8 @@ jobs:
             $sharedStyleTextBoxCount++
           }
 
-          if ($textBoxCount -ne 7 -or $sharedStyleTextBoxCount -ne $textBoxCount) {
-            throw "All seven MainWindow TextBox controls must use the shared DarkTextBoxStyle without local overrides."
+          if ($textBoxCount -ne 9 -or $sharedStyleTextBoxCount -ne $textBoxCount) {
+            throw "All nine MainWindow TextBox controls must use the shared DarkTextBoxStyle without local overrides."
           }
 
           $searchTextBox = [regex]::Match($main, '<TextBox\b(?=[^>]*Text="{Binding SearchText,[^"]+}")[^>]*>')
@@ -217,7 +217,7 @@ jobs:
               $service -notmatch 'Environment\.SpecialFolder\.LocalApplicationData' -or
               $service -notmatch 'UpdateStaging' -or
               $service -notmatch 'ZipFile\.OpenRead' -or
-              $service -notmatch 'ExtractToDirectory' -or
+              $service -notmatch 'ExtractToFile' -or
               $service -notmatch 'StartRobocopyLauncherUpdate' -or
               $service -notmatch 'robocopy\.exe' -or
               $service -notmatch 'ArgumentList\.Add' -or

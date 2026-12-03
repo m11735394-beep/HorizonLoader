@@ -13,6 +13,15 @@
  </Window.DataContext>
 
  <Window.Resources>
+  <Storyboard x:Key="LiveBackgroundStoryboard" RepeatBehavior="Forever" AutoReverse="True" Timeline.DesiredFrameRate="60">
+   <DoubleAnimation Storyboard.TargetName="GlowATransform" Storyboard.TargetProperty="X" From="-90" To="110" Duration="0:0:7"/>
+   <DoubleAnimation Storyboard.TargetName="GlowATransform" Storyboard.TargetProperty="Y" From="70" To="-55" Duration="0:0:7"/>
+   <DoubleAnimation Storyboard.TargetName="GlowBTransform" Storyboard.TargetProperty="X" From="90" To="-120" Duration="0:0:9"/>
+   <DoubleAnimation Storyboard.TargetName="GlowBTransform" Storyboard.TargetProperty="Y" From="-45" To="75" Duration="0:0:9"/>
+   <DoubleAnimation Storyboard.TargetName="GlowA" Storyboard.TargetProperty="Opacity" From="0.10" To="0.25" Duration="0:0:6"/>
+   <DoubleAnimation Storyboard.TargetName="GlowB" Storyboard.TargetProperty="Opacity" From="0.08" To="0.20" Duration="0:0:8"/>
+  </Storyboard>
+
   <DataTemplate x:Key="ModCardTemplate">
    <Border HorizontalAlignment="Stretch"
            Margin="5"
@@ -220,12 +229,38 @@
    </Border>
 
    <!-- CENTER -->
-   <Grid Grid.Column="1">
+   <Grid Grid.Column="1" Panel.ZIndex="1">
     <Grid.RowDefinitions>
      <RowDefinition Height="62"/>
      <RowDefinition Height="*"/>
      <RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
+
+    <Grid x:Name="LiveBackgroundLayer" Grid.RowSpan="3" IsHitTestVisible="False"
+          Visibility="Collapsed" ClipToBounds="True">
+     <Ellipse x:Name="GlowA" Width="460" Height="460" HorizontalAlignment="Left" VerticalAlignment="Top"
+              Margin="-120,100,0,0" Opacity="0.12" IsHitTestVisible="False">
+      <Ellipse.CacheMode><BitmapCache/></Ellipse.CacheMode>
+      <Ellipse.Fill>
+       <RadialGradientBrush Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+        <GradientStop Color="#3B82F680" Offset="0"/>
+        <GradientStop Color="#3B82F600" Offset="1"/>
+       </RadialGradientBrush>
+      </Ellipse.Fill>
+      <Ellipse.RenderTransform><TranslateTransform x:Name="GlowATransform"/></Ellipse.RenderTransform>
+     </Ellipse>
+     <Ellipse x:Name="GlowB" Width="520" Height="520" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+              Margin="0,0,-180,-160" Opacity="0.08" IsHitTestVisible="False">
+      <Ellipse.CacheMode><BitmapCache/></Ellipse.CacheMode>
+      <Ellipse.Fill>
+       <RadialGradientBrush Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+        <GradientStop Color="#A855F780" Offset="0"/>
+        <GradientStop Color="#A855F700" Offset="1"/>
+       </RadialGradientBrush>
+      </Ellipse.Fill>
+      <Ellipse.RenderTransform><TranslateTransform x:Name="GlowBTransform"/></Ellipse.RenderTransform>
+     </Ellipse>
+    </Grid>
 
     <Grid Grid.Row="0" Background="#0E1117"
           MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
@@ -371,9 +406,14 @@
            <TextBlock Text="{Binding Config.ModLoaderStatus}" Foreground="#AEB7C7" FontSize="12" Margin="0,6,0,0"/>
            <TextBlock Text="{Binding Config.TargetGameVersion}" Foreground="#707B8F" FontSize="10" Margin="0,3,0,0"/>
           </StackPanel>
-          <Button Grid.Column="1" Style="{StaticResource AccentButton}" MinWidth="250" Height="54"
-                  Padding="20,10" Margin="18,0,0,0"
-                  Content="{Binding LaunchGameText}" Command="{Binding LaunchGameCommand}"/>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+           <Button Style="{StaticResource AccentButton}" MinWidth="190" Height="48"
+                   Padding="16,9" Margin="10,0,0,0"
+                   Content="+ Створити плитку" Click="CreateDashboardTile_Click"/>
+           <Button Style="{StaticResource AccentButton}" MinWidth="220" Height="54"
+                   Padding="20,10" Margin="10,0,0,0"
+                   Content="{Binding LaunchGameText}" Command="{Binding LaunchGameCommand}"/>
+          </StackPanel>
          </Grid>
         </Border>
 
@@ -391,7 +431,7 @@
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
            <DataTemplate>
-            <Border Width="330" MinWidth="320" Height="155" Margin="6" Padding="16"
+            <Border Width="{Binding Width}" MinWidth="330" Height="155" Margin="6" Padding="16"
                     Background="#151B26" BorderBrush="#2A3445" BorderThickness="1" CornerRadius="14"
                     AllowDrop="True">
              <Grid>
@@ -401,16 +441,83 @@
                <RowDefinition Height="Auto"/>
               </Grid.RowDefinitions>
               <Grid Grid.Row="0">
-               <StackPanel Orientation="Horizontal">
+               <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+               </Grid.ColumnDefinitions>
+               <StackPanel Grid.Column="0" Orientation="Horizontal" MinWidth="0">
                 <Border Background="{DynamicResource AccentBrush}" Width="5" Height="22" CornerRadius="3" Margin="0,0,9,0"/>
-                <TextBlock Text="{Binding Title}" Foreground="#F3F4F6" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding Title}" Foreground="#F3F4F6" FontSize="16" FontWeight="Bold"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                </StackPanel>
-               <TextBlock Text="{Binding Value}" Foreground="{DynamicResource AccentBrush}" FontSize="18" FontWeight="Bold"
-                          HorizontalAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+               <TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{DynamicResource AccentBrush}"
+                          FontSize="18" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"
+                          Margin="10,0,0,0" MaxWidth="150" TextTrimming="CharacterEllipsis"/>
               </Grid>
 
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"
+                          Panel.ZIndex="5" Margin="0,-10,-10,0">
+               <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                 <Setter Property="Opacity" Value="0"/>
+                 <Style.Triggers>
+                  <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType={x:Type Border}},Path=IsMouseOver}" Value="True">
+                   <Setter Property="Opacity" Value="1"/>
+                  </DataTrigger>
+                 </Style.Triggers>
+                </Style>
+               </StackPanel.Style>
+               <Button Content="1x" Width="28" Height="24" Padding="0" FontSize="8" Tag="1"
+                       Click="DashboardTileResize_Click" ToolTip="Ширина 1x"/>
+               <Button Content="2x" Width="28" Height="24" Padding="0" FontSize="8" Tag="2"
+                       Click="DashboardTileResize_Click" ToolTip="Ширина 2x"/>
+               <Button Content="3x" Width="28" Height="24" Padding="0" FontSize="8" Tag="3"
+                       Click="DashboardTileResize_Click" ToolTip="Ширина 3x"/>
+               <Button Content="×" Width="28" Height="24" Padding="0" FontSize="11" Margin="4,0,0,0"
+                       Click="DashboardTileDelete_Click" ToolTip="Видалити власну плитку"
+                       Visibility="{Binding IsCustom,Converter={StaticResource BoolToVis}}"/>
+              </StackPanel>
+
               <TextBlock Grid.Row="1" Text="{Binding Description}" Foreground="#B7BFCE" FontSize="11"
-                         TextWrapping="Wrap" Margin="0,12,0,10" MaxHeight="58"/>
+                         TextWrapping="Wrap" Margin="0,12,0,7" MaxHeight="46"/>
+
+              <ProgressBar Grid.Row="1" Height="5" Margin="0,0,0,4" VerticalAlignment="Bottom"
+                           Minimum="0" Maximum="100"
+                           Value="{Binding DataContext.LauncherUpdateProgress,RelativeSource={RelativeSource AncestorType={x:Type Window}}}">
+               <ProgressBar.Style>
+                <Style TargetType="ProgressBar">
+                 <Setter Property="Visibility" Value="Collapsed"/>
+                 <Style.Triggers>
+                  <MultiDataTrigger>
+                   <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding Id}" Value="Updates"/>
+                    <Condition Binding="{Binding DataContext.IsLauncherUpdateProgressVisible,RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="True"/>
+                   </MultiDataTrigger.Conditions>
+                   <Setter Property="Visibility" Value="Visible"/>
+                  </MultiDataTrigger>
+                 </Style.Triggers>
+                </Style>
+               </ProgressBar.Style>
+              </ProgressBar>
+
+              <TextBlock Grid.Row="1" VerticalAlignment="Bottom" Margin="0,0,0,11"
+                         FontSize="8" Foreground="#FBBF24" TextTrimming="CharacterEllipsis"
+                         Text="{Binding DataContext.LauncherUpdateProgressText,RelativeSource={RelativeSource AncestorType={x:Type Window}}}">
+               <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                 <Setter Property="Visibility" Value="Collapsed"/>
+                 <Style.Triggers>
+                  <MultiDataTrigger>
+                   <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding Id}" Value="Updates"/>
+                    <Condition Binding="{Binding DataContext.IsLauncherUpdateProgressVisible,RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="True"/>
+                   </MultiDataTrigger.Conditions>
+                   <Setter Property="Visibility" Value="Visible"/>
+                  </MultiDataTrigger>
+                 </Style.Triggers>
+                </Style>
+               </TextBlock.Style>
+              </TextBlock>
 
               <StackPanel Grid.Row="2" Orientation="Horizontal">
                <Button Content="{Binding PrimaryActionText}"
@@ -418,7 +525,8 @@
                        CommandParameter="{Binding PrimaryActionId}" Padding="10,7" Margin="0,0,7,0"/>
                <Button Content="{Binding SecondaryActionText}"
                        Command="{Binding DataContext.DashboardActionCommand,RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
-                       CommandParameter="{Binding SecondaryActionId}" Padding="10,7"/>
+                       CommandParameter="{Binding SecondaryActionId}" Padding="10,7"
+                       Visibility="{Binding IsCustom,Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
               </StackPanel>
              </Grid>
             </Border>
@@ -653,77 +761,52 @@
        </Border>
 
        <Border Style="{StaticResource SectionCard}" Padding="20" Margin="0,0,0,14">
-        <StackPanel>
-         <TextBlock Text="Кастомізація інтерфейсу" Foreground="White" FontSize="15" FontWeight="Bold"/>
-         <TextBlock Text="Комбіновані теми або власний відтінок застосовуються одразу та зберігаються автоматично."
-                    Foreground="#7F8A9D" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,12"/>
-
-         <TextBlock Text="Комбіновані теми" Foreground="#AEB7C7" FontSize="10"/>
-         <WrapPanel Margin="0,8,0,14">
-          <Button Tag="#FF7A18" Content="Захід сонця" Foreground="#F3F4F6" Padding="11,8" Margin="0,0,7,7" Click="AccentPreset_Click">
-           <Button.Background>
-            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-             <GradientStop Color="#F97316" Offset="0"/>
-             <GradientStop Color="#EC4899" Offset="1"/>
-            </LinearGradientBrush>
-           </Button.Background>
-          </Button>
-          <Button Tag="#A855F7" Content="Кіберпанк" Foreground="#F3F4F6" Padding="11,8" Margin="0,0,7,7" Click="AccentPreset_Click">
-           <Button.Background>
-            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-             <GradientStop Color="#8B5CF6" Offset="0"/>
-             <GradientStop Color="#06B6D4" Offset="1"/>
-            </LinearGradientBrush>
-           </Button.Background>
-          </Button>
-          <Button Tag="#10B981" Content="Смарагдовий ліс" Foreground="#F3F4F6" Padding="11,8" Margin="0,0,7,7" Click="AccentPreset_Click">
-           <Button.Background>
-            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-             <GradientStop Color="#064E3B" Offset="0"/>
-             <GradientStop Color="#10B981" Offset="1"/>
-            </LinearGradientBrush>
-           </Button.Background>
-          </Button>
-          <Button Tag="#F59E0B" Content="Бурштиновий стандарт" Foreground="#F3F4F6" Padding="11,8" Margin="0,0,7,7" Click="AccentPreset_Click">
-           <Button.Background>
-            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-             <GradientStop Color="#92400E" Offset="0"/>
-             <GradientStop Color="#F59E0B" Offset="1"/>
-            </LinearGradientBrush>
-           </Button.Background>
-          </Button>
-          <Button Tag="#06B6D4" Content="Неоновий океан" Foreground="#F3F4F6" Padding="11,8" Margin="0,0,7,7" Click="AccentPreset_Click">
-           <Button.Background>
-            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-             <GradientStop Color="#0F172A" Offset="0"/>
-             <GradientStop Color="#06B6D4" Offset="1"/>
-            </LinearGradientBrush>
-           </Button.Background>
-          </Button>
-         </WrapPanel>
-
-         <TextBlock Text="Власний відтінок" Foreground="#AEB7C7" FontSize="10"/>
-         <Grid Margin="0,8,0,0">
-          <Grid.RowDefinitions>
-           <RowDefinition Height="28"/>
-           <RowDefinition Height="Auto"/>
-          </Grid.RowDefinitions>
-          <Slider Grid.Row="0" Style="{StaticResource HueSlider}"
-                  Value="{Binding Config.AccentHue,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
-          <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
-           <Border Background="{DynamicResource AccentBrush}" BorderBrush="#FFFFFF33" BorderThickness="1" Width="34" Height="24" CornerRadius="6"/>
-           <TextBlock Text="{Binding Config.AccentHue,StringFormat=Hue: {0:0}°}" Foreground="#D5D9E2" FontSize="11" VerticalAlignment="Center" Margin="9,0,0,0"/>
-           <TextBlock Text="{Binding Config.AccentColor}" Foreground="#F3F4F6" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="14,0,0,0"/>
+         <StackPanel>
+          <TextBlock Text="Кастомізація інтерфейсу" Foreground="White" FontSize="15" FontWeight="Bold"/>
+          <TextBlock Text="Два кольори формують єдиний градієнт для кнопок, прогресу та акцентів."
+                     Foreground="#7F8A9D" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,12"/>
+          <TextBlock Text="Готові двоколірні схеми" Foreground="#AEB7C7" FontSize="10"/>
+          <WrapPanel Margin="0,8,0,8">
+           <Button Tag="#2563EB|#8B5CF6" Content="Синьо-фіолетовий" Padding="11,8" Margin="0,0,7,7" Click="AccentPreset_Click"/>
+           <Button Tag="#10B981|#06B6D4" Content="Смарагдово-бірюзовий" Padding="11,8" Margin="0,0,7,7" Click="AccentPreset_Click"/>
+           <Button Tag="#F59E0B|#E11D48" Content="Бурштиново-малиновий" Padding="11,8" Margin="0,0,7,7" Click="AccentPreset_Click"/>
+           <Button Tag="#F97316|#EC4899" Content="Неоновий захід" Padding="11,8" Margin="0,0,7,7" Click="AccentPreset_Click"/>
+          </WrapPanel>
+          <Grid Margin="0,2,0,0">
+           <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="*"/>
+           </Grid.ColumnDefinitions>
+           <StackPanel Grid.Column="0" Margin="0,0,6,0">
+            <TextBlock Text="Колір 1" Foreground="#7F8A9D" FontSize="9"/>
+            <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B"
+                     VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch"
+                     Text="{Binding Config.AccentGradientColor1,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+           </StackPanel>
+           <StackPanel Grid.Column="1" Margin="6,0,0,0">
+            <TextBlock Text="Колір 2" Foreground="#7F8A9D" FontSize="9"/>
+            <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B"
+                     VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch"
+                     Text="{Binding Config.AccentGradientColor2,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+           </StackPanel>
+          </Grid>
+          <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+           <Border Background="{DynamicResource AccentGradientBrush}" BorderBrush="#FFFFFF33" BorderThickness="1"
+                   Width="64" Height="26" CornerRadius="6"/>
+           <TextBlock Text="Градієнт 1 → 2 застосовується одразу." Foreground="#D5D9E2"
+                      FontSize="10" VerticalAlignment="Center" Margin="9,0,0,0"/>
+          </StackPanel>
+          <TextBlock Text="Додаткові налаштування" Foreground="#AEB7C7" FontSize="10" Margin="0,12,0,0"/>
+          <CheckBox IsChecked="{Binding Config.LiveAnimatedBackground}" Content="Живий анімований фон" Margin="0,8,0,0"/>
+          <TextBlock Text="Легкі GPU-кешовані світіння рухаються у фоні через TranslateTransform/Opacity."
+                     Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
+          <CheckBox IsChecked="{Binding Config.TileDashboardMode}" Content="Плитковий дашборд" Margin="0,12,0,0"/>
+          <TextBlock Text="У плитковому режимі зверху залишається запуск гри, а нижче — великі перетягувані плитки."
+                     Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
          </StackPanel>
-         </Grid>
+        </Border>
 
-         <CheckBox IsChecked="{Binding Config.TileDashboardMode}" Content="Плитковий дашборд" Margin="0,14,0,0"/>
-         <TextBlock Text="У плитковому режимі зверху залишається запуск гри, а нижче — великі перетягувані плитки з реальними діями."
-                    Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
-        </StackPanel>
-       </Border>
-
-       <Border Style="{StaticResource SectionCard}" Padding="18" Margin="0,0,0,14">
+        <Border Style="{StaticResource SectionCard}" Padding="18" Margin="0,0,0,14">
         <StackPanel>
          <TextBlock Text="Оптимізація The Long Drive (FPS Boost)"
                     Foreground="White" FontSize="15" FontWeight="Bold"/>
