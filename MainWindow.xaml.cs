@@ -729,8 +729,8 @@ public partial class MainWindow : Window
             HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, 18, 0, 0)
         };
-        var cancel = new Button { Content = "Скасувати", Padding = new Thickness(14, 8), Margin = new Thickness(0, 0, 8, 0) };
-        var save = new Button { Content = "Створити", Padding = new Thickness(16, 8) };
+        var cancel = new Button { Content = "Скасувати", Padding = new Thickness(14, 8, 14, 8), Margin = new Thickness(0, 0, 8, 0) };
+        var save = new Button { Content = "Створити", Padding = new Thickness(16, 8, 16, 8) };
         buttons.Children.Add(cancel);
         buttons.Children.Add(save);
         root.Children.Add(buttons);
