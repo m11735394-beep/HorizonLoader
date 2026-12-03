@@ -3,9 +3,14 @@ name: Build HorizonLoader
 on:
   push:
     branches: ["main"]
+    paths-ignore:
+      - "mods_mirror/**"
+      - "catalog.json"
   pull_request:
     paths-ignore:
       - ".github/workflows/build.yml"
+      - "mods_mirror/**"
+      - "catalog.json"
   workflow_dispatch:
 
 permissions:

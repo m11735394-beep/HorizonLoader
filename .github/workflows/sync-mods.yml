@@ -1,0 +1,45 @@
+name: Sync Mods Mirror
+
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+  # Run once on installation to bootstrap the mirror. The sync script only
+  # pushes catalog.json and mods_mirror/, so it cannot trigger this push filter.
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/sync-mods.yml"
+      - "scripts/sync_mods.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-mods-mirror
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Discover, mirror and publish mods
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Synchronize catalog and mirror files
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python scripts/sync_mods.py

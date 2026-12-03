@@ -29,6 +29,7 @@ public sealed class ModService
     private static readonly TimeSpan CatalogCacheDuration = TimeSpan.FromHours(1);
     private const string LegacyTldRegistryUrl = "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Workshop/modlist_3.json";
     private const string LegacyTldRegistrySource = "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/WorkshopDatabase8.6/Workshop";
+    private const string MirrorCatalogUrl = "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/catalog.json";
     private static readonly Dictionary<string, string> _githubBannerCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, string> _githubYouTubeCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, Task<NexusModMetadata>> _nexusMetadataCache = new(StringComparer.OrdinalIgnoreCase);
@@ -219,21 +220,44 @@ public sealed class ModService
     public async Task<IReadOnlyList<ModItem>> LoadCatalogAsync(AppConfig config, CancellationToken ct = default)
     {
         var catalog = new List<ModItem>();
-        if (config.UseOnlineCatalog && Uri.TryCreate(config.CatalogUrl, UriKind.Absolute, out _))
+        if (config.UseOnlineCatalog)
         {
-            try
+            // Our own mirror catalog is the primary source, regardless of a
+            // previously customized catalog URL. A custom catalog is merged after it.
+            var catalogUrls = new List<string> { MirrorCatalogUrl };
+            if (Uri.TryCreate(config.CatalogUrl, UriKind.Absolute, out _) &&
+                !string.Equals(config.CatalogUrl.TrimEnd('/'), MirrorCatalogUrl, StringComparison.OrdinalIgnoreCase))
             {
-                using var response = await SendGitHubGetAsync(
-                    config.CatalogUrl,
-                    HttpCompletionOption.ResponseContentRead,
-                    ct);
-                response.EnsureSuccessStatusCode();
-                var json = await response.Content.ReadAsStringAsync(ct);
-                catalog = JsonSerializer.Deserialize<List<ModItem>>(json, JsonOptions) ?? [];
+                catalogUrls.Add(config.CatalogUrl);
             }
-            catch
+
+            var knownCatalogItems = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var catalogUrl in catalogUrls)
             {
-                // Keep the built-in catalog available when the online catalog is offline.
+                try
+                {
+                    using var response = await SendGitHubGetAsync(
+                        catalogUrl,
+                        HttpCompletionOption.ResponseContentRead,
+                        ct);
+                    response.EnsureSuccessStatusCode();
+                    var json = await response.Content.ReadAsStringAsync(ct);
+                    var remoteItems = JsonSerializer.Deserialize<List<ModItem>>(json, JsonOptions) ?? [];
+                    foreach (var item in remoteItems)
+                    {
+                        var key = !string.IsNullOrWhiteSpace(item.Id) ? item.Id : item.DownloadUrl;
+                        if (!string.IsNullOrWhiteSpace(key) && knownCatalogItems.Add(key))
+                            catalog.Add(item);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch
+                {
+                    // The first-party mirror is preferred; a custom catalog is an optional supplement.
+                }
             }
         }
 
@@ -2079,6 +2103,15 @@ public sealed class ModService
         statusCode == HttpStatusCode.TemporaryRedirect ||
         statusCode == HttpStatusCode.PermanentRedirect;
 
+    private static bool IsHorizonMirrorFileUrl(string? value)
+    {
+        return Uri.TryCreate(value?.Trim(), UriKind.Absolute, out var uri) &&
+               uri.Host.Equals("raw.githubusercontent.com", StringComparison.OrdinalIgnoreCase) &&
+               uri.AbsolutePath.StartsWith(
+                   "/m11735394-beep/HorizonLoader/main/mods_mirror/",
+                   StringComparison.OrdinalIgnoreCase);
+    }
+
     private static bool IsDirectModFileUrl(string? value)
     {
         return Uri.TryCreate(value?.Trim(), UriKind.Absolute, out var uri) &&
@@ -2333,6 +2366,30 @@ public sealed class ModService
         CancellationToken ct)
     {
         var currentUrl = downloadUrl;
+
+        // The first-party mirror is always tried before the preserved upstream URL.
+        if (IsHorizonMirrorFileUrl(currentUrl))
+        {
+            var mirrorResponse = await SendGitHubGetAsync(
+                currentUrl,
+                HttpCompletionOption.ResponseHeadersRead,
+                ct,
+                GitHubDownloadAccept,
+                GitHubRequestUserAgent);
+
+            if (mirrorResponse.IsSuccessStatusCode)
+                return (mirrorResponse, currentUrl);
+
+            mirrorResponse.Dispose();
+            if (string.IsNullOrWhiteSpace(mod.FallbackUrl) ||
+                string.Equals(mod.FallbackUrl, currentUrl, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    "Файл відсутній у дзеркалі HorizonLoader і не має резервного посилання. Оновіть каталог або додайте мод за URL.");
+            }
+
+            currentUrl = mod.FallbackUrl.Trim();
+        }
 
         for (var attempt = 0; attempt < 2; attempt++)
         {

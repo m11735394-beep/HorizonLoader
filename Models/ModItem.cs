@@ -16,6 +16,7 @@ public partial class ModItem : ObservableObject
     [ObservableProperty] private string imageUrl = string.Empty;
     [ObservableProperty] private string bannerUrl = string.Empty;
     [ObservableProperty] private string downloadUrl = string.Empty;
+    [ObservableProperty] private string fallbackUrl = string.Empty;
     [ObservableProperty] private string fileName = string.Empty;
     [ObservableProperty] private string installPath = string.Empty;
     [ObservableProperty] private string supportedGameVersion = AppConfig.CurrentTestBuild;
