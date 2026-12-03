@@ -1708,9 +1708,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    public async Task CheckForLauncherUpdateInBackgroundAsync()
+    public async Task CheckForLauncherUpdateInBackgroundAsync(bool force = false)
     {
-        if (!Config.AutoCheckForUpdates) return;
+        if (!force && !Config.AutoCheckForUpdates) return;
         try
         {
             var update = await _modService.CheckForLauncherUpdateAsync(_shutdown.Token);
@@ -1722,6 +1722,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 LauncherUpdateStatus = Language == "EN"
                     ? $"Available new version: {update.LatestVersion}"
                     : $"Доступний новий реліз: {update.LatestVersion}";
+                RebuildDashboardTiles();
             });
         }
         catch (OperationCanceledException) { }
@@ -1766,15 +1767,49 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _shutdown.Cancel();
     }
 
-    public sealed record DashboardTile(
-        string Id,
-        string Title,
-        string Value,
-        string Description,
-        string PrimaryActionText,
-        string PrimaryActionId,
-        string SecondaryActionText,
-        string SecondaryActionId);
+    public sealed class DashboardTile
+    {
+        public string Id { get; }
+        public string Title { get; }
+        public string Value { get; }
+        public string Description { get; }
+        public string PrimaryActionText { get; }
+        public string PrimaryActionId { get; }
+        public string SecondaryActionText { get; }
+        public string SecondaryActionId { get; }
+        public bool IsCustom { get; }
+        public int WidthUnits { get; }
+        public double Width => WidthUnits switch
+        {
+            3 => 966d,
+            2 => 648d,
+            _ => 330d
+        };
+
+        public DashboardTile(
+            string id,
+            string title,
+            string value,
+            string description,
+            string primaryActionText,
+            string primaryActionId,
+            string secondaryActionText,
+            string secondaryActionId,
+            bool isCustom,
+            int widthUnits)
+        {
+            Id = id;
+            Title = title;
+            Value = value;
+            Description = description;
+            PrimaryActionText = primaryActionText;
+            PrimaryActionId = primaryActionId;
+            SecondaryActionText = secondaryActionText;
+            SecondaryActionId = secondaryActionId;
+            IsCustom = isCustom;
+            WidthUnits = Math.Clamp(widthUnits, 1, 3);
+        }
+    }
     private sealed class VerifiedModRecord
     {
         public string Guid { get; set; } = string.Empty;
