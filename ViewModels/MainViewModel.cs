@@ -601,7 +601,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 string.IsNullOrWhiteSpace(LauncherUpdateStatus)
                     ? (Language == "EN" ? "Launcher and catalog are up to date." : "Лаунчер і каталог актуальні.")
                     : LauncherUpdateStatus,
-                Language == "EN" ? "Check updates" : "Перевірити оновлення", "CheckUpdates",
+                HasLauncherUpdate
+                    ? (Language == "EN" ? "Update now" : "Оновити зараз")
+                    : (Language == "EN" ? "Check updates" : "Перевірити оновлення"),
+                HasLauncherUpdate ? "UpdateLauncher" : "CheckUpdates",
                 Language == "EN" ? "Open settings" : "Налаштування", "OpenSettings",
                 false, GetDashboardTileWidth("Updates"))
         };
@@ -707,6 +710,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 break;
             case "CheckUpdates":
                 await CheckForLauncherUpdate();
+                break;
+            case "UpdateLauncher":
+                await UpdateLauncherNow();
                 break;
         }
 
