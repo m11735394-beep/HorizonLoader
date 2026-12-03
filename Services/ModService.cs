@@ -2281,7 +2281,8 @@ public sealed class ModService
         IEnumerable<ModItem> mods,
         string modsPath,
         string gamePath,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? targetGameVersion = null)
     {
         var snapshot = mods.ToList();
 
@@ -2304,7 +2305,7 @@ public sealed class ModService
                     continue;
                 }
 
-                var target = ResolveInstallFilePath(mod, modsPath, gamePath);
+                var target = ResolveInstallFilePath(mod, modsPath, gamePath, targetGameVersion);
                     var active = File.Exists(target);
                     var disabled = File.Exists(target + ".disabled");
                     result.Add((mod, active || disabled, active && !disabled));
@@ -2825,7 +2826,7 @@ public sealed class ModService
             $"Не вдалося завантажити мод \"{mod.Name}\": основне та резервне посилання недоступні.");
     }
 
-    public async Task DownloadModAsync(ModItem mod, string modsPath, string gamePath, CancellationToken ct = default, bool allowLegacy = false, bool ensureLegacyLoaders = true)
+    public async Task DownloadModAsync(ModItem mod, string modsPath, string gamePath, CancellationToken ct = default, bool allowLegacy = false, bool ensureLegacyLoaders = true, string? targetGameVersion = null)
     {
         if (string.IsNullOrWhiteSpace(mod.DownloadUrl) &&
             TryGetGitHubRepository(mod.SourceUrl, mod.Id) is null)
@@ -2918,14 +2919,14 @@ public sealed class ModService
                         mod.FileName = SanitizeFileName(Path.ChangeExtension(archiveName, ".zip"));
                     }
 
-                    var archiveRoot = GetArchiveRoot(mod, gamePath);
+                    var archiveRoot = GetArchiveRoot(mod, gamePath, modsPath, targetGameVersion, temp);
                     Directory.CreateDirectory(archiveRoot);
                     await InstallArchiveAsync(temp, archiveRoot, mod, ct);
                 }
                 else
                 {
                     mod.DownloadStatus = mod.Language == "EN" ? "Installing DLL..." : "Встановлення DLL...";
-                    await InstallDllForDetectedLoaderAsync(temp, mod, gamePath, modsPath, ct);
+                    await InstallDllForDetectedLoaderAsync(temp, mod, gamePath, modsPath, targetGameVersion, ct);
                 }
                 mod.IsInstalled = true;
                 mod.IsEnabled = true;
@@ -3096,62 +3097,64 @@ public sealed class ModService
         if (!TryReadArchiveManifest(mod, out var manifest) || manifest is null)
             return (false, false);
 
-        var currentRoot = Path.GetFullPath(GetArchiveRoot(mod, gamePath));
-        if (!string.Equals(
-            currentRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
-            Path.GetFullPath(manifest.InstallRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
-            StringComparison.OrdinalIgnoreCase))
-        {
-            return (false, false);
-        }
-
+        // The manifest records the exact installation root. Do not recompute
+        // it from a stale catalog InstallMode or the user's newly selected mode.
+        var installRoot = Path.GetFullPath(manifest.InstallRoot);
         var allFilesPresent = manifest.Files.All(file =>
         {
-            var activePath = ResolveArchiveFilePath(currentRoot, file.RelativePath);
+            var activePath = ResolveArchiveFilePath(installRoot, file.RelativePath);
             return File.Exists(activePath) || File.Exists(activePath + ".disabled");
         });
 
         var enabled = manifest.Files.All(file =>
         {
-            var activePath = ResolveArchiveFilePath(currentRoot, file.RelativePath);
+            var activePath = ResolveArchiveFilePath(installRoot, file.RelativePath);
             return File.Exists(activePath) && !File.Exists(activePath + ".disabled");
         });
 
         return (manifest.Files.Count > 0 && allFilesPresent, enabled);
     }
 
-    private static string GetArchiveRoot(ModItem mod, string gamePath)
+    private static string GetArchiveRoot(
+        ModItem mod,
+        string gamePath,
+        string modsPath,
+        string? targetGameVersion,
+        string archivePath)
     {
         if (string.IsNullOrWhiteSpace(gamePath))
             throw new InvalidOperationException("Set the The Long Drive game directory first.");
 
         var fullGamePath = Path.GetFullPath(gamePath);
 
-        // Core loader archives (for example the BepInEx base package) are
-        // intentionally installed into the game root because they contain the
-        // loader's own directory structure (BepInEx\\core, config, etc.).
+        // Core loader packages are the only archives that intentionally keep
+        // their game-root layout (BepInEx/core, config, doorstop files, etc.).
         if (mod.IsCoreLoader)
             return fullGamePath;
 
-        // TLDLoader.Mod packages must stay in Documents\\TheLongDrive\\Mods
-        // even on the 2024 test client because HorizonInGameMenu starts them
-        // through the embedded TLDLoader runtime.
-        if (string.Equals(mod.InstallMode, "ModsFolder", StringComparison.OrdinalIgnoreCase) ||
-            IsEmbeddedTldLoaderMod(mod) ||
-            AppConfig.IsLegacyGameVersion(mod.SupportedGameVersion) ||
-            IsLegacyGameInstallation(fullGamePath) ||
-            (!HasBepInExInstallation(fullGamePath) && HasLegacyTldModLoader(fullGamePath)))
+        var references = GetArchiveAssemblyReferences(archivePath);
+
+        // The selected 2024+ target or an explicitly configured BepInEx
+        // plugins path outranks any stale catalog InstallMode value.
+        if (IsBepInExInstallTarget(fullGamePath, modsPath, targetGameVersion) ||
+            references.BepInEx)
+        {
+            return Path.Combine(fullGamePath, "BepInEx", "plugins");
+        }
+
+        // Documents is reserved for real TLDLoader AssemblyRefs under an
+        // explicitly selected 2023 Legacy target. BepInEx always wins.
+        if (AppConfig.IsLegacyGameVersion(targetGameVersion) &&
+            references.TldLoader &&
+            !references.BepInEx)
         {
             return Path.GetFullPath(AppConfig.DocumentsModsPath);
         }
 
-        var resolvedModsPath = ResolveModsPath(fullGamePath);
-        if (!string.IsNullOrWhiteSpace(resolvedModsPath))
-            return Path.GetFullPath(resolvedModsPath);
+        if (string.Equals(mod.InstallMode, "GameRoot", StringComparison.OrdinalIgnoreCase))
+            return fullGamePath;
 
-        // Last-resort safety target: a dedicated mod directory outside the
-        // game root is preferable to ever putting a DLL beside the EXE.
-        return Path.GetFullPath(AppConfig.DocumentsModsPath);
+        return ResolveFallbackModRoot(fullGamePath, modsPath, targetGameVersion);
     }
 
     private async Task InstallArchiveAsync(
@@ -3372,7 +3375,8 @@ public sealed class ModService
         ModItem mod,
         string modsPath,
         string gamePath,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? targetGameVersion = null)
     {
         await Task.Run(() =>
         {
@@ -3385,7 +3389,7 @@ public sealed class ModService
                 return;
             }
 
-            var active = ResolveInstallFilePath(mod, modsPath, gamePath);
+            var active = ResolveInstallFilePath(mod, modsPath, gamePath, targetGameVersion);
 
             foreach (var path in new[] { active, active + ".disabled" })
                 if (File.Exists(path))
@@ -3402,7 +3406,8 @@ public sealed class ModService
         string modsPath,
         string gamePath,
         bool enabled,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? targetGameVersion = null)
     {
         await Task.Run(() =>
         {
@@ -3466,7 +3471,7 @@ public sealed class ModService
                 return;
             }
 
-            var active = ResolveInstallFilePath(mod, modsPath, gamePath);
+            var active = ResolveInstallFilePath(mod, modsPath, gamePath, targetGameVersion);
             var disabled = active + ".disabled";
             var hasActive = File.Exists(active);
             var hasDisabled = File.Exists(disabled);
@@ -3743,15 +3748,14 @@ public sealed class ModService
                bytes[peOffset + 3] == 0;
     }
 
-    private static bool ReferencesBepInExAssembly(string assemblyPath)
+    private static bool ReferencesAssembly(Stream assemblyStream, string assemblyNamePrefix)
     {
-        if (string.IsNullOrWhiteSpace(assemblyPath) || !File.Exists(assemblyPath))
+        if (assemblyStream is null || !assemblyStream.CanRead || string.IsNullOrWhiteSpace(assemblyNamePrefix))
             return false;
 
         try
         {
-            using var stream = File.OpenRead(assemblyPath);
-            using var peReader = new PEReader(stream);
+            using var peReader = new PEReader(assemblyStream, PEStreamOptions.LeaveOpen);
             if (!peReader.HasMetadata)
                 return false;
 
@@ -3760,63 +3764,189 @@ public sealed class ModService
             {
                 var reference = metadata.GetAssemblyReference(handle);
                 var name = metadata.GetString(reference.Name);
-                if (name.StartsWith("BepInEx", StringComparison.OrdinalIgnoreCase))
+                if (name.StartsWith(assemblyNamePrefix, StringComparison.OrdinalIgnoreCase))
                     return true;
             }
         }
-        catch (BadImageFormatException)
-        {
-            return false;
-        }
-        catch (IOException)
-        {
-            return false;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return false;
-        }
+        catch (BadImageFormatException) { return false; }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+        catch (InvalidOperationException) { return false; }
+        catch (ArgumentException) { return false; }
 
         return false;
     }
 
-    private async Task InstallDllForDetectedLoaderAsync(string source, ModItem mod, string gamePath, string modsPath, CancellationToken ct)
+    private static bool ReferencesAssembly(string assemblyPath, string assemblyNamePrefix)
+    {
+        if (string.IsNullOrWhiteSpace(assemblyPath) || !File.Exists(assemblyPath))
+            return false;
+
+        try
+        {
+            using var stream = File.OpenRead(assemblyPath);
+            return ReferencesAssembly(stream, assemblyNamePrefix);
+        }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+    }
+
+    private static bool ReferencesBepInExAssembly(string assemblyPath) =>
+        ReferencesAssembly(assemblyPath, "BepInEx");
+
+    private static bool ReferencesTldLoaderAssembly(string assemblyPath) =>
+        ReferencesAssembly(assemblyPath, "TLDLoader");
+
+    private static (bool BepInEx, bool TldLoader) GetArchiveAssemblyReferences(string archivePath)
+    {
+        var result = (BepInEx: false, TldLoader: false);
+        try
+        {
+            using var archive = ZipFile.OpenRead(archivePath);
+            foreach (var entry in archive.Entries)
+            {
+                if (!entry.FullName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
+                    entry.Length <= 0 ||
+                    entry.Length > 128L * 1024L * 1024L)
+                    continue;
+
+                using var entryStream = entry.Open();
+                using var image = new MemoryStream((int)Math.Min(entry.Length, int.MaxValue));
+                var buffer = new byte[81920];
+                long copied = 0;
+                int read;
+                while ((read = entryStream.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    copied += read;
+                    if (copied > 128L * 1024L * 1024L)
+                        break;
+                    image.Write(buffer, 0, read);
+                }
+
+                if (copied > 128L * 1024L * 1024L)
+                    continue;
+
+                image.Position = 0;
+                result.BepInEx |= ReferencesAssembly(image, "BepInEx");
+                result.TldLoader |= ReferencesAssembly(image, "TLDLoader");
+                if (result.BepInEx && result.TldLoader)
+                    break;
+            }
+        }
+        catch (InvalidDataException) { }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+
+        return result;
+    }
+
+    private static bool IsDocumentsModsPath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return false;
+
+        try
+        {
+            return string.Equals(
+                Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                Path.GetFullPath(AppConfig.DocumentsModsPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
+    }
+
+    private static bool IsBepInExPluginsPath(string? path, string gamePath)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return false;
+
+        try
+        {
+            var fullPath = Path.GetFullPath(path)
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (!string.IsNullOrWhiteSpace(gamePath))
+            {
+                var expected = Path.GetFullPath(Path.Combine(gamePath, "BepInEx", "plugins"))
+                    .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                if (string.Equals(fullPath, expected, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            var suffix = Path.DirectorySeparatorChar + "BepInEx" +
+                Path.DirectorySeparatorChar + "plugins";
+            return fullPath.Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar)
+                .EndsWith(suffix, StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
+    }
+
+    private static bool IsBepInExInstallTarget(
+        string gamePath,
+        string modsPath,
+        string? targetGameVersion) =>
+        AppConfig.IsCurrentTestGameVersion(targetGameVersion) ||
+        IsBepInExPluginsPath(modsPath, gamePath);
+
+    private static string ResolveFallbackModRoot(
+        string gamePath,
+        string modsPath,
+        string? targetGameVersion)
+    {
+        if (!string.IsNullOrWhiteSpace(modsPath) && !IsDocumentsModsPath(modsPath))
+            return Path.GetFullPath(modsPath);
+
+        if (!AppConfig.IsLegacyGameVersion(targetGameVersion) &&
+            HasBepInExInstallation(gamePath))
+        {
+            return Path.Combine(Path.GetFullPath(gamePath), "BepInEx", "plugins");
+        }
+
+        // A catalog InstallMode flag alone must never select the Documents path.
+        return Path.Combine(Path.GetFullPath(gamePath), "Mods");
+    }
+
+    private async Task InstallDllForDetectedLoaderAsync(
+        string source,
+        ModItem mod,
+        string gamePath,
+        string modsPath,
+        string? targetGameVersion,
+        CancellationToken ct)
     {
         var fileName = !string.IsNullOrWhiteSpace(mod.FileName)
             ? SanitizeFileName(mod.FileName!)
             : SanitizeFileName(Path.GetFileName(new Uri(mod.DownloadUrl!).AbsolutePath));
-        if (!fileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)) fileName += ".dll";
+        if (!fileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            fileName += ".dll";
 
-        var legacy = AppConfig.IsLegacyGameVersion(DetectInstalledGameBranch(gamePath));
         var referencesBepInEx = ReferencesBepInExAssembly(source);
-        var type = referencesBepInEx
-            ? DllLoaderType.BepInEx
-            : DetectDllLoaderType(source);
-        var targets = new List<string>();
+        var referencesTldLoader = ReferencesTldLoaderAssembly(source);
+        var detectedType = DetectDllLoaderType(source);
+        var useBepInEx = IsBepInExInstallTarget(gamePath, modsPath, targetGameVersion) ||
+            referencesBepInEx ||
+            detectedType == DllLoaderType.BepInEx ||
+            detectedType == DllLoaderType.Hybrid;
 
-        // An explicit BepInEx assembly reference is authoritative even when
-        // the selected game branch still contains the old TLDLoader files.
-        // Never leak a BepInEx plugin into Documents\\TheLongDrive\\Mods.
-        if (referencesBepInEx || !legacy || type == DllLoaderType.BepInEx)
+        string targetRoot;
+        if (useBepInEx)
         {
-            targets.Add(Path.Combine(gamePath, "BepInEx", "plugins", fileName));
+            targetRoot = Path.Combine(Path.GetFullPath(gamePath), "BepInEx", "plugins");
         }
-        else if (type == DllLoaderType.TldModLoader)
+        else if (AppConfig.IsLegacyGameVersion(targetGameVersion) &&
+                 referencesTldLoader &&
+                 !referencesBepInEx &&
+                 detectedType != DllLoaderType.Hybrid)
         {
-            targets.Add(Path.Combine(AppConfig.DocumentsModsPath, fileName));
+            targetRoot = Path.GetFullPath(AppConfig.DocumentsModsPath);
         }
         else
         {
-            targets.Add(Path.Combine(gamePath, "BepInEx", "plugins", fileName));
-            targets.Add(Path.Combine(AppConfig.DocumentsModsPath, fileName));
+            targetRoot = ResolveFallbackModRoot(gamePath, modsPath, targetGameVersion);
         }
 
-        foreach (var target in targets.Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            ct.ThrowIfCancellationRequested();
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.Copy(source, target, true);
-        }
+        ct.ThrowIfCancellationRequested();
+        Directory.CreateDirectory(targetRoot);
+        File.Copy(source, Path.Combine(targetRoot, fileName), true);
     }
 
     public Task<int> UnblockLegacyModsAsync(string gamePath, CancellationToken ct = default) =>
@@ -4861,47 +4991,81 @@ public sealed class ModService
         return DllLoaderType.Unknown;
     }
 
-    private string GetInstallRoot(ModItem mod, string modsPath, string gamePath)
+    private string GetInstallRoot(
+        ModItem mod,
+        string modsPath,
+        string gamePath,
+        string? targetGameVersion)
     {
-        if (mod.InstallMode == "GameRoot" || mod.IsCoreLoader)
-        {
-            if (string.IsNullOrWhiteSpace(gamePath))
-                throw new InvalidOperationException("Set the The Long Drive game directory first.");
-            return Path.GetFullPath(gamePath);
-        }
-        if (mod.InstallMode == "Plugin")
-        {
-            if (HasBepInExInstallation(gamePath) || HasActiveBepInExPluginFolder(gamePath))
-                return Path.GetFullPath(gamePath);
-            if (HasLegacyTldModLoader(gamePath))
-                return Path.GetFullPath(AppConfig.DocumentsModsPath);
-            if (IsDllMod(mod))
-                throw new InvalidOperationException("Для встановлення DLL потрібен активний BepInEx 5 або TLDModLoader.");
-            return Path.GetFullPath(modsPath);
-        }
-        if (mod.InstallMode == "ModsFolder")
-            return Path.GetFullPath(AppConfig.DocumentsModsPath);
         if (string.IsNullOrWhiteSpace(gamePath))
             throw new InvalidOperationException("Set the The Long Drive game directory first.");
-        return Path.GetFullPath(gamePath);
+
+        var fullGamePath = Path.GetFullPath(gamePath);
+        if (mod.IsCoreLoader)
+            return fullGamePath;
+
+        if (IsBepInExInstallTarget(fullGamePath, modsPath, targetGameVersion))
+            return Path.Combine(fullGamePath, "BepInEx", "plugins");
+
+        if (string.Equals(mod.InstallMode, "GameRoot", StringComparison.OrdinalIgnoreCase))
+            return fullGamePath;
+
+        if (string.Equals(mod.InstallMode, "ModsFolder", StringComparison.OrdinalIgnoreCase))
+        {
+            var legacyDll = Path.Combine(AppConfig.DocumentsModsPath, mod.FileName);
+            if (AppConfig.IsLegacyGameVersion(targetGameVersion) &&
+                File.Exists(legacyDll) &&
+                ReferencesTldLoaderAssembly(legacyDll) &&
+                !ReferencesBepInExAssembly(legacyDll))
+            {
+                return Path.GetFullPath(AppConfig.DocumentsModsPath);
+            }
+        }
+
+        return ResolveFallbackModRoot(fullGamePath, modsPath, targetGameVersion);
     }
 
-    private string ResolveInstallFilePath(ModItem mod, string modsPath, string gamePath)
+    private string ResolveInstallFilePath(
+        ModItem mod,
+        string modsPath,
+        string gamePath,
+        string? targetGameVersion)
     {
         if (mod.IsLocalOnly && !string.IsNullOrWhiteSpace(mod.InstallPath))
             return Path.GetFullPath(mod.InstallPath);
+
         if (IsDllMod(mod))
         {
-            if (!string.IsNullOrWhiteSpace(mod.InstallPath) &&
-                mod.InstallPath.StartsWith("BepInEx", StringComparison.OrdinalIgnoreCase) &&
-                HasActiveBepInExPluginFolder(gamePath))
-                return Path.Combine(gamePath, "BepInEx", "plugins", mod.FileName);
-            if (HasLegacyTldModLoader(gamePath))
-                return Path.Combine(AppConfig.DocumentsModsPath, mod.FileName);
-            if (HasBepInExInstallation(gamePath) || HasActiveBepInExPluginFolder(gamePath))
-                return Path.Combine(gamePath, "BepInEx", "plugins", mod.FileName);
+            if (string.IsNullOrWhiteSpace(gamePath))
+                throw new InvalidOperationException("Set the The Long Drive game directory first.");
+
+            var fileName = !string.IsNullOrWhiteSpace(mod.FileName)
+                ? SanitizeFileName(mod.FileName)
+                : SanitizeFileName(Path.GetFileName(new Uri(mod.DownloadUrl).AbsolutePath));
+            var pluginPath = Path.Combine(gamePath, "BepInEx", "plugins", fileName);
+            var legacyPath = Path.Combine(AppConfig.DocumentsModsPath, fileName);
+
+            if (IsBepInExInstallTarget(gamePath, modsPath, targetGameVersion))
+                return pluginPath;
+
+            // Keep track of a previously installed plugin after a mode switch.
+            if (File.Exists(pluginPath))
+                return pluginPath;
+
+            if (AppConfig.IsLegacyGameVersion(targetGameVersion) &&
+                File.Exists(legacyPath) &&
+                ReferencesTldLoaderAssembly(legacyPath) &&
+                !ReferencesBepInExAssembly(legacyPath))
+            {
+                return legacyPath;
+            }
+
+            return Path.Combine(
+                ResolveFallbackModRoot(gamePath, modsPath, targetGameVersion),
+                fileName);
         }
-        var root = GetInstallRoot(mod, modsPath, gamePath);
+
+        var root = GetInstallRoot(mod, modsPath, gamePath, targetGameVersion);
         var relative = !string.IsNullOrWhiteSpace(mod.InstallPath) ? mod.InstallPath : mod.FileName;
         if (string.IsNullOrWhiteSpace(relative))
             throw new InvalidOperationException($"Mod \"{mod.Name}\" has no install path.");

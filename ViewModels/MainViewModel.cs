@@ -463,7 +463,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             await MergeLocalModsAsync();
             await ApplyVerifiedModsAsync(_shutdown.Token);
             await _modService.RefreshInstallationStateAsync(
-                Mods, Config.ModsPath, Config.GamePath, _shutdown.Token);
+                Mods, Config.ModsPath, Config.GamePath, _shutdown.Token,
+                targetGameVersion: Config.TargetGameVersion);
 
             RebuildDerivedLists();
             RebuildDashboardTiles();
@@ -541,7 +542,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
             var installedSnapshot = await Application.Current.Dispatcher.InvokeAsync(() => Mods.ToList());
             await _modService.RefreshInstallationStateAsync(
-                installedSnapshot, Config.ModsPath, Config.GamePath, _shutdown.Token);
+                installedSnapshot, Config.ModsPath, Config.GamePath, _shutdown.Token,
+                targetGameVersion: Config.TargetGameVersion);
 
             await ApplyVerifiedModsAsync(_shutdown.Token);
             await _modService.ResolveCatalogBannerUrlsSafeAsync(
@@ -604,7 +606,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             await MergeLocalModsAsync();
             await _modService.RefreshInstallationStateAsync(
-                Mods, Config.ModsPath, Config.GamePath, _shutdown.Token);
+                Mods, Config.ModsPath, Config.GamePath, _shutdown.Token,
+                targetGameVersion: Config.TargetGameVersion);
             RebuildDerivedLists();
         }
         catch (OperationCanceledException) { }
@@ -859,7 +862,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             await _modService.SetModEnabledAsync(
-                mod, Config.ModsPath, Config.GamePath, !mod.IsEnabled, _shutdown.Token);
+                mod, Config.ModsPath, Config.GamePath, !mod.IsEnabled, _shutdown.Token,
+                targetGameVersion: Config.TargetGameVersion);
             await _modService.SaveConfigAsync(Config);
             RebuildDerivedLists();
             StatusText = mod.IsEnabled
@@ -1242,7 +1246,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
                 if (!mod.IsInstalled) await Download(mod);
                 if (mod.IsInstalled && !mod.IsEnabled)
-                    await _modService.SetModEnabledAsync(mod, Config.ModsPath, Config.GamePath, true, _shutdown.Token);
+                    await _modService.SetModEnabledAsync(mod, Config.ModsPath, Config.GamePath, true, _shutdown.Token,
+                        targetGameVersion: Config.TargetGameVersion);
             }
 
             RebuildDerivedLists();
@@ -1396,7 +1401,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             await _modService.DownloadModAsync(
                 mod, Config.ModsPath, Config.GamePath, _shutdown.Token,
-                allowLegacy: AppConfig.IsLegacyGameVersion(Config.TargetGameVersion));
+                allowLegacy: AppConfig.IsLegacyGameVersion(Config.TargetGameVersion),
+                targetGameVersion: Config.TargetGameVersion);
 
             RebuildDerivedLists();
             RememberInstalledMod(mod);
@@ -1487,7 +1493,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             await _modService.RemoveModAsync(
-                mod, Config.ModsPath, Config.GamePath, _shutdown.Token);
+                mod, Config.ModsPath, Config.GamePath, _shutdown.Token,
+                targetGameVersion: Config.TargetGameVersion);
 
             RebuildDerivedLists();
             Config.InstalledModsMeta.Remove(mod.Id);
@@ -1598,7 +1605,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             await _modService.SetModEnabledAsync(
-                mod, Config.ModsPath, Config.GamePath, mod.IsEnabled, _shutdown.Token);
+                mod, Config.ModsPath, Config.GamePath, mod.IsEnabled, _shutdown.Token,
+                targetGameVersion: Config.TargetGameVersion);
 
             StatusText = mod.IsEnabled
                 ? $"Enabled • {mod.Name}"
@@ -1648,7 +1656,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             await _modService.SaveConfigAsync(Config);
 
             await _modService.RefreshInstallationStateAsync(
-                Mods, Config.ModsPath, Config.GamePath, _shutdown.Token);
+                Mods, Config.ModsPath, Config.GamePath, _shutdown.Token,
+                targetGameVersion: Config.TargetGameVersion);
 
             RebuildDerivedLists();
 
