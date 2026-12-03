@@ -3216,6 +3216,41 @@ public sealed class ModService
         }
     }
 
+    private static bool IsBuiltInCompanionFilePath(string gamePath, string? filePath)
+    {
+        if (string.IsNullOrWhiteSpace(gamePath) || string.IsNullOrWhiteSpace(filePath))
+            return false;
+
+        try
+        {
+            var protectedPath = Path.GetFullPath(Path.Combine(
+                gamePath, "BepInEx", "plugins", "HorizonLoader", "HorizonInGameMenu.dll"));
+            return string.Equals(
+                Path.GetFullPath(filePath),
+                protectedPath,
+                StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static bool IsProtectedBuiltInCompanionArchiveFile(string installRoot, string relativePath)
+    {
+        try
+        {
+            var target = ResolveArchiveFilePath(installRoot, relativePath);
+            var protectedPath = Path.GetFullPath(Path.Combine(
+                installRoot, "BepInEx", "plugins", "HorizonLoader", "HorizonInGameMenu.dll"));
+            return string.Equals(target, protectedPath, StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     private static bool RemoveArchiveInstall(ModItem mod)
     {
         if (!TryReadArchiveManifest(mod, out var manifest) || manifest is null)
@@ -3229,7 +3264,8 @@ public sealed class ModService
 
         foreach (var item in manifest.Files.AsEnumerable().Reverse())
         {
-            if (IsProtectedBepInExCoreArchiveFile(root, item.RelativePath))
+            if (IsProtectedBepInExCoreArchiveFile(root, item.RelativePath) ||
+                IsProtectedBuiltInCompanionArchiveFile(root, item.RelativePath))
                 continue;
 
             var target = ResolveArchiveFilePath(root, item.RelativePath);
@@ -3634,6 +3670,10 @@ public sealed class ModService
     {
         await Task.Run(() =>
         {
+            if (IsBuiltInCompanionFilePath(gamePath, mod.InstallPath))
+                throw new InvalidOperationException(
+                    "The built-in HorizonInGameMenu overlay is protected from mod removal. Manage it from Settings instead.");
+
             if (IsArchivePackage(mod))
             {
                 if (!RemoveArchiveInstall(mod))
@@ -3644,6 +3684,9 @@ public sealed class ModService
             }
 
             var active = ResolveInstallFilePath(mod, modsPath, gamePath, targetGameVersion);
+            if (IsBuiltInCompanionFilePath(gamePath, active))
+                throw new InvalidOperationException(
+                    "The built-in HorizonInGameMenu overlay is protected from mod removal. Manage it from Settings instead.");
             if (IsProtectedBepInExCoreFile(gamePath, active))
                 throw new InvalidOperationException("BepInEx core files are protected and cannot be removed as ordinary mods.");
 

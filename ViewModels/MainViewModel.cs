@@ -390,9 +390,37 @@ public partial class MainViewModel : ObservableObject, IDisposable
         foreach (var name in new[] { nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(RefreshCatalogText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(CurrentLauncherVersionText), nameof(CheckLauncherUpdateText), nameof(UpdateLauncherNowText), nameof(OpenLauncherUpdateFolderText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(BepInExInstallText), nameof(BepInExInstallDescription), nameof(DetailsButtonText), nameof(SteamPlayersText), nameof(InstalledGameBranchText) }) OnPropertyChanged(name);
     }
 
+    private static bool IsBuiltInCompanionEntry(ModItem mod)
+    {
+        static bool IsCompanionFileName(string? value) =>
+            string.Equals(
+                Path.GetFileNameWithoutExtension(value ?? string.Empty),
+                "HorizonInGameMenu",
+                StringComparison.OrdinalIgnoreCase);
+
+        return string.Equals(
+                   mod.Name?.Trim(),
+                   "HorizonInGameMenu",
+                   StringComparison.OrdinalIgnoreCase) ||
+               IsCompanionFileName(mod.FileName) ||
+               IsCompanionFileName(mod.InstallPath);
+    }
+
+    private static bool HasWebUrl(string? value) =>
+        Uri.TryCreate(value?.Trim(), UriKind.Absolute, out var uri) &&
+        (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+
     private bool FilterMod(object obj)
     {
         if (obj is not ModItem mod)
+            return false;
+
+        // The built-in overlay is deployed from the local DLL beside the launcher.
+        // It is not a downloadable catalog mod and must not appear as a dead-end card.
+        if (IsBuiltInCompanionEntry(mod) &&
+            !HasWebUrl(mod.DownloadUrl) &&
+            !HasWebUrl(mod.SourceUrl) &&
+            !HasWebUrl(mod.FallbackUrl))
             return false;
 
         if (SelectedCategory != "All" &&
