@@ -192,10 +192,15 @@ public sealed class ModService
         if (string.IsNullOrWhiteSpace(config.TargetGameVersion))
             config.TargetGameVersion = AppConfig.CurrentTestBuild;
 
-        // All classic TLDLoader.Mod packages on the 2023 branch live in the
-        // Documents directory, even if BepInEx is installed alongside them.
-        if (AppConfig.IsLegacyGameVersion(config.TargetGameVersion) ||
-            HasLegacyTldModLoader(config.GamePath))
+        // The 2024+ BepInEx layout always wins when the selected target is
+        // current or BepInEx is physically installed in the game directory.
+        // This also repairs stale 2023 Documents\\TheLongDrive\\Mods paths.
+        if (AppConfig.IsCurrentTestGameVersion(config.TargetGameVersion) ||
+            HasBepInExInstallation(config.GamePath))
+        {
+            config.ModsPath = Path.Combine(config.GamePath, "BepInEx", "plugins");
+        }
+        else if (AppConfig.IsLegacyGameVersion(config.TargetGameVersion))
         {
             config.ModsPath = AppConfig.DocumentsModsPath;
         }
@@ -3133,7 +3138,7 @@ public sealed class ModService
             IsEmbeddedTldLoaderMod(mod) ||
             AppConfig.IsLegacyGameVersion(mod.SupportedGameVersion) ||
             IsLegacyGameInstallation(fullGamePath) ||
-            HasLegacyTldModLoader(fullGamePath))
+            (!HasBepInExInstallation(fullGamePath) && HasLegacyTldModLoader(fullGamePath)))
         {
             return Path.GetFullPath(AppConfig.DocumentsModsPath);
         }
@@ -4676,15 +4681,26 @@ public sealed class ModService
             return AppConfig.DocumentsModsPath;
 
         var fullGamePath = Path.GetFullPath(gamePath);
-        var hasBepInExBootstrap = File.Exists(Path.Combine(fullGamePath, "winhttp.dll"));
+
+        // BepInEx is an explicit runtime layout signal. Prefer it even if
+        // stale 2023 TLDLoader files are still present in TheLongDrive_Data.
+        if (HasBepInExInstallation(fullGamePath))
+            return Path.Combine(fullGamePath, "BepInEx", "plugins");
 
         if (IsLegacyGameInstallation(fullGamePath) || HasLegacyTldModLoader(fullGamePath))
             return AppConfig.DocumentsModsPath;
 
-        if (hasBepInExBootstrap)
-            return Path.Combine(fullGamePath, "BepInEx", "plugins");
-
         return Path.Combine(fullGamePath, "Mods");
+    }
+
+    public static bool HasBepInExInstallation(string gamePath)
+    {
+        if (string.IsNullOrWhiteSpace(gamePath))
+            return false;
+
+        var fullGamePath = Path.GetFullPath(gamePath);
+        return Directory.Exists(Path.Combine(fullGamePath, "BepInEx")) ||
+               File.Exists(Path.Combine(fullGamePath, "winhttp.dll"));
     }
 
     private static AppConfig CreateDefaultConfig()
@@ -4807,7 +4823,7 @@ public sealed class ModService
         }
         if (mod.InstallMode == "Plugin")
         {
-            if (HasActiveBepInExPluginFolder(gamePath))
+            if (HasBepInExInstallation(gamePath) || HasActiveBepInExPluginFolder(gamePath))
                 return Path.GetFullPath(gamePath);
             if (HasLegacyTldModLoader(gamePath))
                 return Path.GetFullPath(AppConfig.DocumentsModsPath);
@@ -4834,7 +4850,7 @@ public sealed class ModService
                 return Path.Combine(gamePath, "BepInEx", "plugins", mod.FileName);
             if (HasLegacyTldModLoader(gamePath))
                 return Path.Combine(AppConfig.DocumentsModsPath, mod.FileName);
-            if (HasActiveBepInExPluginFolder(gamePath))
+            if (HasBepInExInstallation(gamePath) || HasActiveBepInExPluginFolder(gamePath))
                 return Path.Combine(gamePath, "BepInEx", "plugins", mod.FileName);
         }
         var root = GetInstallRoot(mod, modsPath, gamePath);

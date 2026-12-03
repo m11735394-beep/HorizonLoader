@@ -276,6 +276,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
             RebuildDashboardTiles();
         }
 
+        if (e.PropertyName is nameof(AppConfig.TargetGameVersion)
+            or nameof(AppConfig.GamePath))
+        {
+            SyncModsPathWithGameTarget();
+        }
+
         // Persist every setting as soon as its backing AppConfig property changes.
         // SaveConfig uses an atomic temp-file replacement under LocalAppData.
         PersistConfigChange();
@@ -1624,8 +1630,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 Config.CatalogUrl = AppConfig.DefaultCatalogUrl;
             }
 
-            if (string.IsNullOrWhiteSpace(Config.ModsPath))
-                Config.ModsPath = ModService.ResolveModsPath(Config.GamePath);
+            SyncModsPathWithGameTarget(force: true);
 
             InstalledGameBranch = _modService.DetectInstalledGameBranch(Config.GamePath);
             OnPropertyChanged(nameof(InstalledGameBranchText));
@@ -1661,8 +1666,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private async Task AutoDetectGame()
     {
         Config.GamePath = ModService.FindGamePath();
-        Config.ModsPath = ModService.ResolveModsPath(Config.GamePath);
         InstalledGameBranch = _modService.DetectInstalledGameBranch(Config.GamePath);
+        Config.TargetGameVersion = string.IsNullOrWhiteSpace(InstalledGameBranch)
+            ? Config.TargetGameVersion
+            : InstalledGameBranch;
+        SyncModsPathWithGameTarget(force: true);
         OnPropertyChanged(nameof(InstalledGameBranchText));
 
         _modService.RefreshRuntimeStatus(Config);
@@ -1692,6 +1700,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
 
         _ = ShowToastAsync(StatusText);
+    }
+
+    private void SyncModsPathWithGameTarget(bool force = false)
+    {
+        if (string.IsNullOrWhiteSpace(Config.GamePath))
+            return;
+
+        var desired = AppConfig.IsCurrentTestGameVersion(Config.TargetGameVersion) ||
+                      _modService.HasBepInExInstallation(Config.GamePath)
+            ? Path.Combine(Config.GamePath, "BepInEx", "plugins")
+            : AppConfig.DocumentsModsPath;
+
+        if (force || !string.Equals(Config.ModsPath, desired, StringComparison.OrdinalIgnoreCase))
+            Config.ModsPath = desired;
     }
 
     [RelayCommand]
