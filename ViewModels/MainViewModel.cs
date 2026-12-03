@@ -84,6 +84,36 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string AppVersion => CurrentLauncherVersion;
     public bool IsLauncherUpdateActionEnabled => !IsCheckingLauncherUpdate && !IsDownloadingLauncherUpdate;
     public bool IsLiveAnimatedBackground => Config.LiveAnimatedBackground;
+    public bool IsManualLaunchParameters =>
+        string.Equals(Config.LaunchParametersMode, AppConfig.ManualLaunchParametersMode, StringComparison.OrdinalIgnoreCase);
+
+    public string AutoLaunchProfileText
+    {
+        get
+        {
+            var profile = _modService.GetAutoPerformanceProfile();
+            var memory = FormatMemory(profile.TotalAvailableMemoryBytes);
+            var profileName = profile.Key switch
+            {
+                "HighPerformance" => Language == "EN" ? "High Performance" : "High Performance",
+                "StablePerformance" => Language == "EN" ? "Stable Performance" : "Стабільна продуктивність",
+                _ => Language == "EN" ? "Balanced" : "Збалансований"
+            };
+
+            return Language == "EN"
+                ? $"Detected: {profile.ProcessorCount} CPU threads, {memory} RAM — {profileName}"
+                : $"Виявлено: {profile.ProcessorCount} потоків CPU, {memory} RAM — профіль {profileName}";
+        }
+    }
+
+    private static string FormatMemory(long bytes)
+    {
+        if (bytes <= 0)
+            return "RAM unknown";
+
+        var gb = bytes / 1024d / 1024d / 1024d;
+        return gb >= 10 ? $"{gb:0} ГБ" : $"{gb:0.0} ГБ";
+    }
     public string InstalledGameBranchText =>
         string.Equals(InstalledGameBranch, AppConfig.CurrentTestBuild, StringComparison.OrdinalIgnoreCase)
             ? (Language == "EN" ? "Installed version: V2024.11.26b_test (Beta)" : "Встановлена версія: V2024.11.26b_test (Beta)")
@@ -207,6 +237,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (e.PropertyName == nameof(AppConfig.LiveAnimatedBackground))
             OnPropertyChanged(nameof(IsLiveAnimatedBackground));
 
+        if (e.PropertyName is nameof(AppConfig.LaunchParametersMode)
+            or nameof(AppConfig.ManualLaunchArguments)
+            or nameof(AppConfig.EnableUnityPerformanceMode))
+        {
+            OnPropertyChanged(nameof(IsManualLaunchParameters));
+            OnPropertyChanged(nameof(AutoLaunchProfileText));
+        }
+
         if (e.PropertyName is nameof(AppConfig.DashboardTileWidths) or nameof(AppConfig.CustomDashboardTiles))
             RebuildDashboardTiles();
     }
@@ -271,6 +309,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Config.Language = value;
         foreach (var mod in Mods) mod.Language = value;
         RefreshLocalizedProperties();
+        OnPropertyChanged(nameof(AutoLaunchProfileText));
         RebuildDashboardTiles();
     }
 
@@ -1197,10 +1236,33 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 !string.Equals(Config.TargetGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase))
                 await _modService.InstallCompanionAsync(Config.GamePath, _shutdown.Token);
 
-            _modService.ApplyBepInExLoggingOptimization(Config.GamePath, Config);
+            var isAutoLaunchMode = string.Equals(
+                Config.LaunchParametersMode,
+                AppConfig.AutoLaunchParametersMode,
+                StringComparison.OrdinalIgnoreCase);
+
+            var autoProfile = isAutoLaunchMode
+                ? _modService.GetAutoPerformanceProfile()
+                : null;
+
+            var forceAutoLogging = Config.EnableUnityPerformanceMode &&
+                                   autoProfile?.OptimizeBepInExLogging == true;
+
+            _modService.ApplyBepInExLoggingOptimization(
+                Config.GamePath,
+                Config,
+                forceAutoLogging ? true : null);
+
             await _modService.SaveConfigAsync(Config);
+
             var backupCreated = await _modService.BackupSavesAsync(_shutdown.Token);
-            await _modService.LaunchGameAsync(Config.GamePath, Config.EnableUnityPerformanceMode);
+
+            await _modService.LaunchGameAsync(
+                Config.GamePath,
+                Config.EnableUnityPerformanceMode,
+                Config.LaunchParametersMode,
+                Config.ManualLaunchArguments);
+
             StatusText = backupCreated
                 ? (Language == "EN" ? "Save backup created • launching game" : "Бекап сейвів створено • запускаю гру")
                 : (Language == "EN" ? "No local saves found • launching game" : "Локальних сейвів не знайдено • запускаю гру");

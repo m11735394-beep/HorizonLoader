@@ -24,6 +24,8 @@ public sealed class AppConfig : INotifyPropertyChanged
 {
     public const string CurrentTestBuild = "V2024.11.26b_test";
     public const string LegacyBuild = "2023 Legacy";
+    public const string AutoLaunchParametersMode = "Auto";
+    public const string ManualLaunchParametersMode = "Manual";
     public const string DefaultCatalogUrl = "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/catalog.json";
     public const string GitHubUrl = "https://github.com/m11735394-beep/HorizonLoader";
 
@@ -41,6 +43,8 @@ public sealed class AppConfig : INotifyPropertyChanged
     private string _language = "UA";
     private string _gitHubToken = string.Empty;
     private bool _enableUnityPerformanceMode;
+    private string _launchParametersMode = AutoLaunchParametersMode;
+    private string _manualLaunchArguments = string.Empty;
     private bool _optimizeBepInExLogging;
     private bool _hasOriginalBepInExDiskLogLevels;
     private string _originalBepInExDiskLogLevels = string.Empty;
@@ -75,6 +79,23 @@ public sealed class AppConfig : INotifyPropertyChanged
     public string Language { get => _language; set => Set(ref _language, string.Equals(value, "EN", StringComparison.OrdinalIgnoreCase) ? "EN" : "UA"); }
     public string GitHubToken { get => _gitHubToken; set => Set(ref _gitHubToken, value ?? string.Empty); }
     public bool EnableUnityPerformanceMode { get => _enableUnityPerformanceMode; set => Set(ref _enableUnityPerformanceMode, value); }
+
+    public string LaunchParametersMode
+    {
+        get => _launchParametersMode;
+        set => Set(
+            ref _launchParametersMode,
+            string.Equals(value, ManualLaunchParametersMode, StringComparison.OrdinalIgnoreCase)
+                ? ManualLaunchParametersMode
+                : AutoLaunchParametersMode);
+    }
+
+    public string ManualLaunchArguments
+    {
+        get => _manualLaunchArguments;
+        set => Set(ref _manualLaunchArguments, value ?? string.Empty);
+    }
+
     public bool OptimizeBepInExLogging { get => _optimizeBepInExLogging; set => Set(ref _optimizeBepInExLogging, value); }
     public bool HasOriginalBepInExDiskLogLevels { get => _hasOriginalBepInExDiskLogLevels; set => Set(ref _hasOriginalBepInExDiskLogLevels, value); }
     public string OriginalBepInExDiskLogLevels { get => _originalBepInExDiskLogLevels; set => Set(ref _originalBepInExDiskLogLevels, value ?? string.Empty); }

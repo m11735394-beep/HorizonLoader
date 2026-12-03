@@ -813,9 +813,32 @@
          <TextBlock Text="Налаштування застосовуються до наступного запуску гри."
                     Foreground="#7F8A9D" FontSize="11" Margin="0,3,0,10"/>
          <CheckBox IsChecked="{Binding Config.EnableUnityPerformanceMode}"
-                   Content="Високий пріоритет процесу та Exclusive Fullscreen"/>
-         <TextBlock Text="HorizonLoader виставляє High priority і передає Unity -high -force-d3d11 -window-mode exclusive."
+                   Content="Увімкнути FPS Boost та системну оптимізацію"/>
+         <TextBlock Text="У режимі Автопідбір лаунчер визначає CPU/RAM, підбирає пріоритет процесу, affinity та BepInEx-логування."
                     Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,8"/>
+
+         <TextBlock Text="Режим параметрів запуску" Foreground="#AEB7C7" FontSize="10" Margin="0,4,0,0"/>
+         <ComboBox SelectedValue="{Binding Config.LaunchParametersMode,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                   SelectedValuePath="Tag" Width="390" Height="38" Margin="0,7,0,0">
+          <ComboBoxItem Tag="Auto"
+                        Content="Автопідбір під мій ПК (Рекомендовано — без діалогу Steam)"/>
+          <ComboBoxItem Tag="Manual" Content="Ручні параметри запуску"/>
+         </ComboBox>
+         <TextBlock Text="{Binding AutoLaunchProfileText}"
+                    Foreground="#5EEA9A" FontSize="10" TextWrapping="Wrap" Margin="0,7,0,0"/>
+         <TextBlock Text="Автопідбір завжди запускає Steam через чистий steam://rungameid/1017180 без //&lt;параметрів&gt;."
+                    Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,8"/>
+
+         <TextBox Style="{StaticResource DarkTextBoxStyle}"
+                  Foreground="#F3F4F6" CaretBrush="#F59E0B"
+                  VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch"
+                  Text="{Binding Config.ManualLaunchArguments,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                  Visibility="{Binding IsManualLaunchParameters,Converter={StaticResource BoolToVis}}"
+                  ToolTip="-force-d3d11 -window-mode exclusive"/>
+         <TextBlock Text="Ручний режим передає тільки введений тут текст. Порожнє поле = без аргументів і без попередження Steam."
+                    Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,8"
+                    Visibility="{Binding IsManualLaunchParameters,Converter={StaticResource BoolToVis}}"/>
+
          <CheckBox IsChecked="{Binding Config.OptimizeBepInExLogging}"
                    Content="Зменшити дискове логування BepInEx до Error"/>
          <TextBlock Text="Попереднє значення Logging.Disk зберігається та відновлюється після вимкнення опції."

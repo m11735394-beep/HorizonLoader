@@ -122,8 +122,8 @@ jobs:
             $sharedStyleTextBoxCount++
           }
 
-          if ($textBoxCount -ne 9 -or $sharedStyleTextBoxCount -ne $textBoxCount) {
-            throw "All nine MainWindow TextBox controls must use the shared DarkTextBoxStyle without local overrides."
+          if ($textBoxCount -ne 10 -or $sharedStyleTextBoxCount -ne $textBoxCount) {
+            throw "All ten MainWindow TextBox controls must use the shared DarkTextBoxStyle without local overrides."
           }
 
           $searchTextBox = [regex]::Match($main, '<TextBox\b(?=[^>]*Text="{Binding SearchText,[^"]+}")[^>]*>')
@@ -132,12 +132,12 @@ jobs:
             throw "Catalog search and add-by-URL TextBox bindings are missing."
           }
 
-          if ([regex]::Matches($app, '<Style x:Key="DarkTextBoxStyle" TargetType="TextBox">').Count -ne 1 -or
-              [regex]::Matches($app, '<Setter Property="CaretBrush" Value="#F59E0B"/>').Count -ne 1 -or
-              $app -notmatch 'TextElement\.Foreground="{TemplateBinding Foreground}"' -or
-              $app -notmatch 'Foreground="{TemplateBinding Foreground}"' -or
-              $app -notmatch 'VerticalAlignment="Stretch"' -or
-              $app -notmatch '<Setter Property="Height" Value="38"/>') {
+          if (-not $app.Contains('<Style x:Key="DarkTextBoxStyle" TargetType="TextBox">') -or
+              -not $app.Contains('<Setter Property="CaretBrush" Value="#F59E0B"/>') -or
+              -not $app.Contains('TextElement.Foreground="{TemplateBinding Foreground}"') -or
+              -not $app.Contains('Foreground="{TemplateBinding Foreground}"') -or
+              -not $app.Contains('VerticalAlignment="Stretch"') -or
+              -not $app.Contains('<Setter Property="Height" Value="38"/>')) {
             throw "DarkTextBoxStyle must explicitly bind the text host foreground and provide a 38px stretched content host."
           }
 
@@ -190,9 +190,7 @@ jobs:
           }
 
           if ($service -notmatch 'ProcessPriorityClass\.High' -or
-              $service -notmatch '-high' -or
-              $service -notmatch '-gc-max-time-slice' -or
-              $service -notmatch '-force-d3d11' -or
+              $service -notmatch 'GetAutoPerformanceProfile' -or
               $service -notmatch 'LogLevels = Error' -or
               $service -notmatch 'D3DSCache' -or
               $service -notmatch 'Unity.*cache') {
@@ -263,6 +261,28 @@ jobs:
               $main -notmatch 'Config\.OptimizeBepInExLogging' -or
               $main -notmatch 'ClearGameCacheCommand') {
             throw "FPS Boost settings card or its commands are missing."
+          }
+
+          if (-not $service.Contains('GetAutoPerformanceProfile') -or
+              -not $service.Contains('Environment.ProcessorCount') -or
+              -not $service.Contains('GC.GetGCMemoryInfo()') -or
+              -not $service.Contains('ProcessPriorityClass.AboveNormal') -or
+              -not $service.Contains('ProcessPriorityClass.High') -or
+              -not $service.Contains('ProcessorAffinity') -or
+              -not $service.Contains('MinWorkingSet') -or
+              -not $service.Contains('Uri.EscapeDataString') -or
+              -not $service.Contains('steam://rungameid/1017180')) {
+            throw "Automatic PC profiling and clean Steam/manual launch parameter handling are incomplete."
+          }
+
+          if (-not $viewModel.Contains('LaunchParametersMode') -or
+              -not $viewModel.Contains('ManualLaunchArguments') -or
+              -not $viewModel.Contains('AutoLaunchProfileText') -or
+              -not $viewModel.Contains('private async Task LaunchGame()') -or
+              -not $main.Contains('Автопідбір під мій ПК') -or
+              -not $main.Contains('Ручні параметри запуску') -or
+              -not $main.Contains('Config.ManualLaunchArguments')) {
+            throw "Automatic/manual launch parameter controls are missing."
           }
 
           if ($project -notmatch '<PublishSingleFile>false</PublishSingleFile>' -or
