@@ -862,6 +862,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (custom is null)
             return;
 
+        Config.CustomDashboardTiles ??= new List<CustomDashboardTileConfig>();
         Config.CustomDashboardTiles.Remove(custom);
         Config.DashboardTileWidths?.Remove(id);
         Config.DashboardTileOrder?.RemoveAll(x => string.Equals(x, id, StringComparison.OrdinalIgnoreCase));
