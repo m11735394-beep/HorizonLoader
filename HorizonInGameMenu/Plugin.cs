@@ -215,7 +215,10 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         if (_embeddedLegacyLoaderStarted)
             yield break;
 
-        // Wait until Unity has completed the first frame after BepInEx loaded us.
+        // Let BepInEx finish its chainloader and give the TLDLoader component
+        // time to complete Unity's Awake/Start lifecycle before any legacy
+        // mod receives OnLoad().
+        yield return null;
         yield return null;
         LoadEmbeddedLegacyMods();
     }
@@ -454,6 +457,309 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             "Mods");
     }
 
+    private static Exception UnwrapLegacyException(Exception ex)
+    {
+        var current = ex;
+        while (current.InnerException is not null)
+            current = current.InnerException;
+        return current;
+    }
+
+    private void LogLegacyException(string context, Exception ex)
+    {
+        var realEx = UnwrapLegacyException(ex);
+        _logger?.LogError(
+            "HorizonLoader: " + context + "\n" +
+            realEx.ToString());
+    }
+
+    private static string GetLegacyExceptionHeadline(Exception ex)
+    {
+        var realEx = UnwrapLegacyException(ex);
+        var message = (realEx.Message ?? string.Empty)
+            .Replace("\r", " ")
+            .Replace("\n", " ")
+            .Trim();
+
+        return message.Length <= 110 ? message : message.Substring(0, 107) + "...";
+    }
+
+    private static FieldInfo? FindField(Type type, string name)
+    {
+        for (var current = type; current is not null; current = current.BaseType)
+        {
+            var field = current.GetField(
+                name,
+                BindingFlags.Instance |
+                BindingFlags.Static |
+                BindingFlags.Public |
+                BindingFlags.NonPublic);
+            if (field is not null)
+                return field;
+        }
+
+        return null;
+    }
+
+    private static PropertyInfo? FindProperty(Type type, string name)
+    {
+        for (var current = type; current is not null; current = current.BaseType)
+        {
+            var property = current.GetProperty(
+                name,
+                BindingFlags.Instance |
+                BindingFlags.Static |
+                BindingFlags.Public |
+                BindingFlags.NonPublic);
+            if (property is not null)
+                return property;
+        }
+
+        return null;
+    }
+
+    private static bool TrySetMember(
+        Type type,
+        object? target,
+        string memberName,
+        object? value)
+    {
+        try
+        {
+            var field = FindField(type, memberName);
+            if (field is not null)
+            {
+                if (field.IsInitOnly)
+                    return false;
+
+                field.SetValue(target, value);
+                return true;
+            }
+
+            var property = FindProperty(type, memberName);
+            if (property is not null)
+            {
+                var setter = property.GetSetMethod(true);
+                if (setter is null)
+                    return false;
+
+                setter.Invoke(target, new[] { value });
+                return true;
+            }
+        }
+        catch
+        {
+            // The caller will log a useful diagnostic if the member is required.
+        }
+
+        return false;
+    }
+
+    private static object? GetMemberValue(Type type, object? target, string memberName)
+    {
+        try
+        {
+            var field = FindField(type, memberName);
+            if (field is not null)
+                return field.GetValue(target);
+
+            var property = FindProperty(type, memberName);
+            return property?.GetValue(target, null);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static object? CreateCollectionForMember(Type memberType)
+    {
+        try
+        {
+            if (!memberType.IsAbstract &&
+                !memberType.IsInterface &&
+                memberType.GetConstructor(Type.EmptyTypes) is not null)
+            {
+                return Activator.CreateInstance(memberType);
+            }
+
+            if (memberType.IsGenericType &&
+                memberType.GetGenericTypeDefinition() == typeof(List<>))
+            {
+                return Activator.CreateInstance(memberType);
+            }
+
+            if (memberType.IsArray)
+                return Array.CreateInstance(memberType.GetElementType()!, 0);
+        }
+        catch
+        {
+        }
+
+        return null;
+    }
+
+    private static object? EnsureModsCollection(Type loaderType, object? loaderInstance)
+    {
+        var current = GetMemberValue(loaderType, loaderInstance, "Mods");
+        if (current is not null)
+            return current;
+
+        var field = FindField(loaderType, "Mods");
+        var property = FindProperty(loaderType, "Mods");
+        var memberType = field?.FieldType ?? property?.PropertyType;
+        if (memberType is null)
+            return null;
+
+        var collection = CreateCollectionForMember(memberType);
+        if (collection is not null)
+        {
+            TrySetMember(loaderType, loaderInstance, "Mods", collection);
+            return GetMemberValue(loaderType, loaderInstance, "Mods") ?? collection;
+        }
+
+        return null;
+    }
+
+    private static Type? FindLegacyLoaderType(Assembly assembly)
+    {
+        var exact = assembly.GetType("TLDLoader.ModLoader", throwOnError: false);
+        if (exact is not null)
+            return exact;
+
+        try
+        {
+            return assembly.GetTypes()
+                .FirstOrDefault(type =>
+                    typeof(MonoBehaviour).IsAssignableFrom(type) &&
+                    (type.Name.IndexOf("ModLoader", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     type.FullName?.IndexOf("ModLoader", StringComparison.OrdinalIgnoreCase) >= 0));
+        }
+        catch (ReflectionTypeLoadException ex)
+        {
+            return ex.Types
+                .Where(type => type is not null)
+                .Cast<Type>()
+                .FirstOrDefault(type =>
+                    typeof(MonoBehaviour).IsAssignableFrom(type) &&
+                    (type.Name.IndexOf("ModLoader", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     type.FullName?.IndexOf("ModLoader", StringComparison.OrdinalIgnoreCase) >= 0));
+        }
+    }
+
+    private void PrepareLegacyLoaderConfiguration(
+        Type loaderType,
+        string modsRoot,
+        string coreAssetBundlePath)
+    {
+        TrySetMember(loaderType, null, "ModsFolder", modsRoot);
+        EnsureModsCollection(loaderType, null);
+
+        _logger?.LogInfo(
+            "HorizonLoader: TLDLoader bootstrap configuration prepared. " +
+            "ModsFolder=" + modsRoot +
+            "; Mods=" +
+            (GetMemberValue(loaderType, null, "Mods") is null ? "null" : "initialized") +
+            "; core=" + (File.Exists(coreAssetBundlePath) ? coreAssetBundlePath : "missing"));
+    }
+
+    private object? CreateLegacyLoaderHost(Type loaderType, string modsRoot, string coreAssetBundlePath)
+    {
+        // A TLDLoader loader should be a Unity component whenever possible so
+        // its own Awake/Start lifecycle and Core asset initialization run under
+        // the real Unity engine instead of being manually simulated.
+        if (typeof(MonoBehaviour).IsAssignableFrom(loaderType))
+        {
+            GameObject? existingHost = null;
+            Component? component = null;
+
+            try
+            {
+                component = UnityEngine.Object.FindObjectOfType(loaderType) as Component;
+            }
+            catch
+            {
+                component = null;
+            }
+
+            if (component is not null)
+            {
+                existingHost = component.gameObject;
+                _logger?.LogInfo("HorizonLoader: existing TLDLoader component found on " + existingHost.name + ".");
+            }
+            else
+            {
+                existingHost = new GameObject("TLDLoaderHost");
+                existingHost.hideFlags = HideFlags.HideAndDontSave;
+                UnityEngine.Object.DontDestroyOnLoad(existingHost);
+                component = existingHost.AddComponent(loaderType);
+
+                _logger?.LogInfo(
+                    "HorizonLoader: created TLDLoaderHost with " +
+                    loaderType.FullName + ".");
+            }
+
+            if (component is null)
+                return null;
+
+            // Awake may already have run, so also populate instance members.
+            TrySetMember(loaderType, component, "ModsFolder", modsRoot);
+            EnsureModsCollection(loaderType, component);
+            TrySetMember(loaderType, null, "Instance", component);
+            TrySetMember(loaderType, component, "Instance", component);
+
+            _logger?.LogInfo(
+                "HorizonLoader: TLDLoader.Instance=" +
+                (GetMemberValue(loaderType, null, "Instance") is null ? "null" : "set") +
+                "; TLDLoader.Mods=" +
+                (GetMemberValue(loaderType, null, "Mods") is null ? "null" : "set"));
+
+            // Do not invoke Awake/Start manually on a MonoBehaviour: Unity's
+            // lifecycle owns those calls. Prefer an explicit Init/Initialize
+            // method when the loader exposes one.
+            InvokeExplicitLoaderInitializer(loaderType, component);
+            return component;
+        }
+
+        try
+        {
+            var instance = Activator.CreateInstance(loaderType);
+            TrySetMember(loaderType, instance, "ModsFolder", modsRoot);
+            EnsureModsCollection(loaderType, instance);
+            TrySetMember(loaderType, null, "Instance", instance);
+            InvokeExplicitLoaderInitializer(loaderType, instance);
+            return instance;
+        }
+        catch (Exception ex)
+        {
+            LogLegacyException("failed to create non-MonoBehaviour TLDLoader.ModLoader.", ex);
+            return null;
+        }
+    }
+
+    private void InvokeExplicitLoaderInitializer(Type loaderType, object instance)
+    {
+        foreach (var methodName in new[] { "Init", "Initialize" })
+        {
+            var method = GetLegacyModMethod(loaderType, methodName);
+            if (method is null)
+                continue;
+
+            try
+            {
+                method.Invoke(instance, null);
+                _logger?.LogInfo("HorizonLoader: called TLDLoader." + methodName + "().");
+            }
+            catch (Exception ex)
+            {
+                LogLegacyException("TLDLoader." + methodName + "() failed.", ex);
+                throw;
+            }
+
+            return;
+        }
+    }
+
     private void LoadEmbeddedLegacyMods()
     {
         if (_embeddedLegacyLoaderStarted)
@@ -507,6 +813,37 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 return;
             }
 
+            var coreAssetBundlePath = Path.Combine(
+                Application.dataPath,
+                "Managed",
+                "TLDLoader_Core",
+                "core.unity3d");
+
+            var loaderType = FindLegacyLoaderType(_tldLoaderAssembly);
+            if (loaderType is null)
+            {
+                _logger?.LogWarning(
+                    "HorizonLoader: TLDLoader.dll loaded, but no TLDLoader.ModLoader " +
+                    "MonoBehaviour/loader type was found.");
+                return;
+            }
+
+            try
+            {
+                PrepareLegacyLoaderConfiguration(loaderType, modsRoot, coreAssetBundlePath);
+                var loaderInstance = CreateLegacyLoaderHost(loaderType, modsRoot, coreAssetBundlePath);
+                if (loaderInstance is null)
+                    return;
+
+                _logger?.LogInfo(
+                    "HorizonLoader: TLDLoader bootstrap is ready; waiting for Unity lifecycle before OnLoad().");
+            }
+            catch (Exception ex)
+            {
+                LogLegacyException("TLDLoader bootstrap failed.", ex);
+                return;
+            }
+
             string[] dllPaths;
             try
             {
@@ -547,11 +884,14 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     catch (Exception ex)
                     {
                         _embeddedLegacyModDlls.Remove(fullPath);
-                        _logger?.LogWarning("HorizonLoader: failed to load classic mod assembly " +
-                            Path.GetFileName(dllPath) + ": " + ex.Message);
+                        var realEx = UnwrapLegacyException(ex);
+                        LogLegacyException(
+                            "failed to load classic mod assembly " +
+                            Path.GetFileName(dllPath) + ".",
+                            realEx);
                         _pendingPluginToasts.Enqueue(new PluginStatusToast(
                             "✕ Не запустився / Помилка: " + Path.GetFileNameWithoutExtension(dllPath),
-                            FitToastDetail(ex.Message),
+                            GetLegacyExceptionHeadline(realEx),
                             false));
                         continue;
                     }
@@ -613,31 +953,18 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                                 "HorizonLoader: started TLDLoader.Mod " +
                                 type.FullName + " from " + Path.GetFileName(dllPath));
                         }
-                        catch (TargetInvocationException ex)
-                        {
-                            var detail = ex.InnerException ?? ex;
-                            LogLegacyModError(
-                                Path.GetFileNameWithoutExtension(dllPath),
-                                type.FullName ?? type.Name,
-                                "OnLoad",
-                                detail);
-
-                            _pendingPluginToasts.Enqueue(new PluginStatusToast(
-                                "✕ Не запустився / Помилка: " + Path.GetFileNameWithoutExtension(dllPath),
-                                FitToastDetail(detail.Message),
-                                false));
-                        }
                         catch (Exception ex)
                         {
+                            var realEx = UnwrapLegacyException(ex);
                             LogLegacyModError(
                                 Path.GetFileNameWithoutExtension(dllPath),
                                 type.FullName ?? type.Name,
                                 "OnLoad",
-                                ex);
+                                realEx);
 
                             _pendingPluginToasts.Enqueue(new PluginStatusToast(
                                 "✕ Не запустився / Помилка: " + Path.GetFileNameWithoutExtension(dllPath),
-                                FitToastDetail(ex.Message),
+                                GetLegacyExceptionHeadline(realEx),
                                 false));
                         }
                     }
@@ -688,25 +1015,23 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         {
             method.Invoke(mod.Instance, null);
         }
-        catch (TargetInvocationException ex)
-        {
-            var detail = ex.InnerException ?? ex;
-            LogLegacyModError(mod.AssemblyName, mod.TypeName, methodName, detail);
-        }
         catch (Exception ex)
         {
-            LogLegacyModError(mod.AssemblyName, mod.TypeName, methodName, ex);
+            var realEx = UnwrapLegacyException(ex);
+            LogLegacyModError(mod.AssemblyName, mod.TypeName, methodName, realEx);
         }
     }
 
     private void LogLegacyModError(string assemblyName, string typeName, string methodName, Exception ex)
     {
         var key = assemblyName + "|" + typeName + "|" + methodName;
+        var realEx = UnwrapLegacyException(ex);
         if (_legacyModErrorKeys.Add(key))
         {
-            _logger?.LogWarning(
+            _logger?.LogError(
                 "HorizonLoader: TLDLoader.Mod " + typeName +
-                " threw from " + methodName + ": " + ex.Message);
+                " threw from " + methodName + ".\n" +
+                realEx.ToString());
         }
     }
 
