@@ -1512,15 +1512,20 @@ public sealed class ModService
     private static async Task<GitHubRelease?> GetGitHubReleaseAsync(
         string repository,
         CancellationToken ct,
-        bool preferLegacyRelease = false)
+        bool preferLegacyRelease = false,
+        bool preferCurrentRelease = false)
     {
-        var cacheKey = repository + "|" + (preferLegacyRelease ? "legacy" : "latest");
+        var cacheKey = repository + "|" +
+            (preferLegacyRelease ? "legacy" : preferCurrentRelease ? "current" : "latest");
         Task<GitHubRelease?> task;
         lock (_githubCacheLock)
         {
             if (!_githubReleaseCache.TryGetValue(cacheKey, out task!))
             {
-                task = FetchGitHubReleaseAsync(repository, preferLegacyRelease);
+                task = FetchGitHubReleaseAsync(
+                    repository,
+                    preferLegacyRelease,
+                    preferCurrentRelease);
                 _githubReleaseCache[cacheKey] = task;
             }
         }
@@ -1530,17 +1535,18 @@ public sealed class ModService
 
     private static async Task<GitHubRelease?> FetchGitHubReleaseAsync(
         string repository,
-        bool preferLegacyRelease)
+        bool preferLegacyRelease,
+        bool preferCurrentRelease)
     {
         if (string.IsNullOrWhiteSpace(repository))
             return null;
 
-        var endpoint = preferLegacyRelease
+        var endpoint = (preferLegacyRelease || preferCurrentRelease)
             ? $"https://api.github.com/repos/{repository}/releases?per_page=100"
             : $"https://api.github.com/repos/{repository}/releases/latest";
 
-        // The legacy path intentionally does NOT fall back to /releases/latest:
-        // doing that could silently install a 2024/2025 build into a 2023 game.
+        // Legacy and current-test paths intentionally enumerate releases instead
+        // of using /releases/latest so the launcher can reject incompatible builds.
         for (var attempt = 0; attempt < 2; attempt++)
         {
             try
@@ -1560,21 +1566,23 @@ public sealed class ModService
                         continue;
                     }
 
-                    return preferLegacyRelease
+                    return (preferLegacyRelease || preferCurrentRelease)
                         ? null
                         : await FetchGitHubReleaseFromWebAsync(repository);
                 }
 
                 response.EnsureSuccessStatusCode();
 
-                if (preferLegacyRelease)
+                if (preferLegacyRelease || preferCurrentRelease)
                 {
                     await using var releasesStream = await response.Content.ReadAsStreamAsync();
                     var releases = await JsonSerializer.DeserializeAsync<List<GitHubRelease>>(
                         releasesStream,
                         JsonOptions);
 
-                    return SelectLegacyGitHubRelease(releases);
+                    return preferLegacyRelease
+                        ? SelectLegacyGitHubRelease(releases)
+                        : SelectCurrentGitHubRelease(releases);
                 }
 
                 await using var stream = await response.Content.ReadAsStreamAsync();
@@ -1588,19 +1596,19 @@ public sealed class ModService
                     continue;
                 }
 
-                return preferLegacyRelease
+                return (preferLegacyRelease || preferCurrentRelease)
                     ? null
                     : await FetchGitHubReleaseFromWebAsync(repository);
             }
             catch
             {
-                return preferLegacyRelease
+                return (preferLegacyRelease || preferCurrentRelease)
                     ? null
                     : await FetchGitHubReleaseFromWebAsync(repository);
             }
         }
 
-        return preferLegacyRelease
+        return (preferLegacyRelease || preferCurrentRelease)
             ? null
             : await FetchGitHubReleaseFromWebAsync(repository);
     }
@@ -1652,6 +1660,40 @@ public sealed class ModService
 
         return text.Contains("2023", StringComparison.OrdinalIgnoreCase) ||
                text.Contains("legacy", StringComparison.OrdinalIgnoreCase);
+    }
+    
+    private static GitHubRelease? SelectCurrentGitHubRelease(
+        IReadOnlyList<GitHubRelease>? releases)
+    {
+        if (releases is null || releases.Count == 0)
+            return null;
+
+        var stable = releases
+            .Where(release => release is not null && !release.Draft && !release.Prerelease)
+            .ToList();
+
+        var explicitlyCurrent = stable
+            .Where(release => ContainsCurrentBuildMarker(
+                string.Join(
+                    " ",
+                    release.TagName ?? string.Empty,
+                    release.Name ?? string.Empty,
+                    release.Body ?? string.Empty)))
+            .OrderByDescending(release => release.PublishedAt ?? release.CreatedAt ?? DateTimeOffset.MinValue)
+            .ToList();
+
+        if (explicitlyCurrent.Count > 0)
+            return explicitlyCurrent[0];
+
+        return stable
+            .Where(release => !ContainsLegacyReleaseMarker(
+                string.Join(
+                    " ",
+                    release.TagName ?? string.Empty,
+                    release.Name ?? string.Empty,
+                    release.Body ?? string.Empty)))
+            .OrderByDescending(release => release.PublishedAt ?? release.CreatedAt ?? DateTimeOffset.MinValue)
+            .FirstOrDefault();
     }
 
     private static async Task<GitHubRelease?> FetchGitHubReleaseFromWebAsync(string repository)
@@ -1726,7 +1768,8 @@ public sealed class ModService
         ResolveVerifiedGitHubAssetAsync(
             GitHubRepository repo,
             CancellationToken ct,
-            bool preferLegacyRelease = false)
+            bool preferLegacyRelease = false,
+            bool preferCurrentRelease = false)
     {
         var repository = repo.FullName ?? string.Empty;
         if (string.IsNullOrWhiteSpace(repository))
@@ -1735,7 +1778,8 @@ public sealed class ModService
         var release = await GetGitHubReleaseAsync(
             repository,
             ct,
-            preferLegacyRelease);
+            preferLegacyRelease,
+            preferCurrentRelease);
 
         var asset = release?.Assets?
             .Where(a => IsSupportedReleaseAsset(a.Name))
@@ -2454,11 +2498,42 @@ public sealed class ModService
         catch { return string.Empty; }
     }
 
+    private static readonly Dictionary<string, string> CurrentGitHubRepositoryOverrides =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["M-ultiTool"] = "OfficiallyM/M-ultiTool",
+            ["M-ultiTool_v3.0.2"] = "OfficiallyM/M-ultiTool",
+            ["TLD-MP"] = "TLD-RevaMP/TLD-RevaMP",
+            ["TLD RevaMP Core"] = "TLD-RevaMP/TLD-RevaMP"
+        };
+
+    private static bool IsEmbeddedTldLoaderMod(ModItem mod)
+    {
+        return mod.Name.Equals("M-ultiTool", StringComparison.OrdinalIgnoreCase) ||
+               mod.Name.Equals("M-ultiTool_v3.0.2", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string? GetPreferredCurrentGitHubRepository(ModItem mod)
+    {
+        foreach (var pair in CurrentGitHubRepositoryOverrides)
+        {
+            if (mod.Name.Equals(pair.Key, StringComparison.OrdinalIgnoreCase))
+                return pair.Value;
+        }
+
+        return null;
+    }
+
     private async Task<string> ResolveDownloadUrlAsync(
         ModItem mod,
         CancellationToken ct,
-        bool preferLegacyRelease = false)
+        bool preferLegacyRelease = false,
+        bool preferCurrentRelease = false)
     {
+        var preferredRepository = !preferLegacyRelease && preferCurrentRelease
+            ? GetPreferredCurrentGitHubRepository(mod)
+            : null;
+
         var direct = mod.DownloadUrl?.Trim() ?? string.Empty;
         var directIsReleasePage = false;
         var directIsGitHubReleaseAsset = TryGetGitHubReleaseRepository(
@@ -2485,21 +2560,27 @@ public sealed class ModService
                !direct.StartsWith("http://api.github.com/", StringComparison.OrdinalIgnoreCase)) &&
               !directIsReleasePage)))
         {
-            if (!preferLegacyRelease ||
-                !directIsGitHubReleaseAsset ||
-                string.IsNullOrWhiteSpace(directReleaseRepository))
+            var isKnownCurrentRepository =
+                !string.IsNullOrWhiteSpace(preferredRepository) &&
+                (direct.Contains(preferredRepository, StringComparison.OrdinalIgnoreCase) ||
+                 mod.SourceUrl.Contains(preferredRepository, StringComparison.OrdinalIgnoreCase));
+
+            if ((!preferLegacyRelease && !preferCurrentRelease) ||
+                (preferLegacyRelease && (!directIsGitHubReleaseAsset || string.IsNullOrWhiteSpace(directReleaseRepository))) ||
+                (preferCurrentRelease && isKnownCurrentRepository))
             {
                 return direct;
             }
         }
 
-        var repository = !string.IsNullOrWhiteSpace(directReleaseRepository)
-            ? directReleaseRepository
-            : TryGetGitHubRepository(
-                mod.SourceUrl,
-                direct,
-                null,
-                mod.Id);
+        var repository = preferredRepository
+            ?? (!string.IsNullOrWhiteSpace(directReleaseRepository)
+                ? directReleaseRepository
+                : TryGetGitHubRepository(
+                    mod.SourceUrl,
+                    direct,
+                    null,
+                    mod.Id));
 
         if (repository is null)
         {
@@ -2521,7 +2602,8 @@ public sealed class ModService
             verification = await ResolveVerifiedGitHubAssetAsync(
                 new GitHubRepository { FullName = repository, Name = mod.Name, Description = mod.Description },
                 ct,
-                preferLegacyRelease);
+                preferLegacyRelease,
+                preferCurrentRelease);
         }
         catch (OperationCanceledException)
         {
@@ -2547,6 +2629,13 @@ public sealed class ModService
                 throw new InvalidOperationException(
                     $"Для мода \"{mod.Name}\" не знайдено сумісний GitHub Release/asset для 2023 Legacy. " +
                     "Потрібен реліз із тегом 2023/legacy або випуск до 1 жовтня 2024 року.");
+            }
+
+            if (preferCurrentRelease)
+            {
+                throw new InvalidOperationException(
+                    $"Для мода \"{mod.Name}\" не знайдено актуальний GitHub Release/asset для {AppConfig.CurrentTestBuild}. " +
+                    "Стара версія з WorkshopTLDMods навмисно не використовується на 2024 test.");
             }
 
             var rawDllUrl = await FindGitHubRawDllUrlAsync(
@@ -2739,10 +2828,15 @@ public sealed class ModService
         // Install. Resolve it now and cache the release response by repository.
         var installedBranch = DetectInstalledGameBranch(gamePath);
         var preferLegacyRelease = AppConfig.IsLegacyGameVersion(installedBranch);
+        var preferCurrentRelease = string.Equals(
+            installedBranch,
+            AppConfig.CurrentTestBuild,
+            StringComparison.OrdinalIgnoreCase);
         var downloadUrl = await ResolveDownloadUrlAsync(
             mod,
             ct,
-            preferLegacyRelease);
+            preferLegacyRelease,
+            preferCurrentRelease);
         mod.DownloadUrl = downloadUrl;
 
         if (AppConfig.IsLegacyGameVersion(mod.SupportedGameVersion) && !allowLegacy)
@@ -2804,7 +2898,10 @@ public sealed class ModService
                 {
                     mod.DownloadStatus = mod.Language == "EN" ? "Extracting archive..." : "Розпакування архіву...";
                     mod.HasKnownDownloadSize = false;
-                    mod.InstallMode = "GameRoot";
+                    if (!IsEmbeddedTldLoaderMod(mod))
+                        mod.InstallMode = "GameRoot";
+                    else
+                        mod.InstallMode = "ModsFolder";
                     mod.InstallPath = string.Empty;
                     if (!mod.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
                     {
@@ -2840,7 +2937,8 @@ public sealed class ModService
     }
 
     private static bool IsArchivePackage(ModItem mod) =>
-        string.Equals(mod.InstallMode, "GameRoot", StringComparison.OrdinalIgnoreCase) &&
+        (string.Equals(mod.InstallMode, "GameRoot", StringComparison.OrdinalIgnoreCase) ||
+         string.Equals(mod.InstallMode, "ModsFolder", StringComparison.OrdinalIgnoreCase)) &&
         (mod.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ||
          mod.DownloadUrl.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
 
@@ -3028,10 +3126,12 @@ public sealed class ModService
         if (mod.IsCoreLoader)
             return fullGamePath;
 
-        // Ordinary mod ZIPs are never extracted directly next to
-        // TheLongDrive.exe. Route classic 2023/TLDLoader packages to the
-        // Documents Mods folder, and BepInEx packages to BepInEx/plugins.
-        if (AppConfig.IsLegacyGameVersion(mod.SupportedGameVersion) ||
+        // TLDLoader.Mod packages must stay in Documents\\TheLongDrive\\Mods
+        // even on the 2024 test client because HorizonInGameMenu starts them
+        // through the embedded TLDLoader runtime.
+        if (string.Equals(mod.InstallMode, "ModsFolder", StringComparison.OrdinalIgnoreCase) ||
+            IsEmbeddedTldLoaderMod(mod) ||
+            AppConfig.IsLegacyGameVersion(mod.SupportedGameVersion) ||
             IsLegacyGameInstallation(fullGamePath) ||
             HasLegacyTldModLoader(fullGamePath))
         {
