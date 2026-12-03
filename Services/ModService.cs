@@ -2700,7 +2700,7 @@ public sealed class ModService
                         mod.FileName = SanitizeFileName(Path.ChangeExtension(archiveName, ".zip"));
                     }
 
-                    var archiveRoot = GetInstallRoot(mod, modsPath, gamePath);
+                    var archiveRoot = GetArchiveRoot(mod, gamePath);
                     Directory.CreateDirectory(archiveRoot);
                     await InstallArchiveAsync(temp, archiveRoot, mod, ct);
                 }
@@ -2906,7 +2906,31 @@ public sealed class ModService
         if (string.IsNullOrWhiteSpace(gamePath))
             throw new InvalidOperationException("Set the The Long Drive game directory first.");
 
-        return Path.GetFullPath(gamePath);
+        var fullGamePath = Path.GetFullPath(gamePath);
+
+        // Core loader archives (for example the BepInEx base package) are
+        // intentionally installed into the game root because they contain the
+        // loader's own directory structure (BepInEx\\core, config, etc.).
+        if (mod.IsCoreLoader)
+            return fullGamePath;
+
+        // Ordinary mod ZIPs are never extracted directly next to
+        // TheLongDrive.exe. Route classic 2023/TLDLoader packages to the
+        // Documents Mods folder, and BepInEx packages to BepInEx/plugins.
+        if (AppConfig.IsLegacyGameVersion(mod.SupportedGameVersion) ||
+            IsLegacyGameInstallation(fullGamePath) ||
+            HasLegacyTldModLoader(fullGamePath))
+        {
+            return Path.GetFullPath(AppConfig.DocumentsModsPath);
+        }
+
+        var resolvedModsPath = ResolveModsPath(fullGamePath);
+        if (!string.IsNullOrWhiteSpace(resolvedModsPath))
+            return Path.GetFullPath(resolvedModsPath);
+
+        // Last-resort safety target: a dedicated mod directory outside the
+        // game root is preferable to ever putting a DLL beside the EXE.
+        return Path.GetFullPath(AppConfig.DocumentsModsPath);
     }
 
     private async Task InstallArchiveAsync(
@@ -2991,10 +3015,23 @@ public sealed class ModService
                         .Replace('/', Path.DirectorySeparatorChar)
                         .TrimStart(Path.DirectorySeparatorChar);
 
+                    var bepInExPluginPrefix =
+                        "BepInEx" + Path.DirectorySeparatorChar + "plugins" + Path.DirectorySeparatorChar;
                     if (relative.StartsWith(
+                        bepInExPluginPrefix,
+                        StringComparison.OrdinalIgnoreCase))
+                    {
+                        // When the archive already contains a BepInEx/plugins
+                        // prefix, strip it because the selected install root is
+                        // already GamePath\\BepInEx\\plugins.
+                        relative = relative[bepInExPluginPrefix.Length..];
+                    }
+                    else if (relative.StartsWith(
                         "Mods" + Path.DirectorySeparatorChar,
                         StringComparison.OrdinalIgnoreCase))
                     {
+                        // Likewise, strip an explicit Mods/ prefix when the
+                        // selected install root is Documents\\TheLongDrive\\Mods.
                         relative = relative[5..];
                     }
 
@@ -3003,6 +3040,9 @@ public sealed class ModService
                     {
                         relative = relative[wrapperRoot.Length..];
                     }
+
+                    if (string.IsNullOrWhiteSpace(relative))
+                        throw new InvalidDataException("Archive contains an invalid empty relative file path.");
 
                     if (!extractedPaths.Add(relative))
                         throw new InvalidDataException("Archive contains duplicate file paths.");
