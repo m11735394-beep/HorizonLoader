@@ -4371,7 +4371,7 @@ public sealed class ModService
         var root = GetInstallRoot(mod, modsPath, gamePath);
         var relative = !string.IsNullOrWhiteSpace(mod.InstallPath) ? mod.InstallPath : mod.FileName;
         if (string.IsNullOrWhiteSpace(relative))
-            throw new InvalidOperationException($"Mod \\"{mod.Name}\\" has no install path.");
+            throw new InvalidOperationException($"Mod \"{mod.Name}\" has no install path.");
         var target = Path.GetFullPath(Path.Combine(root, relative));
         var safeRoot = root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
         if (!target.StartsWith(safeRoot, StringComparison.OrdinalIgnoreCase))
