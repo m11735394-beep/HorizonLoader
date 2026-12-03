@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Net.Http;
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -55,13 +56,25 @@ public sealed class ModService
         public string? BackupDisabledPath { get; set; }
     }
 
+    public static HttpClient SharedHttpClient => Http;
     private static readonly HttpClient Http = CreateHttpClient();
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
     private static HttpClient CreateHttpClient()
     {
-        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(90) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("HorizonLoader/1.0");
+        var handler = new SocketsHttpHandler
+        {
+            AutomaticDecompression = DecompressionMethods.All,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+            MaxConnectionsPerServer = 8,
+            ConnectTimeout = TimeSpan.FromSeconds(15)
+        };
+        var client = new HttpClient(handler)
+        {
+            Timeout = TimeSpan.FromSeconds(90)
+        };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("HorizonLoader/1.1");
+        client.DefaultRequestHeaders.Accept.ParseAdd("application/json, image/*, text/plain, */*");
         return client;
     }
 
@@ -447,6 +460,7 @@ public sealed class ModService
 
                 var resolved = await ResolveModBannerUrlAsync(mod, ct);
                 mod.ImageUrl = resolved;
+                mod.BannerUrl = resolved;
             }
             catch (OperationCanceledException)
             {
@@ -1822,7 +1836,7 @@ public sealed class ModService
         return mod.DownloadUrl;
     }
 
-    public async Task DownloadModAsync(ModItem mod, string modsPath, string gamePath, CancellationToken ct = default)
+    public async Task DownloadModAsync(ModItem mod, string modsPath, string gamePath, CancellationToken ct = default, bool allowLegacy = false)
     {
         if (string.IsNullOrWhiteSpace(mod.DownloadUrl) &&
             TryGetGitHubRepository(mod.SourceUrl, mod.Id) is null)
@@ -1833,7 +1847,7 @@ public sealed class ModService
         var downloadUrl = await ResolveDownloadUrlAsync(mod, ct);
         mod.DownloadUrl = downloadUrl;
 
-        if (string.Equals(mod.SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(mod.SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase) && !allowLegacy)
             throw new InvalidOperationException($"The mod \"{mod.Name}\" is marked {AppConfig.LegacyBuild} and is not safe for {AppConfig.CurrentTestBuild}.");
 
         if (mod.InstallMode == "Plugin" && !DetectModLoader(gamePath).IsBepInEx)
@@ -2414,6 +2428,103 @@ public sealed class ModService
         }, ct);
 
         mod.IsEnabled = enabled;
+    }
+
+    public async Task<int> GetCurrentSteamPlayersAsync(CancellationToken ct = default)
+    {
+        const string endpoint = "https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid=1017180";
+        using var response = await Http.GetAsync(endpoint, HttpCompletionOption.ResponseHeadersRead, ct);
+        response.EnsureSuccessStatusCode();
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+        using var document = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+        return document.RootElement.TryGetProperty("response", out var payload) &&
+               payload.TryGetProperty("player_count", out var count) &&
+               count.TryGetInt32(out var players) ? Math.Max(0, players) : 0;
+    }
+
+    public async Task EnsureLegacySupportAsync(IEnumerable<ModItem> catalog, string gamePath, string modsPath, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(gamePath))
+            throw new InvalidOperationException("Set the The Long Drive game directory first.");
+
+        var loader = catalog.FirstOrDefault(mod =>
+            mod.IsCoreLoader &&
+            string.Equals(mod.SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase) &&
+            (mod.Name.Contains("TLDModLoader", StringComparison.OrdinalIgnoreCase) ||
+             mod.Name.Contains("version.dll", StringComparison.OrdinalIgnoreCase) ||
+             mod.Name.Contains("winhttp.dll", StringComparison.OrdinalIgnoreCase)))
+            ?? catalog.FirstOrDefault(mod =>
+                string.Equals(mod.SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase) &&
+                (mod.Name.Contains("TLDModLoader", StringComparison.OrdinalIgnoreCase) ||
+                 mod.Name.Contains("version.dll", StringComparison.OrdinalIgnoreCase) ||
+                 mod.Name.Contains("winhttp.dll", StringComparison.OrdinalIgnoreCase)));
+
+        if (loader is not null && !loader.IsInstalled)
+            await DownloadModAsync(loader, modsPath, gamePath, ct, allowLegacy: true);
+
+        await UnblockLegacyModsAsync(gamePath, ct);
+    }
+
+    public Task<int> UnblockLegacyModsAsync(string gamePath, CancellationToken ct = default) =>
+        Task.Run(() =>
+        {
+            var roots = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { AppConfig.DocumentsModsPath };
+            if (!string.IsNullOrWhiteSpace(gamePath))
+                roots.Add(Path.Combine(gamePath, "Mods"));
+
+            var changed = 0;
+            foreach (var root in roots)
+            {
+                if (!Directory.Exists(root)) continue;
+                foreach (var file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var ext = Path.GetExtension(file);
+                    if (!ext.Equals(".dll", StringComparison.OrdinalIgnoreCase) &&
+                        !ext.Equals(".zip", StringComparison.OrdinalIgnoreCase) &&
+                        !ext.Equals(".disabled", StringComparison.OrdinalIgnoreCase)) continue;
+                    try
+                    {
+                        File.SetAttributes(file, FileAttributes.Normal);
+                        try { File.Delete(file + ":Zone.Identifier"); } catch { }
+                        changed++;
+                    }
+                    catch { }
+                }
+            }
+            return changed;
+        }, ct);
+
+    public sealed record ModPackItem(string Id, string Name, string Version, string SourceUrl, string DownloadUrl);
+    public sealed record ModPackInfo(string GameVersion, IReadOnlyList<ModPackItem> Mods);
+
+    public static string CreateModPackCode(IEnumerable<ModItem> installedMods, string gameVersion)
+    {
+        var payload = new ModPackInfo(gameVersion,
+            installedMods.Where(mod => mod.IsInstalled && mod.IsEnabled)
+                .Select(mod => new ModPackItem(mod.Id, mod.Name, mod.Version, mod.SourceUrl, mod.DownloadUrl)).ToList());
+        var json = JsonSerializer.Serialize(payload, JsonOptions);
+        using var output = new MemoryStream();
+        using (var gzip = new GZipStream(output, CompressionLevel.Fastest, true))
+        using (var writer = new StreamWriter(gzip, Encoding.UTF8, leaveOpen: true))
+            writer.Write(json);
+        return "HLD-PACK-" + Convert.ToBase64String(output.ToArray()).Replace("+", "-").Replace("/", "_").TrimEnd('=');
+    }
+
+    public static ModPackInfo ParseModPackCode(string code)
+    {
+        if (string.IsNullOrWhiteSpace(code) || !code.StartsWith("HLD-PACK-", StringComparison.Ordinal))
+            throw new InvalidDataException("Невірний код збірки HLD-PACK.");
+        var encoded = code[9..].Replace("-", "+").Replace("_", "/");
+        encoded = encoded.PadRight(encoded.Length + ((4 - encoded.Length % 4) % 4), '=');
+        var bytes = Convert.FromBase64String(encoded);
+        using var input = new MemoryStream(bytes);
+        using var gzip = new GZipStream(input, CompressionMode.Decompress);
+        using var reader = new StreamReader(gzip, Encoding.UTF8);
+        var payload = JsonSerializer.Deserialize<ModPackInfo>(reader.ReadToEnd(), JsonOptions);
+        if (payload is null || payload.Mods.Count == 0)
+            throw new InvalidDataException("Збірка не містить увімкнених модів.");
+        return payload;
     }
 
     public async Task<bool> BackupSavesAsync(CancellationToken ct = default)
