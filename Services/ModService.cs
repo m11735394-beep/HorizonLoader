@@ -3053,8 +3053,6 @@ public sealed class ModService
             // without changing the user's saved checkbox state.
             ClearGameTemporaryLogs(gamePath);
 
-            if (autoProfile?.OptimizeBepInExLogging == true)
-                ApplyBepInExLoggingOptimization(gamePath, new AppConfig(), forceOptimize: true);
         }
 
         if (hasGameDirectory)
