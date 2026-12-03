@@ -2300,7 +2300,7 @@ public sealed class ModService
                 {
                     if (IsArchivePackage(mod))
                 {
-                    var archiveState = GetArchiveInstallState(mod, gamePath);
+                    var archiveState = GetArchiveInstallState(mod);
                     result.Add((mod, archiveState.IsInstalled, archiveState.IsEnabled));
                     continue;
                 }
@@ -3090,9 +3090,7 @@ public sealed class ModService
         return true;
     }
 
-    private static (bool IsInstalled, bool IsEnabled) GetArchiveInstallState(
-        ModItem mod,
-        string gamePath)
+    private static (bool IsInstalled, bool IsEnabled) GetArchiveInstallState(ModItem mod)
     {
         if (!TryReadArchiveManifest(mod, out var manifest) || manifest is null)
             return (false, false);
@@ -3748,7 +3746,10 @@ public sealed class ModService
                bytes[peOffset + 3] == 0;
     }
 
-    private static bool ReferencesAssembly(Stream assemblyStream, string assemblyNamePrefix)
+    private static bool ReferencesAssembly(
+        Stream assemblyStream,
+        string assemblyNamePrefix,
+        bool exactName = false)
     {
         if (assemblyStream is null || !assemblyStream.CanRead || string.IsNullOrWhiteSpace(assemblyNamePrefix))
             return false;
@@ -3764,7 +3765,9 @@ public sealed class ModService
             {
                 var reference = metadata.GetAssemblyReference(handle);
                 var name = metadata.GetString(reference.Name);
-                if (name.StartsWith(assemblyNamePrefix, StringComparison.OrdinalIgnoreCase))
+                if (exactName
+                    ? string.Equals(name, assemblyNamePrefix, StringComparison.OrdinalIgnoreCase)
+                    : name.StartsWith(assemblyNamePrefix, StringComparison.OrdinalIgnoreCase))
                     return true;
             }
         }
@@ -3777,7 +3780,10 @@ public sealed class ModService
         return false;
     }
 
-    private static bool ReferencesAssembly(string assemblyPath, string assemblyNamePrefix)
+    private static bool ReferencesAssembly(
+        string assemblyPath,
+        string assemblyNamePrefix,
+        bool exactName = false)
     {
         if (string.IsNullOrWhiteSpace(assemblyPath) || !File.Exists(assemblyPath))
             return false;
@@ -3785,7 +3791,7 @@ public sealed class ModService
         try
         {
             using var stream = File.OpenRead(assemblyPath);
-            return ReferencesAssembly(stream, assemblyNamePrefix);
+            return ReferencesAssembly(stream, assemblyNamePrefix, exactName);
         }
         catch (IOException) { return false; }
         catch (UnauthorizedAccessException) { return false; }
@@ -3795,7 +3801,7 @@ public sealed class ModService
         ReferencesAssembly(assemblyPath, "BepInEx");
 
     private static bool ReferencesTldLoaderAssembly(string assemblyPath) =>
-        ReferencesAssembly(assemblyPath, "TLDLoader");
+        ReferencesAssembly(assemblyPath, "TLDLoader", exactName: true);
 
     private static (bool BepInEx, bool TldLoader) GetArchiveAssemblyReferences(string archivePath)
     {
@@ -3828,7 +3834,8 @@ public sealed class ModService
 
                 image.Position = 0;
                 result.BepInEx |= ReferencesAssembly(image, "BepInEx");
-                result.TldLoader |= ReferencesAssembly(image, "TLDLoader");
+                image.Position = 0;
+                result.TldLoader |= ReferencesAssembly(image, "TLDLoader", exactName: true);
                 if (result.BepInEx && result.TldLoader)
                     break;
             }
@@ -3921,11 +3928,8 @@ public sealed class ModService
 
         var referencesBepInEx = ReferencesBepInExAssembly(source);
         var referencesTldLoader = ReferencesTldLoaderAssembly(source);
-        var detectedType = DetectDllLoaderType(source);
         var useBepInEx = IsBepInExInstallTarget(gamePath, modsPath, targetGameVersion) ||
-            referencesBepInEx ||
-            detectedType == DllLoaderType.BepInEx ||
-            detectedType == DllLoaderType.Hybrid;
+            referencesBepInEx;
 
         string targetRoot;
         if (useBepInEx)
@@ -3934,8 +3938,7 @@ public sealed class ModService
         }
         else if (AppConfig.IsLegacyGameVersion(targetGameVersion) &&
                  referencesTldLoader &&
-                 !referencesBepInEx &&
-                 detectedType != DllLoaderType.Hybrid)
+                 !referencesBepInEx)
         {
             targetRoot = Path.GetFullPath(AppConfig.DocumentsModsPath);
         }
@@ -5081,7 +5084,8 @@ public sealed class ModService
         string modsPath,
         string gamePath,
         CancellationToken ct = default,
-        Action<ModItem>? onDownloadStarted = null)
+        Action<ModItem>? onDownloadStarted = null,
+        string? targetGameVersion = null)
     {
         if (!Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
             throw new InvalidOperationException("Enter a valid http:// or https:// URL.");
@@ -5141,7 +5145,7 @@ public sealed class ModService
             SupportedGameVersion = AppConfig.CurrentTestBuild, IsLiveDiscovery = true
         };
         onDownloadStarted?.Invoke(mod);
-        await DownloadModAsync(mod, modsPath, gamePath, ct);
+        await DownloadModAsync(mod, modsPath, gamePath, ct, targetGameVersion: targetGameVersion);
         return mod;
     }
 

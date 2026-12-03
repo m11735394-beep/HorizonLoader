@@ -1453,7 +1453,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 {
                     resolvedMod.Language = Language;
                     BeginDownloadTracking(resolvedMod);
-                });
+                },
+                targetGameVersion: Config.TargetGameVersion);
             Mods.Add(mod);
             CustomModUrl = string.Empty;
             RebuildDerivedLists();
@@ -1617,7 +1618,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             try
             {
                 await _modService.RefreshInstallationStateAsync(
-                    Mods, Config.ModsPath, Config.GamePath, _shutdown.Token);
+                    Mods, Config.ModsPath, Config.GamePath, _shutdown.Token,
+                    targetGameVersion: Config.TargetGameVersion);
                 RebuildDerivedLists();
             }
             catch { }
