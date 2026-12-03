@@ -475,7 +475,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
         CatalogRows.Clear();
         var filtered = ModsView.Cast<ModItem>().ToList();
         for (var i = 0; i < filtered.Count; i += 5)
-            CatalogRows.Add(new ObservableCollection<ModItem>(filtered.Skip(i).Take(5)));
+        {
+            var row = new ObservableCollection<ModItem>();
+            var end = Math.Min(i + 5, filtered.Count);
+            for (var j = i; j < end; j++)
+                row.Add(filtered[j]);
+            CatalogRows.Add(row);
+        }
     }
 
     private void RebuildDashboardTiles()
