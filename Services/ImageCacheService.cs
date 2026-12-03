@@ -14,6 +14,8 @@ public sealed class ImageCacheService
     public ImageCacheService(HttpClient httpClient, string cacheDirectory)
     {
         _httpClient = httpClient;
+        if (_httpClient.DefaultRequestHeaders.UserAgent.Count == 0)
+            _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("HorizonLoader/1.1");
         _cacheDirectory = cacheDirectory;
         Directory.CreateDirectory(_cacheDirectory);
     }
