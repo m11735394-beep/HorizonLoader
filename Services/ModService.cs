@@ -2103,22 +2103,23 @@ public sealed class ModService
             return new(false, "Game directory not found", string.Empty, false);
 
         var winHttp = Path.Combine(gamePath, "winhttp.dll");
-        var tldLoaderDll = Path.Combine(gamePath, "TheLongDrive_Data", "Managed", "TLDLoader.dll");
         var tldLoaderFolder = Path.Combine(gamePath, "TLDModLoader");
-        var hasTldLoader = HasLegacyTldModLoader(gamePath);
+        var activeLegacyEntryPoint = GetActiveLegacyTldLoaderEntryPoint(gamePath);
+        var hasActiveTldLoader = !string.IsNullOrWhiteSpace(activeLegacyEntryPoint);
 
-        // BepInEx is detected from its Doorstop bootstrap. The official
-        // classic loader is managed and does not publish a root version.dll.
+        // A managed TLDLoader.dll is only an installed payload, not proof that
+        // the game can enter it. Require version.dll or a patched Assembly-CSharp
+        // that contains an exact AssemblyRef to TLDLoader before reporting it.
         if (File.Exists(winHttp))
         {
-            var status = hasTldLoader
+            var status = hasActiveTldLoader
                 ? "BepInEx 5 + TLDLoader detected • dual loader"
-                : "BepInEx detected • winhttp.dll";
-            return new(true, status, hasTldLoader ? tldLoaderDll : winHttp, true);
+                : "BepInEx 5 detected";
+            return new(true, status, activeLegacyEntryPoint ?? winHttp, true);
         }
 
-        if (hasTldLoader)
-            return new(true, "TLDLoader detected • managed legacy loader", tldLoaderDll, false);
+        if (hasActiveTldLoader)
+            return new(true, "TLDLoader detected • active game entry point", activeLegacyEntryPoint!, false);
 
         if (Directory.Exists(tldLoaderFolder))
             return new(true, "TLDModLoader detected • legacy loader", tldLoaderFolder, false);
@@ -5034,6 +5035,28 @@ public sealed class ModService
         var managedRoot = Path.Combine(gamePath, "TheLongDrive_Data", "Managed");
         return File.Exists(Path.Combine(managedRoot, "TLDLoader.dll")) &&
                Directory.Exists(Path.Combine(managedRoot, "TLDLoader_Core"));
+    }
+
+    private static string? GetActiveLegacyTldLoaderEntryPoint(string gamePath)
+    {
+        if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath))
+            return null;
+
+        var managedRoot = Path.Combine(gamePath, "TheLongDrive_Data", "Managed");
+        var tldLoaderAssembly = Path.Combine(managedRoot, "TLDLoader.dll");
+
+        // An entry point without the managed loader payload cannot load TLDLoader.
+        if (!File.Exists(tldLoaderAssembly))
+            return null;
+
+        var nativeEntryPoint = Path.Combine(gamePath, "version.dll");
+        if (File.Exists(nativeEntryPoint))
+            return nativeEntryPoint;
+
+        var assemblyCSharp = Path.Combine(managedRoot, "Assembly-CSharp.dll");
+        return ReferencesAssembly(assemblyCSharp, "TLDLoader", exactName: true)
+            ? assemblyCSharp
+            : null;
     }
 
     private static bool IsLegacyGameInstallation(string gamePath)

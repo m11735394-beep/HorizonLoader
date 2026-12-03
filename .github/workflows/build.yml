@@ -539,6 +539,14 @@ jobs:
           $appConfig = Get-Content -Raw "Models/AppConfig.cs"
           $imageCache = Get-Content -Raw "Services/ImageCacheService.cs"
 
+          if ($modService -notmatch 'GetActiveLegacyTldLoaderEntryPoint' -or
+              $modService -notmatch 'File\.Exists\(nativeEntryPoint\)' -or
+              $modService -notmatch 'ReferencesAssembly\(assemblyCSharp, "TLDLoader", exactName: true\)' -or
+              $modService -notmatch 'BepInEx 5 detected' -or
+              $modService -match 'var hasTldLoader = HasLegacyTldModLoader\(gamePath\)') {
+            throw "TLDLoader status must require a real version.dll or patched Assembly-CSharp entry point."
+          }
+
           if ($modService -notmatch 'pluginAssemblies = manifest\.Files' -or
               $modService -notmatch 'Path\.GetExtension\(file\.RelativePath\)\.Equals\("\.dll"' -or
               $modService -notmatch 'File\.Move\(path\.Active, path\.Disabled\)' -or
