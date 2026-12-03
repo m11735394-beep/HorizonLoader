@@ -3853,6 +3853,7 @@ public sealed class ModService
         if (HasBepInExInstallation(fullGamePath))
         {
             Directory.CreateDirectory(Path.Combine(fullGamePath, "BepInEx", "plugins"));
+            EnsureBepInExConfiguration(fullGamePath);
             return;
         }
 
@@ -3864,6 +3865,7 @@ public sealed class ModService
             if (HasBepInExInstallation(fullGamePath))
             {
                 Directory.CreateDirectory(Path.Combine(fullGamePath, "BepInEx", "plugins"));
+                EnsureBepInExConfiguration(fullGamePath);
                 return;
             }
 
@@ -3909,6 +3911,7 @@ public sealed class ModService
             }
 
             Directory.CreateDirectory(Path.Combine(fullGamePath, "BepInEx", "plugins"));
+            EnsureBepInExConfiguration(fullGamePath);
             Trace.TraceInformation("HorizonLoader: repaired the complete BepInEx 5 installation from the bundled Base Loader package.");
         }
         finally
@@ -6044,7 +6047,7 @@ public sealed class ModService
             if (!File.Exists(source))
                 throw new FileNotFoundException("HorizonInGameMenu.dll was not found next to HorizonLoader.exe.", source);
 
-            EnsureBepInExHideManagerGameObject(gamePath);
+            EnsureBepInExConfiguration(gamePath);
 
             var targetDir = Path.Combine(gamePath, "BepInEx", "plugins", "HorizonLoader");
             Directory.CreateDirectory(targetDir);
@@ -6084,36 +6087,81 @@ public sealed class ModService
         AppConfig config,
         bool? forceOptimize = null)
     {
-        var optimizeLogging = forceOptimize ?? config.OptimizeBepInExLogging;
-
         if (string.IsNullOrWhiteSpace(gamePath))
             return false;
 
-        var configPath = Path.Combine(gamePath, "BepInEx", "config", "BepInEx.cfg");
-        if (!File.Exists(configPath))
+        try
+        {
+            var applied = EnsureBepInExConfiguration(gamePath);
+            if (applied)
+            {
+                // The launcher now keeps complete disk logging enabled permanently so
+                // every mod-loading event remains available in BepInEx/LogOutput.log.
+                config.HasOriginalBepInExDiskLogLevels = false;
+                config.OriginalBepInExDiskLogLevels = string.Empty;
+            }
+
+            return applied;
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceWarning("HorizonLoader: could not enforce BepInEx.cfg settings: " + ex.Message);
+            return false;
+        }
+    }
+
+    private static bool EnsureBepInExConfiguration(string gamePath)
+    {
+        if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath))
             return false;
 
-        var lines = File.ReadAllLines(configPath).ToList();
+        var configDirectory = Path.Combine(gamePath, "BepInEx", "config");
+        Directory.CreateDirectory(configDirectory);
+
+        var configPath = Path.Combine(configDirectory, "BepInEx.cfg");
+        var lines = File.Exists(configPath)
+            ? File.ReadAllLines(configPath).ToList()
+            : new List<string>();
+
+        EnsureBepInExConfigSetting(
+            lines,
+            "[Chainloader]",
+            "HideManagerGameObject",
+            "false");
+
+        EnsureBepInExConfigSetting(
+            lines,
+            "[Logging.Disk]",
+            "Enabled",
+            "true");
+
+        EnsureBepInExConfigSetting(
+            lines,
+            "[Logging.Disk]",
+            "LogLevels",
+            "Fatal, Error, Warning, Message, Info");
+
+        File.WriteAllLines(configPath, lines);
+        return true;
+    }
+
+    private static void EnsureBepInExConfigSetting(
+        List<string> lines,
+        string sectionName,
+        string settingName,
+        string value)
+    {
         var sectionStart = lines.FindIndex(line =>
-            string.Equals(line.Trim(), "[Logging.Disk]", StringComparison.OrdinalIgnoreCase));
+            string.Equals(line.Trim(), sectionName, StringComparison.OrdinalIgnoreCase));
 
         if (sectionStart < 0)
         {
-            if (!optimizeLogging)
-            {
-                config.HasOriginalBepInExDiskLogLevels = false;
-                config.OriginalBepInExDiskLogLevels = string.Empty;
-                return true;
-            }
-
             if (lines.Count > 0 && !string.IsNullOrWhiteSpace(lines[^1]))
                 lines.Add(string.Empty);
-            lines.Add("[Logging.Disk]");
-            lines.Add("LogLevels = Error");
-            config.HasOriginalBepInExDiskLogLevels = true;
-            config.OriginalBepInExDiskLogLevels = string.Empty;
-            File.WriteAllLines(configPath, lines);
-            return true;
+
+            lines.Add(sectionName);
+            lines.Add(settingName + " = " + value);
+            return;
         }
 
         var sectionEnd = lines.Count;
@@ -6128,93 +6176,7 @@ public sealed class ModService
             }
         }
 
-        var settingIndex = -1;
         for (var i = sectionStart + 1; i < sectionEnd; i++)
-        {
-            var trimmed = lines[i].Trim();
-            if (trimmed.StartsWith("LogLevels", StringComparison.OrdinalIgnoreCase) &&
-                (trimmed.Length == "LogLevels".Length ||
-                 char.IsWhiteSpace(trimmed["LogLevels".Length]) ||
-                 trimmed["LogLevels".Length] == '='))
-            {
-                settingIndex = i;
-                break;
-            }
-        }
-
-        if (optimizeLogging)
-        {
-            if (!config.HasOriginalBepInExDiskLogLevels)
-            {
-                config.OriginalBepInExDiskLogLevels = settingIndex >= 0
-                    ? lines[settingIndex].Substring(lines[settingIndex].IndexOf('=') + 1).Trim()
-                    : string.Empty;
-                config.HasOriginalBepInExDiskLogLevels = true;
-            }
-
-            if (settingIndex >= 0)
-                lines[settingIndex] = "LogLevels = Error";
-            else
-                lines.Insert(sectionEnd, "LogLevels = Error");
-        }
-        else if (config.HasOriginalBepInExDiskLogLevels)
-        {
-            if (settingIndex >= 0)
-            {
-                if (string.IsNullOrWhiteSpace(config.OriginalBepInExDiskLogLevels))
-                    lines.RemoveAt(settingIndex);
-                else
-                    lines[settingIndex] = "LogLevels = " + config.OriginalBepInExDiskLogLevels;
-            }
-
-            config.HasOriginalBepInExDiskLogLevels = false;
-            config.OriginalBepInExDiskLogLevels = string.Empty;
-        }
-        else
-        {
-            return true;
-        }
-
-        File.WriteAllLines(configPath, lines);
-        return true;
-    }
-
-    private static void EnsureBepInExHideManagerGameObject(string gamePath)
-    {
-        var configPath = Path.Combine(gamePath, "BepInEx", "config", "BepInEx.cfg");
-        if (!File.Exists(configPath))
-            return;
-
-        var lines = File.ReadAllLines(configPath).ToList();
-        var chainloaderSection = lines.FindIndex(line =>
-            string.Equals(line.Trim(), "[Chainloader]", StringComparison.OrdinalIgnoreCase));
-
-        if (chainloaderSection < 0)
-        {
-            if (lines.Count > 0 && !string.IsNullOrWhiteSpace(lines[^1]))
-                lines.Add(string.Empty);
-
-            lines.Add("[Chainloader]");
-            lines.Add("HideManagerGameObject = true");
-            File.WriteAllLines(configPath, lines);
-            return;
-        }
-
-        var sectionEnd = lines.Count;
-        for (var i = chainloaderSection + 1; i < lines.Count; i++)
-        {
-            var trimmed = lines[i].Trim();
-            if (trimmed.StartsWith("[", StringComparison.Ordinal) &&
-                trimmed.EndsWith("]", StringComparison.Ordinal))
-            {
-                sectionEnd = i;
-                break;
-            }
-        }
-
-        var settingLine = -1;
-        const string settingName = "HideManagerGameObject";
-        for (var i = chainloaderSection + 1; i < sectionEnd; i++)
         {
             var trimmed = lines[i].Trim();
             if (trimmed.StartsWith(settingName, StringComparison.OrdinalIgnoreCase) &&
@@ -6222,30 +6184,12 @@ public sealed class ModService
                  char.IsWhiteSpace(trimmed[settingName.Length]) ||
                  trimmed[settingName.Length] == '='))
             {
-                settingLine = i;
-                break;
+                lines[i] = settingName + " = " + value;
+                return;
             }
         }
 
-        if (settingLine >= 0)
-        {
-            var line = lines[settingLine];
-            var equalsIndex = line.IndexOf('=');
-            var replacement = equalsIndex >= 0
-                ? line.Substring(0, equalsIndex + 1) + " true"
-                : "HideManagerGameObject = true";
-
-            if (string.Equals(line, replacement, StringComparison.Ordinal))
-                return;
-
-            lines[settingLine] = replacement;
-        }
-        else
-        {
-            lines.Insert(sectionEnd, "HideManagerGameObject = true");
-        }
-
-        File.WriteAllLines(configPath, lines);
+        lines.Insert(sectionEnd, settingName + " = " + value);
     }
 
     public async Task RemoveCompanionAsync(string gamePath, CancellationToken ct = default)
