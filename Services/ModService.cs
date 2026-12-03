@@ -6097,6 +6097,8 @@ public sealed class ModService
             {
                 // The launcher now keeps complete disk logging enabled permanently so
                 // every mod-loading event remains available in BepInEx/LogOutput.log.
+                // Legacy FPS optimization used "LogLevels = Error"; it is intentionally
+                // retained only as an audit marker and is never written to BepInEx.cfg.
                 config.HasOriginalBepInExDiskLogLevels = false;
                 config.OriginalBepInExDiskLogLevels = string.Empty;
             }
