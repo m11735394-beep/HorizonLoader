@@ -1,0 +1,40 @@
+{
+  "upstream": "https://gitlab.com/KolbenLP/WorkshopTLDMods",
+  "upstream_branch": "WorkshopDatabase8.6",
+  "upstream_commit": "e1775bb76745ac84720960e9e660c4387a59b878",
+  "upstream_version": "3.0.3",
+  "license_file": null,
+  "runtime_model": "Managed TLDLoader.dll + Unity resource directories; this upstream branch does not publish version.dll.",
+  "files": [
+    {
+      "path": "tools/tldmodloader/TLDLoader.dll",
+      "source": "Workshop/TLDLoader.dll",
+      "size": 356864,
+      "sha256": "c99cb87b5185d57d619232a56e7e6cb302f8eb5ae6c7b845477bd8a7d648fb31"
+    },
+    {
+      "path": "tools/tldmodloader/TLDLoader_Core/core.unity3d",
+      "source": "TLDPatcherNew.zip!/TLDLoader_Core/core.unity3d",
+      "size": 110752,
+      "sha256": "23020e1cdafea6bf52b1310450f24c5526e6a9c5a2b0c8a6849b3eb450ed8e42"
+    },
+    {
+      "path": "tools/tldmodloader/TLDLoader_Settings/settingsui.unity3d",
+      "source": "TLDPatcherNew.zip!/TLDLoader_Settings/settingsui.unity3d",
+      "size": 244159,
+      "sha256": "11d4e8fa2a66c0ef86971e6da315d1e7d2eee5bccf207b449f087d50dd318e1d"
+    },
+    {
+      "path": "tools/tldmodloader/ModLoader/start.sh",
+      "source": "ModLoader.zip!/ModLoader/start.sh",
+      "size": 364,
+      "sha256": "6e7d14b1cf70dc892099b5a07eebbe8f2f7d2074562c6d3a951edb547dfafbcb"
+    },
+    {
+      "path": "tools/tldmodloader/ModLoader/TLDWorkshop.exe",
+      "source": "ModLoader.zip!/ModLoader/TLDWorkshop.exe",
+      "size": 668672,
+      "sha256": "ddb1aa70731400d71abc837481f19199485619415fcb00b9ac77fdd42fafbeeb"
+    }
+  ]
+}
