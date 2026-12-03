@@ -1480,7 +1480,7 @@ public sealed class ModService
                     var manifest = File.ReadAllText(manifestPath);
                     var betaMatch = Regex.Match(
                         manifest,
-                        @"""BetaKey""s*""([^""]*)""",
+                        @"""BetaKey""\s*""([^""]*)""",
                         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
                     return betaMatch.Success && !string.IsNullOrWhiteSpace(betaMatch.Groups[1].Value)
