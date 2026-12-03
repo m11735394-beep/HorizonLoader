@@ -248,7 +248,7 @@ def is_valid_mod_payload(filename, data):
         if len(data) < 64 or data[:2] != b"MZ":
             return False
         pe_offset = int.from_bytes(data[0x3C:0x40], "little")
-        return 0x40 <= pe_offset <= len(data) - 4 and data[pe_offset:pe_offset + 4] == b"PE\\0\\0"
+        return 0x40 <= pe_offset <= len(data) - 4 and data[pe_offset:pe_offset + 4] == b"PE\0\0"
 
     if extension == ".zip":
         try:
