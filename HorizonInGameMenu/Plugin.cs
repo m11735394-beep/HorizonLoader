@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Reflection;
 using System.Net.Http;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
@@ -123,6 +124,12 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private float _statusFallbackAt;
     private float _nextPluginToastAt;
     private bool _pluginStatusCheckStarted;
+    private bool _embeddedLegacyLoaderStarted;
+    private Assembly? _tldLoaderAssembly;
+    private Type? _tldLoaderModType;
+    private readonly List<LegacyTldModRuntime> _embeddedLegacyMods = new List<LegacyTldModRuntime>();
+    private readonly HashSet<string> _embeddedLegacyModDlls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _legacyModErrorKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private const float PluginToastLifetime = 7.2f;
 
     private Texture2D? _windowTexture;
@@ -183,6 +190,10 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         SceneManager.sceneLoaded += OnSceneLoaded;
         _statusFallbackAt = Time.unscaledTime + 8f;
 
+        // Give BepInEx/Unity one frame to finish startup, then bootstrap the
+        // classic TLDLoader runtime from the game's Managed directory.
+        StartCoroutine(InitializeEmbeddedLegacyLoader());
+
         _ = LoadCatalogInBackground(false);
     }
 
@@ -197,6 +208,16 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         {
             StartPluginStatusCheck();
         }
+    }
+
+    private IEnumerator InitializeEmbeddedLegacyLoader()
+    {
+        if (_embeddedLegacyLoaderStarted)
+            yield break;
+
+        // Wait until Unity has completed the first frame after BepInEx loaded us.
+        yield return null;
+        LoadEmbeddedLegacyMods();
     }
 
     private void StartPluginStatusCheck()
@@ -376,7 +397,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
         private void QueueLegacyModStatuses(HashSet<string> seenNames)
     {
-        var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "TheLongDrive", "Mods");
+        var root = GetLegacyTldModsDirectory();
         if (!Directory.Exists(root)) return;
 
         var lines = ReadLegacyLoaderLogLines();
@@ -391,6 +412,12 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
         foreach (var path in files)
         {
+            var fullPath = string.Empty;
+            try { fullPath = Path.GetFullPath(path); } catch { }
+
+            if (!string.IsNullOrWhiteSpace(fullPath) && _embeddedLegacyModDlls.Contains(fullPath))
+                continue;
+
             var name = Path.GetFileNameWithoutExtension(path);
             if (string.IsNullOrWhiteSpace(name) || !seenNames.Add(name)) continue;
 
@@ -416,6 +443,297 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     "⚠ Не підтверджено: " + name,
                     "Мод знайдений у Documents\\TheLongDrive\\Mods, але output_log.txt не містить однозначного запису про завантаження.",
                     false, true));
+        }
+    }
+
+    private static string GetLegacyTldModsDirectory()
+    {
+        return Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+            "TheLongDrive",
+            "Mods");
+    }
+
+    private void LoadEmbeddedLegacyMods()
+    {
+        if (_embeddedLegacyLoaderStarted)
+            return;
+
+        _embeddedLegacyLoaderStarted = true;
+
+        try
+        {
+            var loaderPath = Path.Combine(
+                Application.dataPath,
+                "Managed",
+                "TLDLoader.dll");
+
+            if (!File.Exists(loaderPath))
+            {
+                _logger?.LogInfo("HorizonLoader: TLDLoader.dll not found at " + loaderPath + "; classic TLDLoader mods will not be started.");
+                return;
+            }
+
+            _tldLoaderAssembly = AppDomain.CurrentDomain.GetAssemblies()
+                .FirstOrDefault(assembly =>
+                {
+                    try
+                    {
+                        return string.Equals(
+                            assembly.GetName().Name,
+                            "TLDLoader",
+                            StringComparison.OrdinalIgnoreCase);
+                    }
+                    catch
+                    {
+                        return false;
+                    }
+                });
+
+            if (_tldLoaderAssembly is null)
+                _tldLoaderAssembly = Assembly.LoadFrom(loaderPath);
+
+            _tldLoaderModType = _tldLoaderAssembly.GetType("TLDLoader.Mod", throwOnError: false);
+            if (_tldLoaderModType is null)
+            {
+                _logger?.LogWarning("HorizonLoader: TLDLoader.dll was loaded but TLDLoader.Mod was not found.");
+                return;
+            }
+
+            var modsRoot = GetLegacyTldModsDirectory();
+            if (!Directory.Exists(modsRoot))
+            {
+                _logger?.LogInfo("HorizonLoader: legacy Mods directory does not exist: " + modsRoot);
+                return;
+            }
+
+            string[] dllPaths;
+            try
+            {
+                dllPaths = Directory.EnumerateFiles(modsRoot, "*.dll", SearchOption.AllDirectories)
+                    .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning("HorizonLoader: cannot enumerate legacy mods: " + ex.Message);
+                return;
+            }
+
+            var loadedAssemblies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var dllPath in dllPaths)
+            {
+                try
+                {
+                    var fullPath = Path.GetFullPath(dllPath);
+                    if (!_embeddedLegacyModDlls.Add(fullPath))
+                        continue;
+
+                    if (string.Equals(
+                        Path.GetFileName(dllPath),
+                        "TLDLoader.dll",
+                        StringComparison.OrdinalIgnoreCase))
+                    {
+                        _embeddedLegacyModDlls.Remove(fullPath);
+                        continue;
+                    }
+
+                    Assembly assembly;
+                    try
+                    {
+                        assembly = Assembly.LoadFrom(fullPath);
+                    }
+                    catch (Exception ex)
+                    {
+                        _embeddedLegacyModDlls.Remove(fullPath);
+                        _logger?.LogWarning("HorizonLoader: failed to load classic mod assembly " +
+                            Path.GetFileName(dllPath) + ": " + ex.Message);
+                        _pendingPluginToasts.Enqueue(new PluginStatusToast(
+                            "✕ Не запустився / Помилка: " + Path.GetFileNameWithoutExtension(dllPath),
+                            FitToastDetail(ex.Message),
+                            false));
+                        continue;
+                    }
+
+                    var assemblyIdentity = assembly.FullName ?? fullPath;
+                    if (!loadedAssemblies.Add(assemblyIdentity))
+                        continue;
+
+                    Type[] types;
+                    try
+                    {
+                        types = assembly.GetTypes();
+                    }
+                    catch (ReflectionTypeLoadException ex)
+                    {
+                        types = ex.Types
+                            .Where(type => type is not null)
+                            .Cast<Type>()
+                            .ToArray();
+
+                        foreach (var loaderError in ex.LoaderExceptions ?? Array.Empty<Exception>())
+                        {
+                            if (loaderError is not null)
+                                _logger?.LogWarning(
+                                    "HorizonLoader: type load warning from " +
+                                    Path.GetFileName(dllPath) + ": " + loaderError.Message);
+                        }
+                    }
+
+                    var successfulTypes = 0;
+                    foreach (var type in types
+                        .Where(type =>
+                            type is not null &&
+                            !type.IsAbstract &&
+                            type.BaseType?.FullName == "TLDLoader.Mod"))
+                    {
+                        try
+                        {
+                            var onLoad = GetLegacyModMethod(type, "OnLoad");
+                            if (onLoad is null)
+                                throw new MissingMethodException(type.FullName, "OnLoad");
+
+                            var instance = Activator.CreateInstance(type);
+                            if (instance is null)
+                                throw new InvalidOperationException("Activator.CreateInstance returned null.");
+
+                            onLoad.Invoke(instance, null);
+
+                            _embeddedLegacyMods.Add(new LegacyTldModRuntime(
+                                Path.GetFileNameWithoutExtension(dllPath),
+                                type.FullName ?? type.Name,
+                                instance,
+                                GetLegacyModMethod(type, "Update"),
+                                GetLegacyModMethod(type, "FixedUpdate"),
+                                GetLegacyModMethod(type, "OnGUI")));
+
+                            successfulTypes++;
+                            _logger?.LogInfo(
+                                "HorizonLoader: started TLDLoader.Mod " +
+                                type.FullName + " from " + Path.GetFileName(dllPath));
+                        }
+                        catch (TargetInvocationException ex)
+                        {
+                            var detail = ex.InnerException ?? ex;
+                            LogLegacyModError(
+                                Path.GetFileNameWithoutExtension(dllPath),
+                                type.FullName ?? type.Name,
+                                "OnLoad",
+                                detail);
+
+                            _pendingPluginToasts.Enqueue(new PluginStatusToast(
+                                "✕ Не запустився / Помилка: " + Path.GetFileNameWithoutExtension(dllPath),
+                                FitToastDetail(detail.Message),
+                                false));
+                        }
+                        catch (Exception ex)
+                        {
+                            LogLegacyModError(
+                                Path.GetFileNameWithoutExtension(dllPath),
+                                type.FullName ?? type.Name,
+                                "OnLoad",
+                                ex);
+
+                            _pendingPluginToasts.Enqueue(new PluginStatusToast(
+                                "✕ Не запустився / Помилка: " + Path.GetFileNameWithoutExtension(dllPath),
+                                FitToastDetail(ex.Message),
+                                false));
+                        }
+                    }
+
+                    if (successfulTypes > 0)
+                    {
+                        _pendingPluginToasts.Enqueue(new PluginStatusToast(
+                            "✓ Запрацювало: " + Path.GetFileNameWithoutExtension(dllPath),
+                            "TLDLoader.Mod запущено через вбудований HorizonLoader runtime.",
+                            true));
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger?.LogWarning(
+                        "HorizonLoader: classic mod scan failed for " +
+                        Path.GetFileName(dllPath) + ": " + ex.Message);
+                }
+            }
+
+            _logger?.LogInfo(
+                "HorizonLoader: embedded TLDLoader runtime started " +
+                _embeddedLegacyMods.Count.ToString(CultureInfo.InvariantCulture) +
+                " classic mod instance(s).");
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogError("HorizonLoader: embedded TLDLoader initialization failed: " + ex);
+        }
+    }
+
+    private static MethodInfo? GetLegacyModMethod(Type type, string methodName)
+    {
+        return type.GetMethod(
+            methodName,
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
+            binder: null,
+            types: Type.EmptyTypes,
+            modifiers: null);
+    }
+
+    private void InvokeLegacyModMethod(LegacyTldModRuntime mod, MethodInfo? method, string methodName)
+    {
+        if (method is null)
+            return;
+
+        try
+        {
+            method.Invoke(mod.Instance, null);
+        }
+        catch (TargetInvocationException ex)
+        {
+            var detail = ex.InnerException ?? ex;
+            LogLegacyModError(mod.AssemblyName, mod.TypeName, methodName, detail);
+        }
+        catch (Exception ex)
+        {
+            LogLegacyModError(mod.AssemblyName, mod.TypeName, methodName, ex);
+        }
+    }
+
+    private void LogLegacyModError(string assemblyName, string typeName, string methodName, Exception ex)
+    {
+        var key = assemblyName + "|" + typeName + "|" + methodName;
+        if (_legacyModErrorKeys.Add(key))
+        {
+            _logger?.LogWarning(
+                "HorizonLoader: TLDLoader.Mod " + typeName +
+                " threw from " + methodName + ": " + ex.Message);
+        }
+    }
+
+    private void UpdateEmbeddedLegacyMods()
+    {
+        for (var i = 0; i < _embeddedLegacyMods.Count; i++)
+        {
+            var mod = _embeddedLegacyMods[i];
+            InvokeLegacyModMethod(mod, mod.UpdateMethod, "Update");
+        }
+    }
+
+    private void FixedUpdateEmbeddedLegacyMods()
+    {
+        for (var i = 0; i < _embeddedLegacyMods.Count; i++)
+        {
+            var mod = _embeddedLegacyMods[i];
+            InvokeLegacyModMethod(mod, mod.FixedUpdateMethod, "FixedUpdate");
+        }
+    }
+
+    private void OnGUIEmbeddedLegacyMods()
+    {
+        for (var i = 0; i < _embeddedLegacyMods.Count; i++)
+        {
+            var mod = _embeddedLegacyMods[i];
+            InvokeLegacyModMethod(mod, mod.OnGuiMethod, "OnGUI");
         }
     }
 
@@ -621,6 +939,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private void Update()
     {
+        UpdateEmbeddedLegacyMods();
+
         var delta = Time.unscaledDeltaTime;
         if (delta > 0.0001f)
         {
@@ -646,6 +966,11 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             if (Input.GetKeyDown(KeyCode.Escape))
                 SetOverlayVisible(false);
         }
+    }
+
+    private void FixedUpdate()
+    {
+        FixedUpdateEmbeddedLegacyMods();
     }
 
     private void LateUpdate()
@@ -719,6 +1044,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private void OnGUI()
     {
+        OnGUIEmbeddedLegacyMods();
+
         if (!_isOpen && _activePluginToasts.Count == 0)
             return;
 
@@ -1869,6 +2196,32 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             Name = name;
             Path = path;
             Enabled = enabled;
+        }
+    }
+
+    private sealed class LegacyTldModRuntime
+    {
+        public string AssemblyName { get; }
+        public string TypeName { get; }
+        public object Instance { get; }
+        public MethodInfo? UpdateMethod { get; }
+        public MethodInfo? FixedUpdateMethod { get; }
+        public MethodInfo? OnGuiMethod { get; }
+
+        public LegacyTldModRuntime(
+            string assemblyName,
+            string typeName,
+            object instance,
+            MethodInfo? updateMethod,
+            MethodInfo? fixedUpdateMethod,
+            MethodInfo? onGuiMethod)
+        {
+            AssemblyName = assemblyName;
+            TypeName = typeName;
+            Instance = instance;
+            UpdateMethod = updateMethod;
+            FixedUpdateMethod = fixedUpdateMethod;
+            OnGuiMethod = onGuiMethod;
         }
     }
 
