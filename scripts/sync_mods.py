@@ -50,6 +50,21 @@ MIRROR_DIR = ROOT / "mods_mirror"
 CATALOG_FILE = ROOT / "catalog.json"
 TLD_LOADER_DIR = ROOT / "tools" / "tldmodloader"
 TLD_LOADER_UPSTREAM_BRANCH = "WorkshopDatabase8.6"
+CURRENT_GAME_VERSION = "V2024.11.26b_test"
+CURRENT_POPULAR_MOD_NAMES = {
+    "m-ultitool",
+    "shattered",
+    "attachanything",
+    "attach-everything",
+    "tld-mp",
+    "tld-revamp",
+}
+CURRENT_REPOSITORY_OVERRIDES = {
+    "m-ultitool": "OfficiallyM/M-ultiTool",
+    "tld-mp": "TLD-RevaMP/TLD-RevaMP",
+    "tld-revamp": "TLD-RevaMP/TLD-RevaMP",
+    "tld-revamp-core": "TLD-RevaMP/TLD-RevaMP",
+}
 
 
 def log(message):
@@ -786,9 +801,162 @@ def discover_repositories(candidates):
 
 
 def releases_for(repository):
-    endpoint = f"{API}/repos/{quote(repository, safe='/')}/releases?per_page=20&page=1"
+    endpoint = f"{API}/repos/{quote(repository, safe='/')}/releases?per_page=100&page=1"
     data = get_json(endpoint)
     return data if isinstance(data, list) else []
+
+
+def normalized_mod_name(name):
+    return re.sub(r"[^a-z0-9]+", "", (name or "").lower())
+
+
+def contains_current_build_marker(text):
+    normalized = (text or "").lower()
+    return (
+        CURRENT_GAME_VERSION.lower() in normalized
+        or "2024.11.26b" in normalized
+        or "2024 beta" in normalized
+        or "2024 test" in normalized
+    )
+
+
+def contains_legacy_release_marker(text):
+    normalized = (text or "").lower()
+    return "2023" in normalized or "legacy" in normalized
+
+
+def select_current_release(releases):
+    stable = [
+        release for release in releases
+        if isinstance(release, dict)
+        and not release.get("draft")
+        and not release.get("prerelease")
+    ]
+    if not stable:
+        return None
+
+    explicitly_current = [
+        release for release in stable
+        if contains_current_build_marker(
+            " ".join([
+                release.get("tag_name", ""),
+                release.get("name", ""),
+                release.get("body", ""),
+            ])
+        )
+    ]
+    candidates = explicitly_current or [
+        release for release in stable
+        if not contains_legacy_release_marker(
+            " ".join([
+                release.get("tag_name", ""),
+                release.get("name", ""),
+                release.get("body", ""),
+            ])
+        )
+    ]
+    if not candidates:
+        return None
+
+    return max(
+        candidates,
+        key=lambda release: (
+            release.get("published_at") or release.get("created_at") or "",
+            release.get("tag_name") or "",
+        ),
+    )
+
+
+def find_current_github_repository(name):
+    normalized = normalized_mod_name(name)
+    if not normalized:
+        return ""
+
+    override = CURRENT_REPOSITORY_OVERRIDES.get(normalized)
+    if override:
+        return override
+
+    if normalized not in CURRENT_POPULAR_MOD_NAMES:
+        return ""
+
+    query = urlencode({
+        "q": f'"{name}" "The Long Drive"',
+        "per_page": "10",
+        "page": "1",
+    })
+    data = get_json(f"{API}/search/repositories?{query}")
+    if not isinstance(data, dict):
+        return ""
+
+    ranked = []
+    for repo in data.get("items", []) or []:
+        if repo.get("archived"):
+            continue
+        full_name = repo.get("full_name", "")
+        repo_name = repo.get("name", "")
+        if not full_name or not repo_name:
+            continue
+
+        repo_norm = normalized_mod_name(repo_name)
+        exact_name = repo_norm == normalized
+        related_name = normalized in repo_norm or repo_norm in normalized
+        evidence = " ".join([
+            repo_name,
+            repo.get("description", "") or "",
+            " ".join(repo.get("topics", []) or []),
+        ])
+        if not exact_name and not related_name:
+            continue
+
+        ranked.append((
+            1 if exact_name else 0,
+            1 if "the long drive" in evidence.lower() or "thelongdrive" in evidence.lower() else 0,
+            int(repo.get("stargazers_count", 0) or 0),
+            full_name,
+        ))
+
+    if not ranked:
+        return ""
+
+    ranked.sort(reverse=True)
+    return ranked[0][3]
+
+
+def promote_current_github_candidate(candidate):
+    name = normalized_mod_name(candidate.get("name", ""))
+    if name not in CURRENT_POPULAR_MOD_NAMES:
+        return False
+
+    repository = CURRENT_REPOSITORY_OVERRIDES.get(name) or candidate.get("repository") or ""
+    if not repository or candidate.get("legacy") or _is_gitlab_host(
+        urlparse(candidate.get("source", "")).hostname or ""
+    ):
+        repository = find_current_github_repository(candidate.get("name", ""))
+
+    if not repository:
+        return False
+
+    candidate["repository"] = repository
+    candidate["source"] = f"https://github.com/{repository}"
+    candidate["download"] = ""
+    candidate["fallback"] = ""
+    candidate["fileName"] = ""
+    candidate["legacy"] = False
+    candidate["supportedGameVersion"] = CURRENT_GAME_VERSION
+    candidate["verified"] = True
+    candidate["repoSearch"] = False
+    candidate["_preferCurrentRelease"] = True
+    candidate.pop("_localWorkshopPath", None)
+    candidate.pop("_localWorkshopChecked", None)
+
+    # M-ultiTool is a classic TLDLoader.Mod package even on the 2024 test
+    # client; keep it in Documents/Mods so HorizonInGameMenu's embedded
+    # TLDLoader runtime can start it instead of treating it as a BepInEx plugin.
+    if name == "m-ultitool":
+        candidate["installMode"] = "ModsFolder"
+        candidate["installPath"] = ""
+
+    return True
 
 
 def tree_files(repository, branch):
@@ -845,8 +1013,11 @@ def mirror_entry(candidate, filename, fallback, data, repository="", version="",
 
     is_zip = filename.lower().endswith(".zip")
     name = candidate.get("name") or Path(filename).stem
-    legacy = candidate.get("legacy") or "2023" in candidate.get("supportedGameVersion", "")
+    legacy = bool(candidate.get("legacy"))
     source = "https://github.com/" + repository if repository else (candidate.get("source") or fallback)
+    install_mode = candidate.get("installMode") or (
+        "GameRoot" if is_zip else ("ModsFolder" if legacy else "Plugin")
+    )
     return {
         "id": mod_id,
         "name": name,
@@ -859,8 +1030,8 @@ def mirror_entry(candidate, filename, fallback, data, repository="", version="",
         "fallbackUrl": fallback,
         "sourceUrl": source,
         "fileName": filename,
-        "installPath": "" if is_zip else f"BepInEx/plugins/{filename}",
-        "installMode": "GameRoot" if is_zip else ("ModsFolder" if legacy else "Plugin"),
+        "installPath": candidate.get("installPath") or ("" if is_zip else f"BepInEx/plugins/{filename}"),
+        "installMode": install_mode,
         "supportedGameVersion": "2023 Legacy" if legacy else candidate.get("supportedGameVersion", "Unverified"),
         "fileSize": len(data),
         "isVerifiedCompatibility": bool(candidate.get("verified", False)),
@@ -880,7 +1051,7 @@ def try_candidate(candidate, used_ids, processed_urls):
         repository = ""
 
     local_path = candidate.get("_localWorkshopPath")
-    if local_path:
+    if local_path and not candidate.get("_preferCurrentRelease"):
         try:
             local_file = Path(local_path)
             filename = safe_name(local_file.name)
@@ -956,7 +1127,22 @@ def try_candidate(candidate, used_ids, processed_urls):
                 assets.append((release, asset))
 
     if assets:
-        if candidate.get("repoSearch") and not fallback:
+        if candidate.get("_preferCurrentRelease"):
+            selected_release = select_current_release(releases)
+            if selected_release is None:
+                log(f"No current-compatible GitHub release found for {candidate.get('name')} ({repository})")
+                selected = []
+            else:
+                selected_assets = [
+                    (release, asset) for release, asset in assets
+                    if release.get("tag_name", "") == selected_release.get("tag_name", "")
+                ]
+                selected_assets.sort(
+                    key=lambda pair: asset_score(pair[1], candidate, repository),
+                    reverse=True,
+                )
+                selected = selected_assets[:1]
+        elif candidate.get("repoSearch") and not fallback:
             tag = assets[0][0].get("tag_name", "")
             selected = [(release, asset) for release, asset in assets if release.get("tag_name", "") == tag][:MAX_ASSETS_PER_REPOSITORY]
         else:
@@ -1057,6 +1243,18 @@ def main():
         candidates = merge_candidates(candidates, legacy_candidates)
         attach_local_workshop_files(candidates, workshop_root)
 
+    promoted_names = set()
+    for candidate in candidates:
+        if promote_current_github_candidate(candidate):
+            promoted_names.add(normalized_mod_name(candidate.get("name", "")))
+
+    if promoted_names:
+        candidates = [
+            candidate for candidate in candidates
+            if normalized_mod_name(candidate.get("name", "")) not in promoted_names
+            or candidate.get("_preferCurrentRelease")
+        ]
+
     log(f"Loaded {len(candidates)} seed/community entries.")
     discover_repositories(candidates)
     log(f"Processing {len(candidates)} candidates.")
@@ -1083,7 +1281,20 @@ def main():
     unique = {}
     for item in catalog:
         unique.setdefault(item["id"].lower(), item)
-    final_catalog = sorted(unique.values(), key=lambda item: item["name"].casefold())
+
+    current_names = {
+        normalized_mod_name(item.get("name", ""))
+        for item in unique.values()
+        if item.get("supportedGameVersion") == CURRENT_GAME_VERSION
+    }
+
+    filtered = {
+        key: item
+        for key, item in unique.items()
+        if normalized_mod_name(item.get("name", "")) not in current_names
+        or item.get("supportedGameVersion") == CURRENT_GAME_VERSION
+    }
+    final_catalog = sorted(filtered.values(), key=lambda item: item["name"].casefold())
     CATALOG_FILE.write_text(json.dumps(final_catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     log(f"Updated catalog.json: {len(final_catalog)} verified downloadable entries.")
     log(f"Skipped {unavailable} candidates without a verified downloadable file.")
