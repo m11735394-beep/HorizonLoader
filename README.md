@@ -45,3 +45,5 @@
 ##  Каталог модів
 
 Базовий список перевірених модів зберігається у файлі [`catalog.json`](./catalog.json) і автоматично доповнюється живим пошуком репозиторіїв спільноти *The Long Drive*.
+
+<!-- CI validation marker: final feature package -->
