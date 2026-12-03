@@ -4,6 +4,7 @@ using System.Text;
 using System.Threading;
 using System.Windows;
 using System.Windows.Data;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
@@ -70,6 +71,11 @@ public partial class App : Application
             // Build the main window and load local settings/catalog state while
             // the compact splash remains visible. The splash has a 1.2 s minimum.
             var window = new MainWindow();
+            if (window.DataContext is ViewModels.MainViewModel startupVm)
+            {
+                _ = startupVm.CheckForLauncherUpdateInBackgroundAsync();
+                _ = startupVm.RefreshSteamPlayersInBackgroundAsync();
+            }
             var initialization = window.InitializeBeforeDisplayAsync();
             await Task.WhenAll(initialization, Task.Delay(TimeSpan.FromMilliseconds(1200)));
 
