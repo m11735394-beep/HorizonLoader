@@ -1142,7 +1142,7 @@ public sealed class ModService
                     IsVerifiedCompatibility = false,
                     CompatibilityStatus = "Сумісність не перевірена",
                     CompatibilityStatusKind = "Unknown",
-                    CanInstall = isDirectFile
+                    CanInstall = isDirectFile || !string.IsNullOrWhiteSpace(repository)
                 });
             }
 
@@ -4281,7 +4281,7 @@ public sealed class ModService
         foreach (var terms in searchTerms.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             ct.ThrowIfCancellationRequested();
-            var endpoint = "https://api.github.com/search/repositories?q=" +
+            var endpoint = "https://api.github.com/search/" + "repositories?q=" +
                            Uri.EscapeDataString(terms) +
                            "&sort=updated&order=desc&per_page=10";
 
