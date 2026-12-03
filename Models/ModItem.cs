@@ -71,7 +71,8 @@ public partial class ModItem : ObservableObject
 
     public bool IsCoreLoader => string.Equals(Category, "Core Loader", StringComparison.OrdinalIgnoreCase);
     public bool IsLegacy => string.Equals(SupportedGameVersion, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase);
-    public     [JsonIgnore]
+
+    [JsonIgnore]
     public Brush CategoryAccentBrush => GetCategoryBrush(Category);
 
     private static readonly IReadOnlyDictionary<string, Brush> CategoryBrushes = CreateCategoryBrushes();
@@ -100,9 +101,7 @@ public partial class ModItem : ObservableObject
     private static Brush GetCategoryBrush(string? category) =>
         !string.IsNullOrWhiteSpace(category) && CategoryBrushes.TryGetValue(category, out var brush)
             ? brush
-            : CategoryBrushes.TryGetValue("Gameplay", out var fallback) ? fallback : Brushes.Gray;
-    _ => new SolidColorBrush(Color.FromRgb(148, 163, 184))
-    };
+            : CategoryBrushes["Gameplay"];
 
     public string DownloadButtonText => IsExternalInstallOnly
         ? (Language == "EN" ? "Open on Nexus Mods" : "Відкрити на Nexus Mods")
