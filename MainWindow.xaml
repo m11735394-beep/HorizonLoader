@@ -19,19 +19,33 @@
    <Setter Property="Template">
     <Setter.Value>
      <ControlTemplate TargetType="{x:Type CheckBox}">
-      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-       <Grid Width="44" Height="22" VerticalAlignment="Center">
-        <Border x:Name="Track" Width="44" Height="22" CornerRadius="11"
-                Background="#252B35" BorderBrush="#343C49" BorderThickness="1"/>
-        <Ellipse x:Name="Thumb" Width="18" Height="18" Margin="2"
-                 HorizontalAlignment="Left" VerticalAlignment="Center"
+      <Grid VerticalAlignment="Center">
+       <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="44"/>
+        <ColumnDefinition Width="Auto"/>
+       </Grid.ColumnDefinitions>
+
+       <Border x:Name="TrackBorder"
+               Width="44" Height="22"
+               CornerRadius="11"
+               Background="#252B35"
+               BorderBrush="#343C49"
+               BorderThickness="1"
+               VerticalAlignment="Center">
+        <Ellipse x:Name="Thumb"
+                 Width="18" Height="18"
+                 Margin="2"
+                 HorizontalAlignment="Left"
+                 VerticalAlignment="Center"
                  Fill="#FFFFFF">
          <Ellipse.RenderTransform>
-          <TranslateTransform x:Name="ThumbTransform" X="0"/>
+          <TranslateTransform x:Name="ThumbTranslate" X="0"/>
          </Ellipse.RenderTransform>
         </Ellipse>
-       </Grid>
-       <ContentPresenter VerticalAlignment="Center"
+       </Border>
+
+       <ContentPresenter Grid.Column="1"
+                         VerticalAlignment="Center"
                          Margin="10,0,0,0"
                          RecognizesAccessKey="True"
                          Content="{TemplateBinding Content}"
@@ -40,48 +54,77 @@
                          TextElement.Foreground="{TemplateBinding Foreground}"
                          TextElement.FontSize="{TemplateBinding FontSize}"
                          TextElement.FontWeight="{TemplateBinding FontWeight}"/>
-      </StackPanel>
+
+       <VisualStateManager.VisualStateGroups>
+        <VisualStateGroup x:Name="CommonStates">
+         <VisualState x:Name="Normal"/>
+         <VisualState x:Name="MouseOver">
+          <Storyboard>
+           <DoubleAnimation Storyboard.TargetName="TrackBorder"
+                            Storyboard.TargetProperty="Opacity"
+                            To="0.94"
+                            Duration="0:0:0.12"/>
+          </Storyboard>
+         </VisualState>
+         <VisualState x:Name="Disabled">
+          <Storyboard>
+           <DoubleAnimation Storyboard.TargetName="TrackBorder"
+                            Storyboard.TargetProperty="Opacity"
+                            To="0.45"
+                            Duration="0:0:0.12"/>
+           <DoubleAnimation Storyboard.TargetName="Thumb"
+                            Storyboard.TargetProperty="Opacity"
+                            To="0.65"
+                            Duration="0:0:0.12"/>
+          </Storyboard>
+         </VisualState>
+        </VisualStateGroup>
+
+        <VisualStateGroup x:Name="CheckStates">
+         <VisualState x:Name="Checked">
+          <Storyboard>
+           <DoubleAnimation Storyboard.TargetName="ThumbTranslate"
+                            Storyboard.TargetProperty="X"
+                            To="22"
+                            Duration="0:0:0.16"
+                            AccelerationRatio="0.25"
+                            DecelerationRatio="0.75"/>
+          </Storyboard>
+         </VisualState>
+         <VisualState x:Name="Unchecked">
+          <Storyboard>
+           <DoubleAnimation Storyboard.TargetName="ThumbTranslate"
+                            Storyboard.TargetProperty="X"
+                            To="0"
+                            Duration="0:0:0.16"
+                            AccelerationRatio="0.25"
+                            DecelerationRatio="0.75"/>
+          </Storyboard>
+         </VisualState>
+         <VisualState x:Name="Indeterminate">
+          <Storyboard>
+           <DoubleAnimation Storyboard.TargetName="ThumbTranslate"
+                            Storyboard.TargetProperty="X"
+                            To="11"
+                            Duration="0:0:0.14"/>
+          </Storyboard>
+         </VisualState>
+        </VisualStateGroup>
+       </VisualStateManager.VisualStateGroups>
+      </Grid>
+
       <ControlTemplate.Triggers>
        <Trigger Property="IsChecked" Value="True">
-        <Setter TargetName="Track" Property="Background">
-         <Setter.Value>
-          <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-           <GradientStop Color="#F59E0B" Offset="0"/>
-           <GradientStop Color="#FFB52E" Offset="1"/>
-          </LinearGradientBrush>
-         </Setter.Value>
-        </Setter>
-        <Setter TargetName="Track" Property="BorderBrush" Value="#FBBF24"/>
-        <Setter TargetName="Thumb" Property="Fill" Value="#FFFFFF"/>
-        <BeginStoryboard>
-         <Storyboard>
-          <DoubleAnimation Storyboard.TargetName="ThumbTransform"
-                           Storyboard.TargetProperty="X"
-                           To="22" Duration="0:0:0.16"
-                           AccelerationRatio="0.25" DecelerationRatio="0.75"/>
-         </Storyboard>
-        </BeginStoryboard>
+        <Setter TargetName="TrackBorder" Property="Background" Value="#F59E0B"/>
+        <Setter TargetName="TrackBorder" Property="BorderBrush" Value="#FBBF24"/>
        </Trigger>
        <Trigger Property="IsChecked" Value="False">
-        <BeginStoryboard>
-         <Storyboard>
-          <DoubleAnimation Storyboard.TargetName="ThumbTransform"
-                           Storyboard.TargetProperty="X"
-                           To="0" Duration="0:0:0.16"
-                           AccelerationRatio="0.25" DecelerationRatio="0.75"/>
-         </Storyboard>
-        </BeginStoryboard>
+        <Setter TargetName="TrackBorder" Property="Background" Value="#252B35"/>
+        <Setter TargetName="TrackBorder" Property="BorderBrush" Value="#343C49"/>
        </Trigger>
        <Trigger Property="IsEnabled" Value="False">
-        <Setter TargetName="Track" Property="Opacity" Value="0.45"/>
+        <Setter TargetName="TrackBorder" Property="Opacity" Value="0.45"/>
         <Setter TargetName="Thumb" Property="Opacity" Value="0.65"/>
-       </Trigger>
-       <Trigger Property="IsMouseOver" Value="True">
-        <Setter TargetName="Thumb" Property="Effect">
-         <Setter.Value>
-          <DropShadowEffect BlurRadius="5" ShadowDepth="0" Opacity="0.35"/>
-         </Setter.Value>
-        </Setter>
        </Trigger>
       </ControlTemplate.Triggers>
      </ControlTemplate>
