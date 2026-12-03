@@ -74,7 +74,7 @@ public partial class App : Application
             var window = new MainWindow();
             if (window.DataContext is ViewModels.MainViewModel startupVm)
             {
-                _ = startupVm.CheckForLauncherUpdateInBackgroundAsync();
+                _ = startupVm.CheckForLauncherUpdateInBackgroundAsync(force: true);
                 _ = startupVm.RefreshSteamPlayersInBackgroundAsync();
             }
             var initialization = window.InitializeBeforeDisplayAsync();
