@@ -23,7 +23,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly SemaphoreSlim _downloadOperationGate = new(1, 1);
     private ModItem? _trackedDownloadMod;
     private CancellationTokenSource? _searchDebounceCts;
-    private bool _configReady;
     private AppConfig? _observedConfig;
     private readonly HashSet<string> _verifiedPluginKeys = new(StringComparer.OrdinalIgnoreCase);
     private double _lastDashboardUpdatePaint = -1d;
@@ -277,10 +276,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
             RebuildDashboardTiles();
         }
 
-        // Write the small JSON file synchronously on every change. This ensures
-        // the last toggle is durable even when the window is closed immediately.
-        if (_configReady)
-            PersistConfigChange();
+        // Persist every setting as soon as its backing AppConfig property changes.
+        // SaveConfig uses an atomic temp-file replacement under LocalAppData.
+        PersistConfigChange();
     }
 
     private void PersistConfigChange()
@@ -465,7 +463,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
             RebuildDashboardTiles();
             OnPropertyChanged(nameof(InstalledGameBranchText));
             await _modService.SaveConfigAsync(Config);
-            _configReady = true;
             StatusText = Config.ModLoaderDetected
                 ? (Language == "EN" ? $"Ready • {Config.ModLoaderStatus}" : $"Готовий • {Config.ModLoaderStatus}")
                 : (Language == "EN" ? "Ready • install a compatible mod loader before installing mods" : "Готовий • спочатку встанови сумісний завантажувач модів");
@@ -1874,6 +1871,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        // Final synchronous flush before asynchronous work is cancelled.
+        PersistConfigChange();
         _searchDebounceCts?.Cancel();
         _searchDebounceCts?.Dispose();
         _shutdown.Cancel();

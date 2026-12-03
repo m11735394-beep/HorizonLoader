@@ -181,7 +181,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
         Application.logMessageReceived += OnUnityLogMessage;
         SceneManager.sceneLoaded += OnSceneLoaded;
-        _statusFallbackAt = Time.unscaledTime + 12f;
+        _statusFallbackAt = Time.unscaledTime + 8f;
 
         _ = LoadCatalogInBackground(false);
     }
@@ -268,7 +268,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     var line = lines[i];
                     if (line.IndexOf("Error", StringComparison.OrdinalIgnoreCase) < 0 &&
                         line.IndexOf("Exception", StringComparison.OrdinalIgnoreCase) < 0 &&
-                        line.IndexOf("Failed to load", StringComparison.OrdinalIgnoreCase) < 0)
+                        line.IndexOf("Failed to load", StringComparison.OrdinalIgnoreCase) < 0 &&
+                        line.IndexOf("Could not load", StringComparison.OrdinalIgnoreCase) < 0 &&
+                        line.IndexOf("Missing dependencies", StringComparison.OrdinalIgnoreCase) < 0)
                         continue;
 
                     var start = Math.Max(0, i - 2);
@@ -291,6 +293,24 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         lock (_pluginErrorLock)
             errors = new List<string>(_capturedPluginErrors);
         errors.AddRange(ReadBepInExErrorBlocks());
+
+        // BepInEx 5 records dependency, incompatibility and chainloader failures
+        // here even when a rejected DLL never receives a PluginInfo instance.
+        try
+        {
+            foreach (var dependencyError in Chainloader.DependencyErrors)
+            {
+                if (dependencyError.IndexOf("Could not load", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    dependencyError.IndexOf("because it has a dependency that was not loaded", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    errors.Add(dependencyError);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogDebug("HorizonLoader: could not inspect BepInEx dependency errors: " + ex.Message);
+        }
 
         var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         try
@@ -356,6 +376,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     {
         var identity = new List<string>();
+        object? instance = null;
         try
         {
             var metadata = pluginInfo.GetType().GetProperty("Metadata")?.GetValue(pluginInfo);
@@ -365,7 +386,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 AddIdentity(identity, metadata.GetType().GetProperty("Name")?.GetValue(metadata)?.ToString());
             }
 
-            var instance = pluginInfo.GetType().GetProperty("Instance")?.GetValue(pluginInfo);
+            instance = pluginInfo.GetType().GetProperty("Instance")?.GetValue(pluginInfo);
             if (instance is not null)
             {
                 AddIdentity(identity, instance.GetType().FullName);
@@ -376,6 +397,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         {
             // Metadata matching is a best-effort compatibility path across BepInEx 5 builds.
         }
+
+        if (instance is null)
+            return "BepInEx не створив екземпляр плагіна — ініціалізація не завершилася.";
 
         foreach (var error in errors)
         {
@@ -822,8 +846,12 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
     private void DrawTabs()
     {
-        var tabWidth = Mathf.Max(60f, (_window.width - 32f) / 3f);
-        GUILayout.BeginHorizontal(_cardStyle!, GUILayout.ExpandWidth(true));
+        // Account for the card's own padding and leave a small safety margin.
+        // All three fixed-width buttons then fit inside the visible window.
+        var horizontalPadding = _cardStyle!.padding.left + _cardStyle.padding.right;
+        var innerWidth = Mathf.Max(1f, _window.width - horizontalPadding - 8f);
+        var tabWidth = innerWidth / 3f;
+        GUILayout.BeginHorizontal(_cardStyle, GUILayout.ExpandWidth(true));
         if (DrawTab("Мої моди", OverlayTab.MyMods, tabWidth))
             _tab = OverlayTab.MyMods;
         if (DrawTab("Каталог (Встановити в грі)", OverlayTab.Catalog, tabWidth))

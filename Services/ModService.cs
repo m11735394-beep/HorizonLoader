@@ -1779,7 +1779,7 @@ public sealed class ModService
             {
                 try
                 {
-                    const int maxBytes = 2 * 1024 * 1024;
+                    const int maxBytes = 16 * 1024 * 1024;
                     using var stream = new FileStream(
                         globalManagers,
                         FileMode.Open,
@@ -1890,7 +1890,7 @@ public sealed class ModService
 
         var legacyMultiplayer = Regex.Match(
             text,
-            @"v?2023\.05\.02d[_-]?nonVR[_-]?Multi",
+            @"v?2023\.05\.02d[_\-\s]*non[_\-\s]*VR[_\-\s]*Multi",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (legacyMultiplayer.Success)
             return AppConfig.LegacyMultiplayerBuild;
@@ -3253,6 +3253,17 @@ public sealed class ModService
 
             if (bepinex is not null && !bepinex.IsInstalled)
                 await DownloadModAsync(bepinex, AppConfig.DocumentsModsPath, gamePath, ct, allowLegacy: true);
+        }
+
+        // Prepare the actual active DLL destination for the detected bootstrap.
+        // BepInEx takes precedence when both native bootstraps are present.
+        if (File.Exists(Path.Combine(gamePath, "winhttp.dll")))
+        {
+            Directory.CreateDirectory(Path.Combine(gamePath, "BepInEx", "plugins"));
+        }
+        else if (File.Exists(Path.Combine(gamePath, "version.dll")))
+        {
+            Directory.CreateDirectory(AppConfig.DocumentsModsPath);
         }
 
         await UnblockLegacyModsAsync(gamePath, ct);
