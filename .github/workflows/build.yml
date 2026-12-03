@@ -134,9 +134,9 @@ jobs:
 
           if ([regex]::Matches($app, '<Style x:Key="DarkTextBoxStyle" TargetType="TextBox">').Count -ne 1 -or
               [regex]::Matches($app, '<Setter Property="CaretBrush" Value="#F59E0B"/>').Count -ne 1 -or
-              $app -notmatch 'TextElement\.Foreground="{TemplateBinding Foreground}"' -or
-              $app -notmatch 'Foreground="{TemplateBinding Foreground}"' -or
-              $app -notmatch 'VerticalAlignment="Stretch"' -or
+              -not $app.Contains('TextElement.Foreground="{TemplateBinding Foreground}"') -or
+              -not $app.Contains('Foreground="{TemplateBinding Foreground}"') -or
+              -not $app.Contains('VerticalAlignment="Stretch"') -or
               $app -notmatch '<Setter Property="Height" Value="38"/>') {
             throw "DarkTextBoxStyle must explicitly bind the text host foreground and provide a 38px stretched content host."
           }
