@@ -23,6 +23,9 @@ public sealed class ModService
     private static readonly SemaphoreSlim _githubDiscoveryGate = new(1, 1);
     private static readonly SemaphoreSlim _legacyRegistryGate = new(1, 1);
     private static readonly SemaphoreSlim _companionInstallGate = new(1, 1);
+    private static readonly object _legacyLoaderRetrySync = new();
+    private static readonly Dictionary<string, DateTimeOffset> _legacyLoaderRetryAfter = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly TimeSpan LegacyLoaderFailureCooldown = TimeSpan.FromMinutes(10);
     private readonly object _configSaveSync = new object();
     private static readonly TimeSpan GitHubDiscoveryCacheDuration = TimeSpan.FromHours(1);
     private static readonly TimeSpan LegacyTldRegistryCacheDuration = TimeSpan.FromHours(1);
@@ -31,7 +34,6 @@ public sealed class ModService
     private const string LegacyTldRegistryUrl = "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Workshop/modlist_3.json";
     private const string LegacyTldRegistrySource = "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/WorkshopDatabase8.6/Workshop";
     private const string MirrorCatalogUrl = "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/catalog.json";
-    private const string LegacyTldLoaderGitHubApi = "https://api.github.com/repos/KolbenLP/TLDModLoader/releases/latest";
     private const string LegacyTldLoaderGitLabArchiveUrl = "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Workshop/ModLoader.zip";
     private const string LegacyTldLoaderGitLabDllUrl = "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Workshop/TLDLoader.dll";
     private static readonly Dictionary<string, string> _githubBannerCache = new(StringComparer.OrdinalIgnoreCase);
@@ -69,6 +71,8 @@ public sealed class ModService
         public string? BackupPath { get; set; }
         public string? BackupDisabledPath { get; set; }
     }
+
+    public string LastLoaderPreparationWarning { get; private set; } = string.Empty;
 
     public static HttpClient SharedHttpClient => Http;
     private static readonly HttpClient Http = CreateHttpClient();
@@ -3225,113 +3229,221 @@ public sealed class ModService
                count.TryGetInt32(out var players) ? Math.Max(0, players) : 0;
     }
 
-    public async Task EnsureLegacySupportAsync(IEnumerable<ModItem> catalog, string gamePath, string modsPath, CancellationToken ct = default)
+    public async Task EnsureLegacySupportAsync(
+        IEnumerable<ModItem> catalog,
+        string gamePath,
+        string modsPath,
+        CancellationToken ct = default)
     {
+        LastLoaderPreparationWarning = string.Empty;
         if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath))
-            throw new InvalidOperationException("Set the The Long Drive game directory first.");
+        {
+            LastLoaderPreparationWarning = "Шлях до гри не налаштований; пропускаю підготовку завантажувачів.";
+            return;
+        }
+
         if (!AppConfig.IsLegacyGameVersion(DetectInstalledGameBranch(gamePath)))
             return;
 
-        var bepinexInstalled = File.Exists(Path.Combine(gamePath, "winhttp.dll"));
-        var tldInstalled = File.Exists(Path.Combine(gamePath, "version.dll")) &&
-                           File.Exists(Path.Combine(gamePath, "TheLongDrive_Data", "Managed", "TLDLoader.dll"));
+        var fullGamePath = Path.GetFullPath(gamePath);
+        var bepinexBootstrap = Path.Combine(fullGamePath, "winhttp.dll");
+        var legacyBootstrap = Path.Combine(fullGamePath, "version.dll");
+        var managedLoader = Path.Combine(fullGamePath, "TheLongDrive_Data", "Managed", "TLDLoader.dll");
 
-        var loaderCatalog = catalog?.ToList() ?? new List<ModItem>();
-        if (loaderCatalog.Count == 0)
-            loaderCatalog = (await LoadCatalogCacheAsync(ct)).ToList();
+        var needsBepInEx = !File.Exists(bepinexBootstrap);
+        var needsTldLoader = !File.Exists(legacyBootstrap) || !File.Exists(managedLoader);
 
-        if (!bepinexInstalled)
+        // Once both native bootstrap markers and the managed TLDLoader assembly
+        // exist, launching is entirely offline and never queries a release API.
+        if (!needsBepInEx && !needsTldLoader)
         {
-            var bepinex = loaderCatalog.FirstOrDefault(mod =>
-                mod.IsCoreLoader &&
-                (mod.Name.IndexOf("BepInEx", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                 (mod.FileName ?? string.Empty).IndexOf("BepInEx_win_x64", StringComparison.OrdinalIgnoreCase) >= 0));
-            if (bepinex is null)
-                throw new InvalidOperationException("Для 2023 Legacy не знайдено BepInEx 5 x64 у каталозі.");
-            await DownloadModAsync(bepinex, AppConfig.DocumentsModsPath, gamePath, ct, allowLegacy: true, ensureLegacyLoaders: false);
-            bepinexInstalled = File.Exists(Path.Combine(gamePath, "winhttp.dll"));
+            Directory.CreateDirectory(Path.Combine(fullGamePath, "BepInEx", "plugins"));
+            Directory.CreateDirectory(AppConfig.DocumentsModsPath);
+            return;
         }
 
-        if (!bepinexInstalled)
-            throw new InvalidOperationException("BepInEx 5 не встановився: winhttp.dll відсутній у корені гри.");
+        var retryKey = fullGamePath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        lock (_legacyLoaderRetrySync)
+        {
+            if (_legacyLoaderRetryAfter.TryGetValue(retryKey, out var retryAt))
+            {
+                if (retryAt > DateTimeOffset.UtcNow)
+                {
+                    LastLoaderPreparationWarning =
+                        "Підготовку мод-завантажувачів тимчасово відкладено після попередньої мережевої помилки. " +
+                        "Гру буде запущено без повторного запиту протягом 10 хвилин.";
+                    return;
+                }
 
-        if (!tldInstalled)
-            await InstallLegacyTldModLoaderAsync(gamePath, ct);
+                _legacyLoaderRetryAfter.Remove(retryKey);
+            }
+        }
 
-        if (!File.Exists(Path.Combine(gamePath, "version.dll")) ||
-            !File.Exists(Path.Combine(gamePath, "TheLongDrive_Data", "Managed", "TLDLoader.dll")))
-            throw new InvalidOperationException("TLDModLoader не встановився: version.dll або TLDLoader.dll відсутній.");
+        try
+        {
+            if (needsBepInEx)
+            {
+                var loaderCatalog = catalog?.ToList() ?? new List<ModItem>();
+                if (loaderCatalog.Count == 0)
+                    loaderCatalog = (await LoadCatalogCacheAsync(ct)).ToList();
 
-        Directory.CreateDirectory(Path.Combine(gamePath, "BepInEx", "plugins"));
-        Directory.CreateDirectory(AppConfig.DocumentsModsPath);
-        await InstallCompanionAsync(gamePath, ct);
-        await UnblockLegacyModsAsync(gamePath, ct);
+                var bepinex = loaderCatalog.FirstOrDefault(mod =>
+                    (mod.Name.IndexOf("BepInEx", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     (mod.FileName ?? string.Empty).IndexOf("BepInEx_win_x64", StringComparison.OrdinalIgnoreCase) >= 0) &&
+                    ((mod.FileName ?? string.Empty).IndexOf("win_x64", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     (mod.DownloadUrl ?? string.Empty).IndexOf("win_x64", StringComparison.OrdinalIgnoreCase) >= 0) &&
+                    !string.IsNullOrWhiteSpace(mod.DownloadUrl));
+
+                if (bepinex is null)
+                    throw new InvalidOperationException("У локальному каталозі не знайдено BepInEx 5 x64.");
+
+                // Download the already-published direct mirror asset. This path
+                // does not resolve GitHub releases or call api.github.com.
+                await DownloadModAsync(
+                    bepinex,
+                    AppConfig.DocumentsModsPath,
+                    fullGamePath,
+                    ct,
+                    allowLegacy: true,
+                    ensureLegacyLoaders: false);
+            }
+
+            needsTldLoader = !File.Exists(legacyBootstrap) || !File.Exists(managedLoader);
+            if (needsTldLoader)
+            {
+                await InstallLegacyTldModLoaderAsync(
+                    fullGamePath,
+                    installVersionDll: !File.Exists(legacyBootstrap),
+                    installTldLoaderDll: !File.Exists(managedLoader),
+                    ct);
+            }
+
+            if (!File.Exists(bepinexBootstrap) ||
+                !File.Exists(legacyBootstrap) ||
+                !File.Exists(managedLoader))
+            {
+                throw new InvalidDataException("Не всі файли BepInEx 5 / TLDModLoader було встановлено.");
+            }
+
+            Directory.CreateDirectory(Path.Combine(fullGamePath, "BepInEx", "plugins"));
+            Directory.CreateDirectory(AppConfig.DocumentsModsPath);
+            await UnblockLegacyModsAsync(fullGamePath, ct);
+
+            lock (_legacyLoaderRetrySync)
+                _legacyLoaderRetryAfter.Remove(retryKey);
+        }
+        catch (Exception ex)
+        {
+            // Loader deployment is best-effort. A failed HTTP request must not
+            // prevent the game process from starting.
+            lock (_legacyLoaderRetrySync)
+                _legacyLoaderRetryAfter[retryKey] = DateTimeOffset.UtcNow.Add(LegacyLoaderFailureCooldown);
+
+            LastLoaderPreparationWarning =
+                "Не вдалося підготувати всі мод-завантажувачі (" + ex.Message +
+                "). Гру буде запущено без цієї підготовки; повторна спроба — не раніше ніж через 10 хвилин.";
+            Trace.TraceWarning("HorizonLoader: Legacy loader preparation failed; continuing game launch. " + ex);
+        }
     }
 
-    private async Task InstallLegacyTldModLoaderAsync(string gamePath, CancellationToken ct)
+    private async Task InstallLegacyTldModLoaderAsync(
+        string gamePath,
+        bool installVersionDll,
+        bool installTldLoaderDll,
+        CancellationToken ct)
     {
         var tempRoot = Path.Combine(Path.GetTempPath(), "HorizonLoader-TLDModLoader");
         Directory.CreateDirectory(tempRoot);
         var archivePath = Path.Combine(tempRoot, Guid.NewGuid().ToString("N") + ".zip");
         var tldPath = Path.Combine(tempRoot, Guid.NewGuid().ToString("N") + "-TLDLoader.dll");
+
         try
         {
-            string? sourceUrl = null;
-            try
-            {
-                var release = await GetGitHubJsonAsync<GitHubRelease>(LegacyTldLoaderGitHubApi, ct);
-                sourceUrl = release?.Assets?
-                    .Where(a => !string.IsNullOrWhiteSpace(a.BrowserDownloadUrl))
-                    .Where(a => a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-                    .OrderByDescending(a => a.Name.IndexOf("x64", StringComparison.OrdinalIgnoreCase) >= 0)
-                    .ThenByDescending(a => a.Name.IndexOf("TLDModLoader", StringComparison.OrdinalIgnoreCase) >= 0)
-                    .FirstOrDefault()?.BrowserDownloadUrl;
-            }
-            catch { }
-            sourceUrl ??= LegacyTldLoaderGitLabArchiveUrl;
+            var managed = Path.Combine(gamePath, "TheLongDrive_Data", "Managed");
+            Directory.CreateDirectory(managed);
 
-            using var response = await Http.GetAsync(sourceUrl, HttpCompletionOption.ResponseHeadersRead, ct);
+            // When only the managed loader assembly is missing, fetch that
+            // single direct GitLab raw file. Do not download/reinstall version.dll.
+            if (!installVersionDll && installTldLoaderDll)
+            {
+                using var dllResponse = await Http.GetAsync(
+                    LegacyTldLoaderGitLabDllUrl,
+                    HttpCompletionOption.ResponseHeadersRead,
+                    ct);
+                dllResponse.EnsureSuccessStatusCode();
+                await using var input = await dllResponse.Content.ReadAsStreamAsync(ct);
+                await using var output = new FileStream(
+                    tldPath, FileMode.Create, FileAccess.Write, FileShare.None, 65536, true);
+                await input.CopyToAsync(output, ct);
+                await output.FlushAsync(ct);
+                File.Move(tldPath, Path.Combine(managed, "TLDLoader.dll"), true);
+                return;
+            }
+
+            // Direct GitLab file URL (no GitHub Releases API / api.github.com).
+            using var response = await Http.GetAsync(
+                LegacyTldLoaderGitLabArchiveUrl,
+                HttpCompletionOption.ResponseHeadersRead,
+                ct);
             response.EnsureSuccessStatusCode();
             await using (var input = await response.Content.ReadAsStreamAsync(ct))
-            await using (var output = new FileStream(archivePath, FileMode.Create, FileAccess.Write, FileShare.None, 65536, true))
+            await using (var output = new FileStream(
+                archivePath, FileMode.Create, FileAccess.Write, FileShare.None, 65536, true))
+            {
                 await input.CopyToAsync(output, ct);
-
-            if (sourceUrl.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-            {
-                Directory.CreateDirectory(Path.Combine(gamePath, "TheLongDrive_Data", "Managed"));
-                File.Copy(archivePath, Path.Combine(gamePath, "TheLongDrive_Data", "Managed", "TLDLoader.dll"), true);
+                await output.FlushAsync(ct);
             }
-            else
+
+            string? versionEntry = null;
+            string? tldEntry = null;
+            using (var archive = ZipFile.OpenRead(archivePath))
             {
-                string? versionEntry = null, tldEntry = null;
-                using (var archive = ZipFile.OpenRead(archivePath))
+                foreach (var entry in archive.Entries)
                 {
-                    foreach (var entry in archive.Entries)
-                    {
-                        var name = Path.GetFileName(entry.FullName);
-                        if (name.Equals("version.dll", StringComparison.OrdinalIgnoreCase)) versionEntry = entry.FullName;
-                        if (name.Equals("TLDLoader.dll", StringComparison.OrdinalIgnoreCase)) tldEntry = entry.FullName;
-                    }
+                    if (entry.FullName.EndsWith("/", StringComparison.Ordinal))
+                        continue;
+
+                    var fileName = Path.GetFileName(entry.FullName);
+                    if (fileName.Equals("version.dll", StringComparison.OrdinalIgnoreCase))
+                        versionEntry = entry.FullName;
+                    else if (fileName.Equals("TLDLoader.dll", StringComparison.OrdinalIgnoreCase))
+                        tldEntry = entry.FullName;
                 }
+            }
+
+            if (installVersionDll)
+            {
                 if (versionEntry is null)
-                    throw new InvalidDataException("TLDModLoader package did not contain version.dll.");
-
+                    throw new InvalidDataException("ModLoader.zip не містить version.dll.");
                 ExtractArchiveEntry(archivePath, versionEntry, Path.Combine(gamePath, "version.dll"));
-                var managed = Path.Combine(gamePath, "TheLongDrive_Data", "Managed");
-                Directory.CreateDirectory(managed);
+            }
 
+            if (installTldLoaderDll)
+            {
                 if (tldEntry is not null)
+                {
                     ExtractArchiveEntry(archivePath, tldEntry, Path.Combine(managed, "TLDLoader.dll"));
+                }
                 else
                 {
-                    using var dllResponse = await Http.GetAsync(LegacyTldLoaderGitLabDllUrl, HttpCompletionOption.ResponseHeadersRead, ct);
+                    using var dllResponse = await Http.GetAsync(
+                        LegacyTldLoaderGitLabDllUrl,
+                        HttpCompletionOption.ResponseHeadersRead,
+                        ct);
                     dllResponse.EnsureSuccessStatusCode();
                     await using var input = await dllResponse.Content.ReadAsStreamAsync(ct);
-                    await using var output = new FileStream(tldPath, FileMode.Create, FileAccess.Write, FileShare.None);
+                    await using var output = new FileStream(
+                        tldPath, FileMode.Create, FileAccess.Write, FileShare.None, 65536, true);
                     await input.CopyToAsync(output, ct);
-                    File.Copy(tldPath, Path.Combine(managed, "TLDLoader.dll"), true);
+                    await output.FlushAsync(ct);
+                    File.Move(tldPath, Path.Combine(managed, "TLDLoader.dll"), true);
                 }
             }
+
+            if (installVersionDll && !File.Exists(Path.Combine(gamePath, "version.dll")))
+                throw new InvalidDataException("Не вдалося встановити version.dll.");
+            if (installTldLoaderDll && !File.Exists(Path.Combine(managed, "TLDLoader.dll")))
+                throw new InvalidDataException("Не вдалося встановити TLDLoader.dll.");
         }
         finally
         {
@@ -3888,13 +4000,58 @@ public sealed class ModService
         return Task.CompletedTask;
     }
 
-    public Task LaunchGameAsync(
+    public async Task LaunchGameAsync(
         string gamePath,
         bool enableUnityPerformanceMode,
         string launchParametersMode = AppConfig.AutoLaunchParametersMode,
-        string manualLaunchArguments = "")
+        string manualLaunchArguments = "",
+        IEnumerable<ModItem>? availableMods = null,
+        bool isLegacyGame = false,
+        bool enableInGameMenu = true,
+        CancellationToken ct = default)
     {
+        LastLoaderPreparationWarning = string.Empty;
         var hasGameDirectory = !string.IsNullOrWhiteSpace(gamePath) && Directory.Exists(gamePath);
+
+        if (hasGameDirectory && (isLegacyGame ||
+            AppConfig.IsLegacyGameVersion(DetectInstalledGameBranch(gamePath))))
+        {
+            try
+            {
+                using var loaderPreparationTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                loaderPreparationTimeout.CancelAfter(TimeSpan.FromSeconds(12));
+
+                await EnsureLegacySupportAsync(
+                    availableMods ?? Array.Empty<ModItem>(),
+                    gamePath,
+                    ResolveModsPath(gamePath),
+                    loaderPreparationTimeout.Token);
+            }
+            catch (Exception ex)
+            {
+                // A loader/network preparation error is non-fatal for game launch.
+                LastLoaderPreparationWarning =
+                    "Не вдалося підготувати мод-завантажувачі (" + ex.Message + "). Гру буде запущено.";
+                Trace.TraceWarning("HorizonLoader: non-fatal loader preparation error: " + ex);
+            }
+
+        }
+
+        // Keep companion deployment for both the 2023 Legacy and current branches.
+        if (hasGameDirectory && enableInGameMenu &&
+            File.Exists(Path.Combine(gamePath, "winhttp.dll")))
+        {
+            try { await InstallCompanionAsync(gamePath, ct); }
+            catch (Exception ex)
+            {
+                var overlayWarning = "Не вдалося оновити ігровий оверлей: " + ex.Message;
+                LastLoaderPreparationWarning = string.IsNullOrWhiteSpace(LastLoaderPreparationWarning)
+                    ? overlayWarning
+                    : LastLoaderPreparationWarning + " " + overlayWarning;
+                Trace.TraceWarning("HorizonLoader: overlay companion install failed; continuing game launch. " + ex);
+            }
+        }
+
         var isManualMode = string.Equals(
             launchParametersMode,
             AppConfig.ManualLaunchParametersMode,
@@ -3941,7 +4098,7 @@ public sealed class ModService
                     _ = Task.Run(ApplyHighPriorityToSteamLaunchedGameAsync);
             }
 
-            return Task.CompletedTask;
+            return;
         }
 
         var executable = hasGameDirectory
@@ -3977,11 +4134,11 @@ public sealed class ModService
                 }
             }
 
-            return Task.CompletedTask;
+            return;
         }
 
         LaunchThroughSteam(manualArguments);
-        return Task.CompletedTask;
+        return;
     }
 
     public AutoPerformanceProfile GetAutoPerformanceProfile()

@@ -1271,12 +1271,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         try
         {
-            if (AppConfig.IsLegacyGameVersion(Config.TargetGameVersion))
-                await _modService.EnsureLegacySupportAsync(Mods, Config.GamePath, Config.ModsPath, _shutdown.Token);
-
-            if (Config.EnableInGameMenu && _modService.DetectModLoader(Config.GamePath).IsBepInEx)
-                await _modService.InstallCompanionAsync(Config.GamePath, _shutdown.Token);
-
             var isAutoLaunchMode = string.Equals(
                 Config.LaunchParametersMode,
                 AppConfig.AutoLaunchParametersMode,
@@ -1302,11 +1296,22 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 Config.GamePath,
                 Config.EnableUnityPerformanceMode,
                 Config.LaunchParametersMode,
-                Config.ManualLaunchArguments);
+                Config.ManualLaunchArguments,
+                Mods,
+                AppConfig.IsLegacyGameVersion(Config.TargetGameVersion),
+                Config.EnableInGameMenu,
+                _shutdown.Token);
 
-            StatusText = backupCreated
+            var launchStatus = backupCreated
                 ? (Language == "EN" ? "Save backup created • launching game" : "Бекап сейвів створено • запускаю гру")
                 : (Language == "EN" ? "No local saves found • launching game" : "Локальних сейвів не знайдено • запускаю гру");
+
+            StatusText = string.IsNullOrWhiteSpace(_modService.LastLoaderPreparationWarning)
+                ? launchStatus
+                : launchStatus + " • " + _modService.LastLoaderPreparationWarning;
+
+            if (!string.IsNullOrWhiteSpace(_modService.LastLoaderPreparationWarning))
+                _ = ShowToastAsync(_modService.LastLoaderPreparationWarning);
         }
         catch (Exception ex)
         {
