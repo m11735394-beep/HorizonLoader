@@ -304,8 +304,17 @@ def candidate_from(record, legacy=False):
     legacy = legacy or is_workshop_source
 
     name = first(record, "name", "title", "displayName", "modName", "mod_name", "file")
-    download = first(record, "downloadUrl", "downloadURL", "download_url", "download", "url", "link", "Link", "href", "fileUrl")
-    fallback = first(record, "fallbackUrl", "FallbackUrl", "fallback_url") or download
+    raw_download = first(record, "downloadUrl", "downloadURL", "download_url", "download", "url", "link", "Link", "href", "fileUrl")
+    raw_fallback = first(record, "fallbackUrl", "FallbackUrl", "fallback_url")
+
+    # Never treat our own generated mirror as an upstream source. If an old
+    # catalog entry points at a wrong mirror filename, rebuild the filename
+    # from the external fallback/repository source instead of perpetuating it.
+    download = "" if is_own_mirror_url(raw_download) else raw_download
+    fallback = (
+        raw_fallback if raw_fallback and not is_own_mirror_url(raw_fallback)
+        else (raw_download if raw_download and not is_own_mirror_url(raw_download) else download)
+    )
     page = first(record, "pageUrl", "PageUrl", "page_url", "modURL", "modUrl", "sourceUrl", "source")
     repo_url = first(record, "repositoryUrl", "RepositoryUrl", "repository_url", "repoUrl", "repo_url", "repository")
     source = repo_url or page
@@ -320,7 +329,10 @@ def candidate_from(record, legacy=False):
         name = repository.split("/")[-1]
     if not name:
         return None
-    filename = first(record, "fileName", "FileName", "filename") or safe_name(Path(urlparse(fallback).path).name)
+    upstream_filename = ""
+    if fallback and not is_own_mirror_url(fallback):
+        upstream_filename = safe_name(Path(urlparse(fallback).path).name)
+    filename = upstream_filename or first(record, "fileName", "FileName", "filename") or safe_name(Path(urlparse(fallback).path).name)
     supported = "2023 Legacy" if legacy else (
         first(record, "supportedGameVersion", "SupportedGameVersion") or "Unverified"
     )
@@ -1021,6 +1033,16 @@ def mirror_entry(candidate, filename, fallback, data, repository="", version="",
     relative = f"mods_mirror/{mod_id}/{filename}"
     destination = ROOT / relative
     destination.parent.mkdir(parents=True, exist_ok=True)
+
+    # Each catalog ID owns one payload file. Remove stale DLL/ZIP siblings so
+    # an old wrongly-mapped archive can never remain beside the corrected file.
+    for sibling in destination.parent.iterdir():
+        if sibling.is_file() and sibling.name != filename and sibling.suffix.lower() in EXTENSIONS:
+            try:
+                sibling.unlink()
+            except OSError:
+                pass
+
     if not destination.exists() or destination.stat().st_size != len(data):
         temporary = destination.with_suffix(destination.suffix + ".tmp")
         temporary.write_bytes(data)
@@ -1052,6 +1074,49 @@ def mirror_entry(candidate, filename, fallback, data, repository="", version="",
         "isVerifiedCompatibility": bool(candidate.get("verified", False)),
         "isLiveDiscovery": True,
     }
+
+
+def validate_catalog_entries(entries):
+    seen_downloads = {}
+    for entry in entries:
+        name = entry.get("name", "")
+        filename = safe_name(entry.get("fileName", ""))
+        download = entry.get("downloadUrl", "")
+        fallback = entry.get("fallbackUrl", "")
+
+        if not filename or not is_own_mirror_url(download):
+            raise ValueError(f"Catalog entry has an invalid mirror/file mapping: {name}")
+
+        mirror_name = safe_name(Path(urlparse(download).path).name)
+        if mirror_name.lower() != filename.lower():
+            raise ValueError(
+                f"Catalog entry points to a different mirror filename: {name} "
+                f"({filename} != {mirror_name})"
+            )
+
+        if download.lower() in seen_downloads:
+            raise ValueError(
+                f"Two catalog entries point to the same mirror payload: "
+                f"{seen_downloads[download.lower()]} and {name} ({download})"
+            )
+        seen_downloads[download.lower()] = name
+
+        if fallback and not is_own_mirror_url(fallback):
+            upstream_name = safe_name(Path(urlparse(fallback).path).name)
+            if upstream_name and upstream_name.lower() != filename.lower():
+                raise ValueError(
+                    f"Catalog entry upstream filename mismatch: {name} "
+                    f"({filename} != {upstream_name})"
+                )
+
+        mirror_prefix = RAW.rstrip("/") + "/"
+        if download.startswith(mirror_prefix):
+            relative = unquote(download[len(mirror_prefix):])
+            local_path = ROOT / relative
+            if not local_path.is_file() or local_path.stat().st_size <= 0:
+                raise ValueError(
+                    f"Catalog entry points to a missing/empty mirror file: {name} ({relative})"
+                )
 
 
 def try_candidate(candidate, used_ids, processed_urls):
@@ -1091,6 +1156,10 @@ def try_candidate(candidate, used_ids, processed_urls):
         if not url or url in direct_urls or url in processed_urls:
             continue
         host = (urlparse(url).hostname or "").lower()
+        # Our own mirror is an output, never an input. Rebuild it from the
+        # upstream URL/repository so stale or cross-linked archives disappear.
+        if is_own_mirror_url(url):
+            continue
         # A successful shallow clone is authoritative for this legacy source.
         # Do not fall back to one HTTP request per GitLab binary.
         if candidate.get("_localWorkshopChecked") and _is_gitlab_host(host):
@@ -1327,6 +1396,7 @@ def main():
         or item.get("supportedGameVersion") == CURRENT_GAME_VERSION
     }
     final_catalog = sorted(filtered.values(), key=lambda item: item["name"].casefold())
+    validate_catalog_entries(final_catalog)
     CATALOG_FILE.write_text(json.dumps(final_catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     log(f"Updated catalog.json: {len(final_catalog)} verified downloadable entries.")
     log(f"Skipped {unavailable} candidates without a verified downloadable file.")
