@@ -21,6 +21,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly ImageCacheService _imageCache;
     private readonly CancellationTokenSource _shutdown = new();
     private readonly SemaphoreSlim _downloadOperationGate = new(1, 1);
+    private readonly SemaphoreSlim _catalogRefreshGate = new(1, 1);
     private ModItem? _trackedDownloadMod;
     private CancellationTokenSource? _searchDebounceCts;
     private AppConfig? _observedConfig;
@@ -46,6 +47,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string selectedSection = "Home";
     [ObservableProperty] private AppConfig config = new();
     [ObservableProperty] private bool isLoading;
+    [ObservableProperty] private bool isCatalogRefreshing;
     [ObservableProperty] private string statusText = "Готовий";
     [ObservableProperty] private string selectedCategory = "All";
     [ObservableProperty] private string selectedGameVersion = "All versions";
@@ -194,6 +196,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string CompanionText => Language == "EN" ? "Install in-game M companion menu" : "Встановити внутрішньоігрове меню M";
     public string CompanionDescText => Language == "EN" ? "When enabled, HorizonLoader copies HorizonInGameMenu.dll into BepInEx/plugins at startup." : "Якщо ввімкнено, HorizonLoader копіює HorizonInGameMenu.dll у BepInEx/plugins під час запуску.";
     public string CatalogUrlText => Language == "EN" ? "Catalog URL" : "URL каталогу";
+    public string RefreshCatalogText => Language == "EN" ? "Refresh" : "Оновити";
+    public bool IsCatalogRefreshEnabled => !IsCatalogRefreshing;
     public string ImageCacheText => Language == "EN" ? "Image cache: " : "Кеш зображень: ";
     public string ClearCacheText => Language == "EN" ? "Clear cache" : "Очистити кеш";
     public string BackupText => Language == "EN" ? "Open save backups folder" : "Відкрити папку бекапів";
@@ -383,7 +387,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private void RefreshLocalizedProperties()
     {
-        foreach (var name in new[] { nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(CurrentLauncherVersionText), nameof(CheckLauncherUpdateText), nameof(UpdateLauncherNowText), nameof(OpenLauncherUpdateFolderText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(BepInExInstallText), nameof(BepInExInstallDescription), nameof(DetailsButtonText), nameof(SteamPlayersText), nameof(InstalledGameBranchText) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(RefreshCatalogText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(CurrentLauncherVersionText), nameof(CheckLauncherUpdateText), nameof(UpdateLauncherNowText), nameof(OpenLauncherUpdateFolderText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(BepInExInstallText), nameof(BepInExInstallDescription), nameof(DetailsButtonText), nameof(SteamPlayersText), nameof(InstalledGameBranchText) }) OnPropertyChanged(name);
     }
 
     private bool FilterMod(object obj)
@@ -499,8 +503,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private async Task RefreshCatalogInBackgroundAsync()
     {
+        var refreshGateEntered = false;
         try
         {
+            await _catalogRefreshGate.WaitAsync(_shutdown.Token);
+            refreshGateEntered = true;
             InstalledGameBranch = _modService.DetectInstalledGameBranch(Config.GamePath);
             if (!string.IsNullOrWhiteSpace(InstalledGameBranch) &&
                 !string.Equals(Config.TargetGameVersion, InstalledGameBranch, StringComparison.Ordinal))
@@ -571,6 +578,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     ? $"Catalog refresh failed • {ex.Message}"
                     : $"Не вдалося оновити каталог • {ex.Message}";
             });
+        }
+        finally
+        {
+            if (refreshGateEntered)
+                _catalogRefreshGate.Release();
         }
     }
 
@@ -1049,6 +1061,28 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     [RelayCommand] private void ShowHome() => SelectedSection = "Home";
     [RelayCommand] private void ShowCatalog() => SelectedSection = "Catalog";
+
+    private bool CanRefreshCatalog() => !IsCatalogRefreshing && !_shutdown.IsCancellationRequested;
+
+    partial void OnIsCatalogRefreshingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsCatalogRefreshEnabled));
+        RefreshCatalogCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRefreshCatalog))]
+    private async Task RefreshCatalogAsync()
+    {
+        IsCatalogRefreshing = true;
+        try
+        {
+            await RefreshCatalogInBackgroundAsync();
+        }
+        finally
+        {
+            IsCatalogRefreshing = false;
+        }
+    }
     [RelayCommand] private void ShowInstalled() => SelectedSection = "Installed";
     [RelayCommand] private void ShowSettings() => SelectedSection = "Settings";
 

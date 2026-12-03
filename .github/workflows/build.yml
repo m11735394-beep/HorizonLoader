@@ -157,6 +157,32 @@ jobs:
           $project = Get-Content -Raw "HorizonLoader.csproj"
           $workflow = Get-Content -Raw ".github/workflows/build.yml"
 
+          $catalogItems = @(Get-Content -Raw "catalog.json" | ConvertFrom-Json)
+          if ($catalogItems.Count -lt 112) {
+            throw "The root catalog.json must contain at least 112 mod records."
+          }
+          foreach ($catalogItem in $catalogItems) {
+            if ([string]::IsNullOrWhiteSpace($catalogItem.id) -or
+                [string]::IsNullOrWhiteSpace($catalogItem.name) -or
+                [string]::IsNullOrWhiteSpace($catalogItem.downloadUrl) -or
+                [long]$catalogItem.fileSize -le 0 -or
+                $catalogItem.downloadUrl -notmatch '^https://raw\.githubusercontent\.com/m11735394-beep/HorizonLoader/main/mods_mirror/.+\.(dll|zip)$') {
+              throw "catalog.json contains an incomplete or unverified first-party mod record: $($catalogItem.id)"
+            }
+          }
+
+          if ($service -notmatch 'PropertyNameCaseInsensitive\s*=\s*true' -or
+              $service -notmatch 'TryLoadBundledCatalogAsync' -or
+              $service -notmatch 'DeserializeCatalogItems' -or
+              $service -notmatch 'MergeCatalogItems\(catalog, bundledCatalog' -or
+              $project -notmatch '<Content Include="catalog\.json" CopyToOutputDirectory="PreserveNewest"\s*/>' -or
+              $project -notmatch 'CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>' -or
+              $viewModel -notmatch 'RefreshCatalogAsync' -or
+              $main -notmatch 'RefreshCatalogCommand' -or
+              $main -notmatch 'Foreground="#F3F4F6"') {
+            throw "Catalog case-insensitive parsing, offline bundled fallback, publish copy or readable refresh button is missing."
+          }
+
           if ($windowCode -notmatch 'ContentRendered' -or
               $windowCode -notmatch '_startupInitializationStarted' -or
               $windowCode -notmatch 'InitializeBeforeDisplayAsync' -or

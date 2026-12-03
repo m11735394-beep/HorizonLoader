@@ -80,7 +80,13 @@ public sealed class ModService
     // GitHub downloads are redirected manually so the User-Agent/Accept headers
     // survive CDN redirects while Authorization is restricted to GitHub itself.
     private static readonly HttpClient GitHubHttp = CreateGitHubHttpClient();
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        PropertyNameCaseInsensitive = true,
+        NumberHandling = JsonNumberHandling.AllowReadingFromString,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Skip,
+        WriteIndented = true
+    };
     private const string GitHubRequestUserAgent =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) HorizonLoader/1.1";
     private const string GitHubDownloadAccept = "application/octet-stream,*/*";
@@ -324,15 +330,116 @@ public sealed class ModService
         catch { return null; }
     }
 
+    private static List<ModItem> DeserializeCatalogItems(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+            return [];
+
+        using var document = JsonDocument.Parse(json);
+        if (document.RootElement.ValueKind != JsonValueKind.Array)
+            throw new JsonException("The bundled mod catalog root must be a JSON array.");
+
+        var items = new List<ModItem>(document.RootElement.GetArrayLength());
+        foreach (var entry in document.RootElement.EnumerateArray())
+        {
+            if (entry.ValueKind != JsonValueKind.Object)
+                continue;
+
+            try
+            {
+                var item = entry.Deserialize<ModItem>(JsonOptions);
+                if (item is not null &&
+                    !string.IsNullOrWhiteSpace(item.Id) &&
+                    !string.IsNullOrWhiteSpace(item.Name))
+                {
+                    items.Add(item);
+                }
+            }
+            catch (JsonException)
+            {
+                // A malformed optional record must not hide every valid catalog item.
+            }
+            catch (NotSupportedException)
+            {
+                // Skip only the unsupported record and keep parsing the rest.
+            }
+        }
+
+        return items;
+    }
+
+    private static void MergeCatalogItems(
+        List<ModItem> destination,
+        IEnumerable<ModItem>? source,
+        bool requireVerifiedMirror)
+    {
+        if (source is null)
+            return;
+
+        var known = new HashSet<string>(
+            destination.Select(item => !string.IsNullOrWhiteSpace(item.Id)
+                ? item.Id.Trim()
+                : item.DownloadUrl.Trim()),
+            StringComparer.OrdinalIgnoreCase);
+
+        foreach (var item in source)
+        {
+            if (item is null || (requireVerifiedMirror && !IsVerifiedMirrorCatalogItem(item)))
+                continue;
+
+            var key = !string.IsNullOrWhiteSpace(item.Id)
+                ? item.Id.Trim()
+                : item.DownloadUrl.Trim();
+            if (string.IsNullOrWhiteSpace(key) || !known.Add(key))
+                continue;
+
+            destination.Add(item);
+        }
+    }
+
+    private static async Task<List<ModItem>> TryLoadBundledCatalogAsync(CancellationToken ct)
+    {
+        var catalogPath = Path.Combine(AppContext.BaseDirectory, "catalog.json");
+        if (!File.Exists(catalogPath))
+            return [];
+
+        try
+        {
+            var json = await File.ReadAllTextAsync(catalogPath, ct);
+            return DeserializeCatalogItems(json)
+                .Where(IsVerifiedMirrorCatalogItem)
+                .ToList();
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceWarning("HorizonLoader: bundled catalog could not be loaded: " + ex.Message);
+            return [];
+        }
+    }
+
     public async Task<IReadOnlyList<ModItem>> LoadCatalogCacheAsync(CancellationToken ct = default)
     {
-        var cached = await TryLoadCatalogCacheAsync(ct);
-        if (cached is { Count: > 0 })
-            return cached.Where(IsVerifiedMirrorCatalogItem).ToList();
+        var catalog = new List<ModItem>();
 
-        return (JsonSerializer.Deserialize<List<ModItem>>(FallbackCatalog, JsonOptions) ?? [])
-            .Where(IsVerifiedMirrorCatalogItem)
-            .ToList();
+        // The catalog beside HorizonLoader.exe is available immediately, even
+        // while offline or while the one-hour network cache is empty/expired.
+        var bundled = await TryLoadBundledCatalogAsync(ct);
+        MergeCatalogItems(catalog, bundled, requireVerifiedMirror: true);
+
+        var cached = await TryLoadCatalogCacheAsync(ct);
+        MergeCatalogItems(catalog, cached, requireVerifiedMirror: true);
+
+        if (catalog.Count == 0)
+        {
+            var embeddedFallback = DeserializeCatalogItems(FallbackCatalog);
+            MergeCatalogItems(catalog, embeddedFallback, requireVerifiedMirror: false);
+        }
+
+        return catalog;
     }
 
     private static async Task SaveCatalogCacheAsync(IReadOnlyList<ModItem> catalog, CancellationToken ct)
@@ -393,7 +500,7 @@ public sealed class ModService
                         ct);
                     response.EnsureSuccessStatusCode();
                     var json = await response.Content.ReadAsStringAsync(ct);
-                    var remoteItems = JsonSerializer.Deserialize<List<ModItem>>(json, JsonOptions) ?? [];
+                    var remoteItems = DeserializeCatalogItems(json);
                     var isFirstPartyCatalog = string.Equals(
                         catalogUrl.TrimEnd('/'),
                         MirrorCatalogUrl,
@@ -426,11 +533,22 @@ public sealed class ModService
             }
         }
 
+        // Always merge the bundled first-party catalog. This both supplies an
+        // offline fallback and prevents a partial/temporarily stale HTTP response
+        // from hiding valid mods already shipped beside the executable.
+        var bundledCatalog = await TryLoadBundledCatalogAsync(ct);
+        MergeCatalogItems(catalog, bundledCatalog, requireVerifiedMirror: true);
+
         if (catalog.Count == 0)
         {
-            var cachedOrFallback = await TryLoadCatalogCacheAsync(ct)
-                ?? (JsonSerializer.Deserialize<List<ModItem>>(FallbackCatalog, JsonOptions) ?? []);
-            catalog = cachedOrFallback.Where(IsVerifiedMirrorCatalogItem).ToList();
+            var cachedCatalog = await TryLoadCatalogCacheAsync(ct);
+            MergeCatalogItems(catalog, cachedCatalog, requireVerifiedMirror: true);
+        }
+
+        if (catalog.Count == 0)
+        {
+            var embeddedFallback = DeserializeCatalogItems(FallbackCatalog);
+            MergeCatalogItems(catalog, embeddedFallback, requireVerifiedMirror: false);
         }
 
         // The first-party catalog is prevalidated by scripts/sync_mods.py.
