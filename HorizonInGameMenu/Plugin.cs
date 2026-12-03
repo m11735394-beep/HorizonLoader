@@ -300,7 +300,11 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 for (var i = 0; i < lines.Length; i++)
                 {
                     var line = lines[i];
-                    if (line.IndexOf("Error", StringComparison.OrdinalIgnoreCase) < 0 &&
+                    var isBepInExErrorLine =
+                        line.IndexOf("[Error", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                        line.IndexOf("BepInEx", StringComparison.OrdinalIgnoreCase) >= 0;
+                    if (!isBepInExErrorLine &&
+                        line.IndexOf("Error", StringComparison.OrdinalIgnoreCase) < 0 &&
                         line.IndexOf("Exception", StringComparison.OrdinalIgnoreCase) < 0 &&
                         line.IndexOf("Failed", StringComparison.OrdinalIgnoreCase) < 0 &&
                         line.IndexOf("Could not load", StringComparison.OrdinalIgnoreCase) < 0 &&

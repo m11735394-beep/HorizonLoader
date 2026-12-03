@@ -536,6 +536,54 @@ jobs:
             throw "Functional safety audit failed for dashboard drag/localization, Steam paths, companion deployment, external links or archive install."
           }
 
+          $appConfig = Get-Content -Raw "Models/AppConfig.cs"
+          $imageCache = Get-Content -Raw "Services/ImageCacheService.cs"
+
+          if ($modService -notmatch 'pluginAssemblies = manifest\.Files' -or
+              $modService -notmatch 'Path\.GetExtension\(file\.RelativePath\)\.Equals\("\.dll"' -or
+              $modService -notmatch 'File\.Move\(path\.Active, path\.Disabled\)' -or
+              $modService -notmatch 'File\.Move\(path\.Disabled, path\.Active\)' -or
+              $modService -notmatch 'GetArchivePackageFolderName' -or
+              $modService -notmatch 'ExtractToFile\(target, true\)') {
+            throw "Archive extraction must preserve all files while toggling plugin DLLs only."
+          }
+
+          if ($viewModel -notmatch 'InstallPath = mod\.InstallPath' -or
+              $viewModel -notmatch 'IsEnabled = mod\.IsEnabled' -or
+              $viewModel -notmatch 'RememberInstalledMod\(mod\)' -or
+              $appConfig -notmatch 'public string InstallPath' -or
+              $appConfig -notmatch 'public bool IsEnabled') {
+            throw "Installed mod path and enable-state metadata must be persisted in config.json."
+          }
+
+          if ($windowCode -notmatch 'mod\.IsEnabled = true' -or
+              $windowCode -notmatch 'mod\.IsEnabled = false' -or
+              $windowCode -notmatch 'ToggleModCommand\.Execute\(mod\)' -or
+              $plugin -notmatch 'File\.Move\(enabledPath, disabledPath\)' -or
+              $plugin -notmatch 'File\.Move\(disabledPath, enabledPath\)' -or
+              $plugin -notmatch 'Зміни набудуть чинності після перезапуску гри') {
+            throw "WPF and in-game mod toggles must rename files and refresh the visible state."
+          }
+
+          if ($plugin -notmatch 'Chainloader\.DependencyErrors' -or
+              $plugin -notmatch '\[Error' -or
+              $plugin -notmatch 'LogOutput\.log') {
+            throw "BepInEx dependency/load failures must be inspected for startup notifications."
+          }
+
+          if ($appCode -match 'Interlocked\.Exchange\(ref _crashDialogShown, 1\)' -or
+              $appCode -notmatch 'ShowEmergencyRecoveryAsync\(ex\)' -or
+              $imageCache -notmatch 'MaxCachedImageBytes' -or
+              $imageCache -notmatch 'Guid\.NewGuid\(\).*tmp' -or
+              $windowCode -notmatch '_detailsCts\?\.Cancel\(\)') {
+            throw "Crash recovery, bounded image caching or window cancellation regression detected."
+          }
+
+          if ($workflow -notmatch 'dotnet build HorizonInGameMenu/HorizonInGameMenu\.csproj --configuration Release --no-restore -warnaserror' -or
+              $workflow -notmatch 'dotnet build HorizonLoader\.csproj --configuration Release --no-restore -warnaserror') {
+            throw "Both projects must compile with compiler warnings treated as errors."
+          }
+
           Write-Host "Static audit passed."
 
       - name: Restore HorizonInGameMenu
@@ -545,10 +593,10 @@ jobs:
         run: dotnet restore HorizonLoader.csproj --configfile NuGet.Config --verbosity minimal
 
       - name: Build HorizonInGameMenu
-        run: dotnet build HorizonInGameMenu/HorizonInGameMenu.csproj --configuration Release --no-restore
+        run: dotnet build HorizonInGameMenu/HorizonInGameMenu.csproj --configuration Release --no-restore -warnaserror
 
       - name: Build HorizonLoader
-        run: dotnet build HorizonLoader.csproj --configuration Release --no-restore
+        run: dotnet build HorizonLoader.csproj --configuration Release --no-restore -warnaserror
 
       - name: Publish HorizonLoader
         run: >

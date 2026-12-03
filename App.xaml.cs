@@ -201,21 +201,8 @@ public partial class App : Application
             }
         }
 
-        if (Interlocked.Exchange(ref _crashDialogShown, 1) != 0)
-            return;
-
-        try
-        {
-            var logLocation = logPath is null
-                ? "The crash log could not be written."
-                : $"Crash log: {logPath}";
-
-            _ = logLocation;
-        }
-        catch
-        {
-            // Never allow the diagnostics UI itself to cause another crash.
-        }
+        // Logging must not claim the one-shot guard used by the recovery dialog.
+        _ = logPath;
     }
 }
 

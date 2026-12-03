@@ -53,6 +53,10 @@ public partial class MainWindow : Window
 
         Closed += (_, _) =>
         {
+            _detailsCts?.Cancel();
+            _detailsCts?.Dispose();
+            _detailsCts = null;
+
             if (DataContext is MainViewModel vm)
             {
                 vm.PropertyChanged -= ViewModel_PropertyChanged;

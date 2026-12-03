@@ -8,6 +8,8 @@ public sealed class InstalledModMeta
 {
     public string Version { get; set; } = string.Empty;
     public DateTimeOffset? UpdatedAt { get; set; }
+    public string InstallPath { get; set; } = string.Empty;
+    public bool IsEnabled { get; set; } = true;
 }
 
 public sealed class CustomDashboardTileConfig
@@ -199,7 +201,11 @@ public sealed class AppConfig : INotifyPropertyChanged
         get => _dashboardTileOrder;
         set
         {
-            var normalized = value ?? new List<string>();
+            var normalized = (value ?? new List<string>())
+                .Where(id => !string.IsNullOrWhiteSpace(id))
+                .Select(id => id.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
             if (ReferenceEquals(_dashboardTileOrder, normalized)) return;
             _dashboardTileOrder = normalized;
             OnPropertyChanged();
@@ -211,7 +217,15 @@ public sealed class AppConfig : INotifyPropertyChanged
         get => _dashboardTileWidths;
         set
         {
-            var normalized = value ?? new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var normalized = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            if (value is not null)
+            {
+                foreach (var item in value)
+                {
+                    if (!string.IsNullOrWhiteSpace(item.Key))
+                        normalized[item.Key.Trim()] = Math.Clamp(item.Value, 1, 3);
+                }
+            }
             if (ReferenceEquals(_dashboardTileWidths, normalized)) return;
             _dashboardTileWidths = normalized;
             OnPropertyChanged();
@@ -223,7 +237,9 @@ public sealed class AppConfig : INotifyPropertyChanged
         get => _customDashboardTiles;
         set
         {
-            var normalized = value ?? new List<CustomDashboardTileConfig>();
+            var normalized = (value ?? new List<CustomDashboardTileConfig>())
+                .Where(tile => tile is not null)
+                .ToList();
             if (ReferenceEquals(_customDashboardTiles, normalized)) return;
             _customDashboardTiles = normalized;
             OnPropertyChanged();
@@ -235,7 +251,15 @@ public sealed class AppConfig : INotifyPropertyChanged
         get => _installedModsMeta;
         set
         {
-            var normalized = value ?? new Dictionary<string, InstalledModMeta>(StringComparer.OrdinalIgnoreCase);
+            var normalized = new Dictionary<string, InstalledModMeta>(StringComparer.OrdinalIgnoreCase);
+            if (value is not null)
+            {
+                foreach (var item in value)
+                {
+                    if (!string.IsNullOrWhiteSpace(item.Key))
+                        normalized[item.Key] = item.Value ?? new InstalledModMeta();
+                }
+            }
             if (ReferenceEquals(_installedModsMeta, normalized)) return;
             _installedModsMeta = normalized;
             OnPropertyChanged();

@@ -28,7 +28,7 @@ public sealed class ModService
     private static readonly object _legacyLoaderRetrySync = new();
     private static readonly Dictionary<string, DateTimeOffset> _legacyLoaderRetryAfter = new(StringComparer.OrdinalIgnoreCase);
     private static readonly TimeSpan LegacyLoaderFailureCooldown = TimeSpan.FromMinutes(10);
-    private readonly object _configSaveSync = new object();
+    private static readonly SemaphoreSlim _configSaveGate = new(1, 1);
     private static readonly TimeSpan GitHubDiscoveryCacheDuration = TimeSpan.FromHours(1);
     private static readonly TimeSpan LegacyTldRegistryCacheDuration = TimeSpan.FromHours(1);
     private static readonly TimeSpan CommunityTldJsonCacheDuration = TimeSpan.FromHours(1);
@@ -237,28 +237,67 @@ public sealed class ModService
 
     public void SaveConfig(AppConfig config)
     {
-        lock (_configSaveSync)
+        ArgumentNullException.ThrowIfNull(config);
+        ConfigureGitHubToken(config.GitHubToken);
+        var json = JsonSerializer.Serialize(config, JsonOptions);
+
+        _configSaveGate.Wait();
+        try
         {
-            ConfigureGitHubToken(config.GitHubToken);
-            Directory.CreateDirectory(AppConfig.AppDirectory);
-            var temporaryPath = AppConfig.ConfigPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            try
-            {
-                File.WriteAllText(
-                    temporaryPath,
-                    JsonSerializer.Serialize(config, JsonOptions),
-                    new UTF8Encoding(false));
-                File.Move(temporaryPath, AppConfig.ConfigPath, true);
-            }
-            finally
-            {
-                try { if (File.Exists(temporaryPath)) File.Delete(temporaryPath); } catch { }
-            }
+            WriteConfigSnapshot(json);
+        }
+        finally
+        {
+            _configSaveGate.Release();
         }
     }
 
-    public Task SaveConfigAsync(AppConfig config) =>
-        Task.Run(() => SaveConfig(config));
+    public async Task SaveConfigAsync(AppConfig config)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        ConfigureGitHubToken(config.GitHubToken);
+        var json = JsonSerializer.Serialize(config, JsonOptions);
+
+        await _configSaveGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            await WriteConfigSnapshotAsync(json).ConfigureAwait(false);
+        }
+        finally
+        {
+            _configSaveGate.Release();
+        }
+    }
+
+    private static void WriteConfigSnapshot(string json)
+    {
+        Directory.CreateDirectory(AppConfig.AppDirectory);
+        var temporaryPath = AppConfig.ConfigPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllText(temporaryPath, json, new UTF8Encoding(false));
+            File.Move(temporaryPath, AppConfig.ConfigPath, true);
+        }
+        finally
+        {
+            try { if (File.Exists(temporaryPath)) File.Delete(temporaryPath); } catch { }
+        }
+    }
+
+    private static async Task WriteConfigSnapshotAsync(string json)
+    {
+        Directory.CreateDirectory(AppConfig.AppDirectory);
+        var temporaryPath = AppConfig.ConfigPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            await File.WriteAllTextAsync(temporaryPath, json, new UTF8Encoding(false)).ConfigureAwait(false);
+            File.Move(temporaryPath, AppConfig.ConfigPath, true);
+        }
+        finally
+        {
+            try { if (File.Exists(temporaryPath)) File.Delete(temporaryPath); } catch { }
+        }
+    }
 
     private static async Task<List<ModItem>?> TryLoadCatalogCacheAsync(CancellationToken ct)
     {
@@ -2922,6 +2961,7 @@ public sealed class ModService
                     var archiveRoot = GetArchiveRoot(mod, gamePath, modsPath, targetGameVersion, temp);
                     Directory.CreateDirectory(archiveRoot);
                     await InstallArchiveAsync(temp, archiveRoot, mod, ct);
+                    mod.InstallPath = Path.GetFullPath(archiveRoot);
                 }
                 else
                 {
@@ -3104,7 +3144,12 @@ public sealed class ModService
             return File.Exists(activePath) || File.Exists(activePath + ".disabled");
         });
 
-        var enabled = manifest.Files.All(file =>
+        // Assets/config/data remain at their original paths. The state of a
+        // ZIP mod is determined by its primary and companion plugin DLLs.
+        var pluginAssemblies = manifest.Files
+            .Where(file => Path.GetExtension(file.RelativePath).Equals(".dll", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var enabled = pluginAssemblies.Count > 0 && pluginAssemblies.All(file =>
         {
             var activePath = ResolveArchiveFilePath(installRoot, file.RelativePath);
             return File.Exists(activePath) && !File.Exists(activePath + ".disabled");
@@ -3452,7 +3497,27 @@ public sealed class ModService
                     throw new InvalidOperationException(
                         "Archive installation tracking is missing. Reinstall this ZIP package once before toggling it.");
 
+                // Repair packages affected by older builds that appended
+                // ".disabled" to Assets and config files alongside plugin DLLs.
+                foreach (var item in manifest.Files.Where(file =>
+                    !Path.GetExtension(file.RelativePath).Equals(".dll", StringComparison.OrdinalIgnoreCase)))
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var dataPath = ResolveArchiveFilePath(manifest.InstallRoot, item.RelativePath);
+                    var disabledDataPath = dataPath + ".disabled";
+                    var hasData = File.Exists(dataPath);
+                    var hasDisabledData = File.Exists(disabledDataPath);
+
+                    if (hasData && hasDisabledData)
+                        throw new IOException("Both active and disabled copies of archive data file exist: " + item.RelativePath);
+
+                    if (!hasData && hasDisabledData)
+                        File.Move(disabledDataPath, dataPath);
+                }
+
                 var paths = manifest.Files
+                    .Where(file => Path.GetExtension(file.RelativePath)
+                        .Equals(".dll", StringComparison.OrdinalIgnoreCase))
                     .Select(file =>
                     {
                         var activePath = ResolveArchiveFilePath(manifest.InstallRoot, file.RelativePath);
@@ -3464,7 +3529,7 @@ public sealed class ModService
                     File.Exists(path.Active) == File.Exists(path.Disabled)))
                 {
                     throw new IOException(
-                        "One or more archive files are missing or exist in both enabled and disabled states. Reinstall this mod package to repair it.");
+                        "One or more archive DLLs are missing or exist in both enabled and disabled states. Reinstall this mod package to repair it.");
                 }
 
                 var changed = new List<(string Active, string Disabled)>();
@@ -3473,7 +3538,6 @@ public sealed class ModService
                     foreach (var path in paths)
                     {
                         ct.ThrowIfCancellationRequested();
-
                         if (enabled && File.Exists(path.Disabled))
                         {
                             File.Move(path.Disabled, path.Active);
@@ -3499,7 +3563,6 @@ public sealed class ModService
                         }
                         catch { }
                     }
-
                     throw;
                 }
 
@@ -3513,11 +3576,9 @@ public sealed class ModService
             var hasDisabled = File.Exists(disabled);
 
             if (hasActive == hasDisabled)
-            {
                 throw new IOException(hasActive
                     ? "Both enabled and disabled copies exist. Resolve the duplicate file before toggling this mod."
                     : "The installed mod file is missing. Refresh the library and reinstall the mod.");
-            }
 
             if (enabled && hasDisabled)
                 File.Move(disabled, active);
@@ -3528,14 +3589,11 @@ public sealed class ModService
             if (!File.Exists(expectedPath) || File.Exists(enabled ? disabled : active))
                 throw new IOException("The mod file could not be switched to the requested state.");
 
-            // Local-only items keep the canonical active path because the
-            // resolver uses it as the base name for the .disabled suffix.
-            // Catalog DLL entries show their actual on-disk path in the list.
             updatedInstallPath = mod.IsLocalOnly
                 ? active
                 : IsDllMod(mod)
                     ? GetInstalledPathForDisplay(gamePath, expectedPath)
-                    : null;
+                    : mod.InstallPath;
         }, ct);
 
         if (!string.IsNullOrWhiteSpace(updatedInstallPath))
@@ -4007,7 +4065,9 @@ public sealed class ModService
 
         ct.ThrowIfCancellationRequested();
         Directory.CreateDirectory(targetRoot);
-        File.Copy(source, Path.Combine(targetRoot, fileName), true);
+        var installedPath = Path.Combine(targetRoot, fileName);
+        File.Copy(source, installedPath, true);
+        mod.InstallPath = GetInstalledPathForDisplay(gamePath, installedPath);
     }
 
     public Task<int> UnblockLegacyModsAsync(string gamePath, CancellationToken ct = default) =>

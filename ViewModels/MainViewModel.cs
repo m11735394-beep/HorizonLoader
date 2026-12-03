@@ -457,6 +457,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             foreach (var mod in cachedCatalog)
             {
                 mod.Language = Language;
+                ApplyInstalledModMetadata(mod);
                 Mods.Add(mod);
             }
 
@@ -530,6 +531,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 foreach (var mod in catalog)
                 {
                     mod.Language = Language;
+                    ApplyInstalledModMetadata(mod);
                     Mods.Add(mod);
                 }
 
@@ -861,9 +863,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         try
         {
+            var requestedEnabled = !mod.IsEnabled;
             await _modService.SetModEnabledAsync(
-                mod, Config.ModsPath, Config.GamePath, !mod.IsEnabled, _shutdown.Token,
+                mod, Config.ModsPath, Config.GamePath, requestedEnabled, _shutdown.Token,
                 targetGameVersion: Config.TargetGameVersion);
+            RememberInstalledMod(mod);
             await _modService.SaveConfigAsync(Config);
             RebuildDerivedLists();
             StatusText = mod.IsEnabled
@@ -1244,10 +1248,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     Mods.Add(mod);
                 }
 
-                if (!mod.IsInstalled) await Download(mod);
+                if (!mod.IsInstalled)
+                    await Download(mod);
                 if (mod.IsInstalled && !mod.IsEnabled)
-                    await _modService.SetModEnabledAsync(mod, Config.ModsPath, Config.GamePath, true, _shutdown.Token,
+                {
+                    await _modService.SetModEnabledAsync(
+                        mod, Config.ModsPath, Config.GamePath, true, _shutdown.Token,
                         targetGameVersion: Config.TargetGameVersion);
+                    RememberInstalledMod(mod);
+                }
             }
 
             RebuildDerivedLists();
@@ -1593,8 +1602,23 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Config.InstalledModsMeta[mod.Id] = new InstalledModMeta
         {
             Version = mod.Version,
-            UpdatedAt = mod.LastUpdated
+            UpdatedAt = mod.LastUpdated,
+            InstallPath = mod.InstallPath ?? string.Empty,
+            IsEnabled = mod.IsEnabled
         };
+    }
+
+    private void ApplyInstalledModMetadata(ModItem mod)
+    {
+        if (mod is null ||
+            !Config.InstalledModsMeta.TryGetValue(mod.Id, out var metadata) ||
+            metadata is null)
+            return;
+
+        if (!string.IsNullOrWhiteSpace(metadata.InstallPath))
+            mod.InstallPath = metadata.InstallPath;
+
+        mod.IsEnabled = metadata.IsEnabled;
     }
 
     [RelayCommand]
@@ -1610,9 +1634,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 mod, Config.ModsPath, Config.GamePath, requestedEnabled, _shutdown.Token,
                 targetGameVersion: Config.TargetGameVersion);
 
-            if (!Config.InstalledModsMeta.ContainsKey(mod.Id))
-                RememberInstalledMod(mod);
-
+            // Refresh existing records too: the active/disabled path changed on disk.
+            RememberInstalledMod(mod);
             await _modService.SaveConfigAsync(Config);
             RebuildDerivedLists();
 
