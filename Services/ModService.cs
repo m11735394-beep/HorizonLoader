@@ -3621,8 +3621,13 @@ public sealed class ModService
         }
     }
 
-    public bool ApplyBepInExLoggingOptimization(string gamePath, AppConfig config)
+    public bool ApplyBepInExLoggingOptimization(
+        string gamePath,
+        AppConfig config,
+        bool? forceOptimize = null)
     {
+        var optimizeLogging = forceOptimize ?? optimizeLogging;
+
         if (string.IsNullOrWhiteSpace(gamePath))
             return false;
 
@@ -3636,7 +3641,7 @@ public sealed class ModService
 
         if (sectionStart < 0)
         {
-            if (!config.OptimizeBepInExLogging)
+            if (!optimizeLogging)
             {
                 config.HasOriginalBepInExDiskLogLevels = false;
                 config.OriginalBepInExDiskLogLevels = string.Empty;
@@ -3679,7 +3684,7 @@ public sealed class ModService
             }
         }
 
-        if (config.OptimizeBepInExLogging)
+        if (optimizeLogging)
         {
             if (!config.HasOriginalBepInExDiskLogLevels)
             {
