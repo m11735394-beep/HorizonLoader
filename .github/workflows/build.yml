@@ -190,9 +190,7 @@ jobs:
           }
 
           if ($service -notmatch 'ProcessPriorityClass\.High' -or
-              $service -notmatch '-high' -or
-              $service -notmatch '-gc-max-time-slice' -or
-              $service -notmatch '-force-d3d11' -or
+              $service -notmatch 'GetAutoPerformanceProfile' -or
               $service -notmatch 'LogLevels = Error' -or
               $service -notmatch 'D3DSCache' -or
               $service -notmatch 'Unity.*cache') {
