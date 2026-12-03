@@ -168,7 +168,32 @@ jobs:
                 [string]::IsNullOrWhiteSpace($catalogItem.name) -or
                 [string]::IsNullOrWhiteSpace($catalogItem.downloadUrl) -or
                 [long]$catalogItem.fileSize -le 0 -or
-                $catalogItem.downloadUrl -notmatch '^https://raw\.githubusercontent\.com/m11735394-beep/HorizonLoader/main/mods_mirror/.+\.(dll|zip)
+                $catalogItem.downloadUrl -notmatch "^https://raw\.githubusercontent\.com/m11735394-beep/HorizonLoader/main/mods_mirror/.+\.(dll|zip)$") {
+              throw "catalog.json contains an incomplete or unverified first-party mod record: $($catalogItem.id)"
+            }
+
+            $mirrorName = [System.IO.Path]::GetFileName(([uri]$catalogItem.downloadUrl).AbsolutePath)
+            if ([string]::IsNullOrWhiteSpace($catalogItem.fileName) -or
+                -not [string]::Equals($mirrorName, [string]$catalogItem.fileName, [System.StringComparison]::OrdinalIgnoreCase)) {
+              throw "Catalog mirror filename mismatch for $($catalogItem.id): $($catalogItem.fileName) != $mirrorName"
+            }
+
+            $downloadKey = $catalogItem.downloadUrl.ToLowerInvariant()
+            if ($downloadTargets.ContainsKey($downloadKey)) {
+              throw "Two catalog entries point to the same mirror file: $($downloadTargets[$downloadKey]) and $($catalogItem.id)"
+            }
+            $downloadTargets[$downloadKey] = $catalogItem.id
+
+            if (-not [string]::IsNullOrWhiteSpace($catalogItem.fallbackUrl)) {
+              $upstreamName = [System.IO.Path]::GetFileName(([uri]$catalogItem.fallbackUrl).AbsolutePath)
+              $extension = [System.IO.Path]::GetExtension($upstreamName)
+              if (($extension -ieq ".dll" -or $extension -ieq ".zip") -and
+                  -not [string]::Equals($upstreamName, [string]$catalogItem.fileName, [System.StringComparison]::OrdinalIgnoreCase)) {
+                throw "Catalog upstream filename mismatch for $($catalogItem.id): $($catalogItem.fileName) != $upstreamName"
+              }
+            }
+          }
+
           if ($service -notmatch 'PropertyNameCaseInsensitive\s*=\s*true' -or
               $service -notmatch 'TryLoadBundledCatalogAsync' -or
               $service -notmatch 'DeserializeCatalogItems' -or
