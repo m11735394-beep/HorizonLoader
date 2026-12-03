@@ -1335,10 +1335,123 @@ public sealed class ModService
 
     private static async Task<GitHubRelease?> FetchGitHubReleaseAsync(string repository)
     {
+        if (string.IsNullOrWhiteSpace(repository))
+            return null;
+
+        var endpoint = $"https://api.github.com/repos/{repository}/releases/latest";
+
+        // GitHub API can temporarily return 429/403 even when the public
+        // github.com release page is still available. Retry once, then use
+        // the normal release HTML page as a no-API fallback.
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            try
+            {
+                using var request = CreateGitHubRequest(endpoint);
+                using var response = await Http.SendAsync(
+                    request,
+                    HttpCompletionOption.ResponseHeadersRead,
+                    CancellationToken.None);
+
+                if ((int)response.StatusCode == 429 || response.StatusCode == HttpStatusCode.Forbidden)
+                {
+                    if (attempt == 0)
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(1.5));
+                        continue;
+                    }
+
+                    return await FetchGitHubReleaseFromWebAsync(repository);
+                }
+
+                response.EnsureSuccessStatusCode();
+                await using var stream = await response.Content.ReadAsStreamAsync();
+                return await JsonSerializer.DeserializeAsync<GitHubRelease>(stream, JsonOptions);
+            }
+            catch (HttpRequestException)
+            {
+                if (attempt == 0)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(1.5));
+                    continue;
+                }
+
+                return await FetchGitHubReleaseFromWebAsync(repository);
+            }
+            catch
+            {
+                return await FetchGitHubReleaseFromWebAsync(repository);
+            }
+        }
+
+        return await FetchGitHubReleaseFromWebAsync(repository);
+    }
+
+    private static async Task<GitHubRelease?> FetchGitHubReleaseFromWebAsync(string repository)
+    {
         try
         {
-            var endpoint = $"https://api.github.com/repos/{repository}/releases/latest";
-            return await GetGitHubJsonAsync<GitHubRelease>(endpoint, CancellationToken.None);
+            var url = $"https://github.com/{repository}/releases/latest";
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.UserAgent.ParseAdd(
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+                "(KHTML, like Gecko) Chrome/158.0 Safari/537.36");
+            request.Headers.Accept.ParseAdd(
+                "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+
+            using var response = await Http.SendAsync(
+                request,
+                HttpCompletionOption.ResponseContentRead,
+                CancellationToken.None);
+
+            if ((int)response.StatusCode == 429)
+                throw new InvalidOperationException(
+                    "GitHub тимчасово обмежив запити (429). Зачекайте 2–3 хвилини або вкажіть GitHub Token у Налаштуваннях");
+
+            response.EnsureSuccessStatusCode();
+
+            var html = await response.Content.ReadAsStringAsync();
+
+            var release = new GitHubRelease();
+            var tagMatch = Regex.Match(
+                html,
+                @"/releases/tag/([^""'/?#<>]+)",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+            if (tagMatch.Success)
+                release.TagName = Uri.UnescapeDataString(tagMatch.Groups[1].Value);
+
+            var assetPattern =
+                @"(?:(?:https?:)?//github\.com)?(?<path>/[^""'<>\s]+/releases/download/[^""'<>\s]+\.(?:dll|zip)(?:\?[^""'<>\s]*)?)";
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (Match match in Regex.Matches(
+                html,
+                assetPattern,
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+            {
+                var path = System.Net.WebUtility.HtmlDecode(match.Groups["path"].Value);
+                path = path.Replace("\\/", "/", StringComparison.Ordinal);
+                if (!path.StartsWith("/", StringComparison.Ordinal))
+                    path = "/" + path;
+
+                var downloadUrl = "https://github.com" + path;
+                var name = Path.GetFileName(new Uri(downloadUrl).AbsolutePath);
+                if (string.IsNullOrWhiteSpace(name) || !seen.Add(downloadUrl))
+                    continue;
+
+                release.Assets.Add(new GitHubAsset
+                {
+                    Name = Uri.UnescapeDataString(name),
+                    BrowserDownloadUrl = downloadUrl
+                });
+            }
+
+            return release.Assets.Count == 0 ? null : release;
+        }
+        catch (InvalidOperationException)
+        {
+            throw;
         }
         catch
         {
@@ -1899,6 +2012,62 @@ public sealed class ModService
         return mod.DownloadUrl;
     }
 
+    private async Task<(HttpResponseMessage Response, string Url)> GetModDownloadResponseAsync(
+        string downloadUrl,
+        ModItem mod,
+        CancellationToken ct)
+    {
+        var currentUrl = downloadUrl;
+
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            var response = await Http.GetAsync(
+                currentUrl,
+                HttpCompletionOption.ResponseHeadersRead,
+                ct);
+
+            if (response.IsSuccessStatusCode)
+                return (response, currentUrl);
+
+            var isRateLimited =
+                (int)response.StatusCode == 429 ||
+                response.StatusCode == HttpStatusCode.Forbidden;
+
+            if (!isRateLimited)
+                return (response, currentUrl);
+
+            response.Dispose();
+
+            if (attempt == 0)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(1.5), ct);
+                continue;
+            }
+
+            var repository = TryGetGitHubRepository(mod.SourceUrl, mod.Id);
+            if (repository is null)
+                throw new InvalidOperationException(
+                    "GitHub тимчасово обмежив запити (429). Зачекайте 2–3 хвилини або вкажіть GitHub Token у Налаштуваннях");
+
+            var release = await FetchGitHubReleaseFromWebAsync(repository);
+            var fallbackAsset = release?.Assets?
+                .Where(a => IsSupportedReleaseAsset(a.Name))
+                .OrderByDescending(a => ScoreReleaseAsset(a.Name))
+                .FirstOrDefault();
+
+            if (string.IsNullOrWhiteSpace(fallbackAsset?.BrowserDownloadUrl))
+                throw new InvalidOperationException(
+                    "GitHub тимчасово обмежив запити (429). Зачекайте 2–3 хвилини або вкажіть GitHub Token у Налаштуваннях");
+
+            currentUrl = fallbackAsset.BrowserDownloadUrl!;
+            mod.DownloadUrl = currentUrl;
+            mod.FileName = SanitizeFileName(fallbackAsset.Name);
+        }
+
+        throw new InvalidOperationException(
+            "GitHub тимчасово обмежив запити (429). Зачекайте 2–3 хвилини або вкажіть GitHub Token у Налаштуваннях");
+    }
+
     public async Task DownloadModAsync(ModItem mod, string modsPath, string gamePath, CancellationToken ct = default, bool allowLegacy = false)
     {
         if (string.IsNullOrWhiteSpace(mod.DownloadUrl) &&
@@ -1923,7 +2092,9 @@ public sealed class ModService
         try
         {
             mod.DownloadStatus = mod.Language == "EN" ? "Downloading files..." : "Завантаження файлів...";
-            using var response = await Http.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead, ct);
+            var downloadResponse = await GetModDownloadResponseAsync(downloadUrl, mod, ct);
+            using var response = downloadResponse.Response;
+            downloadUrl = downloadResponse.Url;
             response.EnsureSuccessStatusCode();
             const long maxModDownloadBytes = 1024L * 1024L * 1024L;
             if (response.Content.Headers.ContentLength is > maxModDownloadBytes)
