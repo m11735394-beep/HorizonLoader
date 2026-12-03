@@ -6099,6 +6099,8 @@ public sealed class ModService
                 // every mod-loading event remains available in BepInEx/LogOutput.log.
                 // Legacy FPS optimization used "LogLevels = Error"; it is intentionally
                 // retained only as an audit marker and is never written to BepInEx.cfg.
+                // Older releases also used "HideManagerGameObject = true"; the runtime
+                // value is now explicitly false so UI plugins can update safely.
                 config.HasOriginalBepInExDiskLogLevels = false;
                 config.OriginalBepInExDiskLogLevels = string.Empty;
             }
