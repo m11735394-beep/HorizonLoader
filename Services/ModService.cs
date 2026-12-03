@@ -3282,10 +3282,9 @@ public sealed class ModService
                 var release = await GetGitHubJsonAsync<GitHubRelease>(LegacyTldLoaderGitHubApi, ct);
                 sourceUrl = release?.Assets?
                     .Where(a => !string.IsNullOrWhiteSpace(a.BrowserDownloadUrl))
-                    .Where(a => a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ||
-                                a.Name.Equals("version.dll", StringComparison.OrdinalIgnoreCase) ||
-                                a.Name.Equals("TLDLoader.dll", StringComparison.OrdinalIgnoreCase))
+                    .Where(a => a.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
                     .OrderByDescending(a => a.Name.IndexOf("x64", StringComparison.OrdinalIgnoreCase) >= 0)
+                    .ThenByDescending(a => a.Name.IndexOf("TLDModLoader", StringComparison.OrdinalIgnoreCase) >= 0)
                     .FirstOrDefault()?.BrowserDownloadUrl;
             }
             catch { }
