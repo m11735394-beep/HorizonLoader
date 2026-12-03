@@ -1597,39 +1597,46 @@ public sealed class ModService
 
             if (File.Exists(globalManagers))
             {
-                const int maxBytes = 512 * 1024;
-                using var stream = new FileStream(
-                    globalManagers,
-                    FileMode.Open,
-                    FileAccess.Read,
-                    FileShare.ReadWrite);
-
-                var length = (int)Math.Min(stream.Length, maxBytes);
-                if (length > 0)
+                try
                 {
-                    var bytes = new byte[length];
-                    var read = 0;
-                    while (read < length)
+                    const int maxBytes = 512 * 1024;
+                    using var stream = new FileStream(
+                        globalManagers,
+                        FileMode.Open,
+                        FileAccess.Read,
+                        FileShare.ReadWrite);
+
+                    var length = (int)Math.Min(stream.Length, maxBytes);
+                    if (length > 0)
                     {
-                        var count = stream.Read(bytes, read, length - read);
-                        if (count <= 0)
-                            break;
-                        read += count;
+                        var bytes = new byte[length];
+                        var read = 0;
+                        while (read < length)
+                        {
+                            var count = stream.Read(bytes, read, length - read);
+                            if (count <= 0)
+                                break;
+                            read += count;
+                        }
+
+                        if (read > 0)
+                        {
+                            // Unity metadata is normally ASCII/UTF-8. Try both
+                            // decodings so malformed bytes cannot prevent detection.
+                            var ascii = Encoding.ASCII.GetString(bytes, 0, read);
+                            var utf8 = Encoding.UTF8.GetString(bytes, 0, read);
+
+                            var version = FindEmbeddedGameVersion(ascii)
+                                         ?? FindEmbeddedGameVersion(utf8);
+
+                            if (!string.IsNullOrWhiteSpace(version))
+                                return version;
+                        }
                     }
-
-                    if (read > 0)
-                    {
-                        // Unity metadata is normally ASCII/UTF-8. Try both
-                        // decodings so malformed bytes cannot prevent detection.
-                        var ascii = Encoding.ASCII.GetString(bytes, 0, read);
-                        var utf8 = Encoding.UTF8.GetString(bytes, 0, read);
-
-                        var version = FindEmbeddedGameVersion(ascii)
-                                     ?? FindEmbeddedGameVersion(utf8);
-
-                        if (!string.IsNullOrWhiteSpace(version))
-                            return version;
-                    }
+                }
+                catch
+                {
+                    // Fall through to the Steam manifest fallback below.
                 }
             }
 
