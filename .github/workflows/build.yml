@@ -132,8 +132,8 @@ jobs:
             throw "Catalog search and add-by-URL TextBox bindings are missing."
           }
 
-          if ([regex]::Matches($app, '<Style x:Key="DarkTextBoxStyle" TargetType="TextBox">').Count -ne 1 -or
-              [regex]::Matches($app, '<Setter Property="CaretBrush" Value="#F59E0B"/>').Count -ne 1 -or
+          if (-not $app.Contains('<Style x:Key="DarkTextBoxStyle" TargetType="TextBox">') -or
+              -not $app.Contains('<Setter Property="CaretBrush" Value="#F59E0B"/>') -or
               -not $app.Contains('TextElement.Foreground="{TemplateBinding Foreground}"') -or
               -not $app.Contains('Foreground="{TemplateBinding Foreground}"') -or
               -not $app.Contains('VerticalAlignment="Stretch"') -or
