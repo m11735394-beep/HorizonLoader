@@ -7,6 +7,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import time
 import zipfile
@@ -38,7 +39,6 @@ _last_gitlab_request_at = 0.0
 REGISTRIES = [
     "https://raw.githubusercontent.com/Gsjsjzhznsz/htmlTheLongDrivemodsChinesepatch/main/en-modlist_3.json",
     "https://raw.githubusercontent.com/Jods-Its/ModList-JSON/main/Jods-Its.JSON",
-    "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Workshop/modlist_3.json",
 ]
 SEARCH_QUERIES = [
     '"The Long Drive"',
@@ -337,6 +337,182 @@ def walk_registry(value):
                     yield from walk_registry(child)
 
 
+LEGACY_WORKSHOP_GIT_URL = "https://gitlab.com/KolbenLP/WorkshopTLDMods.git"
+LEGACY_WORKSHOP_BRANCH = "WorkshopDatabase8.6"
+LEGACY_WORKSHOP_DIR = Path("/tmp/tld_workshop")
+
+
+def clone_legacy_workshop():
+    """Clone the legacy workshop once so individual mod downloads never hit GitLab rate limits."""
+    shutil.rmtree(LEGACY_WORKSHOP_DIR, ignore_errors=True)
+
+    branch_command = [
+        "git", "clone", "--depth", "1", "--branch", LEGACY_WORKSHOP_BRANCH,
+        LEGACY_WORKSHOP_GIT_URL, str(LEGACY_WORKSHOP_DIR),
+    ]
+    try:
+        result = subprocess.run(
+            branch_command, cwd=ROOT, capture_output=True, text=True,
+            timeout=300, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        log(f"Workshop branch clone failed: {error}")
+        result = None
+
+    if result is not None and result.returncode == 0:
+        log(f"Cloned legacy Workshop branch {LEGACY_WORKSHOP_BRANCH} into {LEGACY_WORKSHOP_DIR}.")
+        return LEGACY_WORKSHOP_DIR
+
+    branch_error = (result.stderr or result.stdout).strip()[-1200:] if result else "git clone could not start"
+    log(f"Branch {LEGACY_WORKSHOP_BRANCH} unavailable; trying repository default branch. {branch_error}")
+    shutil.rmtree(LEGACY_WORKSHOP_DIR, ignore_errors=True)
+
+    default_command = [
+        "git", "clone", "--depth", "1",
+        LEGACY_WORKSHOP_GIT_URL, str(LEGACY_WORKSHOP_DIR),
+    ]
+    try:
+        result = subprocess.run(
+            default_command, cwd=ROOT, capture_output=True, text=True,
+            timeout=300, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        log(f"Default-branch Workshop clone failed: {error}")
+        return None
+
+    if result.returncode != 0:
+        error_text = (result.stderr or result.stdout).strip()[-1600:]
+        log(f"Unable to clone legacy Workshop repository: {error_text}")
+        shutil.rmtree(LEGACY_WORKSHOP_DIR, ignore_errors=True)
+        return None
+
+    log(f"Cloned legacy Workshop default branch into {LEGACY_WORKSHOP_DIR}.")
+    return LEGACY_WORKSHOP_DIR
+
+
+def load_legacy_workshop_registry(workshop_root):
+    if not workshop_root or not workshop_root.is_dir():
+        return []
+
+    registry_files = sorted(
+        workshop_root.rglob("modlist_3.json"),
+        key=lambda path: (len(path.parts), str(path).lower()),
+    )
+    for registry_path in registry_files:
+        try:
+            if registry_path.stat().st_size > MAX_JSON:
+                log(f"Skipped oversized local Workshop registry: {registry_path}")
+                continue
+            document = json.loads(registry_path.read_text(encoding="utf-8-sig"))
+            candidates = [
+                candidate_from(record, legacy=True)
+                for record in walk_registry(document)
+            ]
+            candidates = [candidate for candidate in candidates if candidate]
+            log(f"Loaded {len(candidates)} entries from local registry: {registry_path.relative_to(workshop_root)}")
+            if candidates:
+                return candidates
+        except Exception as error:
+            log(f"Could not parse local Workshop registry {registry_path}: {error}")
+
+    log("No usable modlist_3.json found in the cloned Workshop repository.")
+    return []
+
+
+def _is_ignored_workshop_binary(path):
+    normalized = "/" + str(path).replace("\\", "/").lower().strip("/") + "/"
+    ignored_segments = (
+        "/workshop sourcecode/",
+        "/bin/",
+        "/obj/",
+        "/packages/",
+        "/.git/",
+        "/tests/",
+        "/test/",
+        "/examples/",
+        "/example/",
+    )
+    return any(segment in normalized for segment in ignored_segments)
+
+
+def attach_local_workshop_files(candidates, workshop_root):
+    """Match registry download filenames to already-cloned local DLL/ZIP files."""
+    if not workshop_root or not workshop_root.is_dir():
+        return 0
+
+    index = {}
+    scanned = 0
+    for path in workshop_root.rglob("*"):
+        if not path.is_file() or path.suffix.lower() not in EXTENSIONS:
+            continue
+        if _is_ignored_workshop_binary(path.relative_to(workshop_root)):
+            continue
+        try:
+            size = path.stat().st_size
+        except OSError:
+            continue
+        if size <= 0 or size > MAX_BYTES:
+            continue
+        key = safe_name(path.name).lower()
+        if not key:
+            continue
+        index.setdefault(key, []).append(path)
+        scanned += 1
+
+    for paths in index.values():
+        paths.sort(key=lambda path: (
+            1 if "workshop/" in str(path.relative_to(workshop_root)).lower().replace("\\", "/") else 0,
+            len(path.parts),
+            str(path).lower(),
+        ))
+
+    matched = 0
+    for candidate in candidates:
+        candidate["_localWorkshopChecked"] = True
+        expected_names = []
+        for value in (candidate.get("fileName"), candidate.get("download"), candidate.get("fallback")):
+            if not value:
+                continue
+            if "://" in value:
+                value = Path(unquote(urlparse(value).path)).name
+            name = safe_name(value)
+            if name and name.lower() not in expected_names:
+                expected_names.append(name.lower())
+
+        local_path = next(
+            (index[name][0] for name in expected_names if name in index),
+            None,
+        )
+        if local_path:
+            candidate["_localWorkshopPath"] = str(local_path)
+            matched += 1
+
+    log(f"Scanned {scanned} local Workshop DLL/ZIP files; matched {matched}/{len(candidates)} catalog candidates.")
+    return matched
+
+
+def merge_candidates(primary, additional):
+    seen = set()
+    merged = []
+
+    def add(candidate):
+        if not candidate:
+            return
+        key = (candidate.get("fallback") or candidate.get("download") or "").strip().lower()
+        if not key:
+            key = (candidate.get("repository") or "").lower() + "|" + slug(candidate.get("name", ""))
+        if key in seen:
+            return
+        seen.add(key)
+        merged.append(candidate)
+
+    for candidate in primary:
+        add(candidate)
+    for candidate in additional:
+        add(candidate)
+    return merged
+
+
 def load_candidates():
     candidates, seen = [], set()
 
@@ -507,12 +683,37 @@ def try_candidate(candidate, used_ids, processed_urls):
     if repository.lower() == f"{OWNER}/{REPO}".lower():
         repository = ""
 
+    local_path = candidate.get("_localWorkshopPath")
+    if local_path:
+        try:
+            local_file = Path(local_path)
+            filename = safe_name(local_file.name)
+            data = local_file.read_bytes()
+            if len(data) <= MAX_BYTES and is_valid_mod_payload(filename, data):
+                upstream = candidate.get("fallback") or candidate.get("download") or ""
+                if is_own_mirror_url(upstream):
+                    upstream = ""
+                entry = mirror_entry(candidate, filename, upstream, data, repository, used=used_ids)
+                if entry:
+                    log(f"Mirrored from local Workshop clone: {candidate.get('name')} ({filename})")
+                    return [entry]
+            else:
+                log(f"Rejected invalid local Workshop payload: {candidate.get('name')} ({local_file})")
+        except OSError as error:
+            log(f"Could not read local Workshop file for {candidate.get('name')}: {error}")
+
     # Existing mirror first, then the original upstream URL. Keep only sources
     # that return a complete DLL/ZIP with the expected file signature.
     direct_urls = []
     for url in (download, fallback):
-        if url and url not in direct_urls and url not in processed_urls:
-            direct_urls.append(url)
+        if not url or url in direct_urls or url in processed_urls:
+            continue
+        host = (urlparse(url).hostname or "").lower()
+        # A successful shallow clone is authoritative for this legacy source.
+        # Do not fall back to one HTTP request per GitLab binary.
+        if candidate.get("_localWorkshopChecked") and _is_gitlab_host(host):
+            continue
+        direct_urls.append(url)
 
     verified_direct = []
     for url in direct_urls:
@@ -532,8 +733,10 @@ def try_candidate(candidate, used_ids, processed_urls):
     if verified_direct:
         source_url, filename, data = verified_direct[0]
         backup_url = verified_direct[1][0] if len(verified_direct) > 1 else (
-            source_url if not is_own_mirror_url(source_url) else ""
+            candidate.get("fallback") or candidate.get("download") or ""
         )
+        if is_own_mirror_url(backup_url):
+            backup_url = ""
         entry = mirror_entry(candidate, filename, backup_url, data, repository, used=used_ids)
         if entry:
             return [entry]
@@ -649,7 +852,14 @@ def main():
     if not TOKEN:
         log("GITHUB_TOKEN absent; using unauthenticated public API access.")
     MIRROR_DIR.mkdir(parents=True, exist_ok=True)
+
+    workshop_root = clone_legacy_workshop()
     candidates = load_candidates()
+    if workshop_root:
+        legacy_candidates = load_legacy_workshop_registry(workshop_root)
+        candidates = merge_candidates(candidates, legacy_candidates)
+        attach_local_workshop_files(candidates, workshop_root)
+
     log(f"Loaded {len(candidates)} seed/community entries.")
     discover_repositories(candidates)
     log(f"Processing {len(candidates)} candidates.")
