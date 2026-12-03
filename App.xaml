@@ -328,14 +328,6 @@
                   BorderThickness="{TemplateBinding BorderThickness}"
                   CornerRadius="8">
            <Grid>
-            <ContentPresenter IsHitTestVisible="False"
-                              Margin="12,0,30,0"
-                              VerticalAlignment="Center"
-                              HorizontalAlignment="Left"
-                              Content="{TemplateBinding Content}"
-                              ContentTemplate="{TemplateBinding ContentTemplate}"
-                              ContentTemplateSelector="{TemplateBinding ContentTemplateSelector}"
-                              TextElement.Foreground="#F3F4F6"/>
             <Path Data="M 0 0 L 5 5 L 10 0 Z"
                   Fill="#9CA3AF" Width="10" Height="5"
                   HorizontalAlignment="Right" VerticalAlignment="Center"
@@ -353,6 +345,14 @@
          </ControlTemplate>
         </ToggleButton.Template>
        </ToggleButton>
+       <ContentPresenter IsHitTestVisible="False"
+                         Content="{TemplateBinding SelectionBoxItem}"
+                         ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                         ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
+                         Margin="12,0,30,0"
+                         VerticalAlignment="Center"
+                         HorizontalAlignment="Left"
+                         TextElement.Foreground="#F3F4F6"/>
        <Popup x:Name="PART_Popup"
               Placement="Bottom"
               AllowsTransparency="True"
