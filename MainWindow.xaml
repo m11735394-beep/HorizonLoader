@@ -13,6 +13,15 @@
  </Window.DataContext>
 
  <Window.Resources>
+  <Storyboard x:Key="LiveBackgroundStoryboard" RepeatBehavior="Forever" AutoReverse="True" Timeline.DesiredFrameRate="60">
+   <DoubleAnimation Storyboard.TargetName="GlowATransform" Storyboard.TargetProperty="X" From="-90" To="110" Duration="0:0:7"/>
+   <DoubleAnimation Storyboard.TargetName="GlowATransform" Storyboard.TargetProperty="Y" From="70" To="-55" Duration="0:0:7"/>
+   <DoubleAnimation Storyboard.TargetName="GlowBTransform" Storyboard.TargetProperty="X" From="90" To="-120" Duration="0:0:9"/>
+   <DoubleAnimation Storyboard.TargetName="GlowBTransform" Storyboard.TargetProperty="Y" From="-45" To="75" Duration="0:0:9"/>
+   <DoubleAnimation Storyboard.TargetName="GlowA" Storyboard.TargetProperty="Opacity" From="0.10" To="0.25" Duration="0:0:6"/>
+   <DoubleAnimation Storyboard.TargetName="GlowB" Storyboard.TargetProperty="Opacity" From="0.08" To="0.20" Duration="0:0:8"/>
+  </Storyboard>
+
   <DataTemplate x:Key="ModCardTemplate">
    <Border HorizontalAlignment="Stretch"
            Margin="5"
@@ -220,12 +229,38 @@
    </Border>
 
    <!-- CENTER -->
-   <Grid Grid.Column="1">
+   <Grid Grid.Column="1" Panel.ZIndex="1">
     <Grid.RowDefinitions>
      <RowDefinition Height="62"/>
      <RowDefinition Height="*"/>
      <RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
+
+    <Grid x:Name="LiveBackgroundLayer" Grid.RowSpan="3" IsHitTestVisible="False"
+          Visibility="Collapsed" ClipToBounds="True">
+     <Ellipse x:Name="GlowA" Width="460" Height="460" HorizontalAlignment="Left" VerticalAlignment="Top"
+              Margin="-120,100,0,0" Opacity="0.12" IsHitTestVisible="False">
+      <Ellipse.CacheMode><BitmapCache/></Ellipse.CacheMode>
+      <Ellipse.Fill>
+       <RadialGradientBrush Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+        <GradientStop Color="#3B82F680" Offset="0"/>
+        <GradientStop Color="#3B82F600" Offset="1"/>
+       </RadialGradientBrush>
+      </Ellipse.Fill>
+      <Ellipse.RenderTransform><TranslateTransform x:Name="GlowATransform"/></Ellipse.RenderTransform>
+     </Ellipse>
+     <Ellipse x:Name="GlowB" Width="520" Height="520" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+              Margin="0,0,-180,-160" Opacity="0.08" IsHitTestVisible="False">
+      <Ellipse.CacheMode><BitmapCache/></Ellipse.CacheMode>
+      <Ellipse.Fill>
+       <RadialGradientBrush Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+        <GradientStop Color="#A855F780" Offset="0"/>
+        <GradientStop Color="#A855F700" Offset="1"/>
+       </RadialGradientBrush>
+      </Ellipse.Fill>
+      <Ellipse.RenderTransform><TranslateTransform x:Name="GlowBTransform"/></Ellipse.RenderTransform>
+     </Ellipse>
+    </Grid>
 
     <Grid Grid.Row="0" Background="#0E1117"
           MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
