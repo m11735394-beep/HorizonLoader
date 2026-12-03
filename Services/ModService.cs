@@ -3219,18 +3219,18 @@ public sealed class ModService
                     .Where(entry => !string.IsNullOrEmpty(entry.Name))
                     .ToList();
 
-                var bepInExPluginPrefix =
+                var bepInExPrefixForNormalization =
                     "BepInEx" + Path.DirectorySeparatorChar + "plugins" + Path.DirectorySeparatorChar;
-                var legacyModsPrefix =
+                var legacyPrefixForNormalization =
                     "Mods" + Path.DirectorySeparatorChar;
 
                 var normalizedNames = entries
                     .Select(entry => entry.FullName.Replace('/', Path.DirectorySeparatorChar)
                         .TrimStart(Path.DirectorySeparatorChar))
-                    .Select(path => path.StartsWith(bepInExPluginPrefix, StringComparison.OrdinalIgnoreCase)
-                        ? path[bepInExPluginPrefix.Length..]
-                        : path.StartsWith(legacyModsPrefix, StringComparison.OrdinalIgnoreCase)
-                            ? path[legacyModsPrefix.Length..]
+                    .Select(path => path.StartsWith(bepInExPrefixForNormalization, StringComparison.OrdinalIgnoreCase)
+                        ? path[bepInExPrefixForNormalization.Length..]
+                        : path.StartsWith(legacyPrefixForNormalization, StringComparison.OrdinalIgnoreCase)
+                            ? path[legacyPrefixForNormalization.Length..]
                             : path)
                     .ToList();
 
