@@ -67,7 +67,13 @@ public sealed class ModService
 
     public static HttpClient SharedHttpClient => Http;
     private static readonly HttpClient Http = CreateHttpClient();
+    // GitHub downloads are redirected manually so the User-Agent/Accept headers
+    // survive CDN redirects while Authorization is restricted to GitHub itself.
+    private static readonly HttpClient GitHubHttp = CreateGitHubHttpClient();
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+    private const string GitHubRequestUserAgent =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) HorizonLoader/1.1";
+    private const string GitHubDownloadAccept = "application/octet-stream,*/*";
 
     private static HttpClient CreateHttpClient()
     {
@@ -85,6 +91,23 @@ public sealed class ModService
         client.DefaultRequestHeaders.UserAgent.ParseAdd("HorizonLoader/1.1");
         client.DefaultRequestHeaders.Accept.ParseAdd("application/json, image/*, text/plain, */*");
         return client;
+    }
+
+    private static HttpClient CreateGitHubHttpClient()
+    {
+        var handler = new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false,
+            AutomaticDecompression = DecompressionMethods.All,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+            MaxConnectionsPerServer = 8,
+            ConnectTimeout = TimeSpan.FromSeconds(15)
+        };
+
+        return new HttpClient(handler)
+        {
+            Timeout = TimeSpan.FromSeconds(90)
+        };
     }
 
     public async Task<AppConfig> LoadConfigAsync()
@@ -1989,7 +2012,18 @@ public sealed class ModService
 
     private static bool IsGitHubHost(Uri uri) =>
         uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) ||
-        uri.Host.EndsWith(".github.com", StringComparison.OrdinalIgnoreCase);
+        uri.Host.Equals("www.github.com", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsGitHubAuthorizationHost(Uri uri) =>
+        uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) ||
+        uri.Host.Equals("api.github.com", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsRedirectStatus(HttpStatusCode statusCode) =>
+        statusCode == HttpStatusCode.MovedPermanently ||
+        statusCode == HttpStatusCode.Redirect ||
+        statusCode == HttpStatusCode.RedirectMethod ||
+        statusCode == HttpStatusCode.TemporaryRedirect ||
+        statusCode == HttpStatusCode.PermanentRedirect;
 
     private static bool IsDirectModFileUrl(string? value)
     {
@@ -2005,38 +2039,81 @@ public sealed class ModService
         string? accept = null,
         string? userAgent = null)
     {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
-            throw new InvalidOperationException("A valid absolute URL is required.");
-
-        var token = IsGitHubHost(uri) ? _githubToken?.Trim() ?? string.Empty : string.Empty;
-        var attempts = string.IsNullOrWhiteSpace(token) ? 1 : 2;
-
-        for (var attempt = 0; attempt < attempts; attempt++)
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var initialUri) ||
+            (initialUri.Scheme != Uri.UriSchemeHttps && initialUri.Scheme != Uri.UriSchemeHttp))
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-            if (!string.IsNullOrWhiteSpace(accept))
-                request.Headers.Accept.ParseAdd(accept);
-            if (!string.IsNullOrWhiteSpace(userAgent))
-                request.Headers.UserAgent.ParseAdd(userAgent);
+            throw new InvalidOperationException("A valid absolute HTTP or HTTPS URL is required.");
+        }
 
-            // Never send a configured token to non-GitHub hosts. A 401 with
-            // the token triggers one clean retry without Authorization.
-            if (attempt == 0 && !string.IsNullOrWhiteSpace(token))
+        var token = _githubToken?.Trim() ?? string.Empty;
+        var useAuthorization = !string.IsNullOrWhiteSpace(token);
+        var acceptHeader = string.IsNullOrWhiteSpace(accept) ? GitHubDownloadAccept : accept;
+
+        // The User-Agent is deliberately fixed for every hop, including CDN
+        // redirects. The optional legacy parameter remains for call compatibility.
+        _ = userAgent;
+
+        for (var authAttempt = 0; authAttempt < 2; authAttempt++)
+        {
+            var currentUri = initialUri;
+            var retryWithoutAuthorization = false;
+
+            for (var redirectCount = 0; redirectCount <= 10; redirectCount++)
             {
-                request.Headers.Authorization =
-                    new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+                using var request = new HttpRequestMessage(HttpMethod.Get, currentUri);
+                request.Headers.UserAgent.ParseAdd(GitHubRequestUserAgent);
+                request.Headers.Accept.ParseAdd(acceptHeader);
+
+                var sentAuthorization = useAuthorization && IsGitHubAuthorizationHost(currentUri);
+                if (sentAuthorization)
+                {
+                    request.Headers.Authorization =
+                        new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+                }
+
+                var response = await GitHubHttp.SendAsync(request, completionOption, ct);
+
+                if (sentAuthorization && authAttempt == 0 &&
+                    response.StatusCode == HttpStatusCode.Unauthorized)
+                {
+                    response.Dispose();
+                    useAuthorization = false;
+                    retryWithoutAuthorization = true;
+                    break;
+                }
+
+                if (IsRedirectStatus(response.StatusCode) &&
+                    response.Headers.Location is not null)
+                {
+                    if (redirectCount == 10)
+                    {
+                        response.Dispose();
+                        throw new HttpRequestException("GitHub download exceeded the maximum redirect count.");
+                    }
+
+                    var nextUri = response.Headers.Location.IsAbsoluteUri
+                        ? response.Headers.Location
+                        : new Uri(currentUri, response.Headers.Location);
+
+                    if (nextUri.Scheme != Uri.UriSchemeHttps && nextUri.Scheme != Uri.UriSchemeHttp)
+                    {
+                        response.Dispose();
+                        throw new HttpRequestException("GitHub returned an unsupported download redirect.");
+                    }
+
+                    // Dispose the redirect response and create a fresh request.
+                    // The next hop receives the same User-Agent and Accept, but
+                    // Authorization is added only for github.com/api.github.com.
+                    response.Dispose();
+                    currentUri = nextUri;
+                    continue;
+                }
+
+                return response;
             }
 
-            var response = await Http.SendAsync(request, completionOption, ct);
-            if (attempt == 0 &&
-                !string.IsNullOrWhiteSpace(token) &&
-                response.StatusCode == HttpStatusCode.Unauthorized)
-            {
-                response.Dispose();
-                continue;
-            }
-
-            return response;
+            if (!retryWithoutAuthorization)
+                break;
         }
 
         throw new InvalidOperationException("The GitHub request could not be completed.");
@@ -2117,12 +2194,45 @@ public sealed class ModService
         if (repository is null)
             throw new InvalidOperationException($"Mod \"{mod.Name}\" has no direct download URL.");
 
-        var verification = await ResolveVerifiedGitHubAssetAsync(
-            new GitHubRepository { FullName = repository, Name = mod.Name, Description = mod.Description },
-            ct);
+        (GitHubRelease? Release, GitHubAsset? Asset, bool IsCurrentBuild, bool IsLegacyBuild) verification =
+            (null, null, false, false);
+
+        try
+        {
+            verification = await ResolveVerifiedGitHubAssetAsync(
+                new GitHubRepository { FullName = repository, Name = mod.Name, Description = mod.Description },
+                ct);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            // Release API/web lookup can fail with 404, 403 or 429. Try the
+            // repository tree before giving up on an otherwise installable mod.
+        }
+
         var asset = verification.Asset;
         if (asset is null || string.IsNullOrWhiteSpace(asset.BrowserDownloadUrl))
-            throw new InvalidOperationException($"No downloadable .dll or .zip release asset was found for \"{mod.Name}\".");
+        {
+            var rawDllUrl = await FindGitHubRawDllUrlAsync(repository, ct);
+            if (string.IsNullOrWhiteSpace(rawDllUrl))
+            {
+                throw new InvalidOperationException(
+                    $"У репозиторії модифікації \"{mod.Name}\" не знайдено DLL у Releases або корені репозиторію.");
+            }
+
+            mod.DownloadUrl = rawDllUrl;
+            mod.FileName = SanitizeFileName(Path.GetFileName(new Uri(rawDllUrl).AbsolutePath));
+            mod.InstallMode = "Plugin";
+            mod.InstallPath = "BepInEx/plugins/" + mod.FileName;
+            mod.IsVerifiedCompatibility = false;
+            mod.CompatibilityStatusKind = "Unknown";
+            mod.CompatibilityStatus = "DLL знайдено безпосередньо в репозиторії";
+            mod.CanInstall = true;
+            return mod.DownloadUrl;
+        }
 
         var isZip = asset.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
         mod.DownloadUrl = asset.BrowserDownloadUrl!;
@@ -2163,55 +2273,68 @@ public sealed class ModService
             var response = await SendGitHubGetAsync(
                 currentUrl,
                 HttpCompletionOption.ResponseHeadersRead,
-                ct);
+                ct,
+                GitHubDownloadAccept,
+                GitHubRequestUserAgent);
 
             if (response.IsSuccessStatusCode)
                 return (response, currentUrl);
 
-            var isRateLimited =
-                (int)response.StatusCode == 429 ||
-                response.StatusCode == HttpStatusCode.Forbidden;
+            var statusCode = response.StatusCode;
+            var shouldTryRepositoryFallback =
+                statusCode == HttpStatusCode.NotFound ||
+                statusCode == HttpStatusCode.Forbidden ||
+                (int)statusCode == 429;
 
-            if (!isRateLimited)
+            if (!shouldTryRepositoryFallback)
                 return (response, currentUrl);
 
             response.Dispose();
 
-            if (attempt == 0)
+            if (attempt == 0 && statusCode != HttpStatusCode.NotFound)
             {
                 await Task.Delay(TimeSpan.FromSeconds(1.5), ct);
                 continue;
             }
 
-            // Direct .dll/.zip URLs must remain direct even when the CDN is
-            // rate-limited. Do not turn a failed file download into another
-            // API/release-page discovery request.
-            if (IsDirectModFileUrl(currentUrl))
-                throw new InvalidOperationException(
-                    "GitHub тимчасово обмежив пряме завантаження (429/403). Перевірте GitHub Token або спробуйте пізніше.");
-
-            var repository = TryGetGitHubRepository(mod.SourceUrl, mod.Id);
+            var repository = TryGetGitHubRepository(mod.SourceUrl, mod.Id) ??
+                             TryGetGitHubRepository(currentUrl, mod.Id);
             if (repository is null)
                 throw new InvalidOperationException(
-                    "GitHub тимчасово обмежив запити (429). Зачекайте 2–3 хвилини або вкажіть GitHub Token у Налаштуваннях");
+                    "GitHub не дозволив завантажити файл (404/403/429), а адресу репозиторію для резервного пошуку не визначено.");
 
-            var release = await FetchGitHubReleaseFromWebAsync(repository);
-            var fallbackAsset = release?.Assets?
-                .Where(a => IsSupportedReleaseAsset(a.Name))
-                .OrderByDescending(a => ScoreReleaseAsset(a.Name))
-                .FirstOrDefault();
+            var rawDllUrl = await FindGitHubRawDllUrlAsync(repository, ct);
+            if (!string.IsNullOrWhiteSpace(rawDllUrl) &&
+                !string.Equals(rawDllUrl, currentUrl, StringComparison.OrdinalIgnoreCase))
+            {
+                var rawResponse = await SendGitHubGetAsync(
+                    rawDllUrl,
+                    HttpCompletionOption.ResponseHeadersRead,
+                    ct,
+                    GitHubDownloadAccept,
+                    GitHubRequestUserAgent);
 
-            if (string.IsNullOrWhiteSpace(fallbackAsset?.BrowserDownloadUrl))
-                throw new InvalidOperationException(
-                    "GitHub тимчасово обмежив запити (429). Зачекайте 2–3 хвилини або вкажіть GitHub Token у Налаштуваннях");
+                if (rawResponse.IsSuccessStatusCode)
+                {
+                    mod.DownloadUrl = rawDllUrl;
+                    mod.FileName = SanitizeFileName(Path.GetFileName(new Uri(rawDllUrl).AbsolutePath));
+                    mod.InstallMode = "Plugin";
+                    mod.InstallPath = "BepInEx/plugins/" + mod.FileName;
+                    mod.IsVerifiedCompatibility = false;
+                    mod.CompatibilityStatusKind = "Unknown";
+                    mod.CompatibilityStatus = "DLL завантажується з raw.githubusercontent.com";
+                    return (rawResponse, rawDllUrl);
+                }
 
-            currentUrl = fallbackAsset.BrowserDownloadUrl!;
-            mod.DownloadUrl = currentUrl;
-            mod.FileName = SanitizeFileName(fallbackAsset.Name);
+                rawResponse.Dispose();
+            }
+
+            throw new InvalidOperationException(
+                "GitHub Releases недоступний (404/403/429), а резервний пошук DLL у гілках main/master не знайшов доступного файлу.");
         }
 
         throw new InvalidOperationException(
-            "GitHub тимчасово обмежив запити (429). Зачекайте 2–3 хвилини або вкажіть GitHub Token у Налаштуваннях");
+            "GitHub тимчасово обмежив завантаження. Перевірте GitHub Token або спробуйте пізніше.");
     }
 
     public async Task DownloadModAsync(ModItem mod, string modsPath, string gamePath, CancellationToken ct = default, bool allowLegacy = false)
@@ -3872,6 +3995,108 @@ public sealed class ModService
             throw new InvalidOperationException("The GitHub release has no .dll or .zip asset.");
         }
         return url;
+    }
+
+    private static async Task<string?> FindGitHubRawDllUrlAsync(string repository, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(repository))
+            return null;
+
+        var parts = repository.Trim().Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length != 2 ||
+            parts.Any(part => part is "." or ".." ||
+                              part.Any(character => !(char.IsLetterOrDigit(character) ||
+                                                      character is '-' or '_' or '.'))))
+        {
+            return null;
+        }
+
+        var owner = parts[0];
+        var repoName = parts[1];
+
+        foreach (var branch in new[] { "main", "master" })
+        {
+            ct.ThrowIfCancellationRequested();
+
+            var treeUrl = $"https://api.github.com/repos/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(repoName)}/git/trees/{branch}?recursive=1";
+            GitHubTreeResponse? tree;
+
+            try
+            {
+                using var response = await SendGitHubGetAsync(
+                    treeUrl,
+                    HttpCompletionOption.ResponseHeadersRead,
+                    ct,
+                    "application/vnd.github+json",
+                    GitHubRequestUserAgent);
+
+                if (!response.IsSuccessStatusCode)
+                    continue;
+
+                await using var stream = await response.Content.ReadAsStreamAsync(ct);
+                tree = await JsonSerializer.DeserializeAsync<GitHubTreeResponse>(stream, JsonOptions, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch
+            {
+                // Try the other conventional branch name.
+                continue;
+            }
+
+            var candidates = (tree?.Tree ?? [])
+                .Where(item =>
+                    string.Equals(item.Type, "blob", StringComparison.OrdinalIgnoreCase) &&
+                    item.Path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) &&
+                    !string.IsNullOrWhiteSpace(item.Path) &&
+                    !item.Path.Split('/').Any(segment => segment is "." or ".."))
+                .ToList();
+
+            if (candidates.Count == 0)
+                continue;
+
+            var selected = candidates
+                .OrderByDescending(item => ScoreGitHubDllPath(item.Path, repoName))
+                .ThenBy(item => item.Path.Length)
+                .First();
+
+            var encodedPath = string.Join(
+                "/",
+                selected.Path.Split('/').Select(Uri.EscapeDataString));
+
+            return $"https://raw.githubusercontent.com/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(repoName)}/{branch}/{encodedPath}";
+        }
+
+        return null;
+    }
+
+    private static int ScoreGitHubDllPath(string path, string repositoryName)
+    {
+        var fileName = Path.GetFileName(path);
+        var baseName = Path.GetFileNameWithoutExtension(fileName);
+        var score = path.Contains('/') ? 0 : 1000;
+
+        if (string.Equals(baseName, repositoryName, StringComparison.OrdinalIgnoreCase))
+            score += 300;
+        else if (baseName.Contains(repositoryName, StringComparison.OrdinalIgnoreCase) ||
+                 repositoryName.Contains(baseName, StringComparison.OrdinalIgnoreCase))
+            score += 150;
+
+        if (path.Contains("BepInEx", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("plugin", StringComparison.OrdinalIgnoreCase))
+            score += 100;
+        if (path.Contains("Release", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("publish", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("build", StringComparison.OrdinalIgnoreCase))
+            score += 50;
+        if (path.Contains("test", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("example", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("reference", StringComparison.OrdinalIgnoreCase))
+            score -= 100;
+
+        return score;
     }
 
     private static int ScoreReleaseAsset(string name)
