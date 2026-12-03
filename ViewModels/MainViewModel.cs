@@ -997,6 +997,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         finally
         {
             IsCheckingLauncherUpdate = false;
+            RebuildDashboardTiles();
         }
     }
 
