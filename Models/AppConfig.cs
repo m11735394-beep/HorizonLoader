@@ -53,6 +53,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     private string _detectedLoaderFile = string.Empty;
     private long _cacheSizeBytes;
     private bool _enableInGameMenu = true;
+    private bool _enableLegacyCompatibilityEmulator = true;
     private string _language = "UA";
     private string _gitHubToken = string.Empty;
     private bool _enableUnityPerformanceMode;
@@ -90,6 +91,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     public bool UseOnlineCatalog { get => _useOnlineCatalog; set => Set(ref _useOnlineCatalog, value); }
     public bool AutoCheckForUpdates { get => _autoCheckForUpdates; set => Set(ref _autoCheckForUpdates, value); }
     public bool EnableInGameMenu { get => _enableInGameMenu; set => Set(ref _enableInGameMenu, value); }
+    public bool EnableLegacyCompatibilityEmulator { get => _enableLegacyCompatibilityEmulator; set => Set(ref _enableLegacyCompatibilityEmulator, value); }
     public string Language { get => _language; set => Set(ref _language, string.Equals(value, "EN", StringComparison.OrdinalIgnoreCase) ? "EN" : "UA"); }
     public string GitHubToken { get => _gitHubToken; set => Set(ref _gitHubToken, value ?? string.Empty); }
     public bool EnableUnityPerformanceMode { get => _enableUnityPerformanceMode; set => Set(ref _enableUnityPerformanceMode, value); }

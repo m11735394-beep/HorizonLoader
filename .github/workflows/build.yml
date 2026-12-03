@@ -363,6 +363,21 @@ jobs:
             throw "BepInEx.Core compile-only reference is missing."
           }
 
+          $emulator = Get-Content -Raw "HorizonInGameMenu/LegacyEmulator.cs"
+          if ($companionProject -notmatch 'Reference Include="Mono\.Cecil"' -or
+              $companionProject -notmatch '<Private>false</Private>' -or
+              $companionProject -notmatch 'BepInExCoreDirectory.*BepInEx\\core' -or
+              $companionProject -notmatch 'mono\.cecil\\0\.11\.5\\lib\\netstandard2\.0\\Mono\.Cecil\.dll' -or
+              $emulator -notmatch 'AssemblyDefinition\.ReadAssembly' -or
+              $emulator -notmatch 'GetMainScriptInstance' -or
+              $emulator -notmatch 'GetMissingFieldValue' -or
+              $plugin -notmatch 'Assembly\.Load\(translatedBytes\)' -or
+              $plugin -notmatch 'PrepareLegacyModInstance' -or
+              $plugin -notmatch 'Емулятор 2023' -or
+              $main -notmatch 'Config\.EnableLegacyCompatibilityEmulator') {
+            throw "Legacy 2023-to-2024 compatibility emulator or Mono.Cecil reference is incomplete."
+          }
+
           $searchRequests = [regex]::Matches($service, 'api\.github\.com/search/repositories\?').Count
           if ($searchRequests -ne 4 -or
               -not $service.Contains('q=%22The+Long+Drive%22&sort=updated&per_page=100') -or

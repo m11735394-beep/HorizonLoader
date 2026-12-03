@@ -10,6 +10,7 @@ using System.Net.Http;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using BepInEx;
 using BepInEx.Logging;
@@ -126,6 +127,11 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private bool _pluginStatusCheckStarted;
     private bool _embeddedLegacyLoaderStarted;
     private bool _embeddedLegacyLoaderBootstrapComplete;
+    private bool _compatibilityEmulatorEnabled = true;
+    private bool _legacyDependencyResolverRegistered;
+    private readonly HashSet<string> _legacyModAssemblyDirectories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private Type? _tldLoaderLoaderType;
+    private object? _tldLoaderLoaderInstance;
     private AssetBundle? _tldLoaderCoreAssetBundle;
     private AssetBundle? _tldLoaderSettingsAssetBundle;
     private Assembly? _tldLoaderAssembly;
@@ -183,6 +189,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     internal void Initialize(ManualLogSource logger)
     {
         _logger = logger;
+        _compatibilityEmulatorEnabled = LoadCompatibilityEmulatorSetting();
         _window = new Rect((Screen.width - WindowWidth) / 2f, (Screen.height - WindowHeight) / 2f, WindowWidth, WindowHeight);
         _windowPositionInitialized = true;
         RefreshMods();
@@ -460,6 +467,137 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             "Mods");
     }
 
+    private static string GetCompatibilityConfigPath()
+    {
+        return Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "HorizonLoader",
+            "config.json");
+    }
+
+    private bool LoadCompatibilityEmulatorSetting()
+    {
+        try
+        {
+            var path = GetCompatibilityConfigPath();
+            if (!File.Exists(path))
+                return true;
+
+            var json = File.ReadAllText(path);
+            var match = Regex.Match(
+                json,
+                "\"EnableLegacyCompatibilityEmulator\"\\s*:\\s*(true|false)",
+                RegexOptions.IgnoreCase);
+            return !match.Success || bool.Parse(match.Groups[1].Value);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning("HorizonLoader: compatibility setting read failed; using enabled default: " + ex.Message);
+            return true;
+        }
+    }
+
+    private void SaveCompatibilityEmulatorSetting()
+    {
+        try
+        {
+            var path = GetCompatibilityConfigPath();
+            var directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrWhiteSpace(directory))
+                Directory.CreateDirectory(directory);
+
+            var json = File.Exists(path) ? File.ReadAllText(path) : "{}";
+            var value = _compatibilityEmulatorEnabled ? "true" : "false";
+            var pattern = "(\"EnableLegacyCompatibilityEmulator\"\\s*:\\s*)(true|false)";
+            if (Regex.IsMatch(json, pattern, RegexOptions.IgnoreCase))
+            {
+                json = Regex.Replace(
+                    json,
+                    pattern,
+                    match => match.Groups[1].Value + value,
+                    RegexOptions.IgnoreCase);
+            }
+            else
+            {
+                var closingBrace = json.LastIndexOf('}');
+                if (closingBrace < 0)
+                    json = "{\"EnableLegacyCompatibilityEmulator\":" + value + "}";
+                else
+                {
+                    var before = json.Substring(0, closingBrace);
+                    var openingBrace = before.IndexOf('{');
+                    var hasProperties = openingBrace >= 0 &&
+                        before.Substring(openingBrace + 1).Trim().Length > 0;
+                    json = before + (hasProperties ? "," : string.Empty) +
+                        "\"EnableLegacyCompatibilityEmulator\":" + value +
+                        json.Substring(closingBrace);
+                }
+            }
+
+            File.WriteAllText(path, json, new UTF8Encoding(false));
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning("HorizonLoader: compatibility setting save failed: " + ex.Message);
+        }
+    }
+
+    private bool ShouldUseLegacyCompatibilityEmulator()
+    {
+        if (!_compatibilityEmulatorEnabled)
+            return false;
+
+        if (LegacyEmulator.Is2024OrNewer(Application.version))
+            return true;
+
+        var gameAssembly = AppDomain.CurrentDomain.GetAssemblies()
+            .FirstOrDefault(assembly =>
+            {
+                try { return string.Equals(assembly.GetName().Name, "Assembly-CSharp", StringComparison.OrdinalIgnoreCase); }
+                catch { return false; }
+            });
+
+        return gameAssembly is not null &&
+               LegacyEmulator.Is2024OrNewer(gameAssembly.GetName().Version?.ToString());
+    }
+
+    private void RegisterLegacyModDependencyDirectory(string dllPath)
+    {
+        var directory = Path.GetDirectoryName(dllPath);
+        if (string.IsNullOrWhiteSpace(directory))
+            return;
+
+        _legacyModAssemblyDirectories.Add(directory);
+        if (_legacyDependencyResolverRegistered)
+            return;
+
+        AppDomain.CurrentDomain.AssemblyResolve += ResolveLegacyModDependency;
+        _legacyDependencyResolverRegistered = true;
+    }
+
+    private Assembly? ResolveLegacyModDependency(object? sender, ResolveEventArgs args)
+    {
+        try
+        {
+            var name = new AssemblyName(args.Name).Name;
+            if (string.IsNullOrWhiteSpace(name))
+                return null;
+
+            foreach (var directory in _legacyModAssemblyDirectories)
+            {
+                var candidate = Path.Combine(directory, name + ".dll");
+                if (File.Exists(candidate))
+                    return Assembly.LoadFrom(candidate);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogDebug("HorizonLoader: legacy dependency resolution failed: " + ex.Message);
+        }
+
+        return null;
+    }
+
     private static Exception UnwrapLegacyException(Exception ex)
     {
         var current = ex;
@@ -586,10 +724,22 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 return Activator.CreateInstance(memberType);
             }
 
-            if (memberType.IsGenericType &&
-                memberType.GetGenericTypeDefinition() == typeof(List<>))
+            if (memberType.IsGenericType)
             {
-                return Activator.CreateInstance(memberType);
+                var definition = memberType.GetGenericTypeDefinition();
+                if (definition == typeof(List<>) ||
+                    definition == typeof(IList<>) ||
+                    definition == typeof(ICollection<>) ||
+                    definition == typeof(IEnumerable<>))
+                {
+                    return Activator.CreateInstance(typeof(List<>).MakeGenericType(memberType.GetGenericArguments()));
+                }
+
+                if (definition == typeof(Dictionary<,>) ||
+                    definition == typeof(IDictionary<,>))
+                {
+                    return Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(memberType.GetGenericArguments()));
+                }
             }
 
             if (memberType.IsArray)
@@ -622,6 +772,112 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         }
 
         return null;
+    }
+
+    private static bool EnsureLegacyMemberInitialized(
+        Type ownerType,
+        object? ownerInstance,
+        string memberName,
+        string fallbackPath)
+    {
+        if (GetMemberValue(ownerType, ownerInstance, memberName) is not null)
+            return true;
+
+        var field = FindField(ownerType, memberName);
+        var property = FindProperty(ownerType, memberName);
+        var memberType = field?.FieldType ?? property?.PropertyType;
+        if (memberType is null)
+            return false;
+
+        object? value = null;
+        if (memberType == typeof(string))
+        {
+            value = fallbackPath;
+        }
+        else
+        {
+            value = CreateCollectionForMember(memberType);
+            if (value is null && typeof(ScriptableObject).IsAssignableFrom(memberType))
+            {
+                try { value = ScriptableObject.CreateInstance(memberType); } catch { }
+            }
+            if (value is null && !memberType.IsAbstract && !memberType.IsInterface)
+            {
+                try { value = Activator.CreateInstance(memberType, true); } catch { }
+            }
+        }
+
+        return value is not null && TrySetMember(ownerType, ownerInstance, memberName, value);
+    }
+
+    private static Type? GetMemberType(Type type, string memberName)
+    {
+        return FindField(type, memberName)?.FieldType ??
+               FindProperty(type, memberName)?.PropertyType;
+    }
+
+    private static void TrySetStringMember(Type type, object instance, string memberName, string value)
+    {
+        if (GetMemberType(type, memberName) == typeof(string))
+            TrySetMember(type, instance, memberName, value);
+    }
+
+    private void PrepareLegacyModInstance(Type modType, object instance, string dllPath)
+    {
+        var modFolder = Path.GetDirectoryName(dllPath) ?? GetLegacyTldModsDirectory();
+        var assetsFolder = Path.Combine(modFolder, "Assets");
+
+        foreach (var memberName in new[]
+        {
+            "ModFolder", "ModPath", "ModDirectory", "Folder", "Path",
+            "modFolder", "modPath", "modfolder", "modpath", "folder", "path"
+        })
+        {
+            TrySetStringMember(modType, instance, memberName, modFolder);
+        }
+
+        foreach (var memberName in new[]
+        {
+            "AssetsPath", "AssetsFolder", "AssetsDirectory",
+            "assetsPath", "assetsFolder", "assets"
+        })
+        {
+            TrySetStringMember(modType, instance, memberName, assetsFolder);
+        }
+
+        EnsureLegacyMemberInitialized(modType, instance, "Settings", modFolder);
+        EnsureLegacyMemberInitialized(modType, instance, "Config", modFolder);
+    }
+
+    private void AddLegacyModToLoader(object instance)
+    {
+        if (_tldLoaderLoaderType is null)
+            return;
+
+        var collection = EnsureModsCollection(_tldLoaderLoaderType, _tldLoaderLoaderInstance);
+        if (collection is null)
+            return;
+
+        try
+        {
+            if (collection is IList list)
+            {
+                if (!list.Contains(instance))
+                    list.Add(instance);
+                return;
+            }
+
+            var add = collection.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .FirstOrDefault(method =>
+                    method.Name == "Add" &&
+                    method.GetParameters().Length == 1 &&
+                    method.GetParameters()[0].ParameterType.IsInstanceOfType(instance));
+            add?.Invoke(collection, new[] { instance });
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning("HorizonLoader: could not add legacy mod to TLDLoader.ModLoader.Mods: " + ex.Message);
+        }
     }
 
     private static Type? FindLegacyLoaderType(Assembly assembly)
@@ -657,6 +913,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     {
         var modsFolderSet = TrySetMember(loaderType, null, "ModsFolder", modsRoot);
         var modsCollection = EnsureModsCollection(loaderType, null);
+        var settingsReady = EnsureLegacyMemberInitialized(loaderType, null, "Settings", modsRoot);
+        var configReady = EnsureLegacyMemberInitialized(loaderType, null, "Config", modsRoot);
 
         if (!modsFolderSet)
         {
@@ -676,6 +934,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             "ModsFolder=" + modsRoot +
             "; Mods=" +
             (modsCollection is null ? "null" : "initialized") +
+            "; Settings=" + (settingsReady ? "initialized" : "not exposed") +
+            "; Config=" + (configReady ? "initialized" : "not exposed") +
             "; core=" + (File.Exists(coreAssetBundlePath) ? coreAssetBundlePath : "missing"));
     }
 
@@ -751,6 +1011,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             {
                 existingHost = new GameObject("TLDLoaderHost");
                 existingHost.hideFlags = HideFlags.HideAndDontSave;
+                existingHost.SetActive(false);
                 UnityEngine.Object.DontDestroyOnLoad(existingHost);
                 component = existingHost.AddComponent(loaderType);
 
@@ -765,8 +1026,14 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             // Awake may already have run, so also populate instance members.
             TrySetMember(loaderType, component, "ModsFolder", modsRoot);
             EnsureModsCollection(loaderType, component);
+            EnsureLegacyMemberInitialized(loaderType, component, "Settings", modsRoot);
+            EnsureLegacyMemberInitialized(loaderType, component, "Config", modsRoot);
             TrySetMember(loaderType, null, "Instance", component);
             TrySetMember(loaderType, component, "Instance", component);
+            _tldLoaderLoaderType = loaderType;
+            _tldLoaderLoaderInstance = component;
+            if (existingHost is not null && !existingHost.activeSelf)
+                existingHost.SetActive(true);
 
             _logger?.LogInfo(
                 "HorizonLoader: TLDLoader.Instance=" +
@@ -786,7 +1053,11 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             var instance = Activator.CreateInstance(loaderType);
             TrySetMember(loaderType, instance, "ModsFolder", modsRoot);
             EnsureModsCollection(loaderType, instance);
+            EnsureLegacyMemberInitialized(loaderType, instance, "Settings", modsRoot);
+            EnsureLegacyMemberInitialized(loaderType, instance, "Config", modsRoot);
             TrySetMember(loaderType, null, "Instance", instance);
+            _tldLoaderLoaderType = loaderType;
+            _tldLoaderLoaderInstance = instance;
             InvokeExplicitLoaderInitializer(loaderType, instance);
             return instance;
         }
@@ -951,9 +1222,30 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     }
 
                     Assembly assembly;
+                    var loadedThroughEmulator = ShouldUseLegacyCompatibilityEmulator();
+                    var rewrittenReferenceCount = 0;
                     try
                     {
-                        assembly = Assembly.LoadFrom(fullPath);
+                        if (loadedThroughEmulator)
+                        {
+                            RegisterLegacyModDependencyDirectory(fullPath);
+                            var sourceBytes = File.ReadAllBytes(fullPath);
+                            var translatedBytes = LegacyEmulator.RewriteAssembly(
+                                sourceBytes,
+                                fullPath,
+                                out rewrittenReferenceCount,
+                                message => _logger?.LogInfo(message));
+                            assembly = Assembly.Load(translatedBytes);
+                            _logger?.LogInfo(
+                                "HorizonLoader: compatibility emulator loaded " +
+                                Path.GetFileName(fullPath) +
+                                "; rewritten IL references=" +
+                                rewrittenReferenceCount.ToString(CultureInfo.InvariantCulture) + ".");
+                        }
+                        else
+                        {
+                            assembly = Assembly.LoadFrom(fullPath);
+                        }
                     }
                     catch (Exception ex)
                     {
@@ -1012,6 +1304,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                             if (instance is null)
                                 throw new InvalidOperationException("Activator.CreateInstance returned null.");
 
+                            PrepareLegacyModInstance(type, instance, fullPath);
+                            AddLegacyModToLoader(instance);
                             onLoad.Invoke(instance, null);
 
                             _embeddedLegacyMods.Add(new LegacyTldModRuntime(
@@ -1046,8 +1340,12 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     if (successfulTypes > 0)
                     {
                         _pendingPluginToasts.Enqueue(new PluginStatusToast(
-                            "✓ Запрацювало: " + Path.GetFileNameWithoutExtension(dllPath),
-                            "TLDLoader.Mod запущено через вбудований HorizonLoader runtime.",
+                            loadedThroughEmulator
+                                ? "✓ Запрацювало (Емулятор 2023): " + Path.GetFileNameWithoutExtension(dllPath)
+                                : "✓ Запрацювало: " + Path.GetFileNameWithoutExtension(dllPath),
+                            loadedThroughEmulator
+                                ? "Старий TLDLoader DLL перекладено Mono.Cecil та запущено у вбудованому сумісному runtime."
+                                : "TLDLoader.Mod запущено через вбудований HorizonLoader runtime.",
                             true));
                     }
                 }
@@ -1694,7 +1992,18 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.BeginArea(new Rect(0f, 0f, width, height));
         GUILayout.Label("Мої моди", _titleStyle);
         GUILayout.Label("BepInEx\\plugins + Documents\\TheLongDrive\\Mods • керування локальними DLL", _mutedStyle);
-        GUILayout.Space(7f);
+        GUILayout.Space(5f);
+        GUILayout.BeginHorizontal();
+        GUILayout.Label("Режим сумісності (Емулятор 2023 → 2024)", _mutedStyle, GUILayout.ExpandWidth(true));
+        var compatibilityEnabled = GUILayout.Toggle(_compatibilityEmulatorEnabled, "Увімкнено", GUILayout.Width(112f), GUILayout.Height(24f));
+        GUILayout.EndHorizontal();
+        if (compatibilityEnabled != _compatibilityEmulatorEnabled)
+        {
+            _compatibilityEmulatorEnabled = compatibilityEnabled;
+            SaveCompatibilityEmulatorSetting();
+            _logger?.LogInfo("HorizonLoader: legacy compatibility emulator " + (_compatibilityEmulatorEnabled ? "enabled" : "disabled") + ".");
+        }
+        GUILayout.Space(5f);
         GUI.SetNextControlName("HorizonModSearch");
         var searchRect = GUILayoutUtility.GetRect(0f, 34f, GUILayout.ExpandWidth(true));
         _modSearch = GUI.TextField(searchRect, _modSearch, _inputStyle!);
@@ -1709,7 +2018,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             string.IsNullOrWhiteSpace(_modSearch) ||
             m.Name.IndexOf(_modSearch, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
 
-        var scrollHeight = Mathf.Max(205f, height - 105f);
+        var scrollHeight = Mathf.Max(180f, height - 132f);
         var listRect = GUILayoutUtility.GetRect(0f, scrollHeight, GUILayout.ExpandWidth(true));
         if (Event.current.type == EventType.ScrollWheel && listRect.Contains(Event.current.mousePosition))
         {
