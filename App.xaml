@@ -316,6 +316,9 @@
                      BorderThickness="1"
                      Foreground="#F3F4F6"
                      Padding="{TemplateBinding Padding}"
+                     Content="{TemplateBinding SelectionBoxItem}"
+                     ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                     ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
                      IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
         <ToggleButton.Template>
          <ControlTemplate TargetType="ToggleButton">
@@ -325,10 +328,13 @@
                   BorderThickness="{TemplateBinding BorderThickness}"
                   CornerRadius="8">
            <Grid>
-            <ContentPresenter Margin="12,0,34,0"
+            <ContentPresenter IsHitTestVisible="False"
+                              Margin="12,0,30,0"
                               VerticalAlignment="Center"
                               HorizontalAlignment="Left"
-                              Content="{Binding SelectionBoxItem, RelativeSource={RelativeSource TemplatedParent}}"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              ContentTemplateSelector="{TemplateBinding ContentTemplateSelector}"
                               TextElement.Foreground="#F3F4F6"/>
             <Path Data="M 0 0 L 5 5 L 10 0 Z"
                   Fill="#9CA3AF" Width="10" Height="5"
@@ -373,7 +379,7 @@
 
   <Style TargetType="ComboBoxItem">
    <Setter Property="Foreground" Value="#F3F4F6"/>
-   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Background" Value="#161B26"/>
    <Setter Property="Padding" Value="12,9"/>
    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
    <Setter Property="Template">

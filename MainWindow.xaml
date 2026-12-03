@@ -721,7 +721,8 @@
            <Button Grid.Column="1" Content="{Binding BrowseText}" Margin="8,6,0,0" Padding="12,8" Click="BrowseMods_Click"/>
           </Grid>
           <TextBlock Text="Режим гри" Foreground="#AEB7C7" FontSize="10" Margin="0,10,0,0"/>
-          <ComboBox SelectedValue="{Binding Config.TargetGameVersion,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+          <ComboBox Foreground="#F3F4F6"
+                    SelectedValue="{Binding Config.TargetGameVersion,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                     SelectedValuePath="Tag" Height="38" Margin="0,4,0,0">
            <ComboBoxItem Tag="V2024.11.26b_test" Content="V2024.11.26b_test (BepInEx 5)"/>
            <ComboBoxItem Tag="2023 Legacy" Content="2023 Legacy (Стабільна гілка Steam)"/>
@@ -818,7 +819,8 @@
                     Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,8"/>
 
          <TextBlock Text="Режим параметрів запуску" Foreground="#AEB7C7" FontSize="10" Margin="0,4,0,0"/>
-         <ComboBox SelectedValue="{Binding Config.LaunchParametersMode,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+         <ComboBox Foreground="#F3F4F6"
+                   SelectedValue="{Binding Config.LaunchParametersMode,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                    SelectedValuePath="Tag" Width="390" Height="38" Margin="0,7,0,0">
           <ComboBoxItem Tag="Auto"
                         Content="Автопідбір під мій ПК (Рекомендовано — без діалогу Steam)"/>
@@ -898,7 +900,8 @@
         <Button Style="{StaticResource AccentButton}" Content="{Binding SaveSettingsText}" MinWidth="180" Padding="18,10" Command="{Binding SaveSettingsCommand}"/>
         <TextBlock Text="{Binding LanguageText}" Foreground="#8995A8" FontSize="11"
                    VerticalAlignment="Center" Margin="22,0,10,0"/>
-        <ComboBox SelectedValue="{Binding Language,UpdateSourceTrigger=PropertyChanged}"
+        <ComboBox Foreground="#F3F4F6"
+                  SelectedValue="{Binding Language,UpdateSourceTrigger=PropertyChanged}"
                   SelectedValuePath="Tag" Width="148" Height="36" Margin="0">
          <ComboBoxItem Tag="UA" Content="Українська"/>
          <ComboBoxItem Tag="EN" Content="English"/>

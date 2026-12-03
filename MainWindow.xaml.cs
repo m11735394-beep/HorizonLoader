@@ -654,6 +654,17 @@ public partial class MainWindow : Window
         await vm.DeleteCustomDashboardTileAsync(tile.Id);
     }
 
+    private static ComboBoxItem CreateDarkComboBoxItem(string content, object tag)
+    {
+        return new ComboBoxItem
+        {
+            Content = content,
+            Tag = tag,
+            Foreground = Brushes.WhiteSmoke,
+            Background = new SolidColorBrush(Color.FromRgb(22, 27, 38))
+        };
+    }
+
     private async void CreateDashboardTile_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainViewModel vm)
@@ -699,11 +710,17 @@ public partial class MainWindow : Window
         root.Children.Add(descriptionBox);
 
         root.Children.Add(new TextBlock { Text = "Дія при кліку", Foreground = Brushes.LightGray, FontSize = 10, Margin = new Thickness(0, 12, 0, 0) });
-        var actionBox = new ComboBox { Height = 38, SelectedIndex = 0 };
-        actionBox.Items.Add(new ComboBoxItem { Content = "Просто нотатка", Tag = "Note" });
-        actionBox.Items.Add(new ComboBoxItem { Content = "Відкрити папку гри", Tag = "GameFolder" });
-        actionBox.Items.Add(new ComboBoxItem { Content = "Відкрити папку модів", Tag = "ModsFolder" });
-        actionBox.Items.Add(new ComboBoxItem { Content = "Відкрити посилання", Tag = "Url" });
+        var actionBox = new ComboBox
+        {
+            Height = 38,
+            Foreground = Brushes.WhiteSmoke,
+            Background = new SolidColorBrush(Color.FromRgb(15, 18, 25)),
+            SelectedIndex = 0
+        };
+        actionBox.Items.Add(CreateDarkComboBoxItem("Просто нотатка", "Note"));
+        actionBox.Items.Add(CreateDarkComboBoxItem("Відкрити папку гри", "GameFolder"));
+        actionBox.Items.Add(CreateDarkComboBoxItem("Відкрити папку модів", "ModsFolder"));
+        actionBox.Items.Add(CreateDarkComboBoxItem("Відкрити посилання", "Url"));
         root.Children.Add(actionBox);
 
         root.Children.Add(new TextBlock { Text = "Посилання", Foreground = Brushes.LightGray, FontSize = 10, Margin = new Thickness(0, 12, 0, 0) });
@@ -711,10 +728,16 @@ public partial class MainWindow : Window
         root.Children.Add(urlBox);
 
         root.Children.Add(new TextBlock { Text = "Початковий розмір", Foreground = Brushes.LightGray, FontSize = 10, Margin = new Thickness(0, 12, 0, 0) });
-        var widthBox = new ComboBox { Height = 38, SelectedIndex = 0 };
-        widthBox.Items.Add(new ComboBoxItem { Content = "1x", Tag = 1 });
-        widthBox.Items.Add(new ComboBoxItem { Content = "2x", Tag = 2 });
-        widthBox.Items.Add(new ComboBoxItem { Content = "3x", Tag = 3 });
+        var widthBox = new ComboBox
+        {
+            Height = 38,
+            Foreground = Brushes.WhiteSmoke,
+            Background = new SolidColorBrush(Color.FromRgb(15, 18, 25)),
+            SelectedIndex = 0
+        };
+        widthBox.Items.Add(CreateDarkComboBoxItem("1x", 1));
+        widthBox.Items.Add(CreateDarkComboBoxItem("2x", 2));
+        widthBox.Items.Add(CreateDarkComboBoxItem("3x", 3));
         root.Children.Add(widthBox);
 
         actionBox.SelectionChanged += (_, _) =>
