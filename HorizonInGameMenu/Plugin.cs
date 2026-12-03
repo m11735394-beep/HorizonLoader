@@ -367,7 +367,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             {
                 _pendingPluginToasts.Enqueue(new PluginStatusToast(
                     "✕ Не запустився / Помилка: " + name,
-                    FitToastDetail(matchingError),
+                    FitToastDetail(matchingError!),
                     false));
             }
         }
@@ -420,7 +420,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     {
         if (!string.IsNullOrWhiteSpace(value) &&
             !values.Contains(value, StringComparer.OrdinalIgnoreCase))
-            values.Add(value);
+            values.Add(value!);
     }
 
     private static string FitToastDetail(string value)
@@ -1212,7 +1212,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
         var target = Path.Combine(backupRoot, DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture));
         if (Directory.Exists(target))
-            target += "_" + Guid.NewGuid().ToString("N")[..6];
+            target += "_" + Guid.NewGuid().ToString("N").Substring(0, 6);
 
         try
         {
