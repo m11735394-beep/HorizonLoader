@@ -10,6 +10,16 @@ public sealed class InstalledModMeta
     public DateTimeOffset? UpdatedAt { get; set; }
 }
 
+public sealed class CustomDashboardTileConfig
+{
+    public string Id { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string ActionType { get; set; } = "Note";
+    public string ActionValue { get; set; } = string.Empty;
+    public int WidthUnits { get; set; } = 1;
+}
+
 public sealed class AppConfig : INotifyPropertyChanged
 {
     public const string CurrentTestBuild = "V2024.11.26b_test";
@@ -37,11 +47,24 @@ public sealed class AppConfig : INotifyPropertyChanged
     private string _accentColor = "#F59E0B";
     private double _accentHue = 38.4d;
     private bool _tileDashboardMode;
+    private bool _liveAnimatedBackground;
+    private string _accentGradientColor1 = "#F59E0B";
+    private string _accentGradientColor2 = "#EF4444";
     private bool _legacySupportEnabled;
     private List<string> _dashboardTileOrder = new()
     {
         "GameStatus", "InstalledMods", "Catalog", "BepInEx", "FpsBoost", "Updates"
     };
+    private Dictionary<string, int> _dashboardTileWidths = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["GameStatus"] = 1,
+        ["InstalledMods"] = 1,
+        ["Catalog"] = 1,
+        ["BepInEx"] = 1,
+        ["FpsBoost"] = 1,
+        ["Updates"] = 1
+    };
+    private List<CustomDashboardTileConfig> _customDashboardTiles = new();
 
     public string ModsPath { get => _modsPath; set => Set(ref _modsPath, value ?? string.Empty); }
     public string GamePath { get => _gamePath; set => Set(ref _gamePath, value ?? string.Empty); }
@@ -94,11 +117,57 @@ public sealed class AppConfig : INotifyPropertyChanged
                 _accentColor = hex;
                 OnPropertyChanged(nameof(AccentColor));
             }
+
+            if (!string.Equals(_accentGradientColor1, hex, StringComparison.OrdinalIgnoreCase))
+            {
+                _accentGradientColor1 = hex;
+                OnPropertyChanged(nameof(AccentGradientColor1));
+            }
         }
     }
+
+    public string AccentGradientColor1
+    {
+        get => _accentGradientColor1;
+        set
+        {
+            var normalized = NormalizeAccent(value);
+            if (string.Equals(_accentGradientColor1, normalized, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            _accentGradientColor1 = normalized;
+            OnPropertyChanged();
+        }
+    }
+
+    public string AccentGradientColor2
+    {
+        get => _accentGradientColor2;
+        set
+        {
+            var normalized = NormalizeAccent(value);
+            if (string.Equals(_accentGradientColor2, normalized, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            _accentGradientColor2 = normalized;
+            OnPropertyChanged();
+        }
+    }
+
     public bool TileDashboardMode { get => _tileDashboardMode; set => Set(ref _tileDashboardMode, value); }
+    public bool LiveAnimatedBackground { get => _liveAnimatedBackground; set => Set(ref _liveAnimatedBackground, value); }
     public bool LegacySupportEnabled { get => _legacySupportEnabled; set => Set(ref _legacySupportEnabled, value); }
     public List<string> DashboardTileOrder { get => _dashboardTileOrder; set => _dashboardTileOrder = value ?? new List<string>(); }
+    public Dictionary<string, int> DashboardTileWidths
+    {
+        get => _dashboardTileWidths;
+        set => _dashboardTileWidths = value ?? new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+    }
+    public List<CustomDashboardTileConfig> CustomDashboardTiles
+    {
+        get => _customDashboardTiles;
+        set => _customDashboardTiles = value ?? new List<CustomDashboardTileConfig>();
+    }
 
     public Dictionary<string, InstalledModMeta> InstalledModsMeta { get; set; } =
         new(StringComparer.OrdinalIgnoreCase);
