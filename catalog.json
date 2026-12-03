@@ -13,7 +13,7 @@
     "fileName": "AMT_PrintCamera.dll",
     "installPath": "BepInEx/plugins/AMT_PrintCamera.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 2864128,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -32,7 +32,7 @@
     "fileName": "AMT_LittleBird.dll",
     "installPath": "BepInEx/plugins/AMT_LittleBird.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 4506112,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -51,7 +51,7 @@
     "fileName": "AMT_RoofRacksAndLightBars.dll",
     "installPath": "BepInEx/plugins/AMT_RoofRacksAndLightBars.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 169984,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -70,7 +70,7 @@
     "fileName": "AMT_SpareWheelStraps.dll",
     "installPath": "BepInEx/plugins/AMT_SpareWheelStraps.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 114688,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -89,7 +89,7 @@
     "fileName": "AMT_Spoilers.dll",
     "installPath": "BepInEx/plugins/AMT_Spoilers.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 97280,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -108,7 +108,7 @@
     "fileName": "1.9tdi.dll",
     "installPath": "BepInEx/plugins/1.9tdi.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 9728,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -127,7 +127,7 @@
     "fileName": "M_Achievements.dll",
     "installPath": "BepInEx/plugins/M_Achievements.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 1228800,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -146,7 +146,7 @@
     "fileName": "Serenas_Additional_Rims_V1.2.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 213304,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -165,7 +165,7 @@
     "fileName": "__AMT.dll",
     "installPath": "BepInEx/plugins/__AMT.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 98304,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -184,7 +184,7 @@
     "fileName": "Weather2.dll",
     "installPath": "BepInEx/plugins/Weather2.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 2430464,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -203,7 +203,7 @@
     "fileName": "RUNDEN_AI.dll",
     "installPath": "BepInEx/plugins/RUNDEN_AI.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 71680,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -222,7 +222,7 @@
     "fileName": "AmmoBoxes.dll",
     "installPath": "BepInEx/plugins/AmmoBoxes.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 9065984,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -241,7 +241,7 @@
     "fileName": "AskJimmy.dll",
     "installPath": "BepInEx/plugins/AskJimmy.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 3644928,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -260,7 +260,7 @@
     "fileName": "Kuri_AttachEverything.dll",
     "installPath": "BepInEx/plugins/Kuri_AttachEverything.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 10752,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -279,7 +279,7 @@
     "fileName": "RUNDEN_ShowPlaceLocation.dll",
     "installPath": "BepInEx/plugins/RUNDEN_ShowPlaceLocation.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 348672,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -298,7 +298,7 @@
     "fileName": "RUNDEN_BackgroundAutosave.dll",
     "installPath": "BepInEx/plugins/RUNDEN_BackgroundAutosave.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 10240,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -336,7 +336,7 @@
     "fileName": "BadgersRotary.dll",
     "installPath": "BepInEx/plugins/BadgersRotary.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 2355712,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -355,7 +355,7 @@
     "fileName": "badges.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 7663468,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -374,7 +374,7 @@
     "fileName": "SERENA_BARKASHITCH.dll",
     "installPath": "BepInEx/plugins/SERENA_BARKASHITCH.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 8192,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -393,7 +393,7 @@
     "fileName": "BarkasTransporterPhyslock.dll",
     "installPath": "BepInEx/plugins/BarkasTransporterPhyslock.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 12800,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -412,7 +412,7 @@
     "fileName": "SossBasketSizes.dll",
     "installPath": "BepInEx/plugins/SossBasketSizes.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 3766784,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -431,7 +431,7 @@
     "fileName": "caravan.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 19169272,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -450,7 +450,7 @@
     "fileName": "BeefyMunkas.dll",
     "installPath": "BepInEx/plugins/BeefyMunkas.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 5632,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -469,7 +469,7 @@
     "fileName": "SERENA_BEETLEHITCH.dll",
     "installPath": "BepInEx/plugins/SERENA_BEETLEHITCH.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6144,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -507,7 +507,7 @@
     "fileName": "BetterAMradio.dll",
     "installPath": "BepInEx/plugins/BetterAMradio.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 5632,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -564,7 +564,7 @@
     "fileName": "Robin_BetterCarLights.dll",
     "installPath": "BepInEx/plugins/Robin_BetterCarLights.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 10240,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -602,7 +602,7 @@
     "fileName": "TrabiSound.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 76027,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -621,7 +621,7 @@
     "fileName": "M_BetterVehiclePhysics.dll",
     "installPath": "BepInEx/plugins/M_BetterVehiclePhysics.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 12800,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -640,7 +640,7 @@
     "fileName": "BetterCrates.dll",
     "installPath": "BepInEx/plugins/BetterCrates.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 11776,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -659,7 +659,7 @@
     "fileName": "MotorbikeFix.dll",
     "installPath": "BepInEx/plugins/MotorbikeFix.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6144,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -678,7 +678,7 @@
     "fileName": "Rodney_Dawn_Bloodengine_GOLF.dll",
     "installPath": "BepInEx/plugins/Rodney_Dawn_Bloodengine_GOLF.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 9728,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -697,7 +697,7 @@
     "fileName": "Rodney_Dawn_Bloodengines.dll",
     "installPath": "BepInEx/plugins/Rodney_Dawn_Bloodengines.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 10240,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -716,7 +716,7 @@
     "fileName": "RUNDEN_BREAKABLE_ROCKS.dll",
     "installPath": "BepInEx/plugins/RUNDEN_BREAKABLE_ROCKS.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 13824,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -754,7 +754,7 @@
     "fileName": "NICULL_Ignition_Barrel.dll",
     "installPath": "BepInEx/plugins/NICULL_Ignition_Barrel.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 7168,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -792,7 +792,7 @@
     "fileName": "RUNDEN_M_CarBattery.dll",
     "installPath": "BepInEx/plugins/RUNDEN_M_CarBattery.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 1270784,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -811,7 +811,7 @@
     "fileName": "Kuri_CardboardBoxes.dll",
     "installPath": "BepInEx/plugins/Kuri_CardboardBoxes.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 9146880,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -830,7 +830,7 @@
     "fileName": "CIT.dll",
     "installPath": "BepInEx/plugins/CIT.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 8704,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -849,7 +849,7 @@
     "fileName": "M_ChaosMod.dll",
     "installPath": "BepInEx/plugins/M_ChaosMod.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 54272,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -868,7 +868,7 @@
     "fileName": "CompanyCruiser_LethalCompany.dll",
     "installPath": "BepInEx/plugins/CompanyCruiser_LethalCompany.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 16808960,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -887,7 +887,7 @@
     "fileName": "StandardizedOdometers.dll",
     "installPath": "BepInEx/plugins/StandardizedOdometers.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 5632,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -925,7 +925,7 @@
     "fileName": "cruise.dll",
     "installPath": "BepInEx/plugins/cruise.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 10752,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -944,7 +944,7 @@
     "fileName": "CustomAutosaveIntervall.dll",
     "installPath": "BepInEx/plugins/CustomAutosaveIntervall.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6144,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -963,7 +963,7 @@
     "fileName": "CustomPosters.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6943045,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -982,7 +982,7 @@
     "fileName": "skip.dll",
     "installPath": "BepInEx/plugins/skip.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6144,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1001,7 +1001,7 @@
     "fileName": "TachCo.dll",
     "installPath": "BepInEx/plugins/TachCo.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 592384,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1020,7 +1020,7 @@
     "fileName": "daciabreak.dll",
     "installPath": "BepInEx/plugins/daciabreak.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 445952,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1039,7 +1039,7 @@
     "fileName": "Rodney_Dawn_Diesel_2101Engine.dll",
     "installPath": "BepInEx/plugins/Rodney_Dawn_Diesel_2101Engine.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 8192,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1058,7 +1058,7 @@
     "fileName": "Rodney_Dawn_DieselBeetle.dll",
     "installPath": "BepInEx/plugins/Rodney_Dawn_DieselBeetle.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 8704,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1077,7 +1077,7 @@
     "fileName": "KuriandMilk_Diesel_engines_Remaster1_0.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 799155,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1096,7 +1096,7 @@
     "fileName": "Diesel_Cars_Mod.dll",
     "installPath": "BepInEx/plugins/Diesel_Cars_Mod.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 9216,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1115,7 +1115,7 @@
     "fileName": "NICULL_DIESEL_TRUCK_V8.dll",
     "installPath": "BepInEx/plugins/NICULL_DIESEL_TRUCK_V8.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 7680,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1134,7 +1134,7 @@
     "fileName": "dieselv8.dll",
     "installPath": "BepInEx/plugins/dieselv8.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 7680,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1153,7 +1153,7 @@
     "fileName": "dingus.dll",
     "installPath": "BepInEx/plugins/dingus.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 393728,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1172,7 +1172,7 @@
     "fileName": "Dirtifier.dll",
     "installPath": "BepInEx/plugins/Dirtifier.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6144,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1191,7 +1191,7 @@
     "fileName": "DropCamTweak.dll",
     "installPath": "BepInEx/plugins/DropCamTweak.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 10752,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1210,7 +1210,7 @@
     "fileName": "RUNDEN_LADA_SPOILER.dll",
     "installPath": "BepInEx/plugins/RUNDEN_LADA_SPOILER.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 7680,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1229,7 +1229,7 @@
     "fileName": "electric.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 1292950,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1248,7 +1248,7 @@
     "fileName": "Elon Musk.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 298938,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1267,7 +1267,7 @@
     "fileName": "daycycle.dll",
     "installPath": "BepInEx/plugins/daycycle.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 5120,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1286,7 +1286,7 @@
     "fileName": "coolgamer553_exploding_cacti.dll",
     "installPath": "BepInEx/plugins/coolgamer553_exploding_cacti.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6656,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1305,7 +1305,7 @@
     "fileName": "Explosives_Mod.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 16282282,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1324,7 +1324,7 @@
     "fileName": "badgesextra.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 7453905,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1343,7 +1343,7 @@
     "fileName": "RundenExtraFoodMod.dll",
     "installPath": "BepInEx/plugins/RundenExtraFoodMod.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 2419200,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1362,7 +1362,7 @@
     "fileName": "SABI_fastwalk.dll",
     "installPath": "BepInEx/plugins/SABI_fastwalk.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 5120,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1381,7 +1381,7 @@
     "fileName": "FASTPEDAL.dll",
     "installPath": "BepInEx/plugins/FASTPEDAL.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 4608,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1419,7 +1419,7 @@
     "fileName": "FlexibleFuelVehicles.dll",
     "installPath": "BepInEx/plugins/FlexibleFuelVehicles.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 10752,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1438,7 +1438,7 @@
     "fileName": "FlexibleFuelVehicles.dll",
     "installPath": "BepInEx/plugins/FlexibleFuelVehicles.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 10752,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1457,7 +1457,7 @@
     "fileName": "SERENA_FUCKOFFCACTUS.dll",
     "installPath": "BepInEx/plugins/SERENA_FUCKOFFCACTUS.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6656,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1476,7 +1476,7 @@
     "fileName": "FuelGuages.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 2842870,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1495,7 +1495,7 @@
     "fileName": "FuelTanksEditor.dll",
     "installPath": "BepInEx/plugins/FuelTanksEditor.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 9216,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1514,7 +1514,7 @@
     "fileName": "FuelTanksEditor.dll",
     "installPath": "BepInEx/plugins/FuelTanksEditor.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 9216,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1533,7 +1533,7 @@
     "fileName": "Fugitive.dll",
     "installPath": "BepInEx/plugins/Fugitive.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 5120,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1552,7 +1552,7 @@
     "fileName": "Fugitive.dll",
     "installPath": "BepInEx/plugins/Fugitive.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 5120,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1571,7 +1571,7 @@
     "fileName": "RUNDEN_GANGSTER_BUNNY.dll",
     "installPath": "BepInEx/plugins/RUNDEN_GANGSTER_BUNNY.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 9216,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1590,7 +1590,7 @@
     "fileName": "M_GaugeTankSync.dll",
     "installPath": "BepInEx/plugins/M_GaugeTankSync.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6144,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1609,7 +1609,7 @@
     "fileName": "M_GaugeTankSync.dll",
     "installPath": "BepInEx/plugins/M_GaugeTankSync.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6144,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1628,7 +1628,7 @@
     "fileName": "Kuri_Ares_GAZ24Volga.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 4164343,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1647,7 +1647,7 @@
     "fileName": "GetDrunk.dll",
     "installPath": "BepInEx/plugins/GetDrunk.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 8192,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1666,7 +1666,7 @@
     "fileName": "GetDrunk.dll",
     "installPath": "BepInEx/plugins/GetDrunk.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 8192,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1685,7 +1685,7 @@
     "fileName": "PopTires.dll",
     "installPath": "BepInEx/plugins/PopTires.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6144,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1704,7 +1704,7 @@
     "fileName": "Gunslinger.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 233378,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1723,7 +1723,7 @@
     "fileName": "Gunslinger.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 233378,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1742,7 +1742,7 @@
     "fileName": "SERENA_GUTTED_IKARUS.dll",
     "installPath": "BepInEx/plugins/SERENA_GUTTED_IKARUS.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 7168,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1761,7 +1761,7 @@
     "fileName": "HS480.dll",
     "installPath": "BepInEx/plugins/HS480.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 8704,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1780,7 +1780,7 @@
     "fileName": "HS480.dll",
     "installPath": "BepInEx/plugins/HS480.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 8704,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1799,7 +1799,7 @@
     "fileName": "hc1.dll",
     "installPath": "BepInEx/plugins/hc1.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 9216,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1818,7 +1818,7 @@
     "fileName": "RUNDEN_Snowman_HARDCOREE.dll",
     "installPath": "BepInEx/plugins/RUNDEN_Snowman_HARDCOREE.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 7622144,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1837,7 +1837,7 @@
     "fileName": "HardcoreStart.dll",
     "installPath": "BepInEx/plugins/HardcoreStart.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6656,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1856,7 +1856,7 @@
     "fileName": "Rodney_Dawn_Carryweight2.dll",
     "installPath": "BepInEx/plugins/Rodney_Dawn_Carryweight2.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 4608,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1875,7 +1875,7 @@
     "fileName": "Rodney_Dawn_Carryweight2.dll",
     "installPath": "BepInEx/plugins/Rodney_Dawn_Carryweight2.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 4608,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1894,7 +1894,7 @@
     "fileName": "SERENA_CADDYHITCH.dll",
     "installPath": "BepInEx/plugins/SERENA_CADDYHITCH.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 8192,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1913,7 +1913,7 @@
     "fileName": "Hud_Odometer.dll",
     "installPath": "BepInEx/plugins/Hud_Odometer.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6656,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1932,7 +1932,7 @@
     "fileName": "Hud_Odometer.dll",
     "installPath": "BepInEx/plugins/Hud_Odometer.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6656,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1951,7 +1951,7 @@
     "fileName": "HumanDrivers.dll",
     "installPath": "BepInEx/plugins/HumanDrivers.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 17408,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1970,7 +1970,7 @@
     "fileName": "Hyperzine_2.0.dll",
     "installPath": "BepInEx/plugins/Hyperzine_2.0.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6144,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1989,7 +1989,7 @@
     "fileName": "RadioIgnition.dll",
     "installPath": "BepInEx/plugins/RadioIgnition.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 4608,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2008,7 +2008,7 @@
     "fileName": "RundenHandbrake.dll",
     "installPath": "BepInEx/plugins/RundenHandbrake.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 9216,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2027,7 +2027,7 @@
     "fileName": "RUNDEN_INDICATORS.dll",
     "installPath": "BepInEx/plugins/RUNDEN_INDICATORS.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 9728,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2046,7 +2046,7 @@
     "fileName": "Industrial_Diesel_V8.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 1811843,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2065,7 +2065,7 @@
     "fileName": "InformativeRadio.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 88190,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2084,7 +2084,7 @@
     "fileName": "InformativeRadio.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 88190,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2103,7 +2103,7 @@
     "fileName": "ItemInspector.dll",
     "installPath": "BepInEx/plugins/ItemInspector.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 39424,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2122,7 +2122,7 @@
     "fileName": "ItemInspector.dll",
     "installPath": "BepInEx/plugins/ItemInspector.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 39424,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2141,7 +2141,7 @@
     "fileName": "Karabiner.dll",
     "installPath": "BepInEx/plugins/Karabiner.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 219136,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2160,7 +2160,7 @@
     "fileName": "Karabiner.dll",
     "installPath": "BepInEx/plugins/Karabiner.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 219136,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2179,7 +2179,7 @@
     "fileName": "karl.dll",
     "installPath": "BepInEx/plugins/karl.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 120832,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2312,7 +2312,7 @@
     "fileName": "Kuri_OilGuage.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 137653,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2331,7 +2331,7 @@
     "fileName": "Kuri_OilGuage.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 137653,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2350,7 +2350,7 @@
     "fileName": "Kuri_QoL.dll",
     "installPath": "BepInEx/plugins/Kuri_QoL.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 70656,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2369,7 +2369,7 @@
     "fileName": "Kuri_FuelTanks.dll",
     "installPath": "BepInEx/plugins/Kuri_FuelTanks.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 10240,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2388,7 +2388,7 @@
     "fileName": "Kuri_PortableRadio.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 667920,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2407,7 +2407,7 @@
     "fileName": "2107.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 707181,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2426,7 +2426,7 @@
     "fileName": "ladder.dll",
     "installPath": "BepInEx/plugins/ladder.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 9728,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2445,7 +2445,7 @@
     "fileName": "Lampost_MOD.dll",
     "installPath": "BepInEx/plugins/Lampost_MOD.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 7680,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2464,7 +2464,7 @@
     "fileName": "SABI_less_violent_crashes.dll",
     "installPath": "BepInEx/plugins/SABI_less_violent_crashes.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 7680,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2483,7 +2483,7 @@
     "fileName": "PlatePrinter.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 339518,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2521,7 +2521,7 @@
     "fileName": "LiquidDistiller.dll",
     "installPath": "BepInEx/plugins/LiquidDistiller.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 11264,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2540,7 +2540,7 @@
     "fileName": "LongHaulOverhaul_1.0.0.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 858748,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2559,7 +2559,7 @@
     "fileName": "LongHaulOverhaul_1.0.0.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 858748,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2578,7 +2578,7 @@
     "fileName": "PoliceMod.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 249113,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2597,7 +2597,7 @@
     "fileName": "KuriAndMilk_Luxury_golf_engines_1124.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 463379,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2616,7 +2616,7 @@
     "fileName": "M-ultiTool_v3.0.2.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 597844,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2635,7 +2635,7 @@
     "fileName": "M-ultiTool_v3.0.2.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 597844,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2654,7 +2654,7 @@
     "fileName": "RUNDEN_BucketVisibleFluid.dll",
     "installPath": "BepInEx/plugins/RUNDEN_BucketVisibleFluid.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 9216,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2730,7 +2730,7 @@
     "fileName": "Medkit.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 267851,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2749,7 +2749,7 @@
     "fileName": "Medkit.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 267851,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2787,7 +2787,7 @@
     "fileName": "BarkasModnull.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 1062090,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2806,7 +2806,7 @@
     "fileName": "MoreFridges.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 40562,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2825,7 +2825,7 @@
     "fileName": "M_MoreUFOs.dll",
     "installPath": "BepInEx/plugins/M_MoreUFOs.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 23552,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2844,7 +2844,7 @@
     "fileName": "M_MoreUFOs.dll",
     "installPath": "BepInEx/plugins/M_MoreUFOs.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 23552,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2863,7 +2863,7 @@
     "fileName": "RundenMountAnywhere.dll",
     "installPath": "BepInEx/plugins/RundenMountAnywhere.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6656,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2901,7 +2901,7 @@
     "fileName": "RUNDEN_MPH_Mod.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 1016848,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2920,7 +2920,7 @@
     "fileName": "uhhhh_mod_that_lets_you_engine.dll",
     "installPath": "BepInEx/plugins/uhhhh_mod_that_lets_you_engine.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 11264,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2939,7 +2939,7 @@
     "fileName": "Serenas_MSC_Tires.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 2049404,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2958,7 +2958,7 @@
     "fileName": "M_Nitrous.dll",
     "installPath": "BepInEx/plugins/M_Nitrous.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 730624,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2977,7 +2977,7 @@
     "fileName": "M_Nitrous.dll",
     "installPath": "BepInEx/plugins/M_Nitrous.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 730624,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2996,7 +2996,7 @@
     "fileName": "no_buns.dll",
     "installPath": "BepInEx/plugins/no_buns.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 5632,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3015,7 +3015,7 @@
     "fileName": "NoGC.dll",
     "installPath": "BepInEx/plugins/NoGC.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 5632,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3034,7 +3034,7 @@
     "fileName": "NoSleepCooldown.dll",
     "installPath": "BepInEx/plugins/NoSleepCooldown.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 5120,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3053,7 +3053,7 @@
     "fileName": "No_TumbleWeeds.dll",
     "installPath": "BepInEx/plugins/No_TumbleWeeds.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 8192,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3072,7 +3072,7 @@
     "fileName": "RUNDENnoconsole.dll",
     "installPath": "BepInEx/plugins/RUNDENnoconsole.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 5632,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3091,7 +3091,7 @@
     "fileName": "NoUFO.dll",
     "installPath": "BepInEx/plugins/NoUFO.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 5632,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3110,7 +3110,7 @@
     "fileName": "PaintableRims.dll",
     "installPath": "BepInEx/plugins/PaintableRims.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 7168,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3129,7 +3129,7 @@
     "fileName": "PaintableRims.dll",
     "installPath": "BepInEx/plugins/PaintableRims.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 7168,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3148,7 +3148,7 @@
     "fileName": "Pepesza.dll",
     "installPath": "BepInEx/plugins/Pepesza.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 3699200,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3167,7 +3167,7 @@
     "fileName": "Pepesza.dll",
     "installPath": "BepInEx/plugins/Pepesza.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 3699200,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3186,7 +3186,7 @@
     "fileName": "PerformanceBooster.dll",
     "installPath": "BepInEx/plugins/PerformanceBooster.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 25600,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3205,7 +3205,7 @@
     "fileName": "PerformanceBooster.dll",
     "installPath": "BepInEx/plugins/PerformanceBooster.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 25600,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3224,7 +3224,7 @@
     "fileName": "Rostik_Katona_Mod.dll",
     "installPath": "BepInEx/plugins/Rostik_Katona_Mod.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 7680,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3243,7 +3243,7 @@
     "fileName": "SERENA_CARPHYSLOCK.dll",
     "installPath": "BepInEx/plugins/SERENA_CARPHYSLOCK.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 7168,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3262,7 +3262,7 @@
     "fileName": "RUNDENtrabantRadiator.dll",
     "installPath": "BepInEx/plugins/RUNDENtrabantRadiator.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6144,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3281,7 +3281,7 @@
     "fileName": "RundenPiano.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 665245,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3300,7 +3300,7 @@
     "fileName": "furycabrio.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 130353,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3319,7 +3319,7 @@
     "fileName": "SgtJoeBuildings.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6218173,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3338,7 +3338,7 @@
     "fileName": "SgtJoeBuildings.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6218173,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3357,7 +3357,7 @@
     "fileName": "PortableTurret.dll",
     "installPath": "BepInEx/plugins/PortableTurret.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 14848,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3376,7 +3376,7 @@
     "fileName": "DistanceTracker.dll",
     "installPath": "BepInEx/plugins/DistanceTracker.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 60928,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3395,7 +3395,7 @@
     "fileName": "DistanceTracker.dll",
     "installPath": "BepInEx/plugins/DistanceTracker.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 60928,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3414,7 +3414,7 @@
     "fileName": "PushHarder.dll",
     "installPath": "BepInEx/plugins/PushHarder.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 4096,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3433,7 +3433,7 @@
     "fileName": "M_TR_Radiation.dll",
     "installPath": "BepInEx/plugins/M_TR_Radiation.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 1031168,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3452,7 +3452,7 @@
     "fileName": "M_TR_Radiation.dll",
     "installPath": "BepInEx/plugins/M_TR_Radiation.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 1031168,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3471,7 +3471,7 @@
     "fileName": "GHALEAS_RANDOM_HORN.dll",
     "installPath": "BepInEx/plugins/GHALEAS_RANDOM_HORN.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6656,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3490,7 +3490,7 @@
     "fileName": "SERENA_BASKET_RESIZE.dll",
     "installPath": "BepInEx/plugins/SERENA_BASKET_RESIZE.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 7168,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3509,7 +3509,7 @@
     "fileName": "RUNDENautomatic.dll",
     "installPath": "BepInEx/plugins/RUNDENautomatic.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 38912,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3528,7 +3528,7 @@
     "fileName": "RedUFO.dll",
     "installPath": "BepInEx/plugins/RedUFO.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 8704,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3547,7 +3547,7 @@
     "fileName": "RedUFO.dll",
     "installPath": "BepInEx/plugins/RedUFO.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 8704,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3566,7 +3566,7 @@
     "fileName": "NoRocksOnRoad.dll",
     "installPath": "BepInEx/plugins/NoRocksOnRoad.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 12288,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3585,7 +3585,7 @@
     "fileName": "RUNDEN_RHD.dll",
     "installPath": "BepInEx/plugins/RUNDEN_RHD.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 239616,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3642,7 +3642,7 @@
     "fileName": "RUNDEN_RobloxCars.dll",
     "installPath": "BepInEx/plugins/RUNDEN_RobloxCars.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 32768,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3680,7 +3680,7 @@
     "fileName": "RundenPhysicsGun.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 424711,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3699,7 +3699,7 @@
     "fileName": "RundenToolGun.dll",
     "installPath": "BepInEx/plugins/RundenToolGun.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 855552,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3718,7 +3718,7 @@
     "fileName": "RundenToolGun.dll",
     "installPath": "BepInEx/plugins/RundenToolGun.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 855552,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3737,7 +3737,7 @@
     "fileName": "coin.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 319051,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3756,7 +3756,7 @@
     "fileName": "gauge.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 111944,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3775,7 +3775,7 @@
     "fileName": "Weather.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 39320,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3794,7 +3794,7 @@
     "fileName": "Sniper.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 91076,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3813,7 +3813,7 @@
     "fileName": "Sniper.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 91076,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3832,7 +3832,7 @@
     "fileName": "RUNDEN_Snowmen.dll",
     "installPath": "BepInEx/plugins/RUNDEN_Snowmen.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 7622144,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3851,7 +3851,7 @@
     "fileName": "Jeep.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 2200222,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3870,7 +3870,7 @@
     "fileName": "Spas12.dll",
     "installPath": "BepInEx/plugins/Spas12.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 2688000,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3889,7 +3889,7 @@
     "fileName": "Spas12.dll",
     "installPath": "BepInEx/plugins/Spas12.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 2688000,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3908,7 +3908,7 @@
     "fileName": "SpawnerTLD.dll",
     "installPath": "BepInEx/plugins/SpawnerTLD.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 39424,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3927,7 +3927,7 @@
     "fileName": "SpeedOrBoom.dll",
     "installPath": "BepInEx/plugins/SpeedOrBoom.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 7168,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3946,7 +3946,7 @@
     "fileName": "SpeedSensitiveSteering.dll",
     "installPath": "BepInEx/plugins/SpeedSensitiveSteering.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6656,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3965,7 +3965,7 @@
     "fileName": "SpeedSensitiveSteering.dll",
     "installPath": "BepInEx/plugins/SpeedSensitiveSteering.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6656,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3984,7 +3984,7 @@
     "fileName": "Speedometer.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 514086,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4003,7 +4003,7 @@
     "fileName": "golfsp.dll",
     "installPath": "BepInEx/plugins/golfsp.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 7680,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4022,7 +4022,7 @@
     "fileName": "SpookyScarySkeleton.dll",
     "installPath": "BepInEx/plugins/SpookyScarySkeleton.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 369152,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4041,7 +4041,7 @@
     "fileName": "SpookyScarySkeleton.dll",
     "installPath": "BepInEx/plugins/SpookyScarySkeleton.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 369152,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4060,7 +4060,7 @@
     "fileName": "RUNDEN_Stronger_Sandstorms.dll",
     "installPath": "BepInEx/plugins/RUNDEN_Stronger_Sandstorms.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 12288,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4079,7 +4079,7 @@
     "fileName": "SUPERCHARGER.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6405642,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4098,7 +4098,7 @@
     "fileName": "SUPERCHARGER.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 6405642,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4117,7 +4117,7 @@
     "fileName": "Tachometers Mod.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 1392628,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4136,7 +4136,7 @@
     "fileName": "Technical.dll",
     "installPath": "BepInEx/plugins/Technical.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 15360,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4155,7 +4155,7 @@
     "fileName": "Temperature Gauge Mod.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 1353062,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4193,7 +4193,7 @@
     "fileName": "TeslaMerkur.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 746910,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4212,7 +4212,7 @@
     "fileName": "TeslaMerkur.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 746910,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4231,7 +4231,7 @@
     "fileName": "Thermometer.dll",
     "installPath": "BepInEx/plugins/Thermometer.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 529920,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4250,7 +4250,7 @@
     "fileName": "Thermometer.dll",
     "installPath": "BepInEx/plugins/Thermometer.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 529920,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4269,7 +4269,7 @@
     "fileName": "RUNDEN_BRICK.dll",
     "installPath": "BepInEx/plugins/RUNDEN_BRICK.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 12800,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4288,7 +4288,7 @@
     "fileName": "RundenTireDamage.dll",
     "installPath": "BepInEx/plugins/RundenTireDamage.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 9728,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4326,7 +4326,7 @@
     "fileName": "TLDToolset.dll",
     "installPath": "BepInEx/plugins/TLDToolset.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 2666496,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4345,7 +4345,7 @@
     "fileName": "M_TLDPlus.dll",
     "installPath": "BepInEx/plugins/M_TLDPlus.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 15360,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4364,7 +4364,7 @@
     "fileName": "M_TLDPlus.dll",
     "installPath": "BepInEx/plugins/M_TLDPlus.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 15360,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4383,7 +4383,7 @@
     "fileName": "NoMoreTwoStroke.dll",
     "installPath": "BepInEx/plugins/NoMoreTwoStroke.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 8704,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4402,7 +4402,7 @@
     "fileName": "NoMoreTwoStroke.dll",
     "installPath": "BepInEx/plugins/NoMoreTwoStroke.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 8704,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4421,7 +4421,7 @@
     "fileName": "Tumpy_Graphics_v0.5.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 5805,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4440,7 +4440,7 @@
     "fileName": "Tumpy_Graphics_v0.5.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 5805,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4459,7 +4459,7 @@
     "fileName": "Tumpy_Diesel_i6_v0.5.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 5848206,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4478,7 +4478,7 @@
     "fileName": "RUNDEN_TURBO.dll",
     "installPath": "BepInEx/plugins/RUNDEN_TURBO.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 13312,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4497,7 +4497,7 @@
     "fileName": "UnflipCar.dll",
     "installPath": "BepInEx/plugins/UnflipCar.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 5120,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4516,7 +4516,7 @@
     "fileName": "iron.dll",
     "installPath": "BepInEx/plugins/iron.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 7680,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4535,7 +4535,7 @@
     "fileName": "V8_V1.2.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 1811464,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4554,7 +4554,7 @@
     "fileName": "VAZ 2104 _Riva Estate_.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 189761,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4573,7 +4573,7 @@
     "fileName": "M_VehicleDeterioration.dll",
     "installPath": "BepInEx/plugins/M_VehicleDeterioration.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 9216,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4592,7 +4592,7 @@
     "fileName": "SabiKuriHoods.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 71940,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4611,7 +4611,7 @@
     "fileName": "WearableHeadlight.dll",
     "installPath": "BepInEx/plugins/WearableHeadlight.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 10752,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4630,7 +4630,7 @@
     "fileName": "WearableHeadlight.dll",
     "installPath": "BepInEx/plugins/WearableHeadlight.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 10752,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4649,7 +4649,7 @@
     "fileName": "RundensWheelPositionEditor.dll",
     "installPath": "BepInEx/plugins/RundensWheelPositionEditor.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 23040,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4687,7 +4687,7 @@
     "fileName": "M_WorldTweaker.dll",
     "installPath": "BepInEx/plugins/M_WorldTweaker.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 8189440,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4706,7 +4706,7 @@
     "fileName": "M_WorldTweaker.dll",
     "installPath": "BepInEx/plugins/M_WorldTweaker.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 8189440,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4725,7 +4725,7 @@
     "fileName": "Wristwatch.dll",
     "installPath": "BepInEx/plugins/Wristwatch.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 7168,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4744,7 +4744,7 @@
     "fileName": "RUNDEN_Zombie.dll",
     "installPath": "BepInEx/plugins/RUNDEN_Zombie.dll",
     "installMode": "Plugin",
-    "supportedGameVersion": "Unverified",
+    "supportedGameVersion": "2023 Legacy",
     "fileSize": 12763136,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
