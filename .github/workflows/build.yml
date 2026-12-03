@@ -217,7 +217,7 @@ jobs:
               $service -notmatch 'Environment\.SpecialFolder\.LocalApplicationData' -or
               $service -notmatch 'UpdateStaging' -or
               $service -notmatch 'ZipFile\.OpenRead' -or
-              $service -notmatch 'ExtractToDirectory' -or
+              $service -notmatch 'ExtractToFile' -or
               $service -notmatch 'StartRobocopyLauncherUpdate' -or
               $service -notmatch 'robocopy\.exe' -or
               $service -notmatch 'ArgumentList\.Add' -or
