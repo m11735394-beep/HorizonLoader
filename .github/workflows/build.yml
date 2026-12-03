@@ -183,6 +183,44 @@ jobs:
             throw "Catalog case-insensitive parsing, offline bundled fallback, publish copy or readable refresh button is missing."
           }
 
+          if ($service -notmatch 'BepInEx\.Preloader\.dll' -or
+              $service -notmatch 'BepInEx\.dll' -or
+              $service -notmatch 'doorstop_config\.ini' -or
+              $service -notmatch 'HasBepInExInstallation\(gamePath\)' -or
+              $service -notmatch 'EnsureBepInExInstallationAsync' -or
+              $service -notmatch 'IsProtectedBepInExCoreArchiveFile' -or
+              $service -notmatch 'IsProtectedBepInExCoreFile' -or
+              $service -notmatch 'HasBepInExInstallation\(fullGamePath\)' -or
+              $service -notmatch 'await EnsureBepInExInstallationAsync\(' -or
+              $service -notmatch 'HasBepInExInstallation\(gamePath\)\)') {
+            throw "BepInEx core integrity, automatic package repair, overlay gating or protected core cleanup is incomplete."
+          }
+
+          $bepInExArchivePath = "mods_mirror/bepinex5/BepInEx_win_x64_5.4.23.2.zip"
+          if (-not (Test-Path $bepInExArchivePath)) {
+            throw "The verified BepInEx 5 x64 package is missing from mods_mirror."
+          }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $bepInExArchive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $bepInExArchivePath))
+          try {
+            $bepInExEntries = @($bepInExArchive.Entries | ForEach-Object { $_.FullName.Replace('\\', '/') })
+            $hasBepInExCore = @($bepInExEntries | Where-Object {
+              $_ -match '(^|/)BepInEx/core/(BepInEx\.Preloader|BepInEx)\.dll$'
+            }).Count -gt 0
+            $hasWinHttp = @($bepInExEntries | Where-Object {
+              $_ -match '(^|/)winhttp\.dll$'
+            }).Count -gt 0
+            $hasDoorstopConfig = @($bepInExEntries | Where-Object {
+              $_ -match '(^|/)doorstop_config\.ini$'
+            }).Count -gt 0
+            if (-not $hasBepInExCore -or -not $hasWinHttp -or -not $hasDoorstopConfig) {
+              throw "The BepInEx 5 ZIP must contain BepInEx/core, winhttp.dll and doorstop_config.ini."
+            }
+          }
+          finally {
+            $bepInExArchive.Dispose()
+          }
+
           if ($windowCode -notmatch 'ContentRendered' -or
               $windowCode -notmatch '_startupInitializationStarted' -or
               $windowCode -notmatch 'InitializeBeforeDisplayAsync' -or

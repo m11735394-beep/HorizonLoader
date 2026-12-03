@@ -25,6 +25,7 @@ public sealed class ModService
     private static readonly SemaphoreSlim _githubDiscoveryGate = new(1, 1);
     private static readonly SemaphoreSlim _legacyRegistryGate = new(1, 1);
     private static readonly SemaphoreSlim _companionInstallGate = new(1, 1);
+    private static readonly SemaphoreSlim _bepInExInstallGate = new(1, 1);
     private static readonly object _legacyLoaderRetrySync = new();
     private static readonly Dictionary<string, DateTimeOffset> _legacyLoaderRetryAfter = new(StringComparer.OrdinalIgnoreCase);
     private static readonly TimeSpan LegacyLoaderFailureCooldown = TimeSpan.FromMinutes(10);
@@ -2228,7 +2229,7 @@ public sealed class ModService
         // A managed TLDLoader.dll is only an installed payload, not proof that
         // the game can enter it. Require version.dll or a patched Assembly-CSharp
         // that contains an exact AssemblyRef to TLDLoader before reporting it.
-        if (File.Exists(winHttp))
+        if (HasBepInExInstallation(gamePath))
         {
             var status = hasActiveTldLoader
                 ? "BepInEx 5 + TLDLoader detected • dual loader"
@@ -3013,6 +3014,17 @@ public sealed class ModService
             await EnsureLegacySupportAsync(Array.Empty<ModItem>(), gamePath, modsPath, ct);
         }
 
+        if (string.Equals(mod.InstallMode, "Plugin", StringComparison.OrdinalIgnoreCase) &&
+            IsBepInExInstallTarget(gamePath, modsPath, targetGameVersion) &&
+            !HasBepInExInstallation(gamePath))
+        {
+            await EnsureBepInExInstallationAsync(
+                gamePath,
+                availableMods: null,
+                targetGameVersion,
+                ct);
+        }
+
         if (mod.InstallMode == "Plugin" &&
             !DetectModLoader(gamePath).IsBepInEx &&
             !HasLegacyTldModLoader(gamePath))
@@ -3165,6 +3177,45 @@ public sealed class ModService
         return target;
     }
 
+    private static bool IsProtectedBepInExCoreArchiveFile(string installRoot, string relativePath)
+    {
+        try
+        {
+            var target = ResolveArchiveFilePath(installRoot, relativePath);
+            var root = Path.GetFullPath(installRoot)
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var coreRoot = Path.Combine(root, "BepInEx", "core")
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+
+            return target.StartsWith(coreRoot, StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static bool IsProtectedBepInExCoreFile(string gamePath, string filePath)
+    {
+        if (string.IsNullOrWhiteSpace(gamePath) || string.IsNullOrWhiteSpace(filePath))
+            return false;
+
+        try
+        {
+            var coreRoot = Path.Combine(
+                Path.GetFullPath(gamePath), "BepInEx", "core")
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+            var target = Path.GetFullPath(filePath);
+            return target.StartsWith(coreRoot, StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     private static bool RemoveArchiveInstall(ModItem mod)
     {
         if (!TryReadArchiveManifest(mod, out var manifest) || manifest is null)
@@ -3178,6 +3229,9 @@ public sealed class ModService
 
         foreach (var item in manifest.Files.AsEnumerable().Reverse())
         {
+            if (IsProtectedBepInExCoreArchiveFile(root, item.RelativePath))
+                continue;
+
             var target = ResolveArchiveFilePath(root, item.RelativePath);
             var disabledTarget = target + ".disabled";
             var parent = Path.GetDirectoryName(target);
@@ -3520,6 +3574,9 @@ public sealed class ModService
                 {
                     try
                     {
+                        if (IsProtectedBepInExCoreArchiveFile(root, item.RelativePath))
+                            continue;
+
                         var target = ResolveArchiveFilePath(root, item.RelativePath);
                         if (!string.IsNullOrWhiteSpace(item.BackupPath))
                         {
@@ -3587,6 +3644,8 @@ public sealed class ModService
             }
 
             var active = ResolveInstallFilePath(mod, modsPath, gamePath, targetGameVersion);
+            if (IsProtectedBepInExCoreFile(gamePath, active))
+                throw new InvalidOperationException("BepInEx core files are protected and cannot be removed as ordinary mods.");
 
             foreach (var path in new[] { active, active + ".disabled" })
                 if (File.Exists(path))
@@ -3619,6 +3678,7 @@ public sealed class ModService
                 // Repair packages affected by older builds that appended
                 // ".disabled" to Assets and config files alongside plugin DLLs.
                 foreach (var item in manifest.Files.Where(file =>
+                    !IsProtectedBepInExCoreArchiveFile(manifest.InstallRoot, file.RelativePath) &&
                     !Path.GetExtension(file.RelativePath).Equals(".dll", StringComparison.OrdinalIgnoreCase)))
                 {
                     ct.ThrowIfCancellationRequested();
@@ -3635,8 +3695,9 @@ public sealed class ModService
                 }
 
                 var paths = manifest.Files
-                    .Where(file => Path.GetExtension(file.RelativePath)
-                        .Equals(".dll", StringComparison.OrdinalIgnoreCase))
+                    .Where(file => !IsProtectedBepInExCoreArchiveFile(manifest.InstallRoot, file.RelativePath) &&
+                        Path.GetExtension(file.RelativePath)
+                            .Equals(".dll", StringComparison.OrdinalIgnoreCase))
                     .Select(file =>
                     {
                         var activePath = ResolveArchiveFilePath(manifest.InstallRoot, file.RelativePath);
@@ -3690,6 +3751,9 @@ public sealed class ModService
             }
 
             var active = ResolveInstallFilePath(mod, modsPath, gamePath, targetGameVersion);
+            if (IsProtectedBepInExCoreFile(gamePath, active))
+                throw new InvalidOperationException("BepInEx core files are protected and cannot be toggled as ordinary mods.");
+
             var disabled = active + ".disabled";
             var hasActive = File.Exists(active);
             var hasDisabled = File.Exists(disabled);
@@ -3733,6 +3797,83 @@ public sealed class ModService
                count.TryGetInt32(out var players) ? Math.Max(0, players) : 0;
     }
 
+    private async Task EnsureBepInExInstallationAsync(
+        string gamePath,
+        IEnumerable<ModItem>? availableMods,
+        string? targetGameVersion,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath))
+            throw new DirectoryNotFoundException("The The Long Drive game directory is not available.");
+
+        var fullGamePath = Path.GetFullPath(gamePath);
+        if (HasBepInExInstallation(fullGamePath))
+        {
+            Directory.CreateDirectory(Path.Combine(fullGamePath, "BepInEx", "plugins"));
+            return;
+        }
+
+        await _bepInExInstallGate.WaitAsync(ct);
+        try
+        {
+            // Another launch/install action may have repaired the package while
+            // this request waited on the shared gate.
+            if (HasBepInExInstallation(fullGamePath))
+            {
+                Directory.CreateDirectory(Path.Combine(fullGamePath, "BepInEx", "plugins"));
+                return;
+            }
+
+            var candidates = availableMods?.ToList() ?? new List<ModItem>();
+            var bepinex = candidates.FirstOrDefault(mod =>
+                string.Equals(mod.Id, "bepinex5", StringComparison.OrdinalIgnoreCase) &&
+                !string.IsNullOrWhiteSpace(mod.DownloadUrl));
+
+            if (bepinex is null)
+            {
+                var bundledCatalog = await LoadCatalogCacheAsync(ct);
+                bepinex = bundledCatalog.FirstOrDefault(mod =>
+                    string.Equals(mod.Id, "bepinex5", StringComparison.OrdinalIgnoreCase) &&
+                    !string.IsNullOrWhiteSpace(mod.DownloadUrl));
+            }
+
+            bepinex ??= candidates.FirstOrDefault(mod =>
+                mod.IsCoreLoader &&
+                mod.Name.IndexOf("BepInEx", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                !string.IsNullOrWhiteSpace(mod.DownloadUrl));
+
+            if (bepinex is null)
+                throw new InvalidOperationException("The bundled catalog does not contain the BepInEx 5 x64 Base Loader package.");
+
+            // Force the verified Base Loader package to install at the game root,
+            // where its archive contains BepInEx/core, winhttp.dll and doorstop_config.ini.
+            bepinex.Category = "Core Loader";
+            bepinex.InstallMode = "GameRoot";
+
+            await DownloadModAsync(
+                bepinex,
+                AppConfig.DocumentsModsPath,
+                fullGamePath,
+                ct,
+                allowLegacy: true,
+                ensureLegacyLoaders: false,
+                targetGameVersion: targetGameVersion);
+
+            if (!HasBepInExInstallation(fullGamePath))
+            {
+                throw new InvalidDataException(
+                    "BepInEx 5 package extraction did not produce BepInEx/core/BepInEx.Preloader.dll (or BepInEx.dll), winhttp.dll and doorstop_config.ini.");
+            }
+
+            Directory.CreateDirectory(Path.Combine(fullGamePath, "BepInEx", "plugins"));
+            Trace.TraceInformation("HorizonLoader: repaired the complete BepInEx 5 installation from the bundled Base Loader package.");
+        }
+        finally
+        {
+            _bepInExInstallGate.Release();
+        }
+    }
+
     public async Task EnsureLegacySupportAsync(
         IEnumerable<ModItem> catalog,
         string gamePath,
@@ -3750,12 +3891,11 @@ public sealed class ModService
             return;
 
         var fullGamePath = Path.GetFullPath(gamePath);
-        var bepinexBootstrap = Path.Combine(fullGamePath, "winhttp.dll");
         var managedRoot = Path.Combine(fullGamePath, "TheLongDrive_Data", "Managed");
         var managedLoader = Path.Combine(managedRoot, "TLDLoader.dll");
         var coreBundle = Path.Combine(managedRoot, "TLDLoader_Core", "core.unity3d");
 
-        var needsBepInEx = !File.Exists(bepinexBootstrap);
+        var needsBepInEx = !HasBepInExInstallation(fullGamePath);
         var needsTldLoader = !File.Exists(managedLoader) || !File.Exists(coreBundle);
 
         // A complete TLDLoader install is detected entirely from Managed.
@@ -3787,40 +3927,22 @@ public sealed class ModService
         try
         {
             if (needsBepInEx)
-            {
-                var loaderCatalog = catalog?.ToList() ?? new List<ModItem>();
-                if (loaderCatalog.Count == 0)
-                    loaderCatalog = (await LoadCatalogCacheAsync(ct)).ToList();
-
-                var bepinex = loaderCatalog.FirstOrDefault(mod =>
-                    (mod.Name.IndexOf("BepInEx", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                     (mod.FileName ?? string.Empty).IndexOf("BepInEx_win_x64", StringComparison.OrdinalIgnoreCase) >= 0) &&
-                    ((mod.FileName ?? string.Empty).IndexOf("win_x64", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                     (mod.DownloadUrl ?? string.Empty).IndexOf("win_x64", StringComparison.OrdinalIgnoreCase) >= 0) &&
-                    !string.IsNullOrWhiteSpace(mod.DownloadUrl));
-
-                if (bepinex is null)
-                    throw new InvalidOperationException("У локальному каталозі не знайдено BepInEx 5 x64.");
-
-                await DownloadModAsync(
-                    bepinex,
-                    AppConfig.DocumentsModsPath,
+                await EnsureBepInExInstallationAsync(
                     fullGamePath,
-                    ct,
-                    allowLegacy: true,
-                    ensureLegacyLoaders: false);
-            }
+                    catalog,
+                    AppConfig.LegacyBuild,
+                    ct);
 
             needsTldLoader = !File.Exists(managedLoader) || !File.Exists(coreBundle);
             if (needsTldLoader)
                 await InstallLegacyTldModLoaderAsync(fullGamePath, ct);
 
-            if (!File.Exists(bepinexBootstrap) ||
+            if (!HasBepInExInstallation(fullGamePath) ||
                 !HasLegacyTldModLoader(fullGamePath) ||
                 !File.Exists(coreBundle))
             {
                 throw new InvalidDataException(
-                    "Не вдалося встановити BepInEx 5 або TLDLoader.dll/TLDLoader_Core у TheLongDrive_Data\\Managed.");
+                    "Не вдалося встановити повний BepInEx 5 (core, winhttp.dll, doorstop_config.ini) або TLDLoader.dll/TLDLoader_Core у TheLongDrive_Data\\Managed.");
             }
 
             Directory.CreateDirectory(Path.Combine(fullGamePath, "BepInEx", "plugins"));
@@ -4703,13 +4825,17 @@ public sealed class ModService
         LastLoaderPreparationWarning = string.Empty;
         var hasGameDirectory = !string.IsNullOrWhiteSpace(gamePath) && Directory.Exists(gamePath);
 
-        if (hasGameDirectory && (isLegacyGame ||
-            AppConfig.IsLegacyGameVersion(DetectInstalledGameBranch(gamePath))))
+        var installedGameBranch = hasGameDirectory
+            ? DetectInstalledGameBranch(gamePath)
+            : string.Empty;
+        var legacyTarget = isLegacyGame || AppConfig.IsLegacyGameVersion(installedGameBranch);
+
+        if (hasGameDirectory && legacyTarget)
         {
             try
             {
                 using var loaderPreparationTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                loaderPreparationTimeout.CancelAfter(TimeSpan.FromSeconds(12));
+                loaderPreparationTimeout.CancelAfter(TimeSpan.FromSeconds(45));
 
                 await EnsureLegacySupportAsync(
                     availableMods ?? Array.Empty<ModItem>(),
@@ -4722,14 +4848,37 @@ public sealed class ModService
                 // A loader/network preparation error is non-fatal for game launch.
                 LastLoaderPreparationWarning =
                     "Не вдалося підготувати мод-завантажувачі (" + ex.Message + "). Гру буде запущено.";
-                Trace.TraceWarning("HorizonLoader: non-fatal loader preparation error: " + ex);
+                Trace.TraceWarning("HorizonLoader: non-fatal Legacy loader preparation error: " + ex);
             }
+        }
+        else if (hasGameDirectory &&
+                 (AppConfig.IsCurrentTestGameVersion(installedGameBranch) ||
+                  File.Exists(Path.Combine(gamePath, "winhttp.dll")) ||
+                  Directory.Exists(Path.Combine(gamePath, "BepInEx"))))
+        {
+            try
+            {
+                using var loaderPreparationTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                loaderPreparationTimeout.CancelAfter(TimeSpan.FromSeconds(45));
 
+                await EnsureBepInExInstallationAsync(
+                    gamePath,
+                    availableMods,
+                    installedGameBranch,
+                    loaderPreparationTimeout.Token);
+            }
+            catch (Exception ex)
+            {
+                // Keep game launch available, but report that mods cannot load until repaired.
+                LastLoaderPreparationWarning =
+                    "Не вдалося відновити повний BepInEx 5 (core, winhttp.dll, doorstop_config.ini): " + ex.Message;
+                Trace.TraceWarning("HorizonLoader: BepInEx repair failed; continuing game launch without a complete mod loader. " + ex);
+            }
         }
 
-        // Keep companion deployment for both the 2023 Legacy and current branches.
+        // Deploy the in-game menu only when the complete BepInEx runtime is present.
         if (hasGameDirectory && enableInGameMenu &&
-            File.Exists(Path.Combine(gamePath, "winhttp.dll")))
+            HasBepInExInstallation(gamePath))
         {
             try { await InstallCompanionAsync(gamePath, ct); }
             catch (Exception ex)
@@ -5113,12 +5262,27 @@ public sealed class ModService
 
     public static bool HasBepInExInstallation(string gamePath)
     {
-        if (string.IsNullOrWhiteSpace(gamePath))
+        if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath))
             return false;
 
-        var fullGamePath = Path.GetFullPath(gamePath);
-        return Directory.Exists(Path.Combine(fullGamePath, "BepInEx")) ||
-               File.Exists(Path.Combine(fullGamePath, "winhttp.dll"));
+        try
+        {
+            var fullGamePath = Path.GetFullPath(gamePath);
+            var winHttp = Path.Combine(fullGamePath, "winhttp.dll");
+            var doorstopConfig = Path.Combine(fullGamePath, "doorstop_config.ini");
+            var coreDirectory = Path.Combine(fullGamePath, "BepInEx", "core");
+            var preloader = Path.Combine(coreDirectory, "BepInEx.Preloader.dll");
+            var bepinexCore = Path.Combine(coreDirectory, "BepInEx.dll");
+
+            return File.Exists(winHttp) &&
+                   File.Exists(doorstopConfig) &&
+                   Directory.Exists(coreDirectory) &&
+                   (File.Exists(preloader) || File.Exists(bepinexCore));
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private static AppConfig CreateDefaultConfig()
@@ -5139,9 +5303,9 @@ public sealed class ModService
         if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath))
             return false;
 
-        // winhttp.dll is the actual BepInEx/Doorstop bootstrap marker. The
-        // plugins directory may not exist until the first DLL mod is installed.
-        return File.Exists(Path.Combine(gamePath, "winhttp.dll")) &&
+        // A plugins directory is valid only when Doorstop and the managed
+        // BepInEx core/preloader are all present.
+        return HasBepInExInstallation(gamePath) &&
                DetectModLoader(gamePath).IsBepInEx;
     }
 
