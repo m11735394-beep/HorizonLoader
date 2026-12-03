@@ -1454,6 +1454,60 @@ public sealed class ModService
         if (text.Contains("weapon", StringComparison.OrdinalIgnoreCase)) return "Weapons";
         return "Gameplay";
     }
+    /// <summary>
+    /// Detects the installed The Long Drive branch without changing any user setting.
+    /// Steam installations are classified from appmanifest_1017180.acf; non-Steam
+    /// installations fall back to the globalmanagers file timestamp.
+    /// </summary>
+    public string DetectInstalledGameBranch(string gamePath)
+    {
+        if (string.IsNullOrWhiteSpace(gamePath))
+            return string.Empty;
+
+        try
+        {
+            var fullGamePath = Path.GetFullPath(gamePath);
+            var gameDirectory = new DirectoryInfo(fullGamePath);
+            var commonDirectory = gameDirectory.Parent;
+            var steamAppsDirectory = commonDirectory?.Parent;
+
+            if (steamAppsDirectory is not null &&
+                steamAppsDirectory.Name.Equals("steamapps", StringComparison.OrdinalIgnoreCase))
+            {
+                var manifestPath = Path.Combine(steamAppsDirectory.FullName, "appmanifest_1017180.acf");
+                if (File.Exists(manifestPath))
+                {
+                    var manifest = File.ReadAllText(manifestPath);
+                    var betaMatch = Regex.Match(
+                        manifest,
+                        @"""BetaKey""s*""([^""]*)""",
+                        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+                    return betaMatch.Success && !string.IsNullOrWhiteSpace(betaMatch.Groups[1].Value)
+                        ? AppConfig.CurrentTestBuild
+                        : AppConfig.LegacyBuild;
+                }
+            }
+
+            var globalManagers = Path.Combine(
+                fullGamePath,
+                "TheLongDrive_Data",
+                "globalgamemanagers");
+
+            if (!File.Exists(globalManagers))
+                return string.Empty;
+
+            var modifiedUtc = File.GetLastWriteTimeUtc(globalManagers);
+            return modifiedUtc >= new DateTime(2024, 11, 1, 0, 0, 0, DateTimeKind.Utc)
+                ? AppConfig.CurrentTestBuild
+                : AppConfig.LegacyBuild;
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+
     public ModLoaderInfo DetectModLoader(string gamePath)
     {
         if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath))
