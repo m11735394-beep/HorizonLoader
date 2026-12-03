@@ -125,6 +125,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private float _nextPluginToastAt;
     private bool _pluginStatusCheckStarted;
     private bool _embeddedLegacyLoaderStarted;
+    private bool _embeddedLegacyLoaderBootstrapComplete;
+    private AssetBundle? _tldLoaderCoreAssetBundle;
+    private AssetBundle? _tldLoaderSettingsAssetBundle;
     private Assembly? _tldLoaderAssembly;
     private Type? _tldLoaderModType;
     private readonly List<LegacyTldModRuntime> _embeddedLegacyMods = new List<LegacyTldModRuntime>();
@@ -652,15 +655,72 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         string modsRoot,
         string coreAssetBundlePath)
     {
-        TrySetMember(loaderType, null, "ModsFolder", modsRoot);
-        EnsureModsCollection(loaderType, null);
+        var modsFolderSet = TrySetMember(loaderType, null, "ModsFolder", modsRoot);
+        var modsCollection = EnsureModsCollection(loaderType, null);
+
+        if (!modsFolderSet)
+        {
+            _logger?.LogWarning(
+                "HorizonLoader: TLDLoader.ModLoader.ModsFolder was not writable as a static member; " +
+                "the instance will be populated after the host component is created.");
+        }
+
+        if (modsCollection is null)
+        {
+            _logger?.LogWarning(
+                "HorizonLoader: TLDLoader.ModLoader.Mods collection could not be initialized before host creation.");
+        }
 
         _logger?.LogInfo(
             "HorizonLoader: TLDLoader bootstrap configuration prepared. " +
             "ModsFolder=" + modsRoot +
             "; Mods=" +
-            (GetMemberValue(loaderType, null, "Mods") is null ? "null" : "initialized") +
+            (modsCollection is null ? "null" : "initialized") +
             "; core=" + (File.Exists(coreAssetBundlePath) ? coreAssetBundlePath : "missing"));
+    }
+
+    private void LoadTldLoaderAssetBundles()
+    {
+        var corePath = Path.Combine(
+            Application.dataPath,
+            "Managed",
+            "TLDLoader_Core",
+            "core.unity3d");
+        var settingsPath = Path.Combine(
+            Application.dataPath,
+            "Managed",
+            "TLDLoader_Settings",
+            "settingsui.unity3d");
+
+        try
+        {
+            if (_tldLoaderCoreAssetBundle is null && File.Exists(corePath))
+            {
+                _tldLoaderCoreAssetBundle = AssetBundle.LoadFromFile(corePath);
+                _logger?.LogInfo(
+                    "HorizonLoader: loaded TLDLoader_Core/core.unity3d: " +
+                    (_tldLoaderCoreAssetBundle is null ? "failed" : "ok"));
+            }
+        }
+        catch (Exception ex)
+        {
+            LogLegacyException("TLDLoader_Core/core.unity3d preload failed.", ex);
+        }
+
+        try
+        {
+            if (_tldLoaderSettingsAssetBundle is null && File.Exists(settingsPath))
+            {
+                _tldLoaderSettingsAssetBundle = AssetBundle.LoadFromFile(settingsPath);
+                _logger?.LogInfo(
+                    "HorizonLoader: loaded TLDLoader_Settings/settingsui.unity3d: " +
+                    (_tldLoaderSettingsAssetBundle is null ? "failed" : "ok"));
+            }
+        }
+        catch (Exception ex)
+        {
+            LogLegacyException("TLDLoader_Settings/settingsui.unity3d preload failed.", ex);
+        }
     }
 
     private object? CreateLegacyLoaderHost(Type loaderType, string modsRoot, string coreAssetBundlePath)
@@ -765,8 +825,6 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         if (_embeddedLegacyLoaderStarted)
             return;
 
-        _embeddedLegacyLoaderStarted = true;
-
         try
         {
             var loaderPath = Path.Combine(
@@ -810,38 +868,54 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             if (!Directory.Exists(modsRoot))
             {
                 _logger?.LogInfo("HorizonLoader: legacy Mods directory does not exist: " + modsRoot);
+                _embeddedLegacyLoaderStarted = true;
                 return;
             }
 
-            var coreAssetBundlePath = Path.Combine(
-                Application.dataPath,
-                "Managed",
-                "TLDLoader_Core",
-                "core.unity3d");
-
-            var loaderType = FindLegacyLoaderType(_tldLoaderAssembly);
-            if (loaderType is null)
+            if (!_embeddedLegacyLoaderBootstrapComplete)
             {
-                _logger?.LogWarning(
-                    "HorizonLoader: TLDLoader.dll loaded, but no TLDLoader.ModLoader " +
-                    "MonoBehaviour/loader type was found.");
-                return;
-            }
+                var coreAssetBundlePath = Path.Combine(
+                    Application.dataPath,
+                    "Managed",
+                    "TLDLoader_Core",
+                    "core.unity3d");
 
-            try
-            {
-                PrepareLegacyLoaderConfiguration(loaderType, modsRoot, coreAssetBundlePath);
-                var loaderInstance = CreateLegacyLoaderHost(loaderType, modsRoot, coreAssetBundlePath);
-                if (loaderInstance is null)
+                var loaderType = FindLegacyLoaderType(_tldLoaderAssembly);
+                if (loaderType is null)
+                {
+                    _logger?.LogWarning(
+                        "HorizonLoader: TLDLoader.dll loaded, but no TLDLoader.ModLoader " +
+                        "MonoBehaviour/loader type was found.");
+                    _embeddedLegacyLoaderStarted = true;
                     return;
+                }
 
-                _logger?.LogInfo(
-                    "HorizonLoader: TLDLoader bootstrap is ready; waiting for Unity lifecycle before OnLoad().");
-            }
-            catch (Exception ex)
-            {
-                LogLegacyException("TLDLoader bootstrap failed.", ex);
-                return;
+                try
+                {
+                    // Static state must be ready BEFORE AddComponent triggers
+                    // TLDLoader.ModLoader.Awake().
+                    PrepareLegacyLoaderConfiguration(loaderType, modsRoot, coreAssetBundlePath);
+                    LoadTldLoaderAssetBundles();
+
+                    var loaderInstance = CreateLegacyLoaderHost(loaderType, modsRoot, coreAssetBundlePath);
+                    if (loaderInstance is null)
+                    {
+                        _embeddedLegacyLoaderStarted = true;
+                        return;
+                    }
+
+                    _embeddedLegacyLoaderBootstrapComplete = true;
+                    _logger?.LogInfo(
+                        "HorizonLoader: TLDLoader host created. Waiting one Unity frame " +
+                        "for Awake/Start before calling legacy mod OnLoad().");
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    LogLegacyException("TLDLoader bootstrap failed.", ex);
+                    _embeddedLegacyLoaderStarted = true;
+                    return;
+                }
             }
 
             string[] dllPaths;
@@ -989,10 +1063,12 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 "HorizonLoader: embedded TLDLoader runtime started " +
                 _embeddedLegacyMods.Count.ToString(CultureInfo.InvariantCulture) +
                 " classic mod instance(s).");
+            _embeddedLegacyLoaderStarted = true;
         }
         catch (Exception ex)
         {
-            _logger?.LogError("HorizonLoader: embedded TLDLoader initialization failed: " + ex);
+            LogLegacyException("embedded TLDLoader initialization failed.", ex);
+            _embeddedLegacyLoaderStarted = true;
         }
     }
 
@@ -1264,6 +1340,9 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private void Update()
     {
+        if (!_embeddedLegacyLoaderStarted)
+            LoadEmbeddedLegacyMods();
+
         UpdateEmbeddedLegacyMods();
 
         var delta = Time.unscaledDeltaTime;
