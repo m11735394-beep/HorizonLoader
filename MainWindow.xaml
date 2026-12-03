@@ -253,6 +253,8 @@
                     FontSize="30" FontWeight="Bold" Margin="0,4,0,0"/>
          <TextBlock Text="{Binding HomeSubtitleText}"
                     Foreground="{StaticResource Muted}" FontSize="13" Margin="0,6,0,0"/>
+         <TextBlock Text="{Binding SteamPlayersText}" Foreground="#5EEA9A" FontSize="10"
+                    FontWeight="SemiBold" Margin="0,8,0,0"/>
         </StackPanel>
         <Button Style="{StaticResource AccentButton}" Width="220" Height="44"
                 HorizontalAlignment="Right" Content="{Binding LaunchGameText}"
@@ -538,6 +540,25 @@
                   Foreground="{StaticResource Muted}" Margin="0,6,0,18"/>
        <ItemsControl ItemsSource="{Binding InstalledModsView}"
                      ItemTemplate="{StaticResource InstalledModTemplate}"/>
+       <Border Style="{StaticResource SectionCard}" Padding="18" Margin="0,12,0,0">
+        <StackPanel>
+         <TextBlock Text="ОБМІН ЗБІРКАМИ МОДІВ" Foreground="#F59E0B" FontSize="9" FontWeight="Bold"/>
+         <TextBlock Text="Поділись однаковим набором модів для мультиплеєра." Foreground="#7F8A9D" FontSize="11" Margin="0,4,0,10"/>
+         <StackPanel Orientation="Horizontal">
+          <Button Style="{StaticResource AccentButton}" Content="Поділитися збіркою (Скопіювати код)"
+                  Padding="13,8" Command="{Binding ShareModPackCommand}"/>
+          <Button Content="Завантажити збірку за кодом" Padding="13,8" Margin="8,0,0,0"
+                  Command="{Binding ImportModPackCommand}"/>
+         </StackPanel>
+         <TextBox Style="{StaticResource DarkTextBoxStyle}" Height="70" Margin="0,10,0,0"
+                  VerticalContentAlignment="Top" AcceptsReturn="True" TextWrapping="Wrap"
+                  Text="{Binding ModPackCode,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                  ToolTip="Встав сюди HLD-PACK-... або залиш порожнім — код буде взято з буфера обміну."/>
+         <TextBlock Text="{Binding ModPackStatus}" Foreground="#AEB7C7" FontSize="10"
+                    TextWrapping="Wrap" Margin="0,7,0,0"/>
+        </StackPanel>
+       </Border>
+
        <Border Background="#11151E" BorderBrush="#262C3A" BorderThickness="1"
                CornerRadius="12" Padding="18" Margin="0,8,0,0"
                Visibility="{Binding HasInstalledMods,Converter={StaticResource InverseBooleanToVisibilityConverter}}">
@@ -575,6 +596,12 @@
            <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch" Grid.Column="0" Text="{Binding Config.ModsPath,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
            <Button Grid.Column="1" Content="{Binding BrowseText}" Margin="8,6,0,0" Padding="12,8" Click="BrowseMods_Click"/>
           </Grid>
+          <TextBlock Text="Режим гри" Foreground="#AEB7C7" FontSize="10" Margin="0,10,0,0"/>
+          <ComboBox SelectedValue="{Binding Config.TargetGameVersion,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                    SelectedValuePath="Tag" Height="38" Margin="0,4,0,0">
+           <ComboBoxItem Tag="V2024.11.26b_test" Content="V2024.11.26b_test (BepInEx 5)"/>
+           <ComboBoxItem Tag="2023 Legacy" Content="2023 Legacy (Стабільна гілка Steam)"/>
+          </ComboBox>
           <Button Style="{StaticResource AccentButton}" Content="{Binding AutoDetectText}"
                   Width="120" HorizontalAlignment="Left" Margin="0,12,0,0"
                   Command="{Binding AutoDetectGameCommand}"/>
@@ -906,8 +933,8 @@
        <RowDefinition Height="*"/>
        <RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
-      <Border x:Name="ModDetailsBannerHost" Grid.Row="0" Height="176"
-              CornerRadius="12" ClipToBounds="True" Background="#171C27"
+      <Border x:Name="ModDetailsBannerHost" Grid.Row="0" Height="240"
+              CornerRadius="10" ClipToBounds="True" Background="#171C27"
               Visibility="Collapsed" Margin="0,0,0,12">
        <Grid>
         <Image x:Name="ModDetailsBanner" Stretch="UniformToFill"/>
