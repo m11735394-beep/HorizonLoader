@@ -3626,7 +3626,7 @@ public sealed class ModService
         AppConfig config,
         bool? forceOptimize = null)
     {
-        var optimizeLogging = forceOptimize ?? optimizeLogging;
+        var optimizeLogging = forceOptimize ?? config.OptimizeBepInExLogging;
 
         if (string.IsNullOrWhiteSpace(gamePath))
             return false;
