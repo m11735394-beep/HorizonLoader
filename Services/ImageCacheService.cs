@@ -23,6 +23,7 @@ public sealed class ImageCacheService
     public async Task<BitmapImage?> GetImageAsync(string url, int decodePixelWidth = 640, CancellationToken cancellationToken = default)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out _)) return null;
+        decodePixelWidth = Math.Clamp(decodePixelWidth, 128, 1280);
 
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(url))).ToLowerInvariant();
         var path = Path.Combine(_cacheDirectory, hash + ".img");
