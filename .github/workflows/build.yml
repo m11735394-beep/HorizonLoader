@@ -263,25 +263,25 @@ jobs:
             throw "FPS Boost settings card or its commands are missing."
           }
 
-          if ($service -notmatch 'GetAutoPerformanceProfile' -or
-              $service -notmatch 'Environment\.ProcessorCount' -or
-              $service -notmatch 'GC\.GetGCMemoryInfo\(\)' -or
-              $service -notmatch 'ProcessPriorityClass\.AboveNormal' -or
-              $service -notmatch 'ProcessPriorityClass\.High' -or
-              $service -notmatch 'ProcessorAffinity' -or
-              $service -notmatch 'MinWorkingSet' -or
-              $service -notmatch 'Uri\.EscapeDataString' -or
-              $service -notmatch 'steam://rungameid/1017180') {
+          if (-not $service.Contains('GetAutoPerformanceProfile') -or
+              -not $service.Contains('Environment.ProcessorCount') -or
+              -not $service.Contains('GC.GetGCMemoryInfo()') -or
+              -not $service.Contains('ProcessPriorityClass.AboveNormal') -or
+              -not $service.Contains('ProcessPriorityClass.High') -or
+              -not $service.Contains('ProcessorAffinity') -or
+              -not $service.Contains('MinWorkingSet') -or
+              -not $service.Contains('Uri.EscapeDataString') -or
+              -not $service.Contains('steam://rungameid/1017180')) {
             throw "Automatic PC profiling and clean Steam/manual launch parameter handling are incomplete."
           }
 
-          if ($viewModel -notmatch 'LaunchParametersMode' -or
-              $viewModel -notmatch 'ManualLaunchArguments' -or
-              $viewModel -notmatch 'AutoLaunchProfileText' -or
-              $windowCode -notmatch 'LaunchGameCommand' -or
-              $main -notmatch 'Автопідбір під мій ПК' -or
-              $main -notmatch 'Ручні параметри запуску' -or
-              $main -notmatch 'Config\.ManualLaunchArguments') {
+          if (-not $viewModel.Contains('LaunchParametersMode') -or
+              -not $viewModel.Contains('ManualLaunchArguments') -or
+              -not $viewModel.Contains('AutoLaunchProfileText') -or
+              -not $windowCode.Contains('LaunchGameCommand') -or
+              -not $main.Contains('Автопідбір під мій ПК') -or
+              -not $main.Contains('Ручні параметри запуску') -or
+              -not $main.Contains('Config.ManualLaunchArguments')) {
             throw "Automatic/manual launch parameter controls are missing."
           }
 
