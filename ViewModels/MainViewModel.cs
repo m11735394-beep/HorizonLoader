@@ -1456,13 +1456,19 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public async Task RefreshSteamPlayersInBackgroundAsync()
     {
-        try
+        while (!_shutdown.IsCancellationRequested)
         {
-            var count = await _modService.GetCurrentSteamPlayersAsync(_shutdown.Token);
-            await Application.Current.Dispatcher.InvokeAsync(() => SteamPlayers = count);
+            try
+            {
+                var count = await _modService.GetCurrentSteamPlayersAsync(_shutdown.Token);
+                await Application.Current.Dispatcher.InvokeAsync(() => SteamPlayers = count);
+            }
+            catch (OperationCanceledException) { break; }
+            catch { }
+
+            try { await Task.Delay(TimeSpan.FromSeconds(60), _shutdown.Token); }
+            catch (OperationCanceledException) { break; }
         }
-        catch (OperationCanceledException) { }
-        catch { }
     }
 
     public async Task CheckForLauncherUpdateInBackgroundAsync()
