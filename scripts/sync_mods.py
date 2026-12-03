@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 import re
 import subprocess
 import time
+import zipfile
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, unquote, urlparse
@@ -28,13 +30,11 @@ MAX_MIRRORS = 400
 RETRIES = 2
 HTTP_TIMEOUT_SECONDS = 15
 FILE_TIMEOUT_SECONDS = 15
-GITLAB_REQUEST_INTERVAL_SECONDS = 0.4
-GITLAB_RETRY_DELAY_SECONDS = 2.5
-GITLAB_COOLDOWN_SECONDS = 90
+GITLAB_REQUEST_INTERVAL_SECONDS = 1.2
+GITLAB_RETRY_DELAY_SECONDS = 1.2
 EXTENSIONS = {".dll", ".zip"}
 
 _last_gitlab_request_at = 0.0
-_gitlab_cooldown_until = 0.0
 REGISTRIES = [
     "https://raw.githubusercontent.com/Gsjsjzhznsz/htmlTheLongDrivemodsChinesepatch/main/en-modlist_3.json",
     "https://raw.githubusercontent.com/Jods-Its/ModList-JSON/main/Jods-Its.JSON",
@@ -92,18 +92,12 @@ def _wait_for_gitlab_slot():
 
 
 def open_url(url, accept="application/octet-stream,*/*", timeout=HTTP_TIMEOUT_SECONDS, deadline=None):
-    global _gitlab_cooldown_until
-
     parsed = urlparse(url)
     if parsed.scheme not in ("https", "http"):
         raise ValueError(f"Unsupported URL scheme: {url}")
 
     host = (parsed.hostname or "").lower()
     is_gitlab = _is_gitlab_host(host)
-    if is_gitlab and time.monotonic() < _gitlab_cooldown_until:
-        log(f"GitLab cooldown active; skipping: {url}")
-        return None
-
     headers = {"User-Agent": UA, "Accept": accept}
     if TOKEN and host == "api.github.com":
         headers["Authorization"] = f"Bearer {TOKEN}"
@@ -126,36 +120,34 @@ def open_url(url, accept="application/octet-stream,*/*", timeout=HTTP_TIMEOUT_SE
             return OPENER.open(req, timeout=request_timeout)
         except HTTPError as error:
             status = error.code
-            if status == 404:
-                error.close()
-                return None
-
-            if status in (403, 429) and attempt + 1 < RETRIES:
-                delay = wait_before_retry(error.headers, attempt)
-                log(f"HTTP {status}; retry in {delay:.1f}s (attempt {attempt + 1}/{RETRIES}): {url}")
-                error.close()
-                if deadline is not None and deadline - time.monotonic() <= delay:
-                    return None
-                time.sleep(delay)
-                continue
-
+            retry_delay = wait_before_retry(error.headers, attempt) if status in (403, 429) else 0
             error.close()
-            if is_gitlab and status in (403, 429):
-                _gitlab_cooldown_until = time.monotonic() + GITLAB_COOLDOWN_SECONDS
-                log(f"GitLab rate limit persists; skipping this host for {GITLAB_COOLDOWN_SECONDS}s.")
+            if status == 404:
+                log(f"HTTP 404; source file is not present: {url}")
                 return None
+
+            if status in (403, 429):
+                if attempt + 1 < RETRIES:
+                    log(f"HTTP {status}; retry in {retry_delay:.1f}s (attempt {attempt + 1}/{RETRIES}): {url}")
+                    if deadline is not None and deadline - time.monotonic() <= retry_delay:
+                        return None
+                    time.sleep(retry_delay)
+                    continue
+
+                if is_gitlab:
+                    log(f"GitLab HTTP {status}; skipped this URL and continued the catalog queue: {url}")
+                    return None
+                raise
+
             raise
         except (URLError, TimeoutError, OSError):
             if attempt + 1 >= RETRIES:
-                if is_gitlab:
-                    _gitlab_cooldown_until = time.monotonic() + GITLAB_COOLDOWN_SECONDS
                 raise
             if deadline is not None and deadline - time.monotonic() <= 1:
                 return None
             time.sleep(1)
 
     return None
-
 
 def get_json(url):
     response = open_url(
@@ -243,6 +235,30 @@ def repo_from_url(url):
     return ""
 
 
+def is_own_mirror_url(url):
+    return bool(url) and url.lower().startswith((RAW + "/mods_mirror/").lower())
+
+
+def is_valid_mod_payload(filename, data):
+    if not data:
+        return False
+
+    extension = Path(filename).suffix.lower()
+    if extension == ".dll":
+        if len(data) < 64 or data[:2] != b"MZ":
+            return False
+        pe_offset = int.from_bytes(data[0x3C:0x40], "little")
+        return 0x40 <= pe_offset <= len(data) - 4 and data[pe_offset:pe_offset + 4] == b"PE\\0\\0"
+
+    if extension == ".zip":
+        try:
+            return zipfile.is_zipfile(io.BytesIO(data))
+        except (OSError, ValueError, zipfile.BadZipFile):
+            return False
+
+    return False
+
+
 def category_for(name, description):
     text = f"{name} {description}".lower()
     if any(x in text for x in ("bepinex", "loader", "framework", "core")):
@@ -263,7 +279,11 @@ def candidate_from(record, legacy=False):
     page = first(record, "pageUrl", "PageUrl", "page_url", "modURL", "modUrl", "sourceUrl", "source")
     repo_url = first(record, "repositoryUrl", "RepositoryUrl", "repository_url", "repoUrl", "repo_url", "repository")
     source = repo_url or page
-    repository = repo_from_url(repo_url) or repo_from_url(download) or repo_from_url(page) or repo_from_url(source)
+    repository = repo_from_url(repo_url) or repo_from_url(fallback) or repo_from_url(page) or repo_from_url(source)
+    if not repository and download and not is_own_mirror_url(download):
+        repository = repo_from_url(download)
+    if repository.lower() == f"{OWNER}/{REPO}".lower():
+        repository = ""
     if not name and fallback:
         name = Path(urlparse(fallback).path).stem
     if not name and repository:
@@ -473,22 +493,45 @@ def mirror_entry(candidate, filename, fallback, data, repository="", version="",
 
 def try_candidate(candidate, used_ids, processed_urls):
     results = []
-    fallback = candidate.get("fallback") or candidate.get("download") or ""
-    repository = candidate.get("repository") or repo_from_url(fallback) or repo_from_url(candidate.get("source", ""))
-    if fallback.lower().startswith(RAW.lower() + "/mods_mirror/"):
+    download = candidate.get("download") or ""
+    fallback = candidate.get("fallback") or download
+    if is_own_mirror_url(fallback):
         fallback = ""
 
-    direct_name = safe_name(Path(urlparse(fallback).path).name) if fallback else ""
-    if direct_name and fallback not in processed_urls:
-        processed_urls.add(fallback)
+    repository = candidate.get("repository") or repo_from_url(fallback) or repo_from_url(candidate.get("source", ""))
+    if repository.lower() == f"{OWNER}/{REPO}".lower():
+        repository = ""
+
+    # Existing mirror first, then the original upstream URL. Keep only sources
+    # that return a complete DLL/ZIP with the expected file signature.
+    direct_urls = []
+    for url in (download, fallback):
+        if url and url not in direct_urls and url not in processed_urls:
+            direct_urls.append(url)
+
+    verified_direct = []
+    for url in direct_urls:
+        filename = safe_name(Path(urlparse(url).path).name) or safe_name(candidate.get("fileName", ""))
+        if not filename:
+            continue
+        processed_urls.add(url)
         try:
-            data = get_file(fallback)
-            if data:
-                entry = mirror_entry(candidate, direct_name, fallback, data, repository, used=used_ids)
-                if entry:
-                    return [entry]
+            data = get_file(url)
+            if data and is_valid_mod_payload(filename, data):
+                verified_direct.append((url, filename, data))
+            elif data:
+                log(f"Rejected invalid {Path(filename).suffix.upper()} payload for {candidate.get('name')}: {url}")
         except Exception as error:
             log(f"Direct URL failed for {candidate.get('name')}: {error}")
+
+    if verified_direct:
+        source_url, filename, data = verified_direct[0]
+        backup_url = verified_direct[1][0] if len(verified_direct) > 1 else (
+            source_url if not is_own_mirror_url(source_url) else ""
+        )
+        entry = mirror_entry(candidate, filename, backup_url, data, repository, used=used_ids)
+        if entry:
+            return [entry]
 
     if not repository:
         return results
@@ -525,6 +568,9 @@ def try_candidate(candidate, used_ids, processed_urls):
             try:
                 data = get_file(url)
                 if not data:
+                    continue
+                if not is_valid_mod_payload(filename, data):
+                    log(f"Rejected invalid release payload {repository}/{filename}")
                     continue
                 item = dict(candidate)
                 if candidate.get("repoSearch") and not fallback:
@@ -565,6 +611,9 @@ def try_candidate(candidate, used_ids, processed_urls):
                 data = get_file(raw_url)
                 if not data:
                     continue
+                if not is_valid_mod_payload(filename, data):
+                    log(f"Rejected invalid repository payload ({repository}/{path})")
+                    continue
                 item_candidate = dict(candidate)
                 if candidate.get("repoSearch") and not fallback:
                     item_candidate["name"] = Path(filename).stem
@@ -577,38 +626,6 @@ def try_candidate(candidate, used_ids, processed_urls):
         if results:
             return results
     return results
-
-
-def preserved_entry(candidate, used_ids):
-    if candidate.get("repoSearch") and not (candidate.get("fallback") or candidate.get("download")):
-        return None
-    url = candidate.get("fallback") or candidate.get("download") or ""
-    repository = candidate.get("repository") or repo_from_url(url) or repo_from_url(candidate.get("source", ""))
-    name = candidate.get("name") or "Unknown mod"
-    mod_id = slug(candidate.get("id") or name)
-    if mod_id in used_ids:
-        mod_id += "-" + hashlib.sha1((repository + url).encode()).hexdigest()[:8]
-    used_ids.add(mod_id)
-    return {
-        "id": mod_id,
-        "name": name,
-        "version": candidate.get("version") or "latest",
-        "author": candidate.get("author") or "",
-        "description": candidate.get("description") or "",
-        "category": candidate.get("category") or category_for(name, candidate.get("description", "")),
-        "imageUrl": candidate.get("imageUrl") or "",
-        "downloadUrl": url,
-        "fallbackUrl": url,
-        "sourceUrl": "https://github.com/" + repository if repository else (candidate.get("source") or url),
-        "fileName": candidate.get("fileName") or safe_name(Path(urlparse(url).path).name),
-        "installPath": candidate.get("installPath") or "",
-        "installMode": candidate.get("installMode") or ("GameRoot" if url.lower().endswith(".zip") else "Plugin"),
-        "supportedGameVersion": candidate.get("supportedGameVersion") or "Unverified",
-        "fileSize": candidate.get("fileSize") or 0,
-        "isVerifiedCompatibility": candidate.get("verified", False),
-        "isLiveDiscovery": True,
-    }
-
 
 def commit_changes():
     subprocess.run(["git", "config", "user.name", "github-actions[bot]"], cwd=ROOT, check=True)
@@ -633,6 +650,7 @@ def main():
     log(f"Processing {len(candidates)} candidates.")
 
     catalog, used_ids, processed = [], set(), set()
+    unavailable = 0
     for index, candidate in enumerate(candidates, start=1):
         if len(catalog) >= MAX_MIRRORS:
             log(f"Hit per-run mirror cap: {MAX_MIRRORS}")
@@ -642,25 +660,22 @@ def main():
             if mirrored:
                 catalog.extend(mirrored)
             else:
-                item = preserved_entry(candidate, used_ids)
-                if item:
-                    catalog.append(item)
+                unavailable += 1
+                log(f"Skipped unavailable mod (no verified DLL/ZIP source): {candidate.get('name', 'unknown')}")
         except Exception as error:
-            log(f"Candidate failed ({candidate.get('name', 'unknown')}): {error}")
-            item = preserved_entry(candidate, used_ids)
-            if item:
-                catalog.append(item)
+            unavailable += 1
+            log(f"Candidate skipped ({candidate.get('name', 'unknown')}): {error}")
         if index % 10 == 0:
-            log(f"Processed {index}/{len(candidates)}; catalog entries: {len(catalog)}")
+            log(f"Processed {index}/{len(candidates)}; verified catalog entries: {len(catalog)}")
 
     unique = {}
     for item in catalog:
         unique.setdefault(item["id"].lower(), item)
     final_catalog = sorted(unique.values(), key=lambda item: item["name"].casefold())
     CATALOG_FILE.write_text(json.dumps(final_catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    log(f"Updated catalog.json: {len(final_catalog)} entries.")
+    log(f"Updated catalog.json: {len(final_catalog)} verified downloadable entries.")
+    log(f"Skipped {unavailable} candidates without a verified downloadable file.")
     commit_changes()
-
 
 if __name__ == "__main__":
     try:

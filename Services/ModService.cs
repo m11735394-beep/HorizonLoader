@@ -180,8 +180,12 @@ public sealed class ModService
     public async Task<IReadOnlyList<ModItem>> LoadCatalogCacheAsync(CancellationToken ct = default)
     {
         var cached = await TryLoadCatalogCacheAsync(ct);
-        if (cached is { Count: > 0 }) return cached;
-        return JsonSerializer.Deserialize<List<ModItem>>(FallbackCatalog, JsonOptions) ?? [];
+        if (cached is { Count: > 0 })
+            return cached.Where(IsVerifiedMirrorCatalogItem).ToList();
+
+        return (JsonSerializer.Deserialize<List<ModItem>>(FallbackCatalog, JsonOptions) ?? [])
+            .Where(IsVerifiedMirrorCatalogItem)
+            .ToList();
     }
 
     private static async Task SaveCatalogCacheAsync(IReadOnlyList<ModItem> catalog, CancellationToken ct)
@@ -243,8 +247,22 @@ public sealed class ModService
                     response.EnsureSuccessStatusCode();
                     var json = await response.Content.ReadAsStringAsync(ct);
                     var remoteItems = JsonSerializer.Deserialize<List<ModItem>>(json, JsonOptions) ?? [];
+                    var isFirstPartyCatalog = string.Equals(
+                        catalogUrl.TrimEnd('/'),
+                        MirrorCatalogUrl,
+                        StringComparison.OrdinalIgnoreCase);
+
                     foreach (var item in remoteItems)
                     {
+                        // Only show first-party binaries that the sync job actually
+                        // downloaded, validated and published to mods_mirror/.
+                        // Optional custom catalogs must at least provide a direct
+                        // DLL/ZIP URL and cannot add repository-only placeholders.
+                        if (isFirstPartyCatalog
+                                ? !IsVerifiedMirrorCatalogItem(item)
+                                : !HasDirectCatalogDownload(item))
+                            continue;
+
                         var key = !string.IsNullOrWhiteSpace(item.Id) ? item.Id : item.DownloadUrl;
                         if (!string.IsNullOrWhiteSpace(key) && knownCatalogItems.Add(key))
                             catalog.Add(item);
@@ -262,49 +280,15 @@ public sealed class ModService
         }
 
         if (catalog.Count == 0)
-            catalog = await TryLoadCatalogCacheAsync(ct)
-                ?? (JsonSerializer.Deserialize<List<ModItem>>(FallbackCatalog, JsonOptions) ?? []);
-
-        // Online discovery combines the old community TLDModLoader registry
-        // with paged GitHub discovery. Legacy entries are kept as 2023 Legacy.
-        if (config.UseOnlineCatalog)
         {
-            try
-            {
-                var sourceResults = await Task.WhenAll(
-                    LoadLegacyTldModLoaderCatalogAsync(ct),
-                    LoadCommunityTldJsonCatalogAsync(ct),
-                    DiscoverLiveGitHubModsAsync(ct));
-
-                var legacy = sourceResults[0];
-                var communityJson = sourceResults[1];
-                var discovered = sourceResults[2];
-                var knownKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-                foreach (var item in catalog)
-                    knownKeys.Add(GetCatalogIdentity(item));
-
-                foreach (var item in legacy.Concat(communityJson).Concat(discovered))
-                {
-                    var key = GetCatalogIdentity(item);
-                    if (string.IsNullOrWhiteSpace(key) || !knownKeys.Add(key))
-                        continue;
-
-                    if (catalog.Count >= 600)
-                        break;
-
-                    catalog.Add(item);
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch
-            {
-                // Remote discovery failures never hide curated entries.
-            }
+            var cachedOrFallback = await TryLoadCatalogCacheAsync(ct)
+                ?? (JsonSerializer.Deserialize<List<ModItem>>(FallbackCatalog, JsonOptions) ?? []);
+            catalog = cachedOrFallback.Where(IsVerifiedMirrorCatalogItem).ToList();
         }
+
+        // The first-party catalog is prevalidated by scripts/sync_mods.py.
+        // Do not merge raw legacy/community/GitHub discovery feeds here: they are
+        // metadata registries and may contain stale or already deleted download URLs.
 
         var nexusMods = catalog.Where(m => IsNexusModsUrl(m.SourceUrl)).ToList();
         if (nexusMods.Count > 0)
@@ -2092,6 +2076,12 @@ public sealed class ModService
         uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) ||
         uri.Host.Equals("www.github.com", StringComparison.OrdinalIgnoreCase);
 
+    private static bool IsGitHubDownloadHost(Uri uri) =>
+        IsGitHubHost(uri) ||
+        uri.Host.Equals("api.github.com", StringComparison.OrdinalIgnoreCase) ||
+        uri.Host.Equals("raw.githubusercontent.com", StringComparison.OrdinalIgnoreCase) ||
+        uri.Host.EndsWith(".githubusercontent.com", StringComparison.OrdinalIgnoreCase);
+
     private static bool IsGitHubAuthorizationHost(Uri uri) =>
         uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) ||
         uri.Host.Equals("api.github.com", StringComparison.OrdinalIgnoreCase);
@@ -2111,6 +2101,16 @@ public sealed class ModService
                    "/m11735394-beep/HorizonLoader/main/mods_mirror/",
                    StringComparison.OrdinalIgnoreCase);
     }
+
+    private static bool IsVerifiedMirrorCatalogItem(ModItem item) =>
+        item is not null &&
+        IsHorizonMirrorFileUrl(item.DownloadUrl) &&
+        IsDirectModFileUrl(item.DownloadUrl) &&
+        item.FileSize > 0;
+
+    private static bool HasDirectCatalogDownload(ModItem item) =>
+        item is not null &&
+        (IsDirectModFileUrl(item.DownloadUrl) || IsDirectModFileUrl(item.FallbackUrl));
 
     private static bool IsDirectModFileUrl(string? value)
     {
@@ -2365,108 +2365,133 @@ public sealed class ModService
         ModItem mod,
         CancellationToken ct)
     {
-        var currentUrl = downloadUrl;
+        var directUrls = new List<string>();
+        if (!string.IsNullOrWhiteSpace(downloadUrl))
+            directUrls.Add(downloadUrl.Trim());
 
-        // The first-party mirror is always tried before the preserved upstream URL.
-        if (IsHorizonMirrorFileUrl(currentUrl))
+        // Older catalog entries may have a GitHub DownloadUrl and a distinct
+        // working FallbackUrl. Always try that direct URL before repository search.
+        if (IsDirectModFileUrl(mod.FallbackUrl) &&
+            !directUrls.Contains(mod.FallbackUrl.Trim(), StringComparer.OrdinalIgnoreCase))
         {
-            var mirrorResponse = await SendGitHubGetAsync(
-                currentUrl,
-                HttpCompletionOption.ResponseHeadersRead,
-                ct,
-                GitHubDownloadAccept,
-                GitHubRequestUserAgent);
-
-            if (mirrorResponse.IsSuccessStatusCode)
-                return (mirrorResponse, currentUrl);
-
-            mirrorResponse.Dispose();
-            if (string.IsNullOrWhiteSpace(mod.FallbackUrl) ||
-                string.Equals(mod.FallbackUrl, currentUrl, StringComparison.OrdinalIgnoreCase))
-            {
-                throw new InvalidOperationException(
-                    "Файл відсутній у дзеркалі HorizonLoader і не має резервного посилання. Оновіть каталог або додайте мод за URL.");
-            }
-
-            currentUrl = mod.FallbackUrl.Trim();
+            directUrls.Add(mod.FallbackUrl.Trim());
         }
 
-        for (var attempt = 0; attempt < 2; attempt++)
+        if (directUrls.Count == 0)
+            throw new InvalidOperationException($"Mod \"{mod.Name}\" has no direct DLL/ZIP download URL.");
+
+        string? lastRateLimitedUrl = null;
+        HttpStatusCode? rateLimitStatus = null;
+        var sawNotFound = false;
+
+        foreach (var candidateUrl in directUrls)
         {
-            var response = await SendGitHubGetAsync(
-                currentUrl,
-                HttpCompletionOption.ResponseHeadersRead,
-                ct,
-                GitHubDownloadAccept,
-                GitHubRequestUserAgent);
-
-            if (response.IsSuccessStatusCode)
-                return (response, currentUrl);
-
-            var statusCode = response.StatusCode;
-            var shouldTryRepositoryFallback =
-                statusCode == HttpStatusCode.NotFound ||
-                statusCode == HttpStatusCode.Forbidden ||
-                (int)statusCode == 429;
-
-            if (!shouldTryRepositoryFallback)
-                return (response, currentUrl);
-
-            response.Dispose();
-
-            if (attempt == 0 && statusCode != HttpStatusCode.NotFound)
+            for (var attempt = 0; attempt < 2; attempt++)
             {
-                await Task.Delay(TimeSpan.FromSeconds(1.5), ct);
-                continue;
-            }
-
-            var repository = TryGetGitHubRepository(
-                mod.SourceUrl,
-                mod.DownloadUrl,
-                currentUrl,
-                mod.Id);
-
-            string? rawDllUrl = null;
-            if (!string.IsNullOrWhiteSpace(repository))
-            {
-                rawDllUrl = await FindGitHubRawDllUrlAsync(
-                    repository,
-                    ct,
-                    mod.FileName,
-                    mod.Name);
-            }
-
-            if (string.IsNullOrWhiteSpace(rawDllUrl) && statusCode == HttpStatusCode.NotFound)
-                rawDllUrl = await FindGitHubMirrorDllUrlAsync(mod, ct);
-
-            if (!string.IsNullOrWhiteSpace(rawDllUrl) &&
-                !string.Equals(rawDllUrl, currentUrl, StringComparison.OrdinalIgnoreCase))
-            {
-                var rawResponse = await SendGitHubGetAsync(
-                    rawDllUrl,
+                var response = await SendGitHubGetAsync(
+                    candidateUrl,
                     HttpCompletionOption.ResponseHeadersRead,
                     ct,
                     GitHubDownloadAccept,
                     GitHubRequestUserAgent);
 
-                if (rawResponse.IsSuccessStatusCode)
+                if (response.IsSuccessStatusCode)
+                    return (response, candidateUrl);
+
+                var statusCode = response.StatusCode;
+                if (statusCode != HttpStatusCode.NotFound &&
+                    statusCode != HttpStatusCode.Forbidden &&
+                    (int)statusCode != 429)
                 {
-                    ConfigureRawDllMod(mod, rawDllUrl, "DLL завантажується з GitHub");
-                    return (rawResponse, rawDllUrl);
+                    return (response, candidateUrl);
                 }
 
-                rawResponse.Dispose();
+                response.Dispose();
+                sawNotFound |= statusCode == HttpStatusCode.NotFound;
+
+                if (statusCode == HttpStatusCode.Forbidden || (int)statusCode == 429)
+                {
+                    lastRateLimitedUrl = candidateUrl;
+                    rateLimitStatus = statusCode;
+                    if (attempt == 0)
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(1.5), ct);
+                        continue;
+                    }
+                }
+
+                break;
             }
-
-            if (statusCode == HttpStatusCode.NotFound)
-                throw new InvalidOperationException(GetDeletedGitHubModMessage());
-
-            throw new InvalidOperationException(
-                "GitHub тимчасово обмежив завантаження (403/429), а резервний пошук DLL не знайшов доступного файлу.");
         }
 
+        // Only search GitHub repositories if one of the failed direct URLs is
+        // actually hosted by GitHub. A GitLab 403/429 is not a GitHub search issue,
+        // and the HorizonLoader mirror itself is not an upstream mod repository.
+        var githubUrl = directUrls.FirstOrDefault(candidate =>
+            Uri.TryCreate(candidate, UriKind.Absolute, out var candidateUri) &&
+            IsGitHubDownloadHost(candidateUri));
+
+        var repository = TryGetGitHubRepository(
+            mod.SourceUrl,
+            null,
+            githubUrl,
+            mod.Id);
+
+        if (string.Equals(repository, "m11735394-beep/HorizonLoader", StringComparison.OrdinalIgnoreCase))
+            repository = null;
+
+        string? rawDllUrl = null;
+        if (!string.IsNullOrWhiteSpace(repository))
+        {
+            rawDllUrl = await FindGitHubRawDllUrlAsync(
+                repository,
+                ct,
+                mod.FileName,
+                mod.Name);
+        }
+
+        if (string.IsNullOrWhiteSpace(rawDllUrl) && sawNotFound)
+            rawDllUrl = await FindGitHubMirrorDllUrlAsync(mod, ct);
+
+        if (!string.IsNullOrWhiteSpace(rawDllUrl) &&
+            !directUrls.Contains(rawDllUrl, StringComparer.OrdinalIgnoreCase))
+        {
+            var rawResponse = await SendGitHubGetAsync(
+                rawDllUrl,
+                HttpCompletionOption.ResponseHeadersRead,
+                ct,
+                GitHubDownloadAccept,
+                GitHubRequestUserAgent);
+
+            if (rawResponse.IsSuccessStatusCode)
+            {
+                ConfigureRawDllMod(mod, rawDllUrl, "DLL знайдено в резервному джерелі GitHub");
+                return (rawResponse, rawDllUrl);
+            }
+
+            rawResponse.Dispose();
+        }
+
+        if (lastRateLimitedUrl is not null &&
+            Uri.TryCreate(lastRateLimitedUrl, UriKind.Absolute, out var limitedUri) &&
+            !IsGitHubDownloadHost(limitedUri))
+        {
+            throw new InvalidOperationException(
+                $"Сервер {limitedUri.Host} тимчасово обмежив завантаження ({(int)rateLimitStatus!.Value}). Резервне посилання також недоступне; спробуйте ще раз пізніше.");
+        }
+
+        if (rateLimitStatus == HttpStatusCode.Forbidden ||
+            (rateLimitStatus.HasValue && (int)rateLimitStatus.Value == 429))
+        {
+            throw new InvalidOperationException(
+                "GitHub тимчасово обмежив завантаження (403/429). Перевірте GitHub Token або спробуйте пізніше; резервні прямі посилання вже перевірені.");
+        }
+
+        if (sawNotFound)
+            throw new InvalidOperationException(GetDeletedGitHubModMessage());
+
         throw new InvalidOperationException(
-            "GitHub тимчасово обмежив завантаження. Перевірте GitHub Token або спробуйте пізніше.");
+            $"Не вдалося завантажити мод \"{mod.Name}\": основне та резервне посилання недоступні.");
     }
 
     public async Task DownloadModAsync(ModItem mod, string modsPath, string gamePath, CancellationToken ct = default, bool allowLegacy = false)
@@ -4327,7 +4352,7 @@ public sealed class ModService
     }
 
     private static string GetDeletedGitHubModMessage() =>
-        "Файл моду видалено автором із GitHub (404). Спробуйте інший мод або вставте нове посилання через \"+ Додати за URL\"";
+        "Файл моду відсутній на основному та резервному джерелах (404). Спробуйте інший мод або додайте оновлене посилання через \"+ Додати за URL\"";
 
     private async Task<string?> FindGitHubMirrorDllUrlAsync(ModItem mod, CancellationToken ct)
     {
