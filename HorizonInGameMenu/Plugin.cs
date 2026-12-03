@@ -702,32 +702,68 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     {
         _mods.Clear();
 
+        var directories = new List<string>();
         try
         {
-            var plugins = Paths.PluginPath;
-            if (!Directory.Exists(plugins))
-                return;
-
-            foreach (var file in Directory.EnumerateFiles(plugins, "*.dll", SearchOption.AllDirectories))
-            {
-                var name = Path.GetFileNameWithoutExtension(file);
-                if (!name.Equals("HorizonInGameMenu", StringComparison.OrdinalIgnoreCase))
-                    _mods.Add(new ModEntry(name, file, true));
-            }
-
-            foreach (var file in Directory.EnumerateFiles(plugins, "*.dll.disabled", SearchOption.AllDirectories))
-            {
-                var name = Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(file));
-                if (!name.Equals("HorizonInGameMenu", StringComparison.OrdinalIgnoreCase))
-                    _mods.Add(new ModEntry(name, file, false));
-            }
-
-            _mods.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
+            var pluginDirectory = Paths.PluginPath;
+            if (!string.IsNullOrWhiteSpace(pluginDirectory))
+                directories.Add(pluginDirectory);
         }
         catch (Exception ex)
         {
-            _logger?.LogWarning("HorizonLoader: mod list refresh failed: " + ex.Message);
+            _logger?.LogWarning("HorizonLoader: BepInEx plugin path unavailable: " + ex.Message);
         }
+
+        try
+        {
+            var documentsMods = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                "TheLongDrive",
+                "Mods");
+            directories.Add(documentsMods);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning("HorizonLoader: legacy Mods path unavailable: " + ex.Message);
+        }
+
+        var seenPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var directory in directories.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!Directory.Exists(directory))
+                continue;
+
+            try
+            {
+                var files = Directory.EnumerateFiles(directory, "*.dll", SearchOption.AllDirectories)
+                    .Select(path => new { Path = path, Enabled = true })
+                    .Concat(Directory.EnumerateFiles(directory, "*.dll.disabled", SearchOption.AllDirectories)
+                        .Select(path => new { Path = path, Enabled = false }));
+
+                foreach (var file in files)
+                {
+                    var name = file.Enabled
+                        ? Path.GetFileNameWithoutExtension(file.Path)
+                        : Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(file.Path));
+
+                    if (name.Equals("HorizonInGameMenu", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    string fullPath;
+                    try { fullPath = Path.GetFullPath(file.Path); }
+                    catch { continue; }
+
+                    if (seenPaths.Add(fullPath))
+                        _mods.Add(new ModEntry(name, fullPath, file.Enabled));
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning("HorizonLoader: mod list refresh failed for " + directory + ": " + ex.Message);
+            }
+        }
+
+        _mods.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
     }
 
     private void ToggleMod(ModEntry mod)

@@ -3977,8 +3977,34 @@ public sealed class ModService
         };
     }
 
+    private bool HasActiveBepInExPluginFolder(string gamePath)
+    {
+        if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath))
+            return false;
+
+        var winHttp = Path.Combine(gamePath, "winhttp.dll");
+        var pluginDirectory = Path.Combine(gamePath, "BepInEx", "plugins");
+        return File.Exists(winHttp) && Directory.Exists(pluginDirectory) &&
+               DetectModLoader(gamePath).IsBepInEx;
+    }
+
+    private static bool IsDllMod(ModItem mod)
+    {
+        if (!string.IsNullOrWhiteSpace(mod.FileName) &&
+            Path.GetExtension(mod.FileName).Equals(".dll", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        return Uri.TryCreate(mod.DownloadUrl, UriKind.Absolute, out var uri) &&
+               Path.GetExtension(uri.AbsolutePath).Equals(".dll", StringComparison.OrdinalIgnoreCase);
+    }
+
     private string GetInstallRoot(ModItem mod, string modsPath, string gamePath)
     {
+        // Legacy registry entries can be marked ModsFolder even when the user
+        // has BepInEx installed. BepInEx takes precedence for every standalone DLL.
+        if (IsDllMod(mod) && HasActiveBepInExPluginFolder(gamePath))
+            return Path.GetFullPath(gamePath);
+
         if (mod.InstallMode == "GameRoot" || mod.IsCoreLoader)
         {
             if (string.IsNullOrWhiteSpace(gamePath)) throw new InvalidOperationException("Set the The Long Drive game directory first.");
@@ -3988,9 +4014,8 @@ public sealed class ModService
         if (mod.InstallMode == "Plugin")
         {
             // BepInEx plugins belong in the game's BepInEx\plugins directory.
-            // If BepInEx is not installed yet, keep a standalone DLL in Mods so
-            // installing a plugin never creates a fake BepInEx tree.
-            if (!string.IsNullOrWhiteSpace(gamePath) && DetectModLoader(gamePath).IsBepInEx)
+            // Without BepInEx, preserve the legacy Mods folder behaviour.
+            if (HasActiveBepInExPluginFolder(gamePath))
                 return Path.GetFullPath(gamePath);
 
             return Path.GetFullPath(modsPath);
@@ -4006,19 +4031,30 @@ public sealed class ModService
     }
 
     private string ResolveInstallFilePath(ModItem mod, string modsPath, string gamePath)
-    {        if (mod.IsLocalOnly && !string.IsNullOrWhiteSpace(mod.InstallPath))
+    {
+        if (mod.IsLocalOnly && !string.IsNullOrWhiteSpace(mod.InstallPath))
             return Path.GetFullPath(mod.InstallPath);
 
-
+        var useBepInExForDll = IsDllMod(mod) && HasActiveBepInExPluginFolder(gamePath);
         var root = GetInstallRoot(mod, modsPath, gamePath);
         string relative;
 
-        if (mod.InstallMode == "Plugin")
+        if (useBepInExForDll)
         {
-            if (!string.IsNullOrWhiteSpace(gamePath) && DetectModLoader(gamePath).IsBepInEx)
+            // This override intentionally applies even to 2023 Legacy records
+            // whose registry metadata still says InstallMode = ModsFolder.
+            relative = !string.IsNullOrWhiteSpace(mod.InstallPath) &&
+                       mod.InstallPath.StartsWith("BepInEx" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+                ? mod.InstallPath
+                : !string.IsNullOrWhiteSpace(mod.InstallPath) &&
+                  mod.InstallPath.StartsWith("BepInEx/", StringComparison.OrdinalIgnoreCase)
+                    ? mod.InstallPath.Replace('/', Path.DirectorySeparatorChar)
+                    : Path.Combine("BepInEx", "plugins", mod.FileName);
+        }
+        else if (mod.InstallMode == "Plugin")
+        {
+            if (HasActiveBepInExPluginFolder(gamePath))
             {
-                // Preserve an explicitly requested BepInEx subpath, but default
-                // normal DLL plugins to BepInEx\plugins\<file>.
                 relative = !string.IsNullOrWhiteSpace(mod.InstallPath) &&
                            mod.InstallPath.StartsWith("BepInEx" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
                     ? mod.InstallPath

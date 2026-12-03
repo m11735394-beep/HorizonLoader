@@ -25,8 +25,16 @@ MAX_BYTES = 25 * 1024 * 1024
 MAX_JSON = 20 * 1024 * 1024
 MAX_REPOS = 140
 MAX_MIRRORS = 400
-RETRIES = 5
+RETRIES = 2
+HTTP_TIMEOUT_SECONDS = 15
+FILE_TIMEOUT_SECONDS = 15
+GITLAB_REQUEST_INTERVAL_SECONDS = 0.4
+GITLAB_RETRY_DELAY_SECONDS = 2.5
+GITLAB_COOLDOWN_SECONDS = 90
 EXTENSIONS = {".dll", ".zip"}
+
+_last_gitlab_request_at = 0.0
+_gitlab_cooldown_until = 0.0
 REGISTRIES = [
     "https://raw.githubusercontent.com/Gsjsjzhznsz/htmlTheLongDrivemodsChinesepatch/main/en-modlist_3.json",
     "https://raw.githubusercontent.com/Jods-Its/ModList-JSON/main/Jods-Its.JSON",
@@ -65,56 +73,96 @@ OPENER = build_opener(RedirectPolicy())
 
 
 def wait_before_retry(headers, attempt):
-    retry_after = headers.get("Retry-After")
-    if retry_after:
-        try:
-            return max(1, min(int(retry_after), 120))
-        except ValueError:
-            pass
-    reset = headers.get("X-RateLimit-Reset")
-    if reset and headers.get("X-RateLimit-Remaining") == "0":
-        try:
-            return max(1, min(int(reset) - int(time.time()) + 2, 120))
-        except ValueError:
-            pass
-    return min(3 * (attempt + 1), 30)
+    # Ignore long Retry-After values: the mirror job retries briefly, then moves on.
+    return GITLAB_RETRY_DELAY_SECONDS if attempt == 0 else 2.0
 
 
-def open_url(url, accept="application/octet-stream,*/*"):
+def _is_gitlab_host(host):
+    host = (host or "").lower()
+    return host == "gitlab.com" or host.endswith(".gitlab.com")
+
+
+def _wait_for_gitlab_slot():
+    global _last_gitlab_request_at
+    elapsed = time.monotonic() - _last_gitlab_request_at
+    remaining = GITLAB_REQUEST_INTERVAL_SECONDS - elapsed
+    if remaining > 0:
+        time.sleep(remaining)
+    _last_gitlab_request_at = time.monotonic()
+
+
+def open_url(url, accept="application/octet-stream,*/*", timeout=HTTP_TIMEOUT_SECONDS, deadline=None):
+    global _gitlab_cooldown_until
+
     parsed = urlparse(url)
     if parsed.scheme not in ("https", "http"):
         raise ValueError(f"Unsupported URL scheme: {url}")
+
+    host = (parsed.hostname or "").lower()
+    is_gitlab = _is_gitlab_host(host)
+    if is_gitlab and time.monotonic() < _gitlab_cooldown_until:
+        log(f"GitLab cooldown active; skipping: {url}")
+        return None
+
     headers = {"User-Agent": UA, "Accept": accept}
-    if TOKEN and (parsed.hostname or "").lower() == "api.github.com":
+    if TOKEN and host == "api.github.com":
         headers["Authorization"] = f"Bearer {TOKEN}"
         headers["X-GitHub-Api-Version"] = "2022-11-28"
     req = Request(url, headers=headers, method="GET")
 
     for attempt in range(RETRIES):
+        if is_gitlab:
+            _wait_for_gitlab_slot()
+
+        request_timeout = timeout
+        if deadline is not None:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                log(f"Request exceeded {FILE_TIMEOUT_SECONDS}s file deadline: {url}")
+                return None
+            request_timeout = min(timeout, remaining)
+
         try:
-            return OPENER.open(req, timeout=60)
+            return OPENER.open(req, timeout=request_timeout)
         except HTTPError as error:
             status = error.code
             if status == 404:
                 error.close()
                 return None
+
             if status in (403, 429) and attempt + 1 < RETRIES:
                 delay = wait_before_retry(error.headers, attempt)
-                log(f"HTTP {status}; retry in {delay}s: {url}")
+                log(f"HTTP {status}; retry in {delay:.1f}s (attempt {attempt + 1}/{RETRIES}): {url}")
                 error.close()
+                if deadline is not None and deadline - time.monotonic() <= delay:
+                    return None
                 time.sleep(delay)
                 continue
+
             error.close()
+            if is_gitlab and status in (403, 429):
+                _gitlab_cooldown_until = time.monotonic() + GITLAB_COOLDOWN_SECONDS
+                log(f"GitLab rate limit persists; skipping this host for {GITLAB_COOLDOWN_SECONDS}s.")
+                return None
             raise
         except (URLError, TimeoutError, OSError):
             if attempt + 1 >= RETRIES:
+                if is_gitlab:
+                    _gitlab_cooldown_until = time.monotonic() + GITLAB_COOLDOWN_SECONDS
                 raise
-            time.sleep(min(2 ** attempt, 20))
+            if deadline is not None and deadline - time.monotonic() <= 1:
+                return None
+            time.sleep(1)
+
     return None
 
 
 def get_json(url):
-    response = open_url(url, "application/vnd.github+json, application/json;q=0.9, */*;q=0.8")
+    response = open_url(
+        url,
+        "application/vnd.github+json, application/json;q=0.9, */*;q=0.8",
+        timeout=HTTP_TIMEOUT_SECONDS,
+    )
     if response is None:
         return None
     with response:
@@ -127,7 +175,13 @@ def get_json(url):
 def get_file(url):
     if not url:
         return None
-    response = open_url(url, "application/octet-stream,*/*")
+    deadline = time.monotonic() + FILE_TIMEOUT_SECONDS
+    response = open_url(
+        url,
+        "application/octet-stream,*/*",
+        timeout=FILE_TIMEOUT_SECONDS,
+        deadline=deadline,
+    )
     if response is None:
         return None
     with response:
@@ -141,6 +195,9 @@ def get_file(url):
                 pass
         blocks, total = [], 0
         while True:
+            if time.monotonic() >= deadline:
+                log(f"File stream exceeded {FILE_TIMEOUT_SECONDS}s deadline: {url}")
+                return None
             block = response.read(65536)
             if not block:
                 break
