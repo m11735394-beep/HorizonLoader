@@ -38,6 +38,15 @@ public sealed class ModService
     public sealed record LauncherUpdateInfo(string CurrentVersion, string LatestVersion, string DownloadUrl, bool IsUpdateAvailable);
     public sealed record LauncherUpdateProgress(double Percent, string Status);
 
+    public sealed record AutoPerformanceProfile(
+        string Key,
+        int ProcessorCount,
+        long TotalAvailableMemoryBytes,
+        ProcessPriorityClass PriorityClass,
+        bool OptimizeBepInExLogging,
+        IntPtr ProcessorAffinity,
+        long MinimumWorkingSetBytes);
+
     private sealed class ArchiveInstallManifest
     {
         public ArchiveInstallManifest() { }
@@ -3020,15 +3029,34 @@ public sealed class ModService
         return Task.CompletedTask;
     }
 
-    public Task LaunchGameAsync(string gamePath, bool enableUnityPerformanceMode)
+    public Task LaunchGameAsync(
+        string gamePath,
+        bool enableUnityPerformanceMode,
+        string launchParametersMode = AppConfig.AutoLaunchParametersMode,
+        string manualLaunchArguments = "")
     {
         var hasGameDirectory = !string.IsNullOrWhiteSpace(gamePath) && Directory.Exists(gamePath);
+        var isManualMode = string.Equals(
+            launchParametersMode,
+            AppConfig.ManualLaunchParametersMode,
+            StringComparison.OrdinalIgnoreCase);
+        var manualArguments = isManualMode ? manualLaunchArguments?.Trim() ?? string.Empty : string.Empty;
+
+        var autoProfile = enableUnityPerformanceMode && !isManualMode
+            ? GetAutoPerformanceProfile()
+            : null;
+
         if (hasGameDirectory)
         {
-            // The ViewModel applies and persists the user's real logging preference
-            // before launch. Never force Error logging with a temporary config here.
+            // The ViewModel applies the user's persisted logging preference before launch.
+            // In Auto mode, weak/medium PCs additionally force BepInEx disk logs to Error
+            // without changing the user's saved checkbox state.
             ClearGameTemporaryLogs(gamePath);
+
+            if (autoProfile?.OptimizeBepInExLogging == true)
+                ApplyBepInExLoggingOptimization(gamePath, new AppConfig(), forceOptimize: true);
         }
+
         if (hasGameDirectory)
         {
             // Keep Steamworks pointed at The Long Drive's official AppID.
@@ -3041,13 +3069,20 @@ public sealed class ModService
             }
         }
 
-        // Starting a Steam installation's EXE directly bypasses Steam's launch
-        // context and can leave Steamworks / multiplayer services offline.
+        // Steam must receive a clean URI in Auto mode so it does not show the
+        // "non-standard launch parameters" confirmation dialog. Manual mode is
+        // the only path that can append //<arguments> to the Steam protocol.
         if (IsSteamLibraryPath(gamePath))
         {
-            LaunchThroughSteam(enableUnityPerformanceMode);
+            LaunchThroughSteam(manualArguments);
+
             if (enableUnityPerformanceMode)
-                _ = Task.Run(ApplyHighPriorityToSteamLaunchedGameAsync);
+            {
+                if (autoProfile is not null)
+                    _ = Task.Run(() => ApplyAutoPerformanceProfileToSteamLaunchedGameAsync(autoProfile));
+                else
+                    _ = Task.Run(ApplyHighPriorityToSteamLaunchedGameAsync);
+            }
 
             return Task.CompletedTask;
         }
@@ -3056,8 +3091,6 @@ public sealed class ModService
             ? Path.Combine(gamePath, "TheLongDrive.exe")
             : string.Empty;
 
-        // Non-Steam copies can still be started directly. Keep the Unity
-        // performance arguments and process-priority option for this path.
         if (!string.IsNullOrWhiteSpace(executable) && File.Exists(executable))
         {
             var startInfo = new ProcessStartInfo(executable)
@@ -3066,31 +3099,151 @@ public sealed class ModService
                 UseShellExecute = false
             };
 
-            if (enableUnityPerformanceMode)
-            {
-                // This is a documented Unity Standalone Player option.
-                startInfo.ArgumentList.Add("-high");
-                startInfo.ArgumentList.Add("-gc-max-time-slice");
-                startInfo.ArgumentList.Add("3");
-                startInfo.ArgumentList.Add("-force-d3d11");
-                startInfo.ArgumentList.Add("-window-mode");
-                startInfo.ArgumentList.Add("exclusive");
-            }
+            // Never inject automatic Unity arguments here. In Manual mode, pass
+            // exactly the text entered by the user, and pass nothing when empty.
+            if (!string.IsNullOrWhiteSpace(manualArguments))
+                startInfo.Arguments = manualArguments;
 
             var process = Process.Start(startInfo);
             if (process is not null && enableUnityPerformanceMode)
             {
-                try { process.PriorityClass = ProcessPriorityClass.High; }
-                catch { /* Elevated process priority is optional on restricted systems. */ }
+                try
+                {
+                    if (autoProfile is not null)
+                        ApplyAutoPerformanceProfile(process, autoProfile);
+                    else
+                        process.PriorityClass = ProcessPriorityClass.High;
+                }
+                catch
+                {
+                    // Performance tuning is best-effort on restricted systems.
+                }
             }
 
             return Task.CompletedTask;
         }
 
-        // When no local executable is configured, let Steam resolve the game
-        // through its official AppID rather than using an unrelated legacy ID.
-        LaunchThroughSteam();
+        LaunchThroughSteam(manualArguments);
         return Task.CompletedTask;
+    }
+
+    public AutoPerformanceProfile GetAutoPerformanceProfile()
+    {
+        var processorCount = Math.Max(1, Environment.ProcessorCount);
+        var totalMemory = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes;
+        if (totalMemory < 0)
+            totalMemory = 0;
+
+        var isHighPerformance =
+            totalMemory >= 16L * 1024L * 1024L * 1024L &&
+            processorCount >= 6;
+
+        var isWeakOrMedium =
+            totalMemory < 12L * 1024L * 1024L * 1024L ||
+            processorCount <= 4;
+
+        var key = isHighPerformance
+            ? "HighPerformance"
+            : isWeakOrMedium
+                ? "StablePerformance"
+                : "Balanced";
+
+        var priority = isHighPerformance
+            ? ProcessPriorityClass.High
+            : ProcessPriorityClass.AboveNormal;
+
+        var affinity = isHighPerformance
+            ? GetAllProcessorAffinity(processorCount)
+            : IntPtr.Zero;
+
+        var minimumWorkingSet = isHighPerformance
+            ? Math.Clamp(totalMemory / 4, 512L * 1024L * 1024L, 2L * 1024L * 1024L * 1024L)
+            : 0L;
+
+        return new AutoPerformanceProfile(
+            key,
+            processorCount,
+            totalMemory,
+            priority,
+            isWeakOrMedium,
+            affinity,
+            minimumWorkingSet);
+    }
+
+    private static IntPtr GetAllProcessorAffinity(int processorCount)
+    {
+        var bitCount = IntPtr.Size * 8;
+        if (processorCount <= 0 || processorCount > bitCount)
+            return IntPtr.Zero;
+
+        if (processorCount == bitCount)
+            return IntPtr.Size == 8 ? new IntPtr(-1L) : new IntPtr(-1);
+
+        var mask = (1UL << processorCount) - 1UL;
+        return IntPtr.Size == 8
+            ? new IntPtr(unchecked((long)mask))
+            : new IntPtr(unchecked((int)mask));
+    }
+
+    private static void ApplyAutoPerformanceProfile(Process process, AutoPerformanceProfile profile)
+    {
+        process.Refresh();
+        process.PriorityClass = profile.PriorityClass;
+
+        try
+        {
+            process.PriorityBoostEnabled = true;
+        }
+        catch
+        {
+        }
+
+        if (profile.ProcessorAffinity != IntPtr.Zero)
+        {
+            try { process.ProcessorAffinity = profile.ProcessorAffinity; }
+            catch { }
+        }
+
+        if (profile.MinimumWorkingSetBytes > 0)
+        {
+            try { process.MinWorkingSet = new IntPtr(profile.MinimumWorkingSetBytes); }
+            catch { }
+        }
+    }
+
+    private static async Task ApplyAutoPerformanceProfileToSteamLaunchedGameAsync(
+        AutoPerformanceProfile profile)
+    {
+        // Steam starts the game asynchronously; poll for TheLongDrive instead of
+        // accidentally changing the Steam client's own priority.
+        for (var attempt = 0; attempt < 120; attempt++)
+        {
+            Process[] gameProcesses;
+            try
+            {
+                gameProcesses = Process.GetProcessesByName("TheLongDrive");
+            }
+            catch
+            {
+                return;
+            }
+
+            if (gameProcesses.Length > 0)
+            {
+                foreach (var gameProcess in gameProcesses)
+                {
+                    using (gameProcess)
+                    {
+                        try { ApplyAutoPerformanceProfile(gameProcess, profile); }
+                        catch { }
+                    }
+                }
+
+                return;
+            }
+
+            await Task.Delay(500).ConfigureAwait(false);
+        }
     }
 
     private static bool IsSteamLibraryPath(string? gamePath)
@@ -3113,11 +3266,12 @@ public sealed class ModService
         }
     }
 
-    private static void LaunchThroughSteam(bool enableUnityPerformanceMode = false)
+    private static void LaunchThroughSteam(string manualArguments = "")
     {
-        var url = enableUnityPerformanceMode
-            ? "steam://rungameid/1017180//-high%20-gc-max-time-slice%203%20-force-d3d11%20-window-mode%20exclusive"
-            : "steam://rungameid/1017180";
+        var trimmedArguments = manualArguments?.Trim() ?? string.Empty;
+        var url = string.IsNullOrWhiteSpace(trimmedArguments)
+            ? "steam://rungameid/1017180"
+            : "steam://rungameid/1017180//" + Uri.EscapeDataString(trimmedArguments);
 
         Process.Start(new ProcessStartInfo(url)
         {
