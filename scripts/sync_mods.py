@@ -1272,6 +1272,23 @@ def main():
 
     log(f"Loaded {len(candidates)} seed/community entries.")
     discover_repositories(candidates)
+
+    # Repository discovery runs after the seed/legacy merge and can add a fresh
+    # GitHub candidate for a name we already promoted. Re-apply the curated
+    # current-release preference here so discovery can never re-introduce an
+    # obsolete Workshop archive for a popular mod.
+    promoted_names = set()
+    for candidate in candidates:
+        if promote_current_github_candidate(candidate):
+            promoted_names.add(normalized_mod_name(candidate.get("name", "")))
+
+    if promoted_names:
+        candidates = [
+            candidate for candidate in candidates
+            if normalized_mod_name(candidate.get("name", "")) not in promoted_names
+            or candidate.get("_preferCurrentRelease")
+        ]
+
     log(f"Processing {len(candidates)} candidates.")
 
     catalog, used_ids, processed = [], set(), set()
