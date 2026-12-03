@@ -114,12 +114,32 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var gb = bytes / 1024d / 1024d / 1024d;
         return gb >= 10 ? $"{gb:0} ГБ" : $"{gb:0.0} ГБ";
     }
-    public string InstalledGameBranchText =>
-        string.Equals(InstalledGameBranch, AppConfig.CurrentTestBuild, StringComparison.OrdinalIgnoreCase)
-            ? (Language == "EN" ? "Installed version: V2024.11.26b_test (Beta)" : "Встановлена версія: V2024.11.26b_test (Beta)")
-            : string.Equals(InstalledGameBranch, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase)
-                ? (Language == "EN" ? "Installed version: 2023 Legacy (Stable)" : "Встановлена версія: 2023 Legacy (Stable)")
-                : (Language == "EN" ? "Installed version: not detected" : "Встановлена версія: не визначена");
+    public string InstalledGameBranchText
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(InstalledGameBranch))
+                return Language == "EN"
+                    ? "Installed version: not detected"
+                    : "Встановлена версія: не визначена";
+
+            if (InstalledGameBranch.Contains("2023", StringComparison.OrdinalIgnoreCase))
+                return Language == "EN"
+                    ? $"Installed version: {InstalledGameBranch} (2023 Legacy)"
+                    : $"Встановлена версія: {InstalledGameBranch} (2023 Legacy)";
+
+            if (InstalledGameBranch.Contains("2024", StringComparison.OrdinalIgnoreCase) ||
+                InstalledGameBranch.Contains("2025", StringComparison.OrdinalIgnoreCase) ||
+                InstalledGameBranch.Contains("test", StringComparison.OrdinalIgnoreCase))
+                return Language == "EN"
+                    ? $"Installed version: {InstalledGameBranch} (Beta)"
+                    : $"Встановлена версія: {InstalledGameBranch} (Beta)";
+
+            return Language == "EN"
+                ? $"Installed version: {InstalledGameBranch}"
+                : $"Встановлена версія: {InstalledGameBranch}";
+        }
+    }
 
     public string SteamPlayersText => SteamPlayers > 0
         ? (Language == "EN" ? $"The Long Drive online: {SteamPlayers:N0} players" : $"Зараз у The Long Drive: {SteamPlayers:N0} гравців")
@@ -390,6 +410,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             Config = await _modService.LoadConfigAsync();
             Language = Config.Language;
             InstalledGameBranch = _modService.DetectInstalledGameBranch(Config.GamePath);
+            if (!string.IsNullOrWhiteSpace(InstalledGameBranch))
+                Config.TargetGameVersion = InstalledGameBranch;
             if (!string.IsNullOrWhiteSpace(Config.ModsPath))
                 Directory.CreateDirectory(Config.ModsPath);
 
@@ -443,6 +465,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             InstalledGameBranch = _modService.DetectInstalledGameBranch(Config.GamePath);
+            if (!string.IsNullOrWhiteSpace(InstalledGameBranch) &&
+                !string.Equals(Config.TargetGameVersion, InstalledGameBranch, StringComparison.Ordinal))
+            {
+                Config.TargetGameVersion = InstalledGameBranch;
+                await _modService.SaveConfigAsync(Config);
+            }
+
             OnPropertyChanged(nameof(InstalledGameBranchText));
 
             var catalogConfig = new AppConfig
