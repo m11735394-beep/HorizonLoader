@@ -3373,20 +3373,33 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         var enteringGameWorld = !isMenu && !_embeddedLegacyWorldStarted;
         if (isMenu)
             _embeddedLegacyWorldStarted = false;
+        else
+            _embeddedLegacyWorldStarted = true;
 
+        StartCoroutine(InvokeEmbeddedLegacySceneCallbacksRoutine(
+            buildIndex,
+            sceneName,
+            isMenu,
+            enteringGameWorld));
+    }
+
+    private IEnumerator InvokeEmbeddedLegacySceneCallbacksRoutine(
+        int buildIndex,
+        string sceneName,
+        bool isMenu,
+        bool enteringGameWorld)
+    {
         var total = _embeddedLegacyMods.Count;
-        var shouldShowProgress = isMenu || enteringGameWorld;
         var phase = isMenu
             ? "Ініціалізація модів у меню"
             : "Ініціалізація модів у світі";
-        var successful = new List<string>();
-        if (shouldShowProgress && total > 0)
+        var successful = 0;
+        if (total > 0)
             UpdateModProgressToast(phase, 0, total, "Підготовка callback-ів...");
 
         for (var i = 0; i < total; i++)
         {
             var mod = _embeddedLegacyMods[i];
-            var errorsBefore = _legacyModErrorKeys.Count;
             if (isMenu)
                 InvokeLegacyActions(mod, mod.OnMenuLoadActions, "OnMenuLoad");
             else if (enteringGameWorld)
@@ -3397,22 +3410,22 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             if (enteringGameWorld)
                 InvokeLegacyActions(mod, mod.OnNewGameActions, "OnNewGame");
 
-            if (_legacyModErrorKeys.Count == errorsBefore)
-                successful.Add(mod.AssemblyName);
+            var errorPrefix = mod.AssemblyName + "|" + mod.TypeName + "|";
+            var modFailed = _legacyModErrorKeys.Any(key =>
+                key.StartsWith(errorPrefix, StringComparison.OrdinalIgnoreCase));
+            if (!modFailed)
+                successful++;
 
-            if (shouldShowProgress && total > 0)
-                UpdateModProgressToast(phase, i + 1, total, mod.AssemblyName);
+            UpdateModProgressToast(phase, i + 1, total, mod.AssemblyName);
+            yield return null;
         }
 
-        if (shouldShowProgress && total > 0)
+        if (total > 0)
             CompleteModProgressToast(
-                successful.Count,
-                total,
                 successful,
+                total,
+                null,
                 "Помилки callback-ів доступні в меню модів (M).");
-
-        if (!isMenu)
-            _embeddedLegacyWorldStarted = true;
     }
 
     private List<string> ReadLegacyLoaderLogLines()
