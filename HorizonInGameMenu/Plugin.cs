@@ -18,6 +18,7 @@ using BepInEx.Bootstrap;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using HorizonPerformance;
+using HorizonCompatibility;
 
 namespace HorizonInGameMenu;
 
@@ -104,6 +105,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
     private ManualLogSource? _logger;
     private HorizonOptimizer? _optimizer;
+    private LegacyHarmonyAssemblyResolver? _legacyHarmonyResolver;
     private bool _isOpen;
     private bool _wasCursorVisible;
     private CursorLockMode _prevLockState;
@@ -219,6 +221,21 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     {
         _logger = logger;
         _activeLegacyOverlay = this;
+        var gameRoot = Directory.GetParent(Application.dataPath)?.FullName ??
+                       AppDomain.CurrentDomain.BaseDirectory;
+        var bepinExRoot = Directory.GetParent(Paths.PluginPath)?.FullName;
+        _legacyHarmonyResolver = new LegacyHarmonyAssemblyResolver(
+            message => _logger?.LogDebug("HorizonLoader: " + message));
+        _legacyHarmonyResolver.AddSearchRoot(Path.Combine(gameRoot, "BepInEx", "core"));
+        _legacyHarmonyResolver.AddSearchRoot(Path.Combine(gameRoot, "BepInEx", "plugins"));
+        _legacyHarmonyResolver.AddSearchRoot(Path.Combine(gameRoot, "HorizonCore"));
+        _legacyHarmonyResolver.AddSearchRoot(Path.Combine(gameRoot, "HorizonMods", "plugins"));
+        _legacyHarmonyResolver.AddSearchRoot(Path.Combine(Application.dataPath, "Managed"));
+        _legacyHarmonyResolver.AddSearchRoot(GetLegacyTldModsDirectory());
+        if (!string.IsNullOrWhiteSpace(bepinExRoot))
+            _legacyHarmonyResolver.AddSearchRoot(Path.Combine(bepinExRoot, "core"));
+        AppDomain.CurrentDomain.AssemblyResolve += ResolveLegacyModDependency;
+        _legacyDependencyResolverRegistered = true;
         _compatibilityEmulatorEnabled = LoadCompatibilityEmulatorSetting();
         _horizonCoreRuntimeDetected = IsHorizonCoreRuntimeLoaded();
         _optimizer = new HorizonOptimizer(
@@ -741,6 +758,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             return;
 
         _legacyModAssemblyDirectories.Add(directory);
+        _legacyHarmonyResolver?.AddSearchRoot(directory);
         if (_legacyDependencyResolverRegistered)
             return;
 
@@ -752,6 +770,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     {
         try
         {
+            if (_legacyHarmonyResolver?.Handles(args) == true)
+                return _legacyHarmonyResolver.Resolve(args);
+
             var name = new AssemblyName(args.Name).Name;
             if (string.IsNullOrWhiteSpace(name))
                 return null;
@@ -760,6 +781,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 .Concat(new[]
                 {
                     GetLegacyTldModsDirectory(),
+                    Path.Combine(Directory.GetParent(Paths.PluginPath)?.FullName ?? string.Empty, "core"),
+                    Path.Combine(Directory.GetParent(Paths.PluginPath)?.Parent?.FullName ?? string.Empty, "HorizonCore"),
                     Path.Combine(Directory.GetParent(Paths.PluginPath)?.Parent?.FullName ?? string.Empty, "BepInEx", "plugins"),
                     Path.Combine(Application.dataPath, "Managed")
                 })
@@ -2751,6 +2774,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                                 Path.GetFileNameWithoutExtension(dllPath),
                                 type.FullName ?? type.Name,
                                 instance,
+                                CreateLegacyActions(GetLegacyModMethods(type, "OnLoad", Type.EmptyTypes), instance),
                                 CreateLegacyActions(GetLegacyModMethods(type, "Update", Type.EmptyTypes), instance),
                                 CreateLegacyActions(GetLegacyModMethods(type, "OnUpdate", Type.EmptyTypes), instance),
                                 CreateLegacyActions(GetLegacyModMethods(type, "FixedUpdate", Type.EmptyTypes), instance),
@@ -2908,7 +2932,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private bool InvokeLegacyStartupHooks(Type type, object instance, string assemblyName)
     {
         var succeeded = true;
-        foreach (var methodName in new[] { "OnLoad", "Start", "Awake" })
+        foreach (var methodName in new[] { "Start", "Awake" })
         {
             foreach (var method in GetLegacyModMethods(type, methodName, Type.EmptyTypes))
             {
@@ -3012,6 +3036,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         {
             _logger?.LogError(
                 "HorizonLoader: TLDLoader.Mod " + typeName +
+                " from " + assemblyName +
                 " threw from " + methodName + ".\n" +
                 realEx.ToString());
         }
@@ -3202,17 +3227,21 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     {
         var isMenu = buildIndex == 0 ||
                      (sceneName ?? string.Empty).IndexOf("menu", StringComparison.OrdinalIgnoreCase) >= 0;
+        var enteringGameWorld = !isMenu && !_embeddedLegacyWorldStarted;
         if (isMenu)
             _embeddedLegacyWorldStarted = false;
 
         for (var i = 0; i < _embeddedLegacyMods.Count; i++)
         {
             var mod = _embeddedLegacyMods[i];
-            InvokeLegacyIntActions(mod, mod.OnLevelWasLoadedActions, buildIndex, "OnLevelWasLoaded");
-            InvokeLegacyActions(mod, mod.OnSceneLoadedActions, "OnSceneLoaded");
             if (isMenu)
                 InvokeLegacyActions(mod, mod.OnMenuLoadActions, "OnMenuLoad");
-            else if (!_embeddedLegacyWorldStarted)
+            else if (enteringGameWorld)
+                InvokeLegacyActions(mod, mod.OnLoadActions, "OnLoad");
+
+            InvokeLegacyIntActions(mod, mod.OnLevelWasLoadedActions, buildIndex, "OnLevelWasLoaded");
+            InvokeLegacyActions(mod, mod.OnSceneLoadedActions, "OnSceneLoaded");
+            if (enteringGameWorld)
                 InvokeLegacyActions(mod, mod.OnNewGameActions, "OnNewGame");
         }
 
@@ -5173,6 +5202,10 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     {
         SetOverlayVisible(false);
         _optimizer?.Dispose();
+        _legacyHarmonyResolver?.Dispose();
+        if (_legacyDependencyResolverRegistered)
+            AppDomain.CurrentDomain.AssemblyResolve -= ResolveLegacyModDependency;
+        _legacyDependencyResolverRegistered = false;
         Application.logMessageReceived -= OnUnityLogMessage;
         SceneManager.sceneLoaded -= OnSceneLoaded;
         if (ReferenceEquals(_activeLegacyOverlay, this))
@@ -5218,6 +5251,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         public string AssemblyName { get; }
         public string TypeName { get; }
         public object Instance { get; }
+        public Action[] OnLoadActions { get; }
         public Action[] UpdateActions { get; }
         public Action[] OnUpdateActions { get; }
         public Action[] FixedUpdateActions { get; }
@@ -5232,6 +5266,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             string assemblyName,
             string typeName,
             object instance,
+            Action[] onLoadActions,
             Action[] updateActions,
             Action[] onUpdateActions,
             Action[] fixedUpdateActions,
@@ -5245,6 +5280,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             AssemblyName = assemblyName;
             TypeName = typeName;
             Instance = instance;
+            OnLoadActions = onLoadActions;
             UpdateActions = updateActions;
             OnUpdateActions = onUpdateActions;
             FixedUpdateActions = fixedUpdateActions;

@@ -12,6 +12,7 @@ using BepInEx.Bootstrap;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using HorizonPerformance;
+using HorizonCompatibility;
 
 namespace HorizonCore;
 
@@ -40,6 +41,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private readonly object _legacyBundleCacheLock = new object();
     private static HorizonCorePlugin? _activeRuntime;
     private HorizonOptimizer? _optimizer;
+    private LegacyHarmonyAssemblyResolver? _legacyHarmonyResolver;
     private float _legacyGuiReadyAt;
     private float _nextStartupReadyLogAt;
     private bool _legacyMenuHarmonyInstalled;
@@ -72,6 +74,15 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         Directory.CreateDirectory(HorizonRoot);
         Directory.CreateDirectory(HorizonPluginsRoot);
         Directory.CreateDirectory(Path.Combine(GameRoot, "HorizonMods", "assets"));
+
+        _legacyHarmonyResolver = new LegacyHarmonyAssemblyResolver(
+            message => Logger.LogDebug("HorizonCore: " + message));
+        _legacyHarmonyResolver.AddSearchRoot(Path.Combine(GameRoot, "BepInEx", "core"));
+        _legacyHarmonyResolver.AddSearchRoot(Path.Combine(GameRoot, "BepInEx", "plugins"));
+        _legacyHarmonyResolver.AddSearchRoot(HorizonRoot);
+        _legacyHarmonyResolver.AddSearchRoot(HorizonPluginsRoot);
+        _legacyHarmonyResolver.AddSearchRoot(LegacyModsRoot);
+        _legacyHarmonyResolver.AddSearchRoot(Path.Combine(Application.dataPath, "Managed"));
 
         InstallAssemblyResolver();
         SceneManager.sceneLoaded += OnLegacySceneLoaded;
@@ -234,17 +245,21 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                      sceneName.IndexOf("menu", StringComparison.OrdinalIgnoreCase) >= 0;
         if (_legacyMods.Count == 0 || !_legacySceneHandlesDispatched.Add(scene.handle))
             return;
+        var enteringGameWorld = !isMenu && !_legacyWorldStarted;
         if (isMenu)
             _legacyWorldStarted = false;
 
         for (var i = 0; i < _legacyMods.Count; i++)
         {
             var mod = _legacyMods[i];
-            InvokeLegacyIntActions(mod.OnLevelWasLoadedActions, mod, scene.buildIndex, "OnLevelWasLoaded");
-            InvokeLegacyActions(mod.OnSceneLoadedActions, mod, "OnSceneLoaded");
             if (isMenu)
                 InvokeLegacyActions(mod.OnMenuLoadActions, mod, "OnMenuLoad");
-            else if (!_legacyWorldStarted)
+            else if (enteringGameWorld)
+                InvokeLegacyActions(mod.OnLoadActions, mod, "OnLoad");
+
+            InvokeLegacyIntActions(mod.OnLevelWasLoadedActions, mod, scene.buildIndex, "OnLevelWasLoaded");
+            InvokeLegacyActions(mod.OnSceneLoadedActions, mod, "OnSceneLoaded");
+            if (enteringGameWorld)
                 InvokeLegacyActions(mod.OnNewGameActions, mod, "OnNewGame");
         }
 
@@ -257,6 +272,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         _optimizer?.Dispose();
         SceneManager.sceneLoaded -= OnLegacySceneLoaded;
         AppDomain.CurrentDomain.AssemblyResolve -= ResolveAssembly;
+        _legacyHarmonyResolver?.Dispose();
         if (ReferenceEquals(_activeRuntime, this))
             _activeRuntime = null;
     }
@@ -270,6 +286,9 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     {
         try
         {
+            if (_legacyHarmonyResolver?.Handles(args) == true)
+                return _legacyHarmonyResolver.Resolve(args);
+
             var simpleName = new AssemblyName(args.Name).Name;
             if (string.IsNullOrWhiteSpace(simpleName))
                 return null;
@@ -1824,11 +1843,13 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                     continue;
 
                 PrepareLegacyMod(type, instance, dllPath);
+                _legacyHarmonyResolver?.AddSearchRoot(Path.GetDirectoryName(dllPath));
 
                 var runtime = new LegacyModRuntime(
                     Path.GetFileNameWithoutExtension(dllPath),
                     type.FullName ?? type.Name,
                     instance,
+                    CreateLegacyActions(FindLegacyMethods(type, "OnLoad", Type.EmptyTypes), instance),
                     CreateLegacyActions(FindLegacyMethods(type, "Update", Type.EmptyTypes), instance),
                     CreateLegacyActions(FindLegacyMethods(type, "OnUpdate", Type.EmptyTypes), instance),
                     CreateLegacyActions(FindLegacyMethods(type, "FixedUpdate", Type.EmptyTypes), instance),
@@ -1843,9 +1864,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
                 // TLDLoader.Mod is not a MonoBehaviour. Invoke its conventional hooks explicitly.
                 // Stop at the first failing stage so a partially initialized mod is never registered.
-                var startupSucceeded = InvokeLegacyStartupMethods(runtime, "OnLoad");
-                if (startupSucceeded)
-                    startupSucceeded = InvokeLegacyStartupMethods(runtime, "Start");
+                var startupSucceeded = InvokeLegacyStartupMethods(runtime, "Start");
                 if (startupSucceeded)
                     startupSucceeded = InvokeLegacyStartupMethods(runtime, "Awake");
 
@@ -1971,7 +1990,10 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             {
                 succeeded = false;
                 var real = Unwrap(ex);
-                Logger.LogError("HorizonCore: " + mod.TypeName + " threw from " + methodName + ": " + real);
+                Logger.LogError(
+                    "HorizonCore: TLDLoader.Mod " + mod.TypeName +
+                    " from " + mod.AssemblyName + " threw from " + methodName + ".\n" +
+                    real.ToString());
                 return false;
             }
         }
@@ -2311,7 +2333,10 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             {
                 var real = Unwrap(ex);
                 WriteEngineStatus(mod.AssemblyName, false, name + ": " + real);
-                Logger.LogError("HorizonCore: " + mod.TypeName + " threw from " + name + ": " + real);
+                Logger.LogError(
+                    "HorizonCore: TLDLoader.Mod " + mod.TypeName +
+                    " from " + mod.AssemblyName + " threw from " + name + ".\n" +
+                    real.ToString());
             }
         }
     }
@@ -2329,7 +2354,10 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                     return;
             }
             WriteEngineStatus(mod.AssemblyName, false, name + ": " + real);
-            Logger.LogError("HorizonCore: " + mod.TypeName + " threw from " + name + ": " + real);
+            Logger.LogError(
+                "HorizonCore: TLDLoader.Mod " + mod.TypeName +
+                " from " + mod.AssemblyName + " threw from " + name + ".\n" +
+                real.ToString());
         }
     }
 
@@ -2699,6 +2727,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         public string AssemblyName { get; }
         public string TypeName { get; }
         public object Instance { get; }
+        public Action[] OnLoadActions { get; }
         public Action[] UpdateActions { get; }
         public Action[] OnUpdateActions { get; }
         public Action[] FixedUpdateActions { get; }
@@ -2713,6 +2742,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             string assemblyName,
             string typeName,
             object instance,
+            Action[] onLoadActions,
             Action[] updateActions,
             Action[] onUpdateActions,
             Action[] fixedUpdateActions,
@@ -2726,6 +2756,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             AssemblyName = assemblyName;
             TypeName = typeName;
             Instance = instance;
+            OnLoadActions = onLoadActions;
             UpdateActions = updateActions;
             OnUpdateActions = onUpdateActions;
             FixedUpdateActions = fixedUpdateActions;
