@@ -131,6 +131,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private bool _embeddedLegacyLoaderStarted;
     private bool _embeddedLegacyLoaderBootstrapComplete;
     private bool _embeddedLegacySubsystemsInitialized;
+    private bool _tldLoaderBootstrapped;
+    private bool _tldLoaderModsWarningLogged;
     private bool _embeddedLegacyWorldStarted;
     private int _legacyStartupProbeFrame = -1;
     private bool _legacyStartupProbeReady;
@@ -962,49 +964,122 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
     private static object? EnsureLegacyCollectionMember(Type ownerType, object? ownerInstance, string memberName)
     {
-        var current = GetMemberValue(ownerType, ownerInstance, memberName);
-        if (current is not null)
-            return current;
-
         var field = FindField(ownerType, memberName);
         var property = FindProperty(ownerType, memberName);
-        var memberType = field?.FieldType ?? property?.PropertyType;
+        if (field is null && property is null)
+            return null;
+
+        var getter = property?.GetGetMethod(true);
+        var setter = property?.GetSetMethod(true);
+        var isStatic = field?.IsStatic ?? (getter?.IsStatic ?? setter?.IsStatic ?? false);
+        var target = isStatic ? null : ownerInstance;
+        if (!isStatic && target is null)
+            return null;
+
+        Type? memberType = field?.FieldType ?? property?.PropertyType;
         if (memberType is null)
             return null;
 
-        var collection = CreateCollectionForMember(memberType);
-        if (collection is null)
-            return null;
-
-        if (TrySetMember(ownerType, ownerInstance, memberName, collection))
+        object? current = null;
+        try
         {
-            current = GetMemberValue(ownerType, ownerInstance, memberName);
-            if (current is not null)
-                return current;
+            current = field is not null
+                ? field.GetValue(target)
+                : property!.GetValue(target, null);
+        }
+        catch
+        {
+            // An inaccessible or throwing getter is handled by the backing-field fallback below.
         }
 
-        var normalized = NormalizeLegacyFieldName(memberName);
-        foreach (var currentType in EnumerateTypeHierarchy(ownerType))
-        {
-            foreach (var backing in currentType.GetFields(
-                BindingFlags.Instance | BindingFlags.Static |
-                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
-            {
-                if (backing.FieldType != memberType ||
-                    NormalizeLegacyFieldName(backing.Name) != normalized)
-                    continue;
+        if (current is not null)
+            return current;
 
+        var collection = CreateCollectionForMember(memberType);
+        if (collection is null || !memberType.IsAssignableFrom(collection.GetType()))
+            return null;
+
+        if (!TrySetLegacyCollectionMember(ownerType, ownerInstance, memberName, collection))
+            return null;
+
+        try
+        {
+            current = field is not null
+                ? field.GetValue(target)
+                : property!.GetValue(target, null);
+        }
+        catch { }
+
+        return current ?? collection;
+    }
+
+    private static bool TrySetLegacyCollectionMember(
+        Type ownerType,
+        object? ownerInstance,
+        string memberName,
+        object value)
+    {
+        var field = FindField(ownerType, memberName);
+        if (field is not null)
+        {
+            var target = field.IsStatic ? null : ownerInstance;
+            if (field.IsStatic || target is not null)
+            {
                 try
                 {
-                    backing.SetValue(backing.IsStatic ? null : ownerInstance, collection);
-                    current = GetMemberValue(ownerType, ownerInstance, memberName);
-                    return current ?? collection;
+                    if (!field.IsInitOnly)
+                    {
+                        field.SetValue(target, value);
+                        return true;
+                    }
                 }
                 catch { }
             }
         }
 
-        return GetMemberValue(ownerType, ownerInstance, memberName);
+        var property = FindProperty(ownerType, memberName);
+        if (property is not null)
+        {
+            var setter = property.GetSetMethod(true);
+            var getter = property.GetGetMethod(true);
+            var isStatic = setter?.IsStatic ?? getter?.IsStatic ?? false;
+            var target = isStatic ? null : ownerInstance;
+            if (isStatic || target is not null)
+            {
+                if (setter is not null)
+                {
+                    try
+                    {
+                        setter.Invoke(target, new[] { value });
+                        return true;
+                    }
+                    catch { }
+                }
+
+                var normalizedName = NormalizeLegacyFieldName(memberName);
+                foreach (var currentType in EnumerateTypeHierarchy(ownerType))
+                {
+                    foreach (var backing in currentType.GetFields(
+                        BindingFlags.Instance | BindingFlags.Static |
+                        BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                    {
+                        if (backing.IsStatic != isStatic ||
+                            NormalizeLegacyFieldName(backing.Name) != normalizedName ||
+                            !backing.FieldType.IsInstanceOfType(value))
+                            continue;
+
+                        try
+                        {
+                            backing.SetValue(target, value);
+                            return true;
+                        }
+                        catch { }
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
     private static object? EnsureModsCollection(Type loaderType, object? loaderInstance) =>
@@ -1374,24 +1449,59 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             var staticCollection = EnsureLegacyCollectionMember(_tldLoaderLoaderType, null, name);
             var instanceCollection = EnsureLegacyCollectionMember(_tldLoaderLoaderType, _tldLoaderLoaderInstance, name);
             if (staticCollection is not null)
-                AddToLegacyCollection(staticCollection, instance, name);
+                AddToLegacyCollection(staticCollection, instance, name, _tldLoaderLoaderType, null);
             if (instanceCollection is not null && !ReferenceEquals(staticCollection, instanceCollection))
-                AddToLegacyCollection(instanceCollection, instance, name);
+                AddToLegacyCollection(instanceCollection, instance, name, _tldLoaderLoaderType, _tldLoaderLoaderInstance);
         }
     }
 
-    private void AddToLegacyCollection(object collection, object instance, string name)
+    private void AddToLegacyCollection(
+        object collection,
+        object instance,
+        string name,
+        Type ownerType,
+        object? ownerInstance)
     {
         try
         {
+            if (collection is Array array)
+            {
+                var elementType = array.GetType().GetElementType();
+                if (elementType is null || !elementType.IsInstanceOfType(instance))
+                    return;
+
+                for (var i = 0; i < array.Length; i++)
+                    if (Equals(array.GetValue(i), instance))
+                        return;
+
+                var expanded = Array.CreateInstance(elementType, array.Length + 1);
+                Array.Copy(array, expanded, array.Length);
+                expanded.SetValue(instance, array.Length);
+                if (!TrySetLegacyCollectionMember(ownerType, ownerInstance, name, expanded))
+                    _logger?.LogWarning(
+                        "HorizonLoader: TLDLoader.ModLoader." + name +
+                        " is an array but its owner does not expose a writable member.");
+                return;
+            }
+
             if (collection is IList list)
             {
-                if (!list.IsReadOnly && !list.Contains(instance))
+                if (!list.IsReadOnly && !list.IsFixedSize && !list.Contains(instance))
                     list.Add(instance);
                 return;
             }
 
-            var add = collection.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            var contains = collection.GetType().GetMethods(
+                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .FirstOrDefault(method =>
+                    method.Name == "Contains" &&
+                    method.GetParameters().Length == 1 &&
+                    method.GetParameters()[0].ParameterType.IsInstanceOfType(instance));
+            if (contains?.Invoke(collection, new[] { instance }) is true)
+                return;
+
+            var add = collection.GetType().GetMethods(
+                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
                 .FirstOrDefault(method =>
                     method.Name == "Add" &&
                     method.GetParameters().Length == 1 &&
@@ -1400,7 +1510,38 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         }
         catch (Exception ex)
         {
-            _logger?.LogWarning("HorizonLoader: could not add legacy mod to TLDLoader.ModLoader." + name + ": " + ex.Message);
+            _logger?.LogWarning(
+                "HorizonLoader: could not add legacy mod to TLDLoader.ModLoader." +
+                name + ": " + ex.Message);
+        }
+    }
+
+    private void InitializeTldLoaderModCollections()
+    {
+        var loaderType = _tldLoaderLoaderType;
+        if (loaderType is null)
+            return;
+
+        foreach (var collectionName in new[] { "Mods", "LoadedMods" })
+        {
+            // TLDLoader releases differ: one may expose a static collection while
+            // another exposes a property on the ModLoader component instance.
+            EnsureLegacyCollectionMember(loaderType, null, collectionName);
+            EnsureLegacyCollectionMember(loaderType, _tldLoaderLoaderInstance, collectionName);
+        }
+
+        // Re-add the successfully started instances in case native InitMainMenu()
+        // replaced a collection while it initialized the loader.
+        foreach (var mod in _embeddedLegacyMods)
+            AddLegacyModToLoader(mod.Instance);
+
+        var staticMods = GetMemberValue(loaderType, null, "Mods");
+        var instanceMods = GetMemberValue(loaderType, _tldLoaderLoaderInstance, "Mods");
+        if (staticMods is null && instanceMods is null && !_tldLoaderModsWarningLogged)
+        {
+            _tldLoaderModsWarningLogged = true;
+            _logger?.LogWarning(
+                "HorizonLoader: TLDLoader.ModLoader.Mods is not exposed as a writable static or host collection; loaded mods remain available through LoadedMods.");
         }
     }
 
@@ -1436,6 +1577,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         string coreAssetBundlePath,
         object? loaderInstance = null)
     {
+        if (_tldLoaderBootstrapped)
+            return;
+
         var assetsRoot = Path.Combine(modsRoot, "Assets");
         var configRoot = Path.Combine(modsRoot, "Config");
         Directory.CreateDirectory(modsRoot);
@@ -1478,7 +1622,10 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         if (loaderInstance is Component loaderComponent)
             TrySetMember(loaderType, null, "modloaderinit", loaderComponent.gameObject);
 
-        var modsCollection = GetMemberValue(loaderType, null, "Mods");
+        var modsCollection = GetMemberValue(loaderType, null, "Mods") ??
+                             GetMemberValue(loaderType, loaderInstance, "Mods");
+        var loadedModsCollection = GetMemberValue(loaderType, null, "LoadedMods") ??
+                                   GetMemberValue(loaderType, loaderInstance, "LoadedMods");
         var settingsReady = EnsureLegacyMemberInitialized(loaderType, null, "Settings", configRoot);
         var configReady = EnsureLegacyMemberInitialized(loaderType, null, "Config", configRoot);
 
@@ -1511,8 +1658,11 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
         if (!modsFolderSet && loaderInstance is null)
             _logger?.LogWarning("HorizonLoader: TLDLoader.ModLoader.ModsFolder will be filled on its created loader instance.");
-        if (modsCollection is null)
-            _logger?.LogWarning("HorizonLoader: TLDLoader.ModLoader.Mods collection could not be initialized before host creation.");
+        if (modsCollection is null && loaderInstance is not null && !_tldLoaderModsWarningLogged)
+        {
+            _tldLoaderModsWarningLogged = true;
+            _logger?.LogWarning("HorizonLoader: TLDLoader.ModLoader.Mods collection could not be initialized on the host instance.");
+        }
 
         _logger?.LogInfo(
             "HorizonLoader: TLDLoader bootstrap configuration prepared. " +
@@ -1520,7 +1670,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             "; AssetsFolder=" + assetsRoot +
             "; ConfigFolder=" + configRoot +
             "; Mods=" + (modsCollection is null ? "null" : "initialized") +
-            "; LoadedMods=" + (GetMemberValue(loaderType, null, "LoadedMods") is null ? "null" : "initialized") +
+            "; LoadedMods=" + (loadedModsCollection is null ? "null" : "initialized") +
             "; Skin=" + (skin is null ? "GUI skin unavailable" : skin.name) +
             "; Instance=" + (loaderInstance is null ? "pending host" : "set") +
             "; Settings=" + (settingsReady ? "initialized" : "not exposed") +
@@ -2153,6 +2303,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
     private object? CreateLegacyLoaderHost(Type loaderType, string modsRoot, string coreAssetBundlePath)
     {
+        if (_tldLoaderBootstrapped)
+            return _tldLoaderLoaderInstance;
+
         // A TLDLoader loader should be a Unity component whenever possible so
         // its own Awake/Start lifecycle and Core asset initialization run under
         // the real Unity engine instead of being manually simulated.
@@ -2197,7 +2350,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             _tldLoaderLoaderType = loaderType;
             _tldLoaderLoaderInstance = component;
             _tldLoaderLoaderHost = component.gameObject;
+            _tldLoaderBootstrapped = true;
             UnityEngine.Object.DontDestroyOnLoad(component.gameObject);
+            InitializeTldLoaderModCollections();
 
             _logger?.LogInfo(
                 "HorizonLoader: TLDLoader.Instance=" +
@@ -2220,6 +2375,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             PrepareLegacyLoaderConfiguration(loaderType, modsRoot, coreAssetBundlePath, instance);
             _tldLoaderLoaderType = loaderType;
             _tldLoaderLoaderInstance = instance;
+            _tldLoaderBootstrapped = true;
+            InitializeTldLoaderModCollections();
             return instance;
         }
         catch (Exception ex)
@@ -2255,11 +2412,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     method.Invoke(instance, null);
 
                 SyncTldLoaderNativeInstance(loaderType, instance);
-                PrepareLegacyLoaderConfiguration(
-                    loaderType,
-                    GetLegacyTldModsDirectory(),
-                    Path.Combine(Application.dataPath, "Managed", "TLDLoader_Core", "core.unity3d"),
-                    _tldLoaderLoaderInstance);
+                InitializeTldLoaderModCollections();
                 EnsureTldLoaderNativeGuiSkin();
 
                 _logger?.LogInfo(
@@ -2439,8 +2592,6 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     // Load the core bundle (including any GUI skin) before
                     // preparing static fields and adding the TLDLoader host.
                     LoadTldLoaderAssetBundles();
-                    PrepareLegacyLoaderConfiguration(loaderType, modsRoot, coreAssetBundlePath);
-
                     var loaderInstance = CreateLegacyLoaderHost(loaderType, modsRoot, coreAssetBundlePath);
                     if (loaderInstance is null)
                     {
@@ -2668,6 +2819,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 }
             }
 
+            InitializeTldLoaderModCollections();
             _logger?.LogInfo(
                 "HorizonLoader: embedded TLDLoader runtime started " +
                 _embeddedLegacyMods.Count.ToString(CultureInfo.InvariantCulture) +
@@ -3640,22 +3792,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             {
                 // GUI.skin becomes available during IMGUI. Retry the native
                 // TLDLoader skin before each legacy OnGUI pass.
-                if (_tldLoaderLoaderType is not null)
-                {
-                    var modsRoot = GetLegacyTldModsDirectory();
-                    var corePath = Path.Combine(
-                        Application.dataPath,
-                        "Managed",
-                        "TLDLoader_Core",
-                        "core.unity3d");
-
-                    PrepareLegacyLoaderConfiguration(
-                        _tldLoaderLoaderType,
-                        modsRoot,
-                        corePath,
-                        _tldLoaderLoaderInstance);
+                if (_tldLoaderLoaderType is not null && _tldLoaderGuiSkin is null)
                     EnsureTldLoaderNativeGuiSkin();
-                }
 
                 // When our overlay is modal, do not let embedded legacy IMGUI
                 // execute after it and alter the same event/UI state.
