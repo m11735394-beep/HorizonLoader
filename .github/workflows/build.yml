@@ -342,8 +342,15 @@ jobs:
               $service -notmatch 'OpenLauncherUpdateFolderAsync' -or
               -not $updateService.Contains('Start-Process -FilePath $TargetExe -WorkingDirectory $TargetDir') -or
               -not $updateService.Contains('ParentPid') -or
-              -not $updateService.Contains('Start-Sleep -Milliseconds 1000')) {
-            throw "The launcher updater must stage under LocalAppData, wait for the old process, Robocopy the release, and restart HorizonLoader with its installation directory."
+              -not $updateService.Contains('Start-Sleep -Milliseconds 1000') -or
+              -not $updateService.Contains('Encoding.Unicode.GetBytes(script)') -or
+              -not $updateService.Contains('Convert.ToBase64String') -or
+              -not $updateService.Contains('ArgumentList.Add("-EncodedCommand")') -or
+              -not $updateService.Contains('var targetExecutable = Path.Combine(targetDirectory, "HorizonLoader.exe")') -or
+              -not $updateService.Contains('Remove-Item -LiteralPath $SourceDir -Recurse -Force') -or
+              $updateService.Contains('ArgumentList.Add("-File")') -or
+              -not $appCode.Contains('HorizonLoader автоматично перезапускається з оновленої папки')) {
+            throw "The launcher updater must use UTF-16LE Base64 PowerShell, preserve Unicode paths, copy with Robocopy, wait one second, restart the installed EXE with its target working directory, and clean staging."
           }
 
           if ($viewModel -notmatch 'CheckForLauncherUpdate' -or

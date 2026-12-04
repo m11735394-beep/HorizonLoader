@@ -1,3 +1,4 @@
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -6,7 +7,7 @@ namespace HorizonLoader.Services;
 
 public sealed class UpdateService
 {
-    private static readonly TimeSpan ScriptLaunchGrace = TimeSpan.FromMilliseconds(150);
+    private static readonly TimeSpan ProcessLaunchGrace = TimeSpan.FromMilliseconds(150);
 
     public string StartLauncherUpdate(string stagingDirectory)
     {
@@ -26,28 +27,31 @@ public sealed class UpdateService
         if (!File.Exists(stagedExecutable) || !File.Exists(stagedOverlay))
             throw new InvalidDataException("The staged release is incomplete.");
 
+        // The executable launched after copying must be the file in the real install
+        // directory, never the executable inside the temporary staging directory.
+        var targetExecutable = Path.Combine(targetDirectory, "HorizonLoader.exe");
+
         var updaterRoot = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "HorizonLoader");
         Directory.CreateDirectory(updaterRoot);
 
-        var updaterScript = Path.Combine(
+        var logPath = Path.Combine(
             updaterRoot,
-            "HorizonLoaderUpdater_" + Guid.NewGuid().ToString("N") + ".ps1");
-        var logPath = Path.Combine(updaterRoot, "update-robocopy.log");
+            "update-robocopy-" + Guid.NewGuid().ToString("N") + ".log");
         var currentProcessId = Environment.ProcessId;
 
         var script = BuildPowerShellScript(
             sourceDirectory,
             targetDirectory,
-            stagedExecutable,
+            targetExecutable,
             logPath,
             currentProcessId);
 
-        File.WriteAllText(
-            updaterScript,
-            script,
-            new UTF8Encoding(false));
+        // Windows PowerShell 5.1 may read UTF-8 script files without a BOM using
+        // the active ANSI code page. Pass the entire script as Base64 UTF-16LE
+        // (-EncodedCommand) so Cyrillic and spaced paths are preserved exactly.
+        var encodedCommand = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
 
         try
         {
@@ -72,27 +76,18 @@ public sealed class UpdateService
             startInfo.ArgumentList.Add("-NonInteractive");
             startInfo.ArgumentList.Add("-ExecutionPolicy");
             startInfo.ArgumentList.Add("Bypass");
-            startInfo.ArgumentList.Add("-File");
-            startInfo.ArgumentList.Add(updaterScript);
+            startInfo.ArgumentList.Add("-EncodedCommand");
+            startInfo.ArgumentList.Add(encodedCommand);
 
             var updaterProcess = Process.Start(startInfo)
                 ?? throw new InvalidOperationException("The launcher updater process could not be started.");
 
             updaterProcess.Dispose();
-            Thread.Sleep(ScriptLaunchGrace);
+            Thread.Sleep(ProcessLaunchGrace);
             return logPath;
         }
         catch
         {
-            try
-            {
-                if (File.Exists(updaterScript))
-                    File.Delete(updaterScript);
-            }
-            catch
-            {
-            }
-
             throw;
         }
     }
@@ -136,22 +131,18 @@ public sealed class UpdateService
         script.AppendLine("    throw \"Robocopy failed with exit code $robocopyExitCode.\"");
         script.AppendLine("}");
         script.AppendLine();
+        // Keep the one-second settling delay after Robocopy and before restart.
         script.AppendLine("Start-Sleep -Milliseconds 1000");
         script.AppendLine();
         script.AppendLine("if (-not (Test-Path -LiteralPath $TargetExe)) {");
         script.AppendLine("    throw 'Updated HorizonLoader.exe was not found in the target directory.'");
         script.AppendLine("}");
         script.AppendLine();
-        script.AppendLine("Start-Process -FilePath $TargetExe -WorkingDirectory $TargetDir");
+        script.AppendLine("Start-Process -FilePath $TargetExe -WorkingDirectory $TargetDir | Out-Null");
         script.AppendLine();
-        script.AppendLine("try {");
-        script.AppendLine("    Remove-Item -LiteralPath $SourceDir -Recurse -Force -ErrorAction SilentlyContinue");
-        script.AppendLine("}");
-        script.AppendLine("catch {");
-        script.AppendLine("}");
-        script.AppendLine();
-        script.AppendLine("$cleanupCommand = 'Start-Sleep -Milliseconds 500; Remove-Item -LiteralPath \"' + $PSCommandPath + '\" -Force -ErrorAction SilentlyContinue'");
-        script.AppendLine("Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList @('-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-Command',$cleanupCommand) | Out-Null");
+        // Give the new launcher time to initialize before removing its staged source.
+        script.AppendLine("Start-Sleep -Milliseconds 500");
+        script.AppendLine("Remove-Item -LiteralPath $SourceDir -Recurse -Force -ErrorAction SilentlyContinue");
         return script.ToString();
     }
 
