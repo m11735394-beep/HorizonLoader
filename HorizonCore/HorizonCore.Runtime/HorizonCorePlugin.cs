@@ -1484,7 +1484,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         }
     }
 
-    private void SyncLegacyLoaderInstance(Type loaderType, object fallbackInstance)
+    private void SyncLegacyLoaderInstance(Type loaderType, object? fallbackInstance)
     {
         try
         {
