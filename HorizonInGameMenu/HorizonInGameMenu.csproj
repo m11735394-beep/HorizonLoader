@@ -13,6 +13,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\HorizonCore\HorizonCore.Runtime\HorizonOptimizer.cs" Link="HorizonOptimizer.cs" />
+    <Compile Include="..\HorizonCore\HorizonCore.Runtime\HorizonRenderScaler.cs" Link="HorizonRenderScaler.cs" />
     <Compile Include="..\HorizonCore\HorizonCore.Runtime\LegacyHarmonyAssemblyResolver.cs" Link="LegacyHarmonyAssemblyResolver.cs" />
     <Compile Include="..\HorizonCore\HorizonCore.Runtime\LegacyTldDatabaseBridge.cs" Link="LegacyTldDatabaseBridge.cs" />
     <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" IncludeAssets="compile" PrivateAssets="all" />
