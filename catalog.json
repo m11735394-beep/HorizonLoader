@@ -1,10 +1,10 @@
 [
   {
     "id": "amt-printcamera",
-    "name": "[AMT] Fauxlaroid PrintCam - instant camera mod",
+    "name": "[AMT] Fauxlaroid PrintCam — фотоапарат (2023 Legacy)",
     "version": "0.8.2",
     "author": "PPSz",
-    "description": "!! If you have a Workshop version UNDER 8.6.3, download Advanced Modding Toolkit to use this mod!\n- Cameras can be found at most points of interests. Diners and Cabins have the highest chance\n- At the start of new game the camera spawns on the bed\n- Each camera can take 10 pictures without a way to reload\n- Pictures are stored in Documents/TheLongDrive/Screenshots with PrintCam_ prefix\n- in mod settings (under M button) you can choose file type of saved pictures\n- Those pictures can be replaced to put custom pictures into the game\n- Pictures can be attached anywhere\n- You can write text on the picture (text can't be edited later)\n- Toggleable postprocessing for pictures in mod settings (under M button)\n- Selfie mode - just point the camera at yourself. Mirror on the front will start working and the hand position will switch to not block the view\n\nKeybinds:\nWhen holding the camera\nL - toggle flash (configurable in mod settings under M button)\nLeft mouse button - take a picture\nRight mouse button - look through viewfinder (when equipped)\n\nWhen holding a picture:\nK - start editing text (configurable in mod settings under M button)\nEnter - confirm\nEscape - cancel (opens the main menu)",
+    "description": "Додає фотоапарати як знахідки у світі; кожен робить до 10 знімків, які зберігаються в Documents/TheLongDrive/Screenshots. Коли тримаєте камеру: L — спалах, ЛКМ — фото, ПКМ — видошукач. Коли тримаєте знімок: K — редагування підпису, Enter — підтвердити, Esc — скасувати. Формат і постобробку можна налаштувати в меню мода на M. Для старих Workshop-збірок нижче 8.6.3 потрібна Advanced Modding Toolkit.",
     "category": "Items",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/printCam-min.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/amt-printcamera/AMT_PrintCamera.dll",
@@ -1386,7 +1386,7 @@
     "name": "Dirtifier",
     "version": "1",
     "author": "SgtJoe",
-    "description": "Jizz-On-It bottles now have a 25% chance to spawn as a pure brown variant which will make things dirtier/rustier instead of cleaner!",
+    "description": "Додає 25% шанс появи коричневої пляшки Jizz-On-It: замість очищення вона робить предмети бруднішими та іржавішими. Це не засіб для видалення іржі; окремої клавіші немає.",
     "category": "Items",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Dirtifier.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/dirtifier/Dirtifier.dll",
@@ -1398,7 +1398,10 @@
     "supportedGameVersion": "2023 Legacy",
     "compatibility": "2023 Legacy",
     "tags": [
-      "2023 Legacy"
+      "2023 Legacy",
+      "Бруд",
+      "Іржа",
+      "Косметика"
     ],
     "fileSize": 6144,
     "isVerifiedCompatibility": false,
@@ -1406,10 +1409,10 @@
   },
   {
     "id": "dropcamtweak",
-    "name": "DropCamTweak",
+    "name": "DropCamTweak (2023 Legacy)",
     "version": "1.0",
     "author": "WorkshopTLDMods",
-    "description": "Налаштовує поведінку прихованої DropCam: камера спочатку з'являється в точці поточного ігрового огляду, а її поведінка залежить від клавіш, затиснутих перед активацією. Точну комбінацію клавіш архівний запис не документує.",
+    "description": "Налаштовує штатну DropCam для скриншотів: камера з'являється в точці поточного огляду, а її поведінка залежить від клавіш, затиснутих перед активацією. Штатна DropCam викликається F4; окрема комбінація самого мода в архіві не документована.",
     "category": "Gameplay",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/dropcam.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/dropcamtweak/DropCamTweak.dll",

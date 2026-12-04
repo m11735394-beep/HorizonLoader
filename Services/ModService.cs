@@ -451,7 +451,14 @@ public sealed class ModService
             }
         }
 
-        return NormalizeModKey(fileName);
+        var extensionKey = !string.IsNullOrWhiteSpace(fileName) &&
+                           fileName.EndsWith(".dll.disabled", StringComparison.OrdinalIgnoreCase)
+            ? ".dll"
+            : Path.GetExtension(fileName ?? string.Empty).ToLowerInvariant();
+        var normalizedKey = NormalizeModKey(fileName);
+        return string.IsNullOrWhiteSpace(normalizedKey)
+            ? string.Empty
+            : normalizedKey + "|" + extensionKey;
     }
 
     private static string GetCatalogDownloadKey(ModItem mod)

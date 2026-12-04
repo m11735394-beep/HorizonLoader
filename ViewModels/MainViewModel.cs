@@ -684,9 +684,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             Mods, Config.ModsPath, Config.GamePath, _shutdown.Token,
             targetGameVersion: Config.TargetGameVersion);
 
-        var installedCatalogMods = InstalledMods
-            .Concat(Mods.Where(mod => !mod.IsLocalOnly && mod.IsInstalled))
-            .Where(mod => !mod.IsLocalOnly && mod.IsInstalled)
+        var installedCatalogMods = Mods
+            .Where(mod => !mod.IsLocalOnly &&
+                          (mod.IsInstalled || Config.InstalledModsMeta.ContainsKey(mod.Id)))
+            .Concat(InstalledMods.Where(mod => !mod.IsLocalOnly))
             .GroupBy(mod => mod.Id, StringComparer.OrdinalIgnoreCase)
             .Select(group => group.First())
             .ToList();
@@ -707,6 +708,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 .Select(GetNormalizedModFileKey)
                 .Where(key => !string.IsNullOrWhiteSpace(key)),
             StringComparer.OrdinalIgnoreCase);
+
+        // Existing local entries participate in the same identity set too.
+        // This prevents another scan root from adding the same DLL as a second
+        // "• Local" card when the file exists in more than one folder.
+        foreach (var existingLocalMod in Mods.Where(mod => mod.IsLocalOnly))
+        {
+            var existingKey = GetNormalizedModFileKey(existingLocalMod);
+            if (!string.IsNullOrWhiteSpace(existingKey))
+                installedFileKeys.Add(existingKey);
+        }
 
         var localMods = await _modService.ScanLocalModsAsync(
             Config.GamePath,
@@ -760,7 +771,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void RemoveDuplicateLocalMods()
     {
         var knownFileKeys = new HashSet<string>(
-            Mods.Where(mod => !mod.IsLocalOnly && mod.IsInstalled)
+            Mods.Where(mod => !mod.IsLocalOnly &&
+                              (mod.IsInstalled || Config.InstalledModsMeta.ContainsKey(mod.Id)))
                 .Select(GetNormalizedModFileKey)
                 .Where(key => !string.IsNullOrWhiteSpace(key)),
             StringComparer.OrdinalIgnoreCase);

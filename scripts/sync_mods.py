@@ -176,6 +176,19 @@ CURATED_LEGACY_METADATA = {
         "name": "Limited Paint Palette",
         "description": "Замінює необмежену палітру балончиків на набір із 30 підібраних кольорів: дев'ять базових із світлими й темними відтінками, а також білий, сірий і чорний. Окрема клавіша не потрібна."
     },
+    "Dirtifier.dll": {
+        "description": "Додає 25% шанс появи коричневої пляшки Jizz-On-It: замість очищення вона робить предмети бруднішими та іржавішими. Це не засіб для видалення іржі; окремої клавіші немає.",
+        "tags": ["Бруд", "Іржа", "Косметика"]
+    },
+    "DropCamTweak.dll": {
+        "name": "DropCamTweak (2023 Legacy)",
+        "description": "Налаштовує штатну DropCam для скриншотів: камера з'являється в точці поточного огляду, а її поведінка залежить від клавіш, затиснутих перед активацією. Штатна DropCam викликається F4; окрема комбінація самого мода в архіві не документована.",
+        "tags": ["Камера", "Фото"]
+    },
+    "AMT_PrintCamera.dll": {
+        "name": "[AMT] Fauxlaroid PrintCam — фотоапарат (2023 Legacy)",
+        "description": "Додає фотоапарати як знахідки у світі; кожен робить до 10 знімків, які зберігаються в Documents/TheLongDrive/Screenshots. Коли тримаєте камеру: L — спалах, ЛКМ — фото, ПКМ — видошукач. Коли тримаєте знімок: K — редагування підпису, Enter — підтвердити, Esc — скасувати. Формат і постобробку можна налаштувати в меню мода на M. Для старих Workshop-збірок нижче 8.6.3 потрібна Advanced Modding Toolkit."
+    },
 }
 
 def log(message):
@@ -1329,6 +1342,14 @@ def catalog_compatibility_key(entry):
     return re.sub(r"[^a-z0-9]+", "", value.casefold())
 
 
+def catalog_file_key(value):
+    """Normalize a filename while retaining its payload type (.dll vs .zip)."""
+    filename = unquote(str(value or "")).replace("\\\\", "/").split("/")[-1].strip()
+    extension = ".dll" if filename.casefold().endswith(".dll.disabled") else Path(filename).suffix.lower()
+    normalized = normalize_mod_key(filename)
+    return f"{normalized}|{extension}" if normalized and extension else normalized
+
+
 def catalog_quality_score(entry):
     url = str(entry.get("downloadUrl") or "")
     direct = Path(urlparse(url).path).suffix.lower() in EXTENSIONS
@@ -1375,7 +1396,7 @@ def deduplicate_catalog_entries(entries):
         name = normalize_mod_key(entry.get("name"))
         if name:
             link("name:" + name + "|compat:" + catalog_compatibility_key(entry), index)
-        filename = normalize_mod_key(entry.get("fileName"))
+        filename = catalog_file_key(entry.get("fileName"))
         if filename:
             link("file:" + filename, index)
         url = str(entry.get("downloadUrl") or "").strip().rstrip("/")
@@ -1408,6 +1429,14 @@ def validate_catalog_entries(entries):
 
         if not filename or not is_own_mirror_url(download):
             raise ValueError(f"Catalog entry has an invalid mirror/file mapping: {name}")
+
+        compatibility = str(entry.get("compatibility") or entry.get("supportedGameVersion") or "")
+        if "2023" in compatibility.casefold() or "legacy" in compatibility.casefold():
+            tags = entry.get("tags") if isinstance(entry.get("tags"), list) else []
+            if str(entry.get("installMode") or "").casefold() != "modsfolder":
+                raise ValueError(f"Legacy mod must install to Documents\\TheLongDrive\\Mods: {name}")
+            if not any(str(tag).casefold() == "2023 legacy" for tag in tags):
+                raise ValueError(f"Legacy mod is missing the 2023 Legacy tag: {name}")
 
         mirror_name = safe_name(Path(urlparse(download).path).name)
         if mirror_name.lower() != filename.lower():
