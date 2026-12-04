@@ -49,6 +49,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         Directory.CreateDirectory(Path.Combine(GameRoot, "HorizonMods", "assets"));
 
         InstallAssemblyResolver();
+        SceneManager.sceneLoaded += OnLegacySceneLoaded;
         WriteEngineStatus("HorizonCore", true, "Runtime host created; DontDestroyOnLoad host is visible.");
 
         StartCoroutine(BootstrapAfterBepInEx());
@@ -68,19 +69,39 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private void Update()
     {
         for (var i = 0; i < _legacyMods.Count; i++)
-            InvokeLegacyAction(_legacyMods[i], _legacyMods[i].UpdateAction, "Update");
+        {
+            var mod = _legacyMods[i];
+            InvokeLegacyActions(mod.UpdateActions, mod, "Update");
+            InvokeLegacyActions(mod.OnUpdateActions, mod, "OnUpdate");
+        }
     }
 
     private void FixedUpdate()
     {
         for (var i = 0; i < _legacyMods.Count; i++)
-            InvokeLegacyAction(_legacyMods[i], _legacyMods[i].FixedUpdateAction, "FixedUpdate");
+            InvokeLegacyActions(_legacyMods[i].FixedUpdateActions, _legacyMods[i], "FixedUpdate");
     }
 
     private void OnGUI()
     {
         for (var i = 0; i < _legacyMods.Count; i++)
-            InvokeLegacyAction(_legacyMods[i], _legacyMods[i].OnGUIAction, "OnGUI");
+            InvokeLegacyActions(_legacyMods[i].OnGUIActions, _legacyMods[i], "OnGUI");
+    }
+
+    private void OnLegacySceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        for (var i = 0; i < _legacyMods.Count; i++)
+        {
+            var mod = _legacyMods[i];
+            InvokeLegacyIntActions(mod.OnLevelWasLoadedActions, mod, scene.buildIndex, "OnLevelWasLoaded");
+            InvokeLegacyActions(mod.OnSceneLoadedActions, mod, "OnSceneLoaded");
+        }
+    }
+
+    private void OnDestroy()
+    {
+        SceneManager.sceneLoaded -= OnLegacySceneLoaded;
+        AppDomain.CurrentDomain.AssemblyResolve -= ResolveAssembly;
     }
 
     private void InstallAssemblyResolver()
@@ -439,28 +460,39 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 PrepareLegacyMod(type, instance, dllPath);
                 AddLegacyModToLoader(instance);
 
-                FindLegacyMethod(type, "OnLoad")?.Invoke(instance, null);
-
-                var updateAction = CreateLegacyAction(FindLegacyMethod(type, "Update"), instance);
-                var fixedUpdateAction = CreateLegacyAction(FindLegacyMethod(type, "FixedUpdate"), instance);
-                var onGuiAction = CreateLegacyAction(FindLegacyMethod(type, "OnGUI"), instance);
-
-                _legacyMods.Add(new LegacyModRuntime(
+                var runtime = new LegacyModRuntime(
                     Path.GetFileNameWithoutExtension(dllPath),
                     type.FullName ?? type.Name,
                     instance,
-                    updateAction,
-                    fixedUpdateAction,
-                    onGuiAction));
+                    CreateLegacyActions(FindLegacyMethods(type, "Update", Type.EmptyTypes), instance),
+                    CreateLegacyActions(FindLegacyMethods(type, "OnUpdate", Type.EmptyTypes), instance),
+                    CreateLegacyActions(FindLegacyMethods(type, "FixedUpdate", Type.EmptyTypes), instance),
+                    CreateLegacyActions(FindLegacyMethods(type, "OnGUI", Type.EmptyTypes), instance),
+                    CreateLegacyActions(FindLegacyMethods(type, "OnSceneLoaded", Type.EmptyTypes), instance),
+                    CreateLegacyIntActions(FindLegacyMethods(type, "OnLevelWasLoaded", typeof(int)), instance));
+
+                _legacyMods.Add(runtime);
+
+                // TLDLoader.Mod is not a MonoBehaviour. Invoke its conventional hooks explicitly.
+                var startupSucceeded = true;
+                startupSucceeded &= InvokeLegacyStartupMethods(runtime, "OnLoad");
+                startupSucceeded &= InvokeLegacyStartupMethods(runtime, "Start");
+                startupSucceeded &= InvokeLegacyStartupMethods(runtime, "Awake");
 
                 WriteEngineStatus(
                     Path.GetFileNameWithoutExtension(dllPath),
-                    true,
-                    "Legacy TLDLoader.Mod started. " +
+                    startupSucceeded,
+                    "Legacy TLDLoader.Mod " + (startupSucceeded ? "started. " : "created with lifecycle errors. ") +
                     (cacheHit
                         ? "Cecil patch cache hit."
                         : "Cecil translation completed with rewrites=" +
                           rewritten.ToString(System.Globalization.CultureInfo.InvariantCulture) + "."));
+                if (startupSucceeded)
+                {
+                    Logger.LogInfo(
+                        "HorizonCore: started TLDLoader.Mod " +
+                        type.FullName + " from " + Path.GetFileName(dllPath));
+                }
             }
         }
         catch (Exception ex)
@@ -478,21 +510,96 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         }
     }
 
-    private static Action? CreateLegacyAction(MethodInfo? method, object instance)
-    {
-        if (method is null ||
-            method.GetParameters().Length != 0 ||
-            method.ReturnType != typeof(void))
-            return null;
+    private const BindingFlags LegacyModMethodBindingFlags =
+        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.FlattenHierarchy;
 
-        try
+    private static MethodInfo[] FindLegacyMethods(Type type, string name, params Type[] parameterTypes)
+    {
+        var methods = new List<MethodInfo>();
+        var seenSignatures = new HashSet<string>(StringComparer.Ordinal);
+
+        // Walk the hierarchy to include private base-class hooks. The derived
+        // implementation wins when a virtual method is overridden.
+        for (Type? current = type; current is not null && current != typeof(object); current = current.BaseType)
         {
-            return method.CreateDelegate(typeof(Action), instance) as Action;
+            foreach (var method in current.GetMethods(LegacyModMethodBindingFlags | BindingFlags.DeclaredOnly))
+            {
+                if (!string.Equals(method.Name, name, StringComparison.Ordinal) ||
+                    method.IsStatic || method.IsAbstract || method.ContainsGenericParameters ||
+                    method.ReturnType != typeof(void))
+                    continue;
+
+                var parameters = method.GetParameters();
+                if (parameters.Length != parameterTypes.Length)
+                    continue;
+
+                var matches = true;
+                for (var i = 0; i < parameters.Length; i++)
+                    if (parameters[i].ParameterType != parameterTypes[i]) { matches = false; break; }
+
+                if (!matches) continue;
+                var signature = method.Name + "|" +
+                    string.Join("|", parameters.Select(parameter => parameter.ParameterType.FullName ?? parameter.ParameterType.Name));
+                if (seenSignatures.Add(signature))
+                    methods.Add(method);
+            }
         }
-        catch
+
+        return methods.ToArray();
+    }
+
+    private static MethodInfo? FindLegacyMethod(Type type, string name) =>
+        type.GetMethod(
+            name,
+            LegacyModMethodBindingFlags,
+            null,
+            Type.EmptyTypes,
+            null);
+
+    private static Action[] CreateLegacyActions(IEnumerable<MethodInfo> methods, object instance)
+    {
+        var actions = new List<Action>();
+        foreach (var method in methods)
         {
-            return null;
+            try
+            {
+                var action = method.CreateDelegate(typeof(Action), instance) as Action;
+                if (action is not null) actions.Add(action);
+            }
+            catch { }
         }
+        return actions.ToArray();
+    }
+
+    private static Action<int>[] CreateLegacyIntActions(IEnumerable<MethodInfo> methods, object instance)
+    {
+        var actions = new List<Action<int>>();
+        foreach (var method in methods)
+        {
+            try
+            {
+                var action = method.CreateDelegate(typeof(Action<int>), instance) as Action<int>;
+                if (action is not null) actions.Add(action);
+            }
+            catch { }
+        }
+        return actions.ToArray();
+    }
+
+    private bool InvokeLegacyStartupMethods(LegacyModRuntime mod, string methodName)
+    {
+        var succeeded = true;
+        foreach (var method in FindLegacyMethods(mod.Instance.GetType(), methodName, Type.EmptyTypes))
+        {
+            try { method.Invoke(mod.Instance, null); }
+            catch (Exception ex)
+            {
+                succeeded = false;
+                var real = Unwrap(ex);
+                Logger.LogError("HorizonCore: " + mod.TypeName + " threw from " + methodName + ": " + real);
+            }
+        }
+        return succeeded;
     }
 
     private void PrepareLegacyMod(Type type, object instance, string dllPath)
@@ -540,34 +647,34 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         add?.Invoke(collection, new[] { instance });
     }
 
-    private static MethodInfo? FindLegacyMethod(Type type, string name) =>
-        type.GetMethod(
-            name,
-            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
-            null,
-            Type.EmptyTypes,
-            null);
-
-    private void InvokeLegacyAction(LegacyModRuntime mod, Action? action, string name)
+    private void InvokeLegacyActions(IEnumerable<Action> actions, LegacyModRuntime mod, string name)
     {
-        if (action is null)
-            return;
+        foreach (var action in actions)
+            InvokeLegacyAction(mod, action, name);
+    }
 
-        try
+    private void InvokeLegacyIntActions(IEnumerable<Action<int>> actions, LegacyModRuntime mod, int value, string name)
+    {
+        foreach (var action in actions)
         {
-            action();
+            try { action(value); }
+            catch (Exception ex)
+            {
+                var real = Unwrap(ex);
+                WriteEngineStatus(mod.AssemblyName, false, name + ": " + real);
+                Logger.LogError("HorizonCore: " + mod.TypeName + " threw from " + name + ": " + real);
+            }
         }
+    }
+
+    private void InvokeLegacyAction(LegacyModRuntime mod, Action action, string name)
+    {
+        try { action(); }
         catch (Exception ex)
         {
             var real = Unwrap(ex);
             WriteEngineStatus(mod.AssemblyName, false, name + ": " + real);
-            Logger.LogError(
-                "HorizonCore: " +
-                mod.TypeName +
-                " threw from " +
-                name +
-                ": " +
-                real);
+            Logger.LogError("HorizonCore: " + mod.TypeName + " threw from " + name + ": " + real);
         }
     }
 
@@ -848,25 +955,33 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         public string AssemblyName { get; }
         public string TypeName { get; }
         public object Instance { get; }
-        public Action? UpdateAction { get; }
-        public Action? FixedUpdateAction { get; }
-        public Action? OnGUIAction { get; }
+        public Action[] UpdateActions { get; }
+        public Action[] OnUpdateActions { get; }
+        public Action[] FixedUpdateActions { get; }
+        public Action[] OnGUIActions { get; }
+        public Action[] OnSceneLoadedActions { get; }
+        public Action<int>[] OnLevelWasLoadedActions { get; }
 
         public LegacyModRuntime(
             string assemblyName,
             string typeName,
             object instance,
-            Action? updateAction,
-            Action? fixedUpdateAction,
-            Action? onGuiAction)
+            Action[] updateActions,
+            Action[] onUpdateActions,
+            Action[] fixedUpdateActions,
+            Action[] onGuiActions,
+            Action[] onSceneLoadedActions,
+            Action<int>[] onLevelWasLoadedActions)
         {
             AssemblyName = assemblyName;
             TypeName = typeName;
             Instance = instance;
-            UpdateAction = updateAction;
-            FixedUpdateAction = fixedUpdateAction;
-            OnGUIAction = onGuiAction;
+            UpdateActions = updateActions;
+            OnUpdateActions = onUpdateActions;
+            FixedUpdateActions = fixedUpdateActions;
+            OnGUIActions = onGuiActions;
+            OnSceneLoadedActions = onSceneLoadedActions;
+            OnLevelWasLoadedActions = onLevelWasLoadedActions;
         }
-
     }
 }

@@ -140,6 +140,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private readonly List<LegacyTldModRuntime> _embeddedLegacyMods = new List<LegacyTldModRuntime>();
     private readonly HashSet<string> _embeddedLegacyModDlls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _legacyModErrorKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private const BindingFlags LegacyModMethodBindingFlags =
+        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.FlattenHierarchy;
     private const float PluginToastLifetime = 7.2f;
 
     private Texture2D? _windowTexture;
@@ -217,6 +219,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        if (!_horizonCoreRuntimeDetected)
+            InvokeEmbeddedLegacySceneCallbacks(scene.buildIndex);
+
         if (_pluginStatusCheckStarted)
             return;
 
@@ -315,6 +320,10 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 for (var i = 0; i < lines.Length; i++)
                 {
                     var line = lines[i];
+                    // A [Info] line in LogOutput.log is a status record, not a failure.
+                    if (IsBepInExInfoLine(line))
+                        continue;
+
                     var isBepInExErrorLine =
                         line.IndexOf("[Error", StringComparison.OrdinalIgnoreCase) >= 0 &&
                         line.IndexOf("BepInEx", StringComparison.OrdinalIgnoreCase) >= 0;
@@ -331,7 +340,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
                     var start = Math.Max(0, i - 2);
                     var end = Math.Min(lines.Length, i + 13);
-                    blocks.Add(string.Join("\n", lines.Skip(start).Take(end - start)));
+                    var context = lines.Skip(start).Take(end - start)
+                        .Where(contextLine => !IsBepInExInfoLine(contextLine));
+                    blocks.Add(string.Join("\n", context));
                 }
             }
         }
@@ -400,6 +411,10 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             _logger?.LogWarning("HorizonLoader: plugin status scan failed: " + ex.Message);
         }
 
+        // Read the explicit legacy [Info] startup records before the generic
+        // installed-DLL scan marks those filenames as already handled.
+        QueueLegacyModStatuses(seenNames);
+
         // Also surface initialization errors for installed DLLs that BepInEx
         // rejected before adding a PluginInfo entry.
         foreach (var mod in _mods)
@@ -430,7 +445,6 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             }
         }
         QueueHorizonCoreStatuses(seenNames);
-        QueueLegacyModStatuses(seenNames);
     }
 
     private bool IsHorizonCoreRuntimeLoaded()
@@ -496,7 +510,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         }
     }
 
-        private void QueueLegacyModStatuses(HashSet<string> seenNames)
+    private void QueueLegacyModStatuses(HashSet<string> seenNames)
     {
         var root = GetLegacyTldModsDirectory();
         if (!Directory.Exists(root)) return;
@@ -522,27 +536,48 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             var name = Path.GetFileNameWithoutExtension(path);
             if (string.IsNullOrWhiteSpace(name) || !seenNames.Add(name)) continue;
 
-            string? failure = null;
-            string? success = null;
+            string? latestStatusLine = null;
+            var latestStatusSucceeded = false;
             foreach (var line in lines)
             {
-                if (line.IndexOf(name, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                if (ContainsAny(line, "error", "exception", "failed", "could not", "unable", "missing"))
+                if (line.IndexOf(name, StringComparison.OrdinalIgnoreCase) < 0)
+                    continue;
+
+                // BepInEx emits the positive startup record as
+                // [Info : ...] ... started TLDLoader.Mod SpawnerTLD.Spawner ...
+                if (IsBepInExInfoLine(line))
                 {
-                    failure = line; break;
+                    if (IsLegacyModStartedInfoLine(line) ||
+                        ContainsAny(line, "loaded", "loading complete", "initialized", "initialised", "registered", "success"))
+                    {
+                        latestStatusLine = line;
+                        latestStatusSucceeded = true;
+                    }
+
+                    // An [Info] line can never be classified as a red error.
+                    continue;
                 }
-                if (ContainsAny(line, "loaded", "loading complete", "initialized", "initialised", "registered", "success"))
-                    success = line;
+
+                if (IsLegacyModFailureLine(line))
+                {
+                    latestStatusLine = line;
+                    latestStatusSucceeded = false;
+                }
+                else if (ContainsAny(line, "loaded", "loading complete", "initialized", "initialised", "registered", "success"))
+                {
+                    latestStatusLine = line;
+                    latestStatusSucceeded = true;
+                }
             }
 
-            if (failure is not null)
-                _pendingPluginToasts.Enqueue(new PluginStatusToast("✕ Не запустився / Помилка: " + name, FitToastDetail(failure), false));
-            else if (success is not null)
-                _pendingPluginToasts.Enqueue(new PluginStatusToast("✓ Запрацювало: " + name, FitToastDetail(success), true));
+            if (latestStatusLine is not null && latestStatusSucceeded)
+                _pendingPluginToasts.Enqueue(new PluginStatusToast("✓ Запрацювало: " + name, FitToastDetail(latestStatusLine), true));
+            else if (latestStatusLine is not null)
+                _pendingPluginToasts.Enqueue(new PluginStatusToast("✕ Не запустився / Помилка: " + name, FitToastDetail(latestStatusLine), false));
             else
                 _pendingPluginToasts.Enqueue(new PluginStatusToast(
                     "⚠ Не підтверджено: " + name,
-                    "Мод знайдений у Documents\\TheLongDrive\\Mods, але output_log.txt не містить однозначного запису про завантаження.",
+                    "Мод знайдений у Documents\\TheLongDrive\\Mods, але журнали не містять однозначного запису про його запуск.",
                     false, true));
         }
     }
@@ -1384,30 +1419,44 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     {
                         try
                         {
-                            var onLoad = GetLegacyModMethod(type, "OnLoad");
-                            if (onLoad is null)
-                                throw new MissingMethodException(type.FullName, "OnLoad");
-
                             var instance = Activator.CreateInstance(type);
                             if (instance is null)
                                 throw new InvalidOperationException("Activator.CreateInstance returned null.");
 
                             PrepareLegacyModInstance(type, instance, fullPath);
                             AddLegacyModToLoader(instance);
-                            onLoad.Invoke(instance, null);
 
-                            _embeddedLegacyMods.Add(new LegacyTldModRuntime(
+                            var runtime = new LegacyTldModRuntime(
                                 Path.GetFileNameWithoutExtension(dllPath),
                                 type.FullName ?? type.Name,
                                 instance,
-                                CreateLegacyAction(GetLegacyModMethod(type, "Update"), instance),
-                                CreateLegacyAction(GetLegacyModMethod(type, "FixedUpdate"), instance),
-                                CreateLegacyAction(GetLegacyModMethod(type, "OnGUI"), instance)));
+                                CreateLegacyActions(GetLegacyModMethods(type, "Update", Type.EmptyTypes), instance),
+                                CreateLegacyActions(GetLegacyModMethods(type, "OnUpdate", Type.EmptyTypes), instance),
+                                CreateLegacyActions(GetLegacyModMethods(type, "FixedUpdate", Type.EmptyTypes), instance),
+                                CreateLegacyActions(GetLegacyModMethods(type, "OnGUI", Type.EmptyTypes), instance),
+                                CreateLegacyActions(GetLegacyModMethods(type, "OnSceneLoaded", Type.EmptyTypes), instance),
+                                CreateLegacyIntActions(GetLegacyModMethods(type, "OnLevelWasLoaded", typeof(int)), instance));
 
-                            successfulTypes++;
-                            _logger?.LogInfo(
-                                "HorizonLoader: started TLDLoader.Mod " +
-                                type.FullName + " from " + Path.GetFileName(dllPath));
+                            _embeddedLegacyMods.Add(runtime);
+                            var startupSucceeded = InvokeLegacyStartupHooks(
+                                type,
+                                instance,
+                                Path.GetFileNameWithoutExtension(dllPath));
+
+                            if (startupSucceeded)
+                            {
+                                successfulTypes++;
+                                _logger?.LogInfo(
+                                    "HorizonLoader: started TLDLoader.Mod " +
+                                    type.FullName + " from " + Path.GetFileName(dllPath));
+                            }
+                            else
+                            {
+                                _pendingPluginToasts.Enqueue(new PluginStatusToast(
+                                    "✕ Не запустився / Помилка: " + Path.GetFileNameWithoutExtension(dllPath),
+                                    "Один із методів OnLoad/Start/Awake завершився з винятком. Перевір LogOutput.log.",
+                                    false));
+                            }
                         }
                         catch (Exception ex)
                         {
@@ -1458,46 +1507,128 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         }
     }
 
-    private static MethodInfo? GetLegacyModMethod(Type type, string methodName)
+    private static MethodInfo? GetLegacyModMethod(Type type, string methodName) =>
+        GetLegacyModMethods(type, methodName, Type.EmptyTypes).FirstOrDefault();
+
+    private static MethodInfo[] GetLegacyModMethods(Type type, string methodName, params Type[] parameterTypes)
     {
-        return type.GetMethod(
-            methodName,
-            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
-            binder: null,
-            types: Type.EmptyTypes,
-            modifiers: null);
+        var methods = new List<MethodInfo>();
+        var seenSignatures = new HashSet<string>(StringComparer.Ordinal);
+
+        // Include private base-class hooks, while choosing derived overrides first.
+        for (Type? current = type; current is not null && current != typeof(object); current = current.BaseType)
+        {
+            foreach (var method in current.GetMethods(LegacyModMethodBindingFlags | BindingFlags.DeclaredOnly))
+            {
+                if (!string.Equals(method.Name, methodName, StringComparison.Ordinal) ||
+                    method.IsStatic || method.IsAbstract || method.ContainsGenericParameters ||
+                    method.ReturnType != typeof(void))
+                    continue;
+
+                var parameters = method.GetParameters();
+                if (parameters.Length != parameterTypes.Length)
+                    continue;
+
+                var matches = true;
+                for (var i = 0; i < parameters.Length; i++)
+                    if (parameters[i].ParameterType != parameterTypes[i]) { matches = false; break; }
+
+                if (!matches) continue;
+                var signature = method.Name + "|" +
+                    string.Join("|", parameters.Select(parameter => parameter.ParameterType.FullName ?? parameter.ParameterType.Name));
+                if (seenSignatures.Add(signature))
+                    methods.Add(method);
+            }
+        }
+
+        return methods.ToArray();
     }
 
-    private static Action? CreateLegacyAction(MethodInfo? method, object instance)
+    private static Action[] CreateLegacyActions(IEnumerable<MethodInfo> methods, object instance)
     {
-        if (method is null ||
-            method.GetParameters().Length != 0 ||
-            method.ReturnType != typeof(void))
-            return null;
-
-        try
+        var actions = new List<Action>();
+        foreach (var method in methods)
         {
-            return method.CreateDelegate(typeof(Action), instance) as Action;
+            try
+            {
+                var action = method.CreateDelegate(typeof(Action), instance) as Action;
+                if (action is not null) actions.Add(action);
+            }
+            catch { }
         }
-        catch
+        return actions.ToArray();
+    }
+
+    private static Action<int>[] CreateLegacyIntActions(IEnumerable<MethodInfo> methods, object instance)
+    {
+        var actions = new List<Action<int>>();
+        foreach (var method in methods)
         {
-            return null;
+            try
+            {
+                var action = method.CreateDelegate(typeof(Action<int>), instance) as Action<int>;
+                if (action is not null) actions.Add(action);
+            }
+            catch { }
+        }
+        return actions.ToArray();
+    }
+
+    private bool InvokeLegacyStartupHooks(Type type, object instance, string assemblyName)
+    {
+        var succeeded = true;
+        foreach (var methodName in new[] { "OnLoad", "Start", "Awake" })
+        {
+            foreach (var method in GetLegacyModMethods(type, methodName, Type.EmptyTypes))
+            {
+                try { method.Invoke(instance, null); }
+                catch (Exception ex)
+                {
+                    succeeded = false;
+                    LogLegacyModError(
+                        assemblyName,
+                        type.FullName ?? type.Name,
+                        methodName,
+                        UnwrapLegacyException(ex));
+                }
+            }
+        }
+        return succeeded;
+    }
+
+    private void InvokeLegacyActions(LegacyTldModRuntime mod, IEnumerable<Action> actions, string methodName)
+    {
+        foreach (var action in actions)
+        {
+            try { action(); }
+            catch (Exception ex)
+            {
+                LogLegacyModError(
+                    mod.AssemblyName,
+                    mod.TypeName,
+                    methodName,
+                    UnwrapLegacyException(ex));
+            }
         }
     }
 
-    private void InvokeLegacyAction(LegacyTldModRuntime mod, Action? action, string methodName)
+    private void InvokeLegacyIntActions(
+        LegacyTldModRuntime mod,
+        IEnumerable<Action<int>> actions,
+        int value,
+        string methodName)
     {
-        if (action is null)
-            return;
-
-        try
+        foreach (var action in actions)
         {
-            action();
-        }
-        catch (Exception ex)
-        {
-            var realEx = UnwrapLegacyException(ex);
-            LogLegacyModError(mod.AssemblyName, mod.TypeName, methodName, realEx);
+            try { action(value); }
+            catch (Exception ex)
+            {
+                LogLegacyModError(
+                    mod.AssemblyName,
+                    mod.TypeName,
+                    methodName,
+                    UnwrapLegacyException(ex));
+            }
         }
     }
 
@@ -1519,7 +1650,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         for (var i = 0; i < _embeddedLegacyMods.Count; i++)
         {
             var mod = _embeddedLegacyMods[i];
-            InvokeLegacyAction(mod, mod.UpdateAction, "Update");
+            InvokeLegacyActions(mod, mod.UpdateActions, "Update");
+            InvokeLegacyActions(mod, mod.OnUpdateActions, "OnUpdate");
         }
     }
 
@@ -1528,7 +1660,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         for (var i = 0; i < _embeddedLegacyMods.Count; i++)
         {
             var mod = _embeddedLegacyMods[i];
-            InvokeLegacyAction(mod, mod.FixedUpdateAction, "FixedUpdate");
+            InvokeLegacyActions(mod, mod.FixedUpdateActions, "FixedUpdate");
         }
     }
 
@@ -1537,7 +1669,17 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         for (var i = 0; i < _embeddedLegacyMods.Count; i++)
         {
             var mod = _embeddedLegacyMods[i];
-            InvokeLegacyAction(mod, mod.OnGUIAction, "OnGUI");
+            InvokeLegacyActions(mod, mod.OnGUIActions, "OnGUI");
+        }
+    }
+
+    private void InvokeEmbeddedLegacySceneCallbacks(int buildIndex)
+    {
+        for (var i = 0; i < _embeddedLegacyMods.Count; i++)
+        {
+            var mod = _embeddedLegacyMods[i];
+            InvokeLegacyIntActions(mod, mod.OnLevelWasLoadedActions, buildIndex, "OnLevelWasLoaded");
+            InvokeLegacyActions(mod, mod.OnSceneLoadedActions, "OnSceneLoaded");
         }
     }
 
@@ -1546,14 +1688,24 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         var result = new List<string>();
         try
         {
-            var root = Directory.GetParent(Paths.PluginPath)?.Parent?.FullName;
-            if (string.IsNullOrWhiteSpace(root)) return result;
-            foreach (var logPath in new[]
+            var bepinExDirectory = Directory.GetParent(Paths.PluginPath)?.FullName;
+            var root = string.IsNullOrWhiteSpace(bepinExDirectory)
+                ? null
+                : Directory.GetParent(bepinExDirectory)?.FullName;
+            var logPaths = new List<string>();
+
+            if (!string.IsNullOrWhiteSpace(root))
             {
-                Path.Combine(root, "output_log.txt"),
-                Path.Combine(root, "TheLongDrive_Data", "output_log.txt"),
-                Path.Combine(root, "Player.log")
-            })
+                logPaths.Add(Path.Combine(root, "output_log.txt"));
+                logPaths.Add(Path.Combine(root, "TheLongDrive_Data", "output_log.txt"));
+                logPaths.Add(Path.Combine(root, "Player.log"));
+            }
+
+            // The primary HorizonCore legacy bridge writes lifecycle messages to BepInEx.
+            if (!string.IsNullOrWhiteSpace(bepinExDirectory))
+                logPaths.Add(Path.Combine(bepinExDirectory, "LogOutput.log"));
+
+            foreach (var logPath in logPaths.Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 if (!File.Exists(logPath)) continue;
                 using var stream = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
@@ -1574,6 +1726,25 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         }
         catch (Exception ex) { _logger?.LogDebug("HorizonLoader: legacy log read failed: " + ex.Message); }
         return result;
+    }
+
+    private static bool IsBepInExInfoLine(string line) =>
+        !string.IsNullOrWhiteSpace(line) &&
+        line.IndexOf("[Info", StringComparison.OrdinalIgnoreCase) >= 0;
+
+    private static bool IsLegacyModStartedInfoLine(string line) =>
+        IsBepInExInfoLine(line) &&
+        (line.IndexOf("started TLDLoader.Mod", StringComparison.OrdinalIgnoreCase) >= 0 ||
+         line.IndexOf("Legacy TLDLoader.Mod started", StringComparison.OrdinalIgnoreCase) >= 0);
+
+    private static bool IsLegacyModFailureLine(string line)
+    {
+        if (string.IsNullOrWhiteSpace(line) || IsBepInExInfoLine(line))
+            return false;
+
+        return line.IndexOf("[Error", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               line.IndexOf("[Fatal", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               ContainsAny(line, "exception", "failed", "could not", "unable", "missing", "not loaded");
     }
 
     private static bool ContainsAny(string value, params string[] tokens)
@@ -3166,24 +3337,33 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         public string AssemblyName { get; }
         public string TypeName { get; }
         public object Instance { get; }
-        public Action? UpdateAction { get; }
-        public Action? FixedUpdateAction { get; }
-        public Action? OnGUIAction { get; }
+        public Action[] UpdateActions { get; }
+        public Action[] OnUpdateActions { get; }
+        public Action[] FixedUpdateActions { get; }
+        public Action[] OnGUIActions { get; }
+        public Action[] OnSceneLoadedActions { get; }
+        public Action<int>[] OnLevelWasLoadedActions { get; }
 
         public LegacyTldModRuntime(
             string assemblyName,
             string typeName,
             object instance,
-            Action? updateAction,
-            Action? fixedUpdateAction,
-            Action? onGuiAction)
+            Action[] updateActions,
+            Action[] onUpdateActions,
+            Action[] fixedUpdateActions,
+            Action[] onGuiActions,
+            Action[] onSceneLoadedActions,
+            Action<int>[] onLevelWasLoadedActions)
         {
             AssemblyName = assemblyName;
             TypeName = typeName;
             Instance = instance;
-            UpdateAction = updateAction;
-            FixedUpdateAction = fixedUpdateAction;
-            OnGUIAction = onGuiAction;
+            UpdateActions = updateActions;
+            OnUpdateActions = onUpdateActions;
+            FixedUpdateActions = fixedUpdateActions;
+            OnGUIActions = onGuiActions;
+            OnSceneLoadedActions = onSceneLoadedActions;
+            OnLevelWasLoadedActions = onLevelWasLoadedActions;
         }
     }
 
