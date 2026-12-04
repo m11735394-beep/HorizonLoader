@@ -240,6 +240,60 @@ public partial class MainWindow : Window
 
             await PopulateDetailsMediaAsync(mod, bannerImage, vm, ct);
 
+            if (!string.IsNullOrWhiteSpace(_detailsVideoUrl))
+            {
+                var isSearch = _detailsVideoUrl.Contains("/results?search_query=", StringComparison.OrdinalIgnoreCase);
+                ModDetailsVideoStatus.Text = isSearch
+                    ? "Автор не додав відео в README — відкриється пошук на YouTube."
+                    : "Знайдено відео в README моду.";
+
+                System.Windows.Media.Imaging.BitmapSource? videoImage = null;
+                var videoId = ExtractYouTubeVideoId(_detailsVideoUrl);
+                if (!string.IsNullOrWhiteSpace(videoId))
+                {
+                    videoImage = await vm.GetImageAsync($"https://i.ytimg.com/vi/{videoId}/hqdefault.jpg", 640, ct);
+                }
+
+                // If README has no YouTube ID, use the repository's actual OG
+                // or README image rather than leaving a black empty video tile.
+                if (videoImage is null)
+                    videoImage = bannerImage;
+
+                if (videoImage is not null)
+                {
+                    ModDetailsVideoPreview.Source = videoImage;
+                    ModDetailsVideoPreviewButton.IsEnabled = true;
+                    ModDetailsVideoPanel.Visibility = Visibility.Visible;
+                }
+
+                ModDetailsVideoButton.IsEnabled = true;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch
+        {
+            if (!ct.IsCancellationRequested && !string.IsNullOrWhiteSpace(mod.Description))
+            {
+                ModDetailsDescription.Text = vm.Language == "EN"
+                    ? mod.Description
+                    : await vm.TranslateToUkrainianAsync(mod.Description, ct);
+            }
+            else if (!ct.IsCancellationRequested)
+            {
+                ModDetailsDescription.Text = vm.Language == "EN"
+                    ? "Could not load this repository's README."
+                    : "Не вдалося завантажити README цього репозиторію.";
+            }
+        }
+        finally
+        {
+            if (!ct.IsCancellationRequested)
+                ModDetailsLoading.Visibility = Visibility.Collapsed;
+        }
+    }
+
     private void PopulateReleaseList(ModItem mod)
     {
         var releases = (mod.Releases ?? []).OrderByDescending(r => r.ReleaseDate ?? DateTimeOffset.MinValue).ThenByDescending(r => r.Version, StringComparer.OrdinalIgnoreCase).ToList();
@@ -618,59 +672,6 @@ public partial class MainWindow : Window
     private void ModelViewport_MouseMove(object sender, MouseEventArgs e){if(!_modelOrbiting&&!_modelPanning)return;var p=e.GetPosition((IInputElement)sender);var dx=p.X-_modelLastPoint.X;var dy=p.Y-_modelLastPoint.Y;_modelLastPoint=p;if(_modelOrbiting){_modelYaw+=dx*0.5;_modelPitch=Math.Clamp(_modelPitch-dy*0.5,-85,85);}else{_modelTarget.X-=dx*0.005*_modelDistance;_modelTarget.Y+=dy*0.005*_modelDistance;}UpdateModelCamera();}
     private void ModelViewport_MouseWheel(object sender, MouseWheelEventArgs e){_modelDistance=Math.Clamp(_modelDistance*(e.Delta>0?0.9:1.1),1.2,20);UpdateModelCamera();}
 
-            if (!string.IsNullOrWhiteSpace(_detailsVideoUrl))
-            {
-                var isSearch = _detailsVideoUrl.Contains("/results?search_query=", StringComparison.OrdinalIgnoreCase);
-                ModDetailsVideoStatus.Text = isSearch
-                    ? "Автор не додав відео в README — відкриється пошук на YouTube."
-                    : "Знайдено відео в README моду.";
-
-                System.Windows.Media.Imaging.BitmapSource? videoImage = null;
-                var videoId = ExtractYouTubeVideoId(_detailsVideoUrl);
-                if (!string.IsNullOrWhiteSpace(videoId))
-                {
-                    videoImage = await vm.GetImageAsync($"https://i.ytimg.com/vi/{videoId}/hqdefault.jpg", 640, ct);
-                }
-
-                // If README has no YouTube ID, use the repository's actual OG
-                // or README image rather than leaving a black empty video tile.
-                if (videoImage is null)
-                    videoImage = bannerImage;
-
-                if (videoImage is not null)
-                {
-                    ModDetailsVideoPreview.Source = videoImage;
-                    ModDetailsVideoPreviewButton.IsEnabled = true;
-                    ModDetailsVideoPanel.Visibility = Visibility.Visible;
-                }
-
-                ModDetailsVideoButton.IsEnabled = true;
-            }
-        }
-        catch (OperationCanceledException)
-        {
-        }
-        catch
-        {
-            if (!ct.IsCancellationRequested && !string.IsNullOrWhiteSpace(mod.Description))
-            {
-                ModDetailsDescription.Text = vm.Language == "EN"
-                    ? mod.Description
-                    : await vm.TranslateToUkrainianAsync(mod.Description, ct);
-            }
-            else if (!ct.IsCancellationRequested)
-            {
-                ModDetailsDescription.Text = vm.Language == "EN"
-                    ? "Could not load this repository's README."
-                    : "Не вдалося завантажити README цього репозиторію.";
-            }
-        }
-        finally
-        {
-            if (!ct.IsCancellationRequested)
-                ModDetailsLoading.Visibility = Visibility.Collapsed;
-        }
-    }
 
     private async void ModDetailsVideo_Click(object sender, RoutedEventArgs e)
     {
