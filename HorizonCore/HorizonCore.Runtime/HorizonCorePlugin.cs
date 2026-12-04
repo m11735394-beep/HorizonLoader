@@ -173,6 +173,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 Path.Combine(GameRoot, "HorizonMods", "plugins"),
                 Path.Combine(GameRoot, "BepInEx", "plugins"),
                 Path.Combine(GameRoot, "BepInEx", "core"),
+                LegacyModsRoot,
                 Path.Combine(Application.dataPath, "Managed")
             };
 
@@ -1640,6 +1641,13 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             Directory.CreateDirectory(directory);
             File.Copy(sourceFull, target, true);
             copiedBytes += info.Length;
+
+            if (IsLegacyAssetBundleFile(sourceFull))
+            {
+                var directTarget = Path.Combine(destinationRoot, Path.GetFileName(sourceFull));
+                if (!string.Equals(sourceFull, Path.GetFullPath(directTarget), StringComparison.OrdinalIgnoreCase))
+                    File.Copy(sourceFull, directTarget, true);
+            }
         }
     }
 
