@@ -25,6 +25,9 @@ public partial class ModItem : ObservableObject
     [ObservableProperty] private string sourceUrl = string.Empty;
     [ObservableProperty] private string installMode = "Plugin";
     [ObservableProperty] private string compatibility = string.Empty;
+    [ObservableProperty] private List<ModRelease> releases = [];
+    [ObservableProperty] private List<string> screenshots = [];
+    [ObservableProperty] private List<string> modelUrls = [];
     [ObservableProperty] private JsonElement tags = JsonDocument.Parse("[]").RootElement.Clone();
     [ObservableProperty] private bool isLiveDiscovery;
     [ObservableProperty] private bool isVerifiedCompatibility;
@@ -170,4 +173,23 @@ public partial class ModItem : ObservableObject
 
     private static string FormatSpeed(double bytesPerSecond) =>
         bytesPerSecond <= 0 ? "— MB/s" : $"{bytesPerSecond / 1024d / 1024d:0.0} MB/s";
+}
+
+public sealed class ModRelease
+{
+    [JsonPropertyName("version")] public string Version { get; set; } = string.Empty;
+    [JsonPropertyName("releaseDate")] public DateTimeOffset? ReleaseDate { get; set; }
+    [JsonPropertyName("fileSize")] public long FileSize { get; set; }
+    [JsonPropertyName("supportedGameVersion")] public string SupportedGameVersion { get; set; } = string.Empty;
+    [JsonPropertyName("compatibility")] public string Compatibility { get; set; } = string.Empty;
+    [JsonPropertyName("downloadUrl")] public string DownloadUrl { get; set; } = string.Empty;
+    [JsonPropertyName("fallbackUrl")] public string FallbackUrl { get; set; } = string.Empty;
+    [JsonPropertyName("fileName")] public string FileName { get; set; } = string.Empty;
+    [JsonPropertyName("installMode")] public string InstallMode { get; set; } = "Plugin";
+    [JsonPropertyName("sourceUrl")] public string SourceUrl { get; set; } = string.Empty;
+    [JsonPropertyName("imageUrl")] public string ImageUrl { get; set; } = string.Empty;
+    [JsonIgnore] public string DisplayVersion => string.IsNullOrWhiteSpace(Version) ? "latest" : Version;
+    [JsonIgnore] public string DisplayCompatibility => SupportedGameVersion.Contains("2023", StringComparison.OrdinalIgnoreCase) || SupportedGameVersion.Contains("Legacy", StringComparison.OrdinalIgnoreCase) ? "2023 Legacy" : SupportedGameVersion;
+    [JsonIgnore] public string DisplayDate => ReleaseDate.HasValue ? ReleaseDate.Value.LocalDateTime.ToString("dd.MM.yyyy") : "—";
+    [JsonIgnore] public string FileSizeText => FileSize <= 0 ? "—" : FileSize < 1024 * 1024 ? $"{FileSize / 1024d:0.0} KB" : $"{FileSize / 1024d / 1024d:0.0} MB";
 }
