@@ -2632,6 +2632,7 @@ public sealed class ModService
             if (!string.IsNullOrWhiteSpace(gamePath))
             {
                 roots.Add(Path.Combine(gamePath, "BepInEx", "plugins"));
+                roots.Add(Path.Combine(gamePath, "HorizonMods", "plugins"));
                 roots.Add(Path.Combine(gamePath, "Mods"));
             }
 

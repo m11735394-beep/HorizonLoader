@@ -84,8 +84,8 @@ CURATED_LEGACY_M_ULTITOOL = {
     "version": "SpawnerTLD 2.5.0",
     "author": "M-",
     "description": (
-        "Classic M-/SpawnerTLD lineage for the 2023-era TLDLoader runtime. "
-        "This exact DLL is preserved from the verified WorkshopTLDMods legacy mirror."
+        "Класичний M-/SpawnerTLD для TLDLoader 2023: відкриває меню спавну автомобілів і предметів. "
+        "За замовчуванням меню відкривається клавішею F1; прив'язку можна змінити в меню паузи."
     ),
     "category": "LEGACY",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/spawneresc.png",
@@ -96,6 +96,8 @@ CURATED_LEGACY_M_ULTITOOL = {
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
+    "compatibility": "2023 Legacy",
+    "tags": ["2023 Legacy", "Спавнер", "Утиліти"],
     "fileSize": 39424,
     "isVerifiedCompatibility": False,
     "isLiveDiscovery": False,
@@ -124,6 +126,57 @@ CURATED_CURRENT_M_ULTITOOL = {
     "isLiveDiscovery": False,
 }
 
+LEGACY_WORKSHOP_CATALOG_COMMIT = "049202582f70e82fad72cfa44f1123b093c1ca1c"
+LEGACY_CURATED_PAYLOAD_DIR = Path("/tmp/tld_workshop_legacy_curated")
+
+# A dated public WorkshopDatabase8.6 snapshot is used for these additions.
+# Each file must pass the same PE/ZIP validation as the ordinary mirror queue.
+CURATED_LEGACY_MODS = [
+    {"fileName":"Kuri_AttachEverything.dll","id":"attach-everything","name":"Attach EVERYTHING","version":"2.11","author":"Kuri","category":"Gameplay","tags":["Кріплення","Будівництво"],"description":"Дозволяє прикріплювати до транспорту й інших об'єктів предмети, які зазвичай не мають точки кріплення. Використовується стандартна дія прикріплення гри (G); якщо предмет не прикріпився, автор радить перезавантажити збереження. На великих конструкціях можливе зниження FPS."},
+    {"fileName":"RundenMountAnywhere.dll","id":"rundenmountanywhere","name":"Mount Anywhere (Runden Legacy)","version":"1.3","author":"RUNDEN","category":"Gameplay","tags":["Кріплення","Будівництво"],"description":"Дозволяє монтувати предмети в альтернативні слоти. Утримуйте F, дочекайтеся повного заповнення індикатора та його повного спорожнення, після чого відпустіть F. Це класична версія для TLDLoader 2023."},
+    {"fileName":"RUNDEN_ShowPlaceLocation.dll","id":"attach-preview","name":"Attach Preview","version":"1.0","author":"RUNDEN","category":"Gameplay","tags":["Кріплення","Точне розміщення"],"description":"Показує напівпрозорий контур місця, куди стане предмет під час прикріплення. Використовуйте стандартне прикріплення G; утримуйте праву кнопку миші та рухайте мишу ліворуч або праворуч, щоб точніше вибрати позицію."},
+    {"fileName":"RundensWheelPositionEditor.dll","id":"rundenswheelpositioneditor","name":"WheelPositionEditor","version":"1.0","author":"RUNDEN","category":"Vehicles","tags":["Підвіска","Точне налаштування"],"description":"Дозволяє змінювати положення коліс і параметри підвіски автомобіля. Натисніть SCROLL LOCK, щоб відкрити редактор; для керування використовуйте клавіші зі стрілками. Мод записує значення у файл збереження."},
+    {"fileName":"RundenPhysicsGun.zip","id":"rundenphysicsgun","name":"Runden Physics Gun","version":"1.7dt","author":"RUNDEN","category":"Gameplay","tags":["Фізика","Будівництво"],"description":"Додає фізичну гармату для маніпулювання об'єктами у світі; предмет може з'являтися як знахідка. Окрема клавіша активації в архівному описі не зазначена — використовуйте призначену в грі дію предмета."},
+    {"fileName":"RundenToolGun.dll","id":"rundentoolgun","name":"Runden Tool Gun","version":"1.3cdti beta backport","author":"RUNDEN","category":"Gameplay","tags":["Інструменти","Будівництво"],"description":"Інструментальна зброя для операцій з об'єктами. Page Up / Page Down перемикають пункт меню; перше натискання лівої кнопки миші вибирає дію, друге застосовує її до об'єкта; Z скасовує останню дію."},
+    {"fileName":"Turbo.zip","id":"runden-turbo","name":"Runden Turbo Mod","version":"1.6ta","author":"RUNDEN","category":"Vehicles","tags":["Двигуни","Тюнінг"],"description":"Додає турбокомпресори як знахідки в будівлях. Турбіну можна встановити на двигун, щоб збільшити потужність. Автор радить механічну коробку: автоматична може не розкручувати двигун до потрібних обертів. Окрема клавіша не потрібна."},
+    {"fileName":"Weather.zip","id":"weather","name":"Simple Weather","version":"1","author":"WorkshopTLDMods","category":"Graphics","tags":["Погода"],"description":"Додає декоративні дощ, сніг і туман із невеликою випадковою ймовірністю протягом ігрового дня. Погода змінюється автоматично; окремої клавіші керування немає."},
+    {"fileName":"daycycle.dll","id":"eternal-day-time","name":"Eternal Day Time","version":"1.0","author":"WorkshopTLDMods","category":"Gameplay","tags":["Час","День"],"description":"Фіксує денний час і прибирає звичайний перехід до ночі. Окремої клавіші керування немає; якщо зміна не застосувалася, автор радить перезавантажити збереження."},
+    {"fileName":"DropCamTweak.dll","id":"dropcamtweak","name":"DropCamTweak","version":"1.0","author":"WorkshopTLDMods","category":"Gameplay","tags":["Камера","Фото"],"description":"Налаштовує поведінку прихованої DropCam: камера спочатку з'являється в точці поточного ігрового огляду, а її поведінка залежить від клавіш, затиснутих перед активацією. Точну комбінацію клавіш архівний запис не документує."},
+    {"fileName":"EngineTuner.dll","id":"engine-tuner-legacy","name":"Engine Tuner (2023 Legacy)","version":"Workshop legacy","author":"WorkshopTLDMods","category":"Vehicles","tags":["Двигуни","Тюнінг"],"description":"Класичний плагін Engine Tuner для налаштування параметрів двигуна у збірці TLDLoader. Доступні регулятори залежать від цієї версії DLL; окрему гарячу клавішу архівний запис не документує."},
+    {"fileName":"Ikarus 260.zip","id":"ikarus-260-legacy","name":"Ikarus 260 (2023 Legacy)","version":"Workshop legacy","author":"WorkshopTLDMods","category":"Vehicles","tags":["Автобуси","Транспорт"],"description":"Класичний пакет автобуса Ikarus 260 для старої гілки The Long Drive. Це транспортний мод: окрема клавіша запуску не потрібна, автобус з'являється у світі за правилами спавну мода."},
+    {"fileName":"2107.zip","id":"2107","name":"LADA VAZ 2107","version":"0.999","author":"WorkshopTLDMods","category":"Vehicles","tags":["Lada","Автомобілі"],"description":"Додає до гри класичний седан LADA VAZ 2107. Автомобіль з'являється як транспортна знахідка; окремої клавіші керування модом немає."},
+    {"fileName":"Kuri_Ares_GAZ24Volga.zip","id":"kuri-ares-gaz24volga","name":"GAZ-24 Volga","version":"1.0","author":"Kuri / Ares","category":"Vehicles","tags":["Волга","Автомобілі"],"description":"Додає ГАЗ-24 «Волга»; у цій версії мод повністю замінює ВАЗ-2101. Автор попереджає про недоліки моделі та можливі несумісності з окремими модами трафіку. Окрема клавіша не потрібна."},
+    {"fileName":"Jeep.zip","id":"jeep","name":"Soviet Jeep (GAZ-67)","version":"2","author":"WorkshopTLDMods","category":"Vehicles","tags":["Позашляховики","Автомобілі"],"description":"Замінює Dacia на радянський позашляховик ГАЗ-67. Двигуну потрібна суміш із 3% оливи в паливному баку; кришка бака розташована спереду біля лобового скла. Окрема клавіша не потрібна."},
+    {"fileName":"VAZ 2104 (Riva Estate).zip","id":"vaz-2104-riva-estate","name":"VAZ 2104 (Riva Estate)","version":"1.08","author":"WorkshopTLDMods","category":"Vehicles","tags":["Lada","Універсали"],"description":"Додає універсал ВАЗ-2104 із великим багажним простором. Автомобіль з'являється як транспортна знахідка; окремої клавіші керування модом немає."},
+    {"fileName":"daciabreak.dll","id":"dacia-1300-break","name":"Dacia 1300 Break","version":"1.0","author":"Tumpy_Noodles / RUNDEN","category":"Vehicles","tags":["Dacia","Універсали"],"description":"Додає універсал Dacia 1300 Break зі знімним заднім сидінням, механічною або автоматичною коробкою та правим кермом. Якщо після спавну багажник виглядає неправильно, автор радить зберегтися й завантажити гру знову. Окрема клавіша не потрібна."},
+    {"fileName":"KuriAndMilk_Luxury_golf_engines_1124.zip","id":"luxury-golf-engines-legacy","name":"Luxury Golf Engines","version":"1.1.24","author":"Kuri and Milk","category":"Vehicles","tags":["Двигуни","Golf","Тюнінг"],"description":"Пакет класичних модифікованих двигунів для VW Golf. Це контентний мод зі спавном двигунів; окрема клавіша не потрібна. Перед встановленням перевірте сумісність з іншими дизельними модами."},
+    {"fileName":"Industrial_Diesel_V8.zip","id":"industrial-diesel-v8","name":"Industrial Diesel V8","version":"1.1","author":"WorkshopTLDMods","category":"Vehicles","tags":["Двигуни","Дизель"],"description":"Додає промисловий дизельний V8 як варіант двигуна. Мод змінює доступний транспортний контент і не має окремої клавіші керування."},
+    {"fileName":"Tumpy_Diesel_i6_v0.5.zip","id":"tumpy-diesel-i6-v0-5","name":"Tumpy Diesel I6","version":"0.5","author":"Tumpy","category":"Vehicles","tags":["Двигуни","Дизель"],"description":"Додає рядний шестициліндровий дизель Caterpillar у п'яти варіантах об'єму. Більший двигун має вищу потужність, але споживає більше пального й оливи. Окрема клавіша не потрібна."},
+    {"fileName":"V8_V1.2.zip","id":"v8-v1-2","name":"V8 Engine Pack","version":"1.2","author":"WorkshopTLDMods","category":"Vehicles","tags":["Двигуни","V8"],"description":"Додає бензинові V8 різного об'єму від 4,6 до 7,2 л. Більший варіант має більше потужності, але споживає більше пального. Окрема клавіша не потрібна."},
+]
+
+CURATED_LEGACY_METADATA = {
+    "Weather2.dll": {
+        "name": "Advanced Weather (2023 Legacy)",
+        "description": "Додає шість типів динамічної погоди та двірники для автомобілів. Двірники вмикаються клавішею T; шанси появи погоди й негативні ефекти налаштовуються в Mod Settings."
+    },
+    "PerformanceBooster.dll": {
+        "name": "Performance Booster (2023 Legacy)",
+        "description": "Оптимізація для слабких ПК: дає змогу знижувати якість текстур і тіней, кількість джерел світла, якість відбиттів і диму, а також прибирає частину зайвих візуальних ефектів. Налаштування: M → Performance Booster → Settings."
+    },
+    "no_buns.dll": {
+        "name": "No Bunny's (FPS Increase)",
+        "description": "Вимикає появу нових кроликів і зменшує навантаження на гру. Уже наявні у світі кролики не видаляються. Окрема клавіша не потрібна."
+    },
+    "PaintableRims.dll": {
+        "name": "Paintable Rims",
+        "description": "Дозволяє фарбувати колісні диски та ковпаки. Використовується стандартна дія фарбування в грі; окрема клавіша мода не документована."
+    },
+    "Limited_Paint_Palette.dll": {
+        "name": "Limited Paint Palette",
+        "description": "Замінює необмежену палітру балончиків на набір із 30 підібраних кольорів: дев'ять базових із світлими й темними відтінками, а також білий, сірий і чорний. Окрема клавіша не потрібна."
+    },
+}
 
 def log(message):
     print(f"[mods-mirror] {message}", flush=True)
@@ -408,6 +461,8 @@ def candidate_from(record, legacy=False):
         "source": source,
         "fileName": filename,
         "supportedGameVersion": supported,
+        "compatibility": first(record, "compatibility", "Compatibility") or supported,
+        "tags": record.get("tags", record.get("Tags", [])),
         "installMode": first(record, "installMode", "InstallMode"),
         "installPath": first(record, "installPath", "InstallPath"),
         "fileSize": int(size) if size.isdigit() else 0,
@@ -1081,6 +1136,114 @@ def asset_score(asset, candidate, repository):
     return score
 
 
+def build_curated_legacy_candidates(workshop_root):
+    """Load exact historical assets from the pinned Workshop commit and validate their bytes."""
+    if not workshop_root or not workshop_root.is_dir():
+        log("Workshop source unavailable; curated legacy import skipped.")
+        return []
+
+    try:
+        subprocess.run(
+            ["git", "-C", str(workshop_root), "fetch", "--depth=1", "origin", LEGACY_WORKSHOP_CATALOG_COMMIT],
+            capture_output=True, text=True, timeout=120, check=True,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        log(f"Could not fetch dated Workshop snapshot {LEGACY_WORKSHOP_CATALOG_COMMIT}: {error}")
+        return []
+
+    shutil.rmtree(LEGACY_CURATED_PAYLOAD_DIR, ignore_errors=True)
+    LEGACY_CURATED_PAYLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    candidates = []
+
+    for spec in CURATED_LEGACY_MODS:
+        filename = safe_name(spec.get("fileName", ""))
+        if not filename:
+            continue
+
+        payload = None
+        selected_path = ""
+        for relative_path in (filename, "Workshop/" + filename):
+            result = subprocess.run(
+                ["git", "-C", str(workshop_root), "show", f"{LEGACY_WORKSHOP_CATALOG_COMMIT}:{relative_path}"],
+                capture_output=True, check=False,
+            )
+            if result.returncode == 0 and result.stdout:
+                payload = result.stdout
+                selected_path = relative_path
+                break
+
+        if not payload or not is_valid_mod_payload(filename, payload):
+            log(f"Curated Legacy file absent/invalid in dated snapshot: {filename}")
+            continue
+
+        destination = LEGACY_CURATED_PAYLOAD_DIR / filename
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(payload)
+        raw_url = (
+            "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/"
+            + LEGACY_WORKSHOP_CATALOG_COMMIT + "/"
+            + quote(selected_path, safe="/")
+        )
+
+        candidates.append({
+            **spec,
+            "download": "",
+            "fallback": raw_url,
+            "source": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/" + LEGACY_WORKSHOP_CATALOG_COMMIT,
+            "fileName": filename,
+            "supportedGameVersion": "2023 Legacy",
+            "compatibility": "2023 Legacy",
+            "installMode": "ModsFolder",
+            "installPath": "",
+            "fileSize": len(payload),
+            "verified": False,
+            "legacy": True,
+            "repository": "",
+            "repoSearch": False,
+            "defaultBranch": "",
+            "_localWorkshopPath": str(destination),
+            "_localWorkshopChecked": True,
+        })
+        log(f"Validated Legacy payload: {spec['name']} ({filename}, {len(payload)} bytes).")
+
+    return candidates
+
+
+def apply_curated_legacy_metadata(candidates, workshop_root):
+    """Enrich entries by exact filename and append new dated, byte-verified assets."""
+    for candidate in candidates:
+        filename = safe_name(candidate.get("fileName", ""))
+        metadata = CURATED_LEGACY_METADATA.get(filename)
+        if not filename or not metadata:
+            continue
+
+        candidate.update(metadata)
+        candidate["legacy"] = True
+        candidate["supportedGameVersion"] = "2023 Legacy"
+        candidate["compatibility"] = "2023 Legacy"
+        candidate["installMode"] = "ModsFolder"
+        candidate["installPath"] = ""
+        tags = candidate.get("tags") if isinstance(candidate.get("tags"), list) else []
+        candidate["tags"] = ["2023 Legacy"] + [
+            tag for tag in tags if str(tag).casefold() != "2023 legacy"
+        ]
+
+    for addition in build_curated_legacy_candidates(workshop_root):
+        file_key = (addition.get("fileName") or "").casefold()
+        matches = [
+            index for index, candidate in enumerate(candidates)
+            if (safe_name(candidate.get("fileName", "")) or "").casefold() == file_key
+        ]
+        if matches:
+            candidates[matches[0]].update(addition)
+            for duplicate_index in reversed(matches[1:]):
+                del candidates[duplicate_index]
+        else:
+            candidates.append(addition)
+
+    return candidates
+
+
 def mirror_entry(candidate, filename, fallback, data, repository="", version="", used=None):
     used = used if used is not None else set()
     filename = safe_name(filename)
@@ -1112,11 +1275,19 @@ def mirror_entry(candidate, filename, fallback, data, repository="", version="",
 
     is_zip = filename.lower().endswith(".zip")
     name = candidate.get("name") or Path(filename).stem
-    legacy = bool(candidate.get("legacy"))
-    source = "https://github.com/" + repository if repository else (candidate.get("source") or fallback)
-    install_mode = candidate.get("installMode") or (
-        "GameRoot" if is_zip else ("ModsFolder" if legacy else "Plugin")
+    compatibility = str(candidate.get("compatibility") or candidate.get("supportedGameVersion") or "")
+    legacy = bool(candidate.get("legacy")) or (
+        "2023" in compatibility.lower()
+        or "legacy" in compatibility.lower()
+        or str(candidate.get("installMode", "")).casefold() == "modsfolder"
     )
+    source = "https://github.com/" + repository if repository else (candidate.get("source") or fallback)
+    install_mode = "ModsFolder" if legacy else (
+        candidate.get("installMode") or ("GameRoot" if is_zip else "Plugin")
+    )
+    tags = candidate.get("tags") if isinstance(candidate.get("tags"), list) else []
+    if legacy and not any(str(tag).casefold() == "2023 legacy" for tag in tags):
+        tags = ["2023 Legacy"] + tags
     return {
         "id": mod_id,
         "name": name,
@@ -1129,13 +1300,101 @@ def mirror_entry(candidate, filename, fallback, data, repository="", version="",
         "fallbackUrl": fallback,
         "sourceUrl": source,
         "fileName": filename,
-        "installPath": candidate.get("installPath") or ("" if is_zip else f"BepInEx/plugins/{filename}"),
+        "installPath": "" if legacy else (candidate.get("installPath") or ("" if is_zip else f"BepInEx/plugins/{filename}")),
         "installMode": install_mode,
         "supportedGameVersion": "2023 Legacy" if legacy else candidate.get("supportedGameVersion", "Unverified"),
+        "compatibility": "2023 Legacy" if legacy else candidate.get("compatibility", ""),
+        "tags": tags,
         "fileSize": len(data),
         "isVerifiedCompatibility": bool(candidate.get("verified", False)),
         "isLiveDiscovery": True,
     }
+
+
+def normalize_mod_key(value):
+    """Normalize names and DLL/ZIP paths while ignoring trailing version labels."""
+    value = unquote(str(value or "")).replace("\\", "/").split("/")[-1].strip()
+    if value.lower().endswith(".disabled"):
+        value = value[:-9]
+    if Path(value).suffix.lower() in (EXTENSIONS | {".exe", ".7z", ".rar"}):
+        value = Path(value).stem
+    value = re.sub(r"\s*[\(\[]\s*(?:20\d{2}\s*(?:legacy)?|legacy)\s*[\)\]]\s*$", "", value, flags=re.I)
+    value = re.sub(r"\s*[\(\[]\s*v?(?:version[\s_-]*)?\d+(?:[._-]\d+){1,4}(?:[-+][a-z0-9.-]+)?\s*[\)\]]\s*$", "", value, flags=re.I)
+    value = re.sub(r"(?:[\s_-]+)v?(?:version[\s_-]*)?\d+(?:[._-]\d+){1,4}(?:[-+][a-z0-9.-]+)?$", "", value, flags=re.I)
+    return re.sub(r"[^a-z0-9]+", "", value.casefold())
+
+
+def catalog_compatibility_key(entry):
+    value = str(entry.get("compatibility") or entry.get("supportedGameVersion") or "unknown")
+    return re.sub(r"[^a-z0-9]+", "", value.casefold())
+
+
+def catalog_quality_score(entry):
+    url = str(entry.get("downloadUrl") or "")
+    direct = Path(urlparse(url).path).suffix.lower() in EXTENSIONS
+    verified = is_own_mirror_url(url) and direct and int(entry.get("fileSize") or 0) > 0
+    score = 1_000_000 if verified else 0
+    score += 10_000 if is_own_mirror_url(url) else 0
+    score += 500 if direct else 0
+    score += min(len(str(entry.get("description") or "").strip()), 5_000)
+    score += 100 if str(entry.get("author") or "").strip() else 0
+    score += 50 if int(entry.get("fileSize") or 0) > 0 else 0
+    score += 25 if entry.get("isVerifiedCompatibility") else 0
+    return score
+
+
+def deduplicate_catalog_entries(entries):
+    """Keep one best record per normalized name+compatibility, filename or URL."""
+    items = [entry for entry in entries if isinstance(entry, dict)]
+    if len(items) < 2:
+        return items
+
+    parents = list(range(len(items)))
+
+    def find(index):
+        if parents[index] != index:
+            parents[index] = find(parents[index])
+        return parents[index]
+
+    def union(left, right):
+        left_root, right_root = find(left), find(right)
+        if left_root != right_root:
+            parents[right_root] = left_root
+
+    first_by_key = {}
+    def link(key, index):
+        if not key:
+            return
+        if key in first_by_key:
+            union(index, first_by_key[key])
+        else:
+            first_by_key[key] = index
+
+    for index, entry in enumerate(items):
+        name = normalize_mod_key(entry.get("name"))
+        if name:
+            link("name:" + name + "|compat:" + catalog_compatibility_key(entry), index)
+        filename = normalize_mod_key(entry.get("fileName"))
+        if filename:
+            link("file:" + filename, index)
+        url = str(entry.get("downloadUrl") or "").strip().rstrip("/")
+        if url:
+            link("url:" + url.casefold(), index)
+
+    groups = {}
+    for index, entry in enumerate(items):
+        groups.setdefault(find(index), []).append((index, entry))
+
+    selected = []
+    for group in groups.values():
+        group.sort(key=lambda pair: (-catalog_quality_score(pair[1]), pair[0]))
+        selected.append(group[0])
+    selected.sort(key=lambda pair: pair[0])
+
+    removed = len(items) - len(selected)
+    if removed:
+        log(f"Removed {removed} duplicate catalogue record(s) by normalized identity.")
+    return [entry for _, entry in selected]
 
 
 def validate_catalog_entries(entries):
@@ -1420,6 +1679,7 @@ def main():
         legacy_candidates = load_legacy_workshop_registry(workshop_root)
         candidates = merge_candidates(candidates, legacy_candidates)
         attach_local_workshop_files(candidates, workshop_root)
+        candidates = apply_curated_legacy_metadata(candidates, workshop_root)
 
     promoted_names = set()
     for candidate in candidates:
@@ -1435,6 +1695,8 @@ def main():
 
     log(f"Loaded {len(candidates)} seed/community entries.")
     discover_repositories(candidates)
+    if workshop_root:
+        candidates = apply_curated_legacy_metadata(candidates, workshop_root)
 
     # Repository discovery runs after the seed/legacy merge and can add a fresh
     # GitHub candidate for a name we already promoted. Re-apply the curated
@@ -1510,6 +1772,25 @@ def main():
         if str(item.get("id", "")).strip().lower() not in HIDDEN_SYSTEM_CATALOG_IDS
         and normalized_mod_name(item.get("name", "")) not in HIDDEN_SYSTEM_CATALOG_NAMES
     ]
+
+    for item in final_catalog:
+        compatibility = str(item.get("compatibility") or item.get("supportedGameVersion") or "")
+        is_legacy = (
+            "2023" in compatibility.lower()
+            or "legacy" in compatibility.lower()
+            or str(item.get("installMode", "")).casefold() == "modsfolder"
+        )
+        if is_legacy:
+            item["supportedGameVersion"] = "2023 Legacy"
+            item["compatibility"] = "2023 Legacy"
+            item["installMode"] = "ModsFolder"
+            item["installPath"] = ""
+            tags = item.get("tags") if isinstance(item.get("tags"), list) else []
+            if not any(str(tag).casefold() == "2023 legacy" for tag in tags):
+                tags = ["2023 Legacy"] + tags
+            item["tags"] = tags
+
+    final_catalog = deduplicate_catalog_entries(final_catalog)
     final_catalog = sorted(final_catalog, key=lambda item: item["name"].casefold())
     prune_orphan_mirror_files(final_catalog)
     validate_catalog_entries(final_catalog)

@@ -11,12 +11,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/AMT_PrintCamera.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/AMT_PrintCamera.dll",
     "fileName": "AMT_PrintCamera.dll",
-    "installPath": "BepInEx/plugins/AMT_PrintCamera.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 2864128,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "amt-littlebird",
@@ -30,12 +34,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/AMT_LittleBird.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/AMT_LittleBird.dll",
     "fileName": "AMT_LittleBird.dll",
-    "installPath": "BepInEx/plugins/AMT_LittleBird.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 4506112,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "amt-roofracksandlightbars",
@@ -49,12 +57,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/AMT_RoofRacksAndLightBars.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/AMT_RoofRacksAndLightBars.dll",
     "fileName": "AMT_RoofRacksAndLightBars.dll",
-    "installPath": "BepInEx/plugins/AMT_RoofRacksAndLightBars.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 169984,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "amt-sparewheelstraps",
@@ -68,12 +80,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/AMT_SpareWheelStraps.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/AMT_SpareWheelStraps.dll",
     "fileName": "AMT_SpareWheelStraps.dll",
-    "installPath": "BepInEx/plugins/AMT_SpareWheelStraps.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 114688,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "amt-spoilers",
@@ -87,12 +103,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/AMT_Spoilers.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/AMT_Spoilers.dll",
     "fileName": "AMT_Spoilers.dll",
-    "installPath": "BepInEx/plugins/AMT_Spoilers.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 97280,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "legacy-diesel-engines-1-9tdi-edition",
@@ -106,12 +126,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/1.9tdi.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/1.9tdi.dll",
     "fileName": "1.9tdi.dll",
-    "installPath": "BepInEx/plugins/1.9tdi.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 9728,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "m-achievements",
@@ -125,12 +149,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_Achievements.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_Achievements.dll",
     "fileName": "M_Achievements.dll",
-    "installPath": "BepInEx/plugins/M_Achievements.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 1228800,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "additional-rims",
@@ -145,11 +173,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Serenas_Additional_Rims_V1.2.zip",
     "fileName": "Serenas_Additional_Rims_V1.2.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 213304,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "amt",
@@ -163,31 +195,41 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/__AMT.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/__AMT.dll",
     "fileName": "__AMT.dll",
-    "installPath": "BepInEx/plugins/__AMT.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 98304,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "weather2",
     "name": "Advanced Weather",
     "version": "1",
     "author": "SgtJoe",
-    "description": "Adds 6 types of dynamic weather to the game, adds windshield wipers to all cars that you can activate with T, and fixes all issues with time freezing/skipping. Open the Mod Settings menu to customize the chance of each weather type, as well as enable/disable their negative effects.",
+    "description": "Додає шість типів динамічної погоди та двірники для автомобілів. Двірники вмикаються клавішею T; шанси появи погоди й негативні ефекти налаштовуються в Mod Settings.",
     "category": "Graphical",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/WeatherNew.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/weather2/Weather2.dll",
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Weather2.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Weather2.dll",
     "fileName": "Weather2.dll",
-    "installPath": "BepInEx/plugins/Weather2.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 2430464,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Погода",
+      "Двірники"
+    ]
   },
   {
     "id": "ai-traffic",
@@ -201,12 +243,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_AI.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_AI.dll",
     "fileName": "RUNDEN_AI.dll",
-    "installPath": "BepInEx/plugins/RUNDEN_AI.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 71680,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "ammoboxes",
@@ -220,12 +266,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/AmmoBoxes.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/AmmoBoxes.dll",
     "fileName": "AmmoBoxes.dll",
-    "installPath": "BepInEx/plugins/AmmoBoxes.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 9065984,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "askjimmy",
@@ -239,50 +289,66 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/AskJimmy.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/AskJimmy.dll",
     "fileName": "AskJimmy.dll",
-    "installPath": "BepInEx/plugins/AskJimmy.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 3644928,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "attach-everything",
     "name": "Attach EVERYTHING",
     "version": "2.11",
     "author": "Kuri",
-    "description": "Greatly optimized the mod.\nA problem with saves has been fixed. Now attached things retain their state even after reloading the save!\n\nA mod that allows you to attach all items to everything.\n\nIf something is not attachable, try reloading the save\nCan sometimes cause lag, but I'm not sure",
+    "description": "Дозволяє прикріплювати до транспорту й інших об'єктів предмети, які зазвичай не мають точки кріплення. Використовується стандартна дія прикріплення гри (G); якщо предмет не прикріпився, автор радить перезавантажити збереження. На великих конструкціях можливе зниження FPS.",
     "category": "Gameplay",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/attach.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/attach-everything/Kuri_AttachEverything.dll",
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Kuri_AttachEverything.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Kuri_AttachEverything.dll",
     "fileName": "Kuri_AttachEverything.dll",
-    "installPath": "BepInEx/plugins/Kuri_AttachEverything.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 10752,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Кріплення",
+      "Будівництво"
+    ]
   },
   {
     "id": "attach-preview",
     "name": "Attach preview",
     "version": "1.0",
     "author": "RUNDEN",
-    "description": "a little helper mod to make attaching things with G in the right place a little bit easier\n\nit does this by making a little live preview of where the item you're trying to attach will go\n\nit helps if you hold Right Click and move the mouse to the left or right before trying to mount stuff, since then you can see the little ghost preview thing easier.",
+    "description": "Показує напівпрозорий контур місця, куди стане предмет під час прикріплення. Використовуйте стандартне прикріплення G; утримуйте праву кнопку миші та рухайте мишу ліворуч або праворуч, щоб точніше вибрати позицію.",
     "category": "Gameplay",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/preview.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/attach-preview/RUNDEN_ShowPlaceLocation.dll",
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_ShowPlaceLocation.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_ShowPlaceLocation.dll",
     "fileName": "RUNDEN_ShowPlaceLocation.dll",
-    "installPath": "BepInEx/plugins/RUNDEN_ShowPlaceLocation.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 348672,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Кріплення",
+      "Точне розміщення"
+    ]
   },
   {
     "id": "runden-backgroundautosave",
@@ -296,12 +362,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_BackgroundAutosave.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_BackgroundAutosave.dll",
     "fileName": "RUNDEN_BackgroundAutosave.dll",
-    "installPath": "BepInEx/plugins/RUNDEN_BackgroundAutosave.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 10240,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "backpackmod",
@@ -315,12 +385,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/BackpackMod.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/BackpackMod.dll",
     "fileName": "BackpackMod.dll",
-    "installPath": "BepInEx/plugins/BackpackMod.dll",
+    "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 6919680,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "badger-s-rotary-engine",
@@ -334,12 +408,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/BadgersRotary.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/BadgersRotary.dll",
     "fileName": "BadgersRotary.dll",
-    "installPath": "BepInEx/plugins/BadgersRotary.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 2355712,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "badges",
@@ -354,11 +432,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/badges.zip",
     "fileName": "badges.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 7663468,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "barkas-trailer-hitch",
@@ -372,12 +454,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SERENA_BARKASHITCH.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SERENA_BARKASHITCH.dll",
     "fileName": "SERENA_BARKASHITCH.dll",
-    "installPath": "BepInEx/plugins/SERENA_BARKASHITCH.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 8192,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "barkastransporterphyslock",
@@ -391,12 +477,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/BarkasTransporterPhyslock.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/BarkasTransporterPhyslock.dll",
     "fileName": "BarkasTransporterPhyslock.dll",
-    "installPath": "BepInEx/plugins/BarkasTransporterPhyslock.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 12800,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "sossbasketsizes",
@@ -410,12 +500,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SossBasketSizes.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SossBasketSizes.dll",
     "fileName": "SossBasketSizes.dll",
-    "installPath": "BepInEx/plugins/SossBasketSizes.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 3766784,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "beanmg-drive-caravan-mod",
@@ -430,11 +524,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/caravan.zip",
     "fileName": "caravan.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 19169272,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "beefymunkas",
@@ -448,12 +546,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/BeefyMunkas.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/BeefyMunkas.dll",
     "fileName": "BeefyMunkas.dll",
-    "installPath": "BepInEx/plugins/BeefyMunkas.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 5632,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "beetle-trailer-hitch",
@@ -467,12 +569,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SERENA_BEETLEHITCH.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SERENA_BEETLEHITCH.dll",
     "fileName": "SERENA_BEETLEHITCH.dll",
-    "installPath": "BepInEx/plugins/SERENA_BEETLEHITCH.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 6144,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "betteramradio",
@@ -486,12 +592,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/BetterAMRadio.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/BetterAMRadio.dll",
     "fileName": "BetterAMradio.dll",
-    "installPath": "BepInEx/plugins/BetterAMradio.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 5632,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "m-betterenemies",
@@ -505,12 +615,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_BetterEnemies.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_BetterEnemies.dll",
     "fileName": "M_BetterEnemies.dll",
-    "installPath": "BepInEx/plugins/M_BetterEnemies.dll",
+    "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 14848,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "m-betterhandbrake",
@@ -524,12 +638,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_BetterHandbrake.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_BetterHandbrake.dll",
     "fileName": "M_BetterHandbrake.dll",
-    "installPath": "BepInEx/plugins/M_BetterHandbrake.dll",
+    "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 8704,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "better-headlights",
@@ -543,12 +661,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Robin_BetterCarLights.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Robin_BetterCarLights.dll",
     "fileName": "Robin_BetterCarLights.dll",
-    "installPath": "BepInEx/plugins/Robin_BetterCarLights.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 10240,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "m-betterradio",
@@ -562,12 +684,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_BetterRadio.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_BetterRadio.dll",
     "fileName": "M_BetterRadio.dll",
-    "installPath": "BepInEx/plugins/M_BetterRadio.dll",
+    "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 553472,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "better-trabant-sound",
@@ -582,11 +708,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/TrabiSound.zip",
     "fileName": "TrabiSound.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 76027,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "m-bettervehiclephysics",
@@ -600,12 +730,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_BetterVehiclePhysics.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_BetterVehiclePhysics.dll",
     "fileName": "M_BetterVehiclePhysics.dll",
-    "installPath": "BepInEx/plugins/M_BetterVehiclePhysics.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 12800,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "bettercrates-v2",
@@ -619,12 +753,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/BetterCrates.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/BetterCrates.dll",
     "fileName": "BetterCrates.dll",
-    "installPath": "BepInEx/plugins/BetterCrates.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 11776,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "motorbikefix",
@@ -638,12 +776,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/MotorbikeFix.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/MotorbikeFix.dll",
     "fileName": "MotorbikeFix.dll",
-    "installPath": "BepInEx/plugins/MotorbikeFix.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 6144,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "blood-engines-for-the-vw-gold-and-vw-caddy",
@@ -657,12 +799,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Rodney_Dawn_Bloodengine_GOLF.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Rodney_Dawn_Bloodengine_GOLF.dll",
     "fileName": "Rodney_Dawn_Bloodengine_GOLF.dll",
-    "installPath": "BepInEx/plugins/Rodney_Dawn_Bloodengine_GOLF.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 9728,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "blood-engines-mod",
@@ -676,12 +822,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Rodney_Dawn_Bloodengines.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Rodney_Dawn_Bloodengines.dll",
     "fileName": "Rodney_Dawn_Bloodengines.dll",
-    "installPath": "BepInEx/plugins/Rodney_Dawn_Bloodengines.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 10240,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "breakable-rocks",
@@ -695,12 +845,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_BREAKABLE_ROCKS.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_BREAKABLE_ROCKS.dll",
     "fileName": "RUNDEN_BREAKABLE_ROCKS.dll",
-    "installPath": "BepInEx/plugins/RUNDEN_BREAKABLE_ROCKS.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 13824,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "busgut",
@@ -733,12 +887,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/NICULL_Ignition_Barrel.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/NICULL_Ignition_Barrel.dll",
     "fileName": "NICULL_Ignition_Barrel.dll",
-    "installPath": "BepInEx/plugins/NICULL_Ignition_Barrel.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 7168,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "campingtools",
@@ -771,12 +929,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_M_CarBattery.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_M_CarBattery.dll",
     "fileName": "RUNDEN_M_CarBattery.dll",
-    "installPath": "BepInEx/plugins/RUNDEN_M_CarBattery.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 1270784,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "kuri-cardboardboxes",
@@ -790,12 +952,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Kuri_CardboardBoxes.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Kuri_CardboardBoxes.dll",
     "fileName": "Kuri_CardboardBoxes.dll",
-    "installPath": "BepInEx/plugins/Kuri_CardboardBoxes.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 9146880,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "carinfotainmenttext",
@@ -809,12 +975,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/CIT.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/CIT.dll",
     "fileName": "CIT.dll",
-    "installPath": "BepInEx/plugins/CIT.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 8704,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "m-chaosmod",
@@ -828,12 +998,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_ChaosMod.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_ChaosMod.dll",
     "fileName": "M_ChaosMod.dll",
-    "installPath": "BepInEx/plugins/M_ChaosMod.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 54272,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "companycruiser-lethalcompany",
@@ -847,12 +1021,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/CompanyCruiser_LethalCompany.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/CompanyCruiser_LethalCompany.dll",
     "fileName": "CompanyCruiser_LethalCompany.dll",
-    "installPath": "BepInEx/plugins/CompanyCruiser_LethalCompany.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 16808960,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "consistent-odometers",
@@ -866,12 +1044,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/StandardizedOdometers.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/StandardizedOdometers.dll",
     "fileName": "StandardizedOdometers.dll",
-    "installPath": "BepInEx/plugins/StandardizedOdometers.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 5632,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "cozyblankets",
@@ -904,12 +1086,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/cruise.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/cruise.dll",
     "fileName": "cruise.dll",
-    "installPath": "BepInEx/plugins/cruise.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 10752,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "custom-autosave-interavall",
@@ -923,12 +1109,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/CustomAutosaveIntervall.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/CustomAutosaveIntervall.dll",
     "fileName": "CustomAutosaveIntervall.dll",
-    "installPath": "BepInEx/plugins/CustomAutosaveIntervall.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 6144,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "custom-posters",
@@ -943,11 +1133,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/CustomPosters.zip",
     "fileName": "CustomPosters.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 6943045,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "custom-radio-song-skip",
@@ -961,12 +1155,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/skip.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/skip.dll",
     "fileName": "skip.dll",
-    "installPath": "BepInEx/plugins/skip.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 6144,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "custom-tachometer-for-the-golf",
@@ -980,31 +1178,41 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/TachCo.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/TachCo.dll",
     "fileName": "TachCo.dll",
-    "installPath": "BepInEx/plugins/TachCo.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 592384,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "dacia-1300-break",
     "name": "Dacia 1300 Break",
     "version": "1.0",
     "author": "Tumpy_Noodles / RUNDEN",
-    "description": "Dacia Kombi/Wagon!!!! v1.0\nShares parts with normal Dacia except trunk. \nAvailable in automatic and RHD with manuals being a 5 speed. \nRear seat is completely removable and it will snap in the right spot when placed near it by just letting go.  \n\nKnown Issues:\n1. Newly spawned Dacias and Dacia Kombis such as starting car, ai cars, and spawner cars might have the wrong trunk attached. It should be fixed by saving and loading. Naturally spawning cars shouldn't do this.\n2. License plate will rotate downward when reloaded. You can unattach it and reattach it to correct it.\n3. The car will sometimes clip into the ground and suddenly stop, registering as a crash. The normal Dacia does this and is a problem with the base game. The Dacia Kombi has some steps done to mitigate this but it will still happen on rough terrain.\n4. Baskets and possibly other things attached to the back seat will coerge towards the middle of the seat. This is a byproduct of the seat being removeable.",
+    "description": "Додає універсал Dacia 1300 Break зі знімним заднім сидінням, механічною або автоматичною коробкою та правим кермом. Якщо після спавну багажник виглядає неправильно, автор радить зберегтися й завантажити гру знову. Окрема клавіша не потрібна.",
     "category": "Vehicles",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/daciabreak.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/dacia-1300-break/daciabreak.dll",
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/daciabreak.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/daciabreak.dll",
     "fileName": "daciabreak.dll",
-    "installPath": "BepInEx/plugins/daciabreak.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 445952,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Dacia",
+      "Універсали"
+    ]
   },
   {
     "id": "diesel-2101",
@@ -1018,12 +1226,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Rodney_Dawn_Diesel_2101Engine.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Rodney_Dawn_Diesel_2101Engine.dll",
     "fileName": "Rodney_Dawn_Diesel_2101Engine.dll",
-    "installPath": "BepInEx/plugins/Rodney_Dawn_Diesel_2101Engine.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 8192,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "diesel-beetle-engine",
@@ -1037,12 +1249,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Rodney_Dawn_DieselBeetle.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Rodney_Dawn_DieselBeetle.dll",
     "fileName": "Rodney_Dawn_DieselBeetle.dll",
-    "installPath": "BepInEx/plugins/Rodney_Dawn_DieselBeetle.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 8704,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "diesel-engines-remaster",
@@ -1057,11 +1273,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/KuriandMilk_Diesel_engines_Remaster1_0.zip",
     "fileName": "KuriandMilk_Diesel_engines_Remaster1_0.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 799155,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "diesel-swap-mod-legacy",
@@ -1075,12 +1295,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Diesel_Cars_Mod.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Diesel_Cars_Mod.dll",
     "fileName": "Diesel_Cars_Mod.dll",
-    "installPath": "BepInEx/plugins/Diesel_Cars_Mod.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 9216,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "diesel-truck-v8-legacy",
@@ -1094,12 +1318,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/NICULL_DIESEL_TRUCK_V8.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/NICULL_DIESEL_TRUCK_V8.dll",
     "fileName": "NICULL_DIESEL_TRUCK_V8.dll",
-    "installPath": "BepInEx/plugins/NICULL_DIESEL_TRUCK_V8.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 7680,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "diesel-v8-engine-legacy",
@@ -1113,12 +1341,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/dieselv8.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/dieselv8.dll",
     "fileName": "dieselv8.dll",
-    "installPath": "BepInEx/plugins/dieselv8.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 7680,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "dingus",
@@ -1132,12 +1364,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/dingus.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/dingus.dll",
     "fileName": "dingus.dll",
-    "installPath": "BepInEx/plugins/dingus.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 393728,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "dirtifier",
@@ -1151,31 +1387,41 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Dirtifier.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Dirtifier.dll",
     "fileName": "Dirtifier.dll",
-    "installPath": "BepInEx/plugins/Dirtifier.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 6144,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "dropcamtweak",
     "name": "DropCamTweak",
     "version": "1.0",
     "author": "user-m89o8bivor",
-    "description": "DropCam is a \"Hidden Camera\" that initially spawns exactly where your in-game camera is. This mod tweaks the way it behaves depending on which keys you hold before enabling it",
+    "description": "Налаштовує поведінку прихованої DropCam: камера спочатку з'являється в точці поточного ігрового огляду, а її поведінка залежить від клавіш, затиснутих перед активацією. Точну комбінацію клавіш архівний запис не документує.",
     "category": "Gameplay",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/dropcam.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/dropcamtweak/DropCamTweak.dll",
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/DropCamTweak.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/DropCamTweak.dll",
     "fileName": "DropCamTweak.dll",
-    "installPath": "BepInEx/plugins/DropCamTweak.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 10752,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Камера",
+      "Фото"
+    ]
   },
   {
     "id": "ducktail-spoiler-for-ladas",
@@ -1189,12 +1435,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_LADA_SPOILER.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_LADA_SPOILER.dll",
     "fileName": "RUNDEN_LADA_SPOILER.dll",
-    "installPath": "BepInEx/plugins/RUNDEN_LADA_SPOILER.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 7680,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "electric-motors-mod",
@@ -1209,11 +1459,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/electric.zip",
     "fileName": "electric.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 1292950,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "elon-musk",
@@ -1228,30 +1482,40 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Elon Musk.zip",
     "fileName": "Elon Musk.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 298938,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "eternal-day-time",
     "name": "Eternal day time",
     "version": "1.0",
     "author": "Zorkind",
-    "description": "imagine the planet stopped spinning and that caused the apocalypses heheh or whatever\n\nMight spawn 99999 UFO's or something. Have fun! Its a bug\n\n If its still turns night, reload your save. Its a bug too",
+    "description": "Фіксує денний час і прибирає звичайний перехід до ночі. Окремої клавіші керування немає; якщо зміна не застосувалася, автор радить перезавантажити збереження.",
     "category": "LEGACY",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/daycycle.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/eternal-day-time/daycycle.dll",
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/daycycle.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/daycycle.dll",
     "fileName": "daycycle.dll",
-    "installPath": "BepInEx/plugins/daycycle.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 5120,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Час",
+      "День"
+    ]
   },
   {
     "id": "exploding-cacti-in-tld",
@@ -1265,12 +1529,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/coolgamer553_exploding_cacti.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/coolgamer553_exploding_cacti.dll",
     "fileName": "coolgamer553_exploding_cacti.dll",
-    "installPath": "BepInEx/plugins/coolgamer553_exploding_cacti.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 6656,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "explosives-mod",
@@ -1285,11 +1553,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Explosives_Mod.zip",
     "fileName": "Explosives_Mod.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 16282282,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "badgesextra",
@@ -1304,11 +1576,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/badgesextra.zip",
     "fileName": "badgesextra.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 7453905,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "rundenextrafoodmod",
@@ -1322,12 +1598,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundenExtraFoodMod.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundenExtraFoodMod.dll",
     "fileName": "RundenExtraFoodMod.dll",
-    "installPath": "BepInEx/plugins/RundenExtraFoodMod.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 2419200,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "sabi-fastwalk",
@@ -1341,12 +1621,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SABI_fastwalk.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SABI_fastwalk.dll",
     "fileName": "SABI_fastwalk.dll",
-    "installPath": "BepInEx/plugins/SABI_fastwalk.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 5120,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "fastpedal",
@@ -1360,12 +1644,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/FASTPEDAL.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/FASTPEDAL.dll",
     "fileName": "FASTPEDAL.dll",
-    "installPath": "BepInEx/plugins/FASTPEDAL.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 4608,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "firepack",
@@ -1398,31 +1686,16 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/FlexibleFuelVehicles.dll",
     "fileName": "FlexibleFuelVehicles.dll",
-    "installPath": "BepInEx/plugins/FlexibleFuelVehicles.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 10752,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "flexiblefuelvehicles-a6e241f3",
-    "name": "Flexible Fuel Vehicles",
-    "version": "1.3",
-    "author": "PPSz",
-    "description": "Adds alternative fuels, alcohol for gas (two-stroke included) engines and oil for diesel engines\n- Alcohol burns 50% faster than gas and oil burns twice as fast as diesel\n- Fluids can be mixed in any proportion without performance reduction\n- Fuel consumption will change proportionally to the amount of alternative fuel in the mix\n- Two-stroke engines still require 3% oil in the mix, but oil will burn faster when used with alcohol",
-    "category": "QOL",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/FlexibleFuelVehicles.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/flexiblefuelvehicles-a6e241f3/FlexibleFuelVehicles.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/FlexibleFuelVehicles.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/FlexibleFuelVehicles.dll",
-    "fileName": "FlexibleFuelVehicles.dll",
-    "installPath": "BepInEx/plugins/FlexibleFuelVehicles.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 10752,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "serena-fuckoffcactus",
@@ -1436,12 +1709,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SERENA_FUCKOFFCACTUS.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SERENA_FUCKOFFCACTUS.dll",
     "fileName": "SERENA_FUCKOFFCACTUS.dll",
-    "installPath": "BepInEx/plugins/SERENA_FUCKOFFCACTUS.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 6656,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "fuelguages",
@@ -1456,11 +1733,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/FuelGuages.zip",
     "fileName": "FuelGuages.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 2842870,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "fueltankseditor",
@@ -1474,31 +1755,16 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/FuelTanksEditor.dll",
     "fileName": "FuelTanksEditor.dll",
-    "installPath": "BepInEx/plugins/FuelTanksEditor.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 9216,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "fueltankseditor-82608bb7",
-    "name": "Fuel Tanks Editor",
-    "version": "1.0",
-    "author": "PPSz",
-    "description": "Restart the game after changing values in mod menu (*M* key)\nThis mod allows you to set the max amount of fuel in a tank for cars without detachable fuel tanks\nBefore reaching 1000 km, you can't set more than double the default value",
-    "category": "QOL",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/FuelTanksEditor.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/fueltankseditor-82608bb7/FuelTanksEditor.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/FuelTanksEditor.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/FuelTanksEditor.dll",
-    "fileName": "FuelTanksEditor.dll",
-    "installPath": "BepInEx/plugins/FuelTanksEditor.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 9216,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "fugitive",
@@ -1512,31 +1778,16 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Fugitive.dll",
     "fileName": "Fugitive.dll",
-    "installPath": "BepInEx/plugins/Fugitive.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 5120,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "fugitive-0fa717a8",
-    "name": "Fugitive Mod",
-    "version": "1",
-    "author": "SgtJoe",
-    "description": "The AI police will now pursue you relentlessly as long as you're in a vehicle!\nTHIS MOD REQUIRES 'AI TRAFFIC' (RUNDEN_AI.DLL)",
-    "category": "Mods of Mods",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Fugitive.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/fugitive-0fa717a8/Fugitive.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Fugitive.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Fugitive.dll",
-    "fileName": "Fugitive.dll",
-    "installPath": "BepInEx/plugins/Fugitive.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 5120,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "runden-gangster-bunny",
@@ -1550,12 +1801,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_GANGSTER_BUNNY.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_GANGSTER_BUNNY.dll",
     "fileName": "RUNDEN_GANGSTER_BUNNY.dll",
-    "installPath": "BepInEx/plugins/RUNDEN_GANGSTER_BUNNY.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 9216,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "m-gaugetanksync",
@@ -1569,38 +1824,23 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_GaugeTankSync.dll",
     "fileName": "M_GaugeTankSync.dll",
-    "installPath": "BepInEx/plugins/M_GaugeTankSync.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 6144,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "m-gaugetanksync-c08f4ed1",
-    "name": "Gauge Tank Sync",
-    "version": "1.0.0",
-    "author": "M-",
-    "description": "Small mod that syncs the vanilla vehicle fuel gauges max value with the size of the fuel tank, allowing you to have accurate fuel readings with a gauge from a different vehicle",
-    "category": "QOL",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/GaugeTankSync.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-gaugetanksync-c08f4ed1/M_GaugeTankSync.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_GaugeTankSync.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_GaugeTankSync.dll",
-    "fileName": "M_GaugeTankSync.dll",
-    "installPath": "BepInEx/plugins/M_GaugeTankSync.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6144,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "kuri-ares-gaz24volga",
     "name": "GAZ-24 - Volga",
     "version": "1.0",
     "author": "Ares, Kuri, Jessica",
-    "description": "I barely fixed it, but now it\nfully replaces 2101,\ndon't want to suffer with\nparts mismatching and so on\n\n\nIt's GAZ-24 -Volga-, another Soviet car.\nI haven't checked compatibility with AI TRAFFIC,\nbut it doesn't conflict critically with Sabi's hoods.\nIt has a large number of flaws, well, you'll have to excuse me.\nI was hesitant to release it for a long time and finally did it.",
+    "description": "Додає ГАЗ-24 «Волга»; у цій версії мод повністю замінює ВАЗ-2101. Автор попереджає про недоліки моделі та можливі несумісності з окремими модами трафіку. Окрема клавіша не потрібна.",
     "category": "Vehicles",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/kuri-ares-gaz24volga/Kuri_Ares_GAZ24Volga.zip",
@@ -1608,11 +1848,17 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Kuri_Ares_GAZ24Volga.zip",
     "fileName": "Kuri_Ares_GAZ24Volga.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 4164343,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Волга",
+      "Автомобілі"
+    ]
   },
   {
     "id": "getdrunk",
@@ -1626,31 +1872,16 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/GetDrunk.dll",
     "fileName": "GetDrunk.dll",
-    "installPath": "BepInEx/plugins/GetDrunk.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 8192,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "getdrunk-fcd7df71",
-    "name": "Get Drunk",
-    "version": "2",
-    "author": "SgtJoe",
-    "description": "Drinking alcohol will now make you get drunk and eventually fall asleep, bypassing the cooldown.",
-    "category": "Gameplay",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/GetDrunk.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/getdrunk-fcd7df71/GetDrunk.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/GetDrunk.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/GetDrunk.dll",
-    "fileName": "GetDrunk.dll",
-    "installPath": "BepInEx/plugins/GetDrunk.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 8192,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "poptires",
@@ -1664,12 +1895,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/PopTires.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/PopTires.dll",
     "fileName": "PopTires.dll",
-    "installPath": "BepInEx/plugins/PopTires.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 6144,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "gunslinger",
@@ -1684,49 +1919,40 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Gunslinger.zip",
     "fileName": "Gunslinger.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 233378,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "gunslinger-a995dbf2",
-    "name": "Gunslinger Gear",
-    "version": "1",
-    "author": "SgtJoe",
-    "description": "Allows you to carry all five weapon types in the game including ammo without taking up inventory space. This mod is highly hotkey based, check the rest of the description.\nPressing these keys will allow equip/holster the following:\n5 - Revolver\n6 - Shotgun\n7 - BB Gun\n8 - AK\n9 - AK Magazine\n0 - Melee Weapon\nTo access the belt and bandolier ammo reserves, look down at them until you see a number pop up on screen, then you can fill/empty them like normal ammo boxes.\nAll keybinds are customizable in the mod settings, where you can enable/disable certain equipment as well.",
-    "category": "weapons",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Gunslinger.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/gunslinger-a995dbf2/Gunslinger.zip",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Gunslinger.zip",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Gunslinger.zip",
-    "fileName": "Gunslinger.zip",
-    "installPath": "",
-    "installMode": "GameRoot",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 233378,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "serena-gutted-ikarus",
     "name": "Gutted Ikarus",
     "version": "1.0",
     "author": "Jessica",
-    "description": "This removes the whole interior of the Ikarus 260 & 280 buses and adds physlock to the entire interior space, allowing you to store or build whatever you want inside of the buses without it being able to move!\nDue to how this mod was made, the button under the front bumper is now invisible, but it is still there and can still be used to open the door.",
+    "description": "Прибирає салон автобуса Ikarus 260/280 та додає фізичне закріплення внутрішнього простору, щоб предмети й побудовані конструкції не рухалися. Кнопка під переднім бампером залишається на місці, хоча її не видно.",
     "category": "Vehicles",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/guttedikarus.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/serena-gutted-ikarus/SERENA_GUTTED_IKARUS.dll",
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SERENA_GUTTED_IKARUS.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SERENA_GUTTED_IKARUS.dll",
     "fileName": "SERENA_GUTTED_IKARUS.dll",
-    "installPath": "BepInEx/plugins/SERENA_GUTTED_IKARUS.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 7168,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Автобуси",
+      "Транспорт"
+    ]
   },
   {
     "id": "hs480",
@@ -1740,31 +1966,16 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/HS480.dll",
     "fileName": "HS480.dll",
-    "installPath": "BepInEx/plugins/HS480.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 8704,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "hs480-2d636f8f",
-    "name": "Hall-Scott 480 Peterbilt truck engine",
-    "version": "?",
-    "author": "Molly_Dawn",
-    "description": "This mod adds the Hall-Scott 480 Peterbilt truck engine (1940-1950's) as a possible spawn replacement for the bus engine.\n\n(currently uses ikarus engine model and modified vanilla sounds)\n\nThis engine is meant to be slow, but powerful. Due to the torque it may be somewhat faster than the ikarus engine in some cases (uphill) but otherwise should be more or less the same speed, just noticeably more torque.  Uses more oil and fuel to balance it.\n\nRuns on Gasoline,  This is one of the largest gasoline engines ever built, also one of the last gasoline big truck engines, before all truck manufacturers switched to more economical diesel engines.",
-    "category": "Engines",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/HS480-min.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/hs480-2d636f8f/HS480.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/HS480.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/HS480.dll",
-    "fileName": "HS480.dll",
-    "installPath": "BepInEx/plugins/HS480.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 8704,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "hc1",
@@ -1778,12 +1989,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/hc1.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/hc1.dll",
     "fileName": "hc1.dll",
-    "installPath": "BepInEx/plugins/hc1.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 9216,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "runden-snowman-hardcoree",
@@ -1797,12 +2012,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_Snowman_HARDCOREE.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_Snowman_HARDCOREE.dll",
     "fileName": "RUNDEN_Snowman_HARDCOREE.dll",
-    "installPath": "BepInEx/plugins/RUNDEN_Snowman_HARDCOREE.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 7622144,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "hardcorestart",
@@ -1816,12 +2035,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/HardcoreStart.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/HardcoreStart.dll",
     "fileName": "HardcoreStart.dll",
-    "installPath": "BepInEx/plugins/HardcoreStart.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 6656,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "rodney-dawn-carryweight2",
@@ -1835,31 +2058,16 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Rodney_Dawn_Carryweight2.dll",
     "fileName": "Rodney_Dawn_Carryweight2.dll",
-    "installPath": "BepInEx/plugins/Rodney_Dawn_Carryweight2.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 4608,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "rodney-dawn-carryweight2-7e72355d",
-    "name": "Higher Carryweight",
-    "version": "0.0.1A",
-    "author": "Rodney Dawn",
-    "description": "You are now very stronk and can lift so much weight!",
-    "category": "QOL",
-    "imageUrl": "",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/rodney-dawn-carryweight2-7e72355d/Rodney_Dawn_Carryweight2.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Rodney_Dawn_Carryweight2.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Rodney_Dawn_Carryweight2.dll",
-    "fileName": "Rodney_Dawn_Carryweight2.dll",
-    "installPath": "BepInEx/plugins/Rodney_Dawn_Carryweight2.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 4608,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "serena-caddyhitch",
@@ -1873,12 +2081,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SERENA_CADDYHITCH.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SERENA_CADDYHITCH.dll",
     "fileName": "SERENA_CADDYHITCH.dll",
-    "installPath": "BepInEx/plugins/SERENA_CADDYHITCH.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 8192,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "hud-odometer",
@@ -1892,31 +2104,16 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Hud_Odometer.dll",
     "fileName": "Hud_Odometer.dll",
-    "installPath": "BepInEx/plugins/Hud_Odometer.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 6656,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "hud-odometer-3d39c496",
-    "name": "Hud Odometer",
-    "version": "1.0",
-    "author": "QuantumRage",
-    "description": "Simple HUD display that tracks distance from the starter house",
-    "category": "QOL",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/hud_odometer.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/hud-odometer-3d39c496/Hud_Odometer.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Hud_Odometer.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Hud_Odometer.dll",
-    "fileName": "Hud_Odometer.dll",
-    "installPath": "BepInEx/plugins/Hud_Odometer.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6656,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "humandrivers",
@@ -1930,12 +2127,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/HumanDrivers.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/HumanDrivers.dll",
     "fileName": "HumanDrivers.dll",
-    "installPath": "BepInEx/plugins/HumanDrivers.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 17408,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "hyperzine-2-0",
@@ -1949,12 +2150,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Hyperzine_2.0.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Hyperzine_2.0.dll",
     "fileName": "Hyperzine_2.0.dll",
-    "installPath": "BepInEx/plugins/Hyperzine_2.0.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 6144,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "radioignition",
@@ -1968,12 +2173,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RadioIgnition.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RadioIgnition.dll",
     "fileName": "RadioIgnition.dll",
-    "installPath": "BepInEx/plugins/RadioIgnition.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 4608,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "rundenhandbrake",
@@ -1987,12 +2196,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundenHandbrake.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundenHandbrake.dll",
     "fileName": "RundenHandbrake.dll",
-    "installPath": "BepInEx/plugins/RundenHandbrake.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 9216,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "runden-indicators",
@@ -2006,12 +2219,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_INDICATORS.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_INDICATORS.dll",
     "fileName": "RUNDEN_INDICATORS.dll",
-    "installPath": "BepInEx/plugins/RUNDEN_INDICATORS.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 9728,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "industrial-diesel-v8",
@@ -2026,11 +2243,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Industrial_Diesel_V8.zip",
     "fileName": "Industrial_Diesel_V8.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 1811843,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "informativeradio",
@@ -2045,30 +2266,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/InformativeRadio.zip",
     "fileName": "InformativeRadio.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 88190,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "informativeradio-57a530a3",
-    "name": "Informative Radio",
-    "version": "1",
-    "author": "SgtJoe",
-    "description": "The black FM/AM radio will now have a digital display that tells you the current frequency, station name, and song title. You can customize the display color in the mod settings menu.",
-    "category": "Items",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/InformativeRadio.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/informativeradio-57a530a3/InformativeRadio.zip",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/InformativeRadio.zip",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/InformativeRadio.zip",
-    "fileName": "InformativeRadio.zip",
-    "installPath": "",
-    "installMode": "GameRoot",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 88190,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "iteminspector",
@@ -2082,31 +2288,16 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/ItemInspector.dll",
     "fileName": "ItemInspector.dll",
-    "installPath": "BepInEx/plugins/ItemInspector.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 39424,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "iteminspector-8a82b7b9",
-    "name": "Item Inspector",
-    "version": "2",
-    "author": "SgtJoe",
-    "description": "Adds a magnifying glass which you can equip with Tab and then left click while aiming at an item to display helpful information such as condition, weight, engine fuel, radiator cooling power, paint can color, and more! Has a 40% chance to replace the flat flashlight. Has a Mod Config option to display item names as they appear in the Spawner.",
-    "category": "Items",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/ItemInspector.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/iteminspector-8a82b7b9/ItemInspector.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/ItemInspector.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/ItemInspector.dll",
-    "fileName": "ItemInspector.dll",
-    "installPath": "BepInEx/plugins/ItemInspector.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 39424,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "karabiner",
@@ -2120,31 +2311,16 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Karabiner.dll",
     "fileName": "Karabiner.dll",
-    "installPath": "BepInEx/plugins/Karabiner.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 219136,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "karabiner-13c09803",
-    "name": "Karabiner",
-    "version": "1.6",
-    "author": "PPSz",
-    "description": "Karabiner, also known as Kar98k, is a powerful bolt-action rifle that's a must-have in a wasteland\n- It has a chance to replace the vanilla BB Gun\n- It has ammo capacity of 5 bullets\n- There's a chance to get a sniper variant with working scope\n- Should be compatible with RUNDEN Updated Iron sight Mod and SgtJoe's Sniper",
-    "category": "weapons",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Karabiner.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/karabiner-13c09803/Karabiner.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Karabiner.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Karabiner.dll",
-    "fileName": "Karabiner.dll",
-    "installPath": "BepInEx/plugins/Karabiner.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 219136,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "karl",
@@ -2158,12 +2334,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/karl.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/karl.dll",
     "fileName": "karl.dll",
-    "installPath": "BepInEx/plugins/karl.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 120832,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "killenger-attachableweapons",
@@ -2177,12 +2357,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Killenger_AttachableWeapons.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Killenger_AttachableWeapons.dll",
     "fileName": "Killenger_AttachableWeapons.dll",
-    "installPath": "BepInEx/plugins/Killenger_AttachableWeapons.dll",
+    "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 401920,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "killenger-autopilot",
@@ -2196,12 +2380,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Killenger_Autopilot.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Killenger_Autopilot.dll",
     "fileName": "Killenger_Autopilot.dll",
-    "installPath": "BepInEx/plugins/Killenger_Autopilot.dll",
+    "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 942080,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "killenger-hoodsandspoilers",
@@ -2215,12 +2403,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Killenger_HoodsAndSpoilers.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Killenger_HoodsAndSpoilers.dll",
     "fileName": "Killenger_HoodsAndSpoilers.dll",
-    "installPath": "BepInEx/plugins/Killenger_HoodsAndSpoilers.dll",
+    "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 119808,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "killenger-optimizations",
@@ -2234,12 +2426,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Killenger_Optimizations.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Killenger_Optimizations.dll",
     "fileName": "Killenger_Optimizations.dll",
-    "installPath": "BepInEx/plugins/Killenger_Optimizations.dll",
+    "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 111616,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "killenger-roadrage",
@@ -2253,12 +2449,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Killenger_RoadRage.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Killenger_RoadRage.dll",
     "fileName": "Killenger_RoadRage.dll",
-    "installPath": "BepInEx/plugins/Killenger_RoadRage.dll",
+    "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 888832,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "killenger-customengines",
@@ -2272,12 +2472,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Killenger_CustomEngines.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Killenger_CustomEngines.dll",
     "fileName": "Killenger_CustomEngines.dll",
-    "installPath": "BepInEx/plugins/Killenger_CustomEngines.dll",
+    "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 1178112,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "kuri-oilguage",
@@ -2292,30 +2496,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Kuri_OilGuage.zip",
     "fileName": "Kuri_OilGuage.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 137653,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "kuri-oilguage-62ec6f7b",
-    "name": "Kuri Oil Gauge",
-    "version": "1.4",
-    "author": "Kuri",
-    "description": "Adds some new oil gauges to the game.",
-    "category": "Items",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Kuri_OilGauge.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/kuri-oilguage-62ec6f7b/Kuri_OilGuage.zip",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Kuri_OilGuage.zip",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Kuri_OilGuage.zip",
-    "fileName": "Kuri_OilGuage.zip",
-    "installPath": "",
-    "installMode": "GameRoot",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 137653,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "kuri-qol",
@@ -2329,12 +2518,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Kuri_RandomContainer.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Kuri_RandomContainer.dll",
     "fileName": "Kuri_RandomContainer.dll",
-    "installPath": "BepInEx/plugins/Kuri_QoL.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 17920,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "kuri-fueltanks",
@@ -2348,12 +2541,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Kuri_FuelTanks.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Kuri_FuelTanks.dll",
     "fileName": "Kuri_FuelTanks.dll",
-    "installPath": "BepInEx/plugins/Kuri_FuelTanks.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 10240,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "kuri-portableradio",
@@ -2368,18 +2565,22 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Kuri_PortableRadio.zip",
     "fileName": "Kuri_PortableRadio.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 667920,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "2107",
     "name": "LADA VAZ 2107",
     "version": "0.99917738725572873673873",
     "author": "anonymous",
-    "description": "Adds the Lada 2107 to the game.",
+    "description": "Додає до гри класичний седан LADA VAZ 2107. Автомобіль з'являється як транспортна знахідка; окремої клавіші керування модом немає.",
     "category": "Vehicles",
     "imageUrl": "",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/2107/2107.zip",
@@ -2387,11 +2588,17 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/2107.zip",
     "fileName": "2107.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 707181,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Lada",
+      "Автомобілі"
+    ]
   },
   {
     "id": "ladder",
@@ -2405,12 +2612,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/ladder.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/ladder.dll",
     "fileName": "ladder.dll",
-    "installPath": "BepInEx/plugins/ladder.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 9728,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "lampost-mod",
@@ -2424,12 +2635,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Lampost_MOD.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Lampost_MOD.dll",
     "fileName": "Lampost_MOD.dll",
-    "installPath": "BepInEx/plugins/Lampost_MOD.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 7680,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "sabi-less-violent-crashes",
@@ -2443,12 +2658,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SABI_less_violent_crashes.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SABI_less_violent_crashes.dll",
     "fileName": "SABI_less_violent_crashes.dll",
-    "installPath": "BepInEx/plugins/SABI_less_violent_crashes.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 7680,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "plateprinter",
@@ -2463,30 +2682,40 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/PlatePrinter.zip",
     "fileName": "PlatePrinter.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 339518,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "limited-paint-palette",
     "name": "Limited Paint Palette",
     "version": "1.0.0",
     "author": "Soss",
-    "description": "This mod replaces the endless vanilla spray paint color range with a curated palette of 9 main colors, each with pale and dark variants plus white, gray and black; for a total of 30 colors.",
+    "description": "Замінює необмежену палітру балончиків на набір із 30 підібраних кольорів: дев'ять базових із світлими й темними відтінками, а також білий, сірий і чорний. Окрема клавіша не потрібна.",
     "category": "Gameplay",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/TLD_Limited_Paint_Palette_Mod_Minia.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/limited-paint-palette/Limited_Paint_Palette.dll",
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Limited_Paint_Palette.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Limited_Paint_Palette.dll",
     "fileName": "Limited_Paint_Palette.dll",
-    "installPath": "BepInEx/plugins/Limited_Paint_Palette.dll",
+    "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 6144,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Фарбування",
+      "Кольори"
+    ]
   },
   {
     "id": "liquiddistiller",
@@ -2500,12 +2729,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/LiquidDistiller.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/LiquidDistiller.dll",
     "fileName": "LiquidDistiller.dll",
-    "installPath": "BepInEx/plugins/LiquidDistiller.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 11264,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "longhauloverhaul-1-0-0",
@@ -2520,30 +2753,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/LongHaulOverhaul_1.0.0.zip",
     "fileName": "LongHaulOverhaul_1.0.0.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 858748,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "longhauloverhaul-1-0-0-48549ded",
-    "name": "Long Haul Overhaul",
-    "version": "1.1.8",
-    "author": "QuantumRage, Wisher",
-    "description": "fixing The Long Drive one haul at a time.\n\nFeatures:\n\nSway Reduction\nCuts down trailer sway for steady towing.\nDynamic and configurable stabilization.\n\nTrailer Brakes\nAdds brake support to trailers.\nSyncs with tow car brakes or a custom keybind.\n\nTraction Control\nBoosts traction to reduce wheel slip.\nGrip adjusts based on slip, with configurable settings.\n\nAuto-Shift Fixes\nImproves auto-shift for smoother gear changes.\nIncludes RPM Target and Max Torque modes, fully adjustable.\n\nMiscellaneous\nIncludes many additional small fixes and tweaks.\n\n Possible Future Features:\n\nBike stabilization and fixes.\nSync fuel/oil gauges with tank or engine size.\nOptional trip meter syncing for distance driven.\nHose/siphon fixes (because its a mess).\nMultiple config presets for custom setups.",
-    "category": "Vehicles",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/LongHaulOverhaul_1.0.0.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/longhauloverhaul-1-0-0-48549ded/LongHaulOverhaul_1.0.0.zip",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/LongHaulOverhaul_1.0.0.zip",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/LongHaulOverhaul_1.0.0.zip",
-    "fileName": "LongHaulOverhaul_1.0.0.zip",
-    "installPath": "",
-    "installMode": "GameRoot",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 858748,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "policemod",
@@ -2558,11 +2776,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/PoliceMod.zip",
     "fileName": "PoliceMod.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 249113,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "kuriandmilk-luxury-golf-engines-1124",
@@ -2577,30 +2799,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/KuriAndMilk_Luxury_golf_engines_1124.zip",
     "fileName": "KuriAndMilk_Luxury_golf_engines_1124.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 463379,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "m-ultitool-2023-legacy",
-    "name": "M-ultiTool (2023 Legacy)",
-    "version": "SpawnerTLD 2.5.0",
-    "author": "M-",
-    "description": "Classic M-/SpawnerTLD lineage for the 2023-era TLDLoader runtime. This exact DLL is preserved from the verified WorkshopTLDMods legacy mirror.",
-    "category": "LEGACY",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/spawneresc.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-ultitool-2023-legacy/SpawnerTLD.dll",
-    "fallbackUrl": "",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/WorkshopDatabase8.6/Workshop",
-    "fileName": "SpawnerTLD.dll",
-    "installPath": "",
-    "installMode": "ModsFolder",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 39424,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": false
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "m-ultitool-2024-test",
@@ -2633,12 +2840,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_BucketVisibleFluid.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_BucketVisibleFluid.dll",
     "fileName": "RUNDEN_BucketVisibleFluid.dll",
-    "installPath": "BepInEx/plugins/RUNDEN_BucketVisibleFluid.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 9216,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "bowrepair",
@@ -2710,30 +2921,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Medkit.zip",
     "fileName": "Medkit.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 267851,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "medkit-ff31bcec",
-    "name": "Medkit",
-    "version": "1",
-    "author": "SgtJoe",
-    "description": "Consume this item to heal all your wounds! Has a 10% chance to replace bacon.",
-    "category": "Items",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Medkit.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/medkit-ff31bcec/Medkit.zip",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Medkit.zip",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Medkit.zip",
-    "fileName": "Medkit.zip",
-    "installPath": "",
-    "installMode": "GameRoot",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 267851,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "moddersgeartoolbox",
@@ -2767,11 +2963,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/BarkasModnull.zip",
     "fileName": "BarkasModnull.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 1062090,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "morefridges",
@@ -2786,11 +2986,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/MoreFridges.zip",
     "fileName": "MoreFridges.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 40562,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "m-moreufos",
@@ -2804,50 +3008,41 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_MoreUFOs.dll",
     "fileName": "M_MoreUFOs.dll",
-    "installPath": "BepInEx/plugins/M_MoreUFOs.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 23552,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "m-moreufos-f6d788be",
-    "name": "MoreUFOs",
-    "version": "1.3.0",
-    "author": "M-",
-    "description": "Is the vanilla green UFO too boring? Have some more!\n\nAdds six new UFO types including the red UFO\n\nIf you have the red UFO mod, I recommend uninstalling it as you'll get the red UFO more often than you should otherwise\n\nCurrent available colours:\n- Red\n- Yellow\n- Magenta\n- Pink, white and blue\n- Blue\n- Brown",
-    "category": "Gameplay",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/MoreUFOs.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-moreufos-f6d788be/M_MoreUFOs.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_MoreUFOs.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_MoreUFOs.dll",
-    "fileName": "M_MoreUFOs.dll",
-    "installPath": "BepInEx/plugins/M_MoreUFOs.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 23552,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "rundenmountanywhere",
     "name": "Mount Anywhere Mod",
     "version": "1.3",
     "author": "RUNDEN, Ghaleas",
-    "description": "Mount anywhere mod has been altered to function again after the most recent update, however the behavior is now slightly different, to mount items in different slots, hold F and let the bar fill and then drain completely, then release F again.\n\nCredits go to Ghaleas for the fix, credits for the original mod go to Runden",
+    "description": "Дозволяє монтувати предмети в альтернативні слоти. Утримуйте F, дочекайтеся повного заповнення індикатора та його повного спорожнення, після чого відпустіть F. Це класична версія для TLDLoader 2023.",
     "category": "Vehicles",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/mountanywhere.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/rundenmountanywhere/RundenMountAnywhere.dll",
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundenMountAnywhere.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundenMountAnywhere.dll",
     "fileName": "RundenMountAnywhere.dll",
-    "installPath": "BepInEx/plugins/RundenMountAnywhere.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 6656,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Кріплення",
+      "Будівництво"
+    ]
   },
   {
     "id": "mount-anything",
@@ -2881,11 +3076,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_MPH_Mod.zip",
     "fileName": "RUNDEN_MPH_Mod.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 1016848,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "uhhhh-mod-that-lets-you-engine",
@@ -2899,12 +3098,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/uhhhh_mod_that_lets_you_engine.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/uhhhh_mod_that_lets_you_engine.dll",
     "fileName": "uhhhh_mod_that_lets_you_engine.dll",
-    "installPath": "BepInEx/plugins/uhhhh_mod_that_lets_you_engine.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 11264,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "serenas-msc-tires",
@@ -2919,11 +3122,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Serenas_MSC_Tires.zip",
     "fileName": "Serenas_MSC_Tires.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 2049404,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "m-nitrous",
@@ -2937,50 +3144,41 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_Nitrous.dll",
     "fileName": "M_Nitrous.dll",
-    "installPath": "BepInEx/plugins/M_Nitrous.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 730624,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "m-nitrous-87526255",
-    "name": "Nitrous",
-    "version": "1.1.3",
-    "author": "M-",
-    "description": "Features:\n- 5 sizes of nitrous bottles, replacing the soda siphon\n- Size is put on the bottom of the bottle. 1 is smallest, 5 is biggest\n- Like the turbo mod you can mount the bottle, except you can mount it anywhere on, or anything attached to the car\n- Nitrous key is **R** by default but can be configured in the mod settings (M key > Find 'Nitrous' > Settings)\n- It increases engine power, boosts the RPMs a little bit for some more initial oomph\n- While active it also increases fuel consumption and temperature\n- Bottles drain at a constant rate, with drain being evenly distributed across any mounted bottles\n- Bottle size only affects capacity, not boost amount. A size 1 bottle will provide the same boost as a size 5, just for less overall time\n- Each mounted bottle adds more boost, but it's not just a x2 for each bottle, you'll hit a point of diminishing returns after a certain number (idk what) to keep it balanced\n- Blue smoke is emitted from the car when nitrous is active\n- Gas hiss noise when nitrous is active\n- Look at a tank to show how much is left",
-    "category": "Items",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M_Nitrous.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-nitrous-87526255/M_Nitrous.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_Nitrous.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_Nitrous.dll",
-    "fileName": "M_Nitrous.dll",
-    "installPath": "BepInEx/plugins/M_Nitrous.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 730624,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "no-buns",
     "name": "No Bunny's (FPS Increase)",
     "version": "1.0",
     "author": "FreakShow",
-    "description": "- Disables the bunny spawning script so new bunnies will not spawn in.\n- Already spawned bunnies will not be deleted. :'( \n- Helps with FPS. Especially on lower end machines.",
+    "description": "Вимикає появу нових кроликів і зменшує навантаження на гру. Уже наявні у світі кролики не видаляються. Окрема клавіша не потрібна.",
     "category": "NPC",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/no_buns.png?inline=false",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/no-buns/no_buns.dll",
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/no_buns.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/no_buns.dll",
     "fileName": "no_buns.dll",
-    "installPath": "BepInEx/plugins/no_buns.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 5632,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Продуктивність",
+      "FPS"
+    ]
   },
   {
     "id": "nogc",
@@ -2994,12 +3192,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/NoGC.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/NoGC.dll",
     "fileName": "NoGC.dll",
-    "installPath": "BepInEx/plugins/NoGC.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 5632,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "nosleepcooldown",
@@ -3013,12 +3215,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/NoSleepCooldown.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/NoSleepCooldown.dll",
     "fileName": "NoSleepCooldown.dll",
-    "installPath": "BepInEx/plugins/NoSleepCooldown.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 5120,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "no-tumbleweeds",
@@ -3032,12 +3238,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/No_TumbleWeeds.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/No_TumbleWeeds.dll",
     "fileName": "No_TumbleWeeds.dll",
-    "installPath": "BepInEx/plugins/No_TumbleWeeds.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 8192,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "rundennoconsole",
@@ -3051,12 +3261,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDENnoconsole.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDENnoconsole.dll",
     "fileName": "RUNDENnoconsole.dll",
-    "installPath": "BepInEx/plugins/RUNDENnoconsole.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 5632,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "noufo",
@@ -3070,50 +3284,41 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/NoUFO.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/NoUFO.dll",
     "fileName": "NoUFO.dll",
-    "installPath": "BepInEx/plugins/NoUFO.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 5632,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "paintablerims",
     "name": "Paintable Rims",
     "version": "1.2",
     "author": "PPSz",
-    "description": "Allows you to paint rims and hubcaps",
+    "description": "Дозволяє фарбувати колісні диски та ковпаки. Використовується стандартна дія фарбування в грі; окрема клавіша мода не документована.",
     "category": "QOL",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/PaintableRims.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/paintablerims/PaintableRims.dll",
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/PaintableRims.dll",
     "fileName": "PaintableRims.dll",
-    "installPath": "BepInEx/plugins/PaintableRims.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 7168,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "paintablerims-157673fa",
-    "name": "Paintable Rims",
-    "version": "1.2",
-    "author": "PPSz",
-    "description": "Allows you to paint rims and hubcaps",
-    "category": "QOL",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/PaintableRims.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/paintablerims-157673fa/PaintableRims.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/PaintableRims.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/PaintableRims.dll",
-    "fileName": "PaintableRims.dll",
-    "installPath": "BepInEx/plugins/PaintableRims.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 7168,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Фарбування",
+      "Диски"
+    ]
   },
   {
     "id": "pepesza",
@@ -3127,69 +3332,41 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Pepesza.dll",
     "fileName": "Pepesza.dll",
-    "installPath": "BepInEx/plugins/Pepesza.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 3699200,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "pepesza-74329cce",
-    "name": "Pepesza",
-    "version": "2.4",
-    "author": "PPSz",
-    "description": "Introducing the Pepesza, a wasteland variant of the PPSh submachine gun.\nWith its rapid fire rate and generous ammo capacity of 71 bullets, it’s a powerful weapon that could be a great addition to your arsenal\n- It has a chance to replace the vanilla AK\n- It shoots faster than the AK, but does a little bit less damage per bullet\n- Pepesza can jam when you shoot. The chance of jamming depends on the magazine condition and slightly less on the weapon condition\n- To fix a jam, you have to unload the magazine and reload. You can also try to click the fire button, it can work too\n- Weapon jamming can be disabled in ModLoader settings\n- There is a second type of magazine: the banana mag. It holds 35 bullets, but it jams less often\n- The magazines have different conditions, however you cannot clean them\n- The magazines have different fire rates. The cleaner the magazine, the faster it shoots. The fire rate can range from 650 RPM to 950 RPM\n- This adds up to hundred of unique magazine variants. Good luck finding the best one\n- There's a chance to replace cigarettes with ammo boxes that can store up to 355 bullets\n- Ammo boxes can be used to refill the magazines (pepesza can't be reloaded directly from the ammo box)\n- Should be compatible with RUNDEN Updated Iron sight Mod",
-    "category": "weapons",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Pepesza.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/pepesza-74329cce/Pepesza.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Pepesza.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Pepesza.dll",
-    "fileName": "Pepesza.dll",
-    "installPath": "BepInEx/plugins/Pepesza.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 3699200,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "performancebooster",
     "name": "Performance Booster",
     "version": "1.0",
     "author": "PPSz",
-    "description": "Goal of this mod is to increase performance of the game. It's aimed for low end PCs, but contains optimizations that can be useful on high end PCs as well \n\nFeatures:\n- Customizable using mod settings (press M, find Performance Booster and click Settings button)\n- Texture quality options\n- Lower quality options for shadows\n- Disable shadows of small car parts (e.g. headlights, gauges, hubcaps)\n- Added slider to change amount of light sources\n- Low quality reflections and smoke\n- Optimized double headlights - instead of two light sources, double headlights will emit one light with increased intensity\n- Optimized binoculars - removed image on lenses and removed camera effects when zoomed in\n- Remove ragdolls  of munkas and bunnies after they die\n- Remove various items from the game (for example books, chairs, poop)",
+    "description": "Оптимізація для слабких ПК: дає змогу знижувати якість текстур і тіней, кількість джерел світла, якість відбиттів і диму, а також прибирає частину зайвих візуальних ефектів. Налаштування: M → Performance Booster → Settings.",
     "category": "Performance",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/PerformanceBooster.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/performancebooster/PerformanceBooster.dll",
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/PerformanceBooster.dll",
     "fileName": "PerformanceBooster.dll",
-    "installPath": "BepInEx/plugins/PerformanceBooster.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 25600,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "performancebooster-e69a4361",
-    "name": "Performance Booster",
-    "version": "1.0",
-    "author": "PPSz",
-    "description": "Goal of this mod is to increase performance of the game. It's aimed for low end PCs, but contains optimizations that can be useful on high end PCs as well \n\nFeatures:\n- Customizable using mod settings (press M, find Performance Booster and click Settings button)\n- Texture quality options\n- Lower quality options for shadows\n- Disable shadows of small car parts (e.g. headlights, gauges, hubcaps)\n- Added slider to change amount of light sources\n- Low quality reflections and smoke\n- Optimized double headlights - instead of two light sources, double headlights will emit one light with increased intensity\n- Optimized binoculars - removed image on lenses and removed camera effects when zoomed in\n- Remove ragdolls  of munkas and bunnies after they die\n- Remove various items from the game (for example books, chairs, poop)",
-    "category": "Performance",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/PerformanceBooster.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/performancebooster-e69a4361/PerformanceBooster.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/PerformanceBooster.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/PerformanceBooster.dll",
-    "fileName": "PerformanceBooster.dll",
-    "installPath": "BepInEx/plugins/PerformanceBooster.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 25600,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Продуктивність",
+      "FPS"
+    ]
   },
   {
     "id": "rostik-katona-mod",
@@ -3203,12 +3380,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Rostik_Katona_Mod.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Rostik_Katona_Mod.dll",
     "fileName": "Rostik_Katona_Mod.dll",
-    "installPath": "BepInEx/plugins/Rostik_Katona_Mod.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 7680,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "serena-carphyslock",
@@ -3222,12 +3403,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SERENA_CARPHYSLOCK.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SERENA_CARPHYSLOCK.dll",
     "fileName": "SERENA_CARPHYSLOCK.dll",
-    "installPath": "BepInEx/plugins/SERENA_CARPHYSLOCK.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 7168,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "rundentrabantradiator",
@@ -3241,12 +3426,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDENtrabantRadiator.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDENtrabantRadiator.dll",
     "fileName": "RUNDENtrabantRadiator.dll",
-    "installPath": "BepInEx/plugins/RUNDENtrabantRadiator.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 6144,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "rundenpiano",
@@ -3261,11 +3450,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundenPiano.zip",
     "fileName": "RundenPiano.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 665245,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "furycabrio",
@@ -3280,11 +3473,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/furycabrio.zip",
     "fileName": "furycabrio.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 130353,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "sgtjoebuildings",
@@ -3299,30 +3496,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SgtJoeBuildings.zip",
     "fileName": "SgtJoeBuildings.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 6218173,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "sgtjoebuildings-86166502",
-    "name": "Points of Interest",
-    "version": "2.1",
-    "author": "SgtJoe",
-    "description": "Adds 17 brand new buildings and other POIs for you to explore and loot that will spawn alongside the vanilla ones.",
-    "category": "Buildings",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Buildings.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/sgtjoebuildings-86166502/SgtJoeBuildings.zip",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SgtJoeBuildings.zip",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SgtJoeBuildings.zip",
-    "fileName": "SgtJoeBuildings.zip",
-    "installPath": "",
-    "installMode": "GameRoot",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6218173,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "portableturret",
@@ -3336,12 +3518,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/PortableTurret.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/PortableTurret.dll",
     "fileName": "PortableTurret.dll",
-    "installPath": "BepInEx/plugins/PortableTurret.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 14848,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "distancetracker",
@@ -3355,31 +3541,16 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/DistanceTracker.dll",
     "fileName": "DistanceTracker.dll",
-    "installPath": "BepInEx/plugins/DistanceTracker.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 60928,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "distancetracker-3dae6139",
-    "name": "Progress Tracker",
-    "version": "1.1",
-    "author": "SgtJoe",
-    "description": "Always accurately displays your progress along the road no matter if you're in a vehicle or on foot. \nHas a 40% chance to replace the compass.",
-    "category": "Items",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/DistanceTracker.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/distancetracker-3dae6139/DistanceTracker.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/DistanceTracker.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/DistanceTracker.dll",
-    "fileName": "DistanceTracker.dll",
-    "installPath": "BepInEx/plugins/DistanceTracker.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 60928,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "pushharder",
@@ -3393,12 +3564,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/PushHarder.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/PushHarder.dll",
     "fileName": "PushHarder.dll",
-    "installPath": "BepInEx/plugins/PushHarder.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 4096,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "m-tr-radiation",
@@ -3412,31 +3587,16 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_TR_Radiation.dll",
     "fileName": "M_TR_Radiation.dll",
-    "installPath": "BepInEx/plugins/M_TR_Radiation.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 1031168,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "m-tr-radiation-36df4e36",
-    "name": "Radiation",
-    "version": "1.0.3",
-    "author": "M-, TR",
-    "description": "Full new gameplay system adding background radiation, radioactive items and anti-radiation meds\n\n- Randomised background radiation levels based on seed\n- Items can be irradiated with metallic items having a higher chance of being irradiated than non-metallic items\n- Buildings can be radioactive, safe zones or neither\n  - Starter house is always a safe zone\n- Radiation poisoning\n  - Prolonged exposure to radiation causes radiation poisoning, dealing damage over time\n  - Radiation poisoning will dissipate slowly over time while not near sources of radiation\n- RadAway syringe\n  - Replaces the bread roll zsemle\n  - Inject to dissipate radiation quicker but gives you sickness\n- RadResist syringe\n  - Replaces the bread roll zsemle\n  - Inject to increase radiation resistance, slowing radiation poisoning but making you more hungry and thirsty while active\n- Geiger counter\n  - Replaces the compass ww2compass\n  - Tracks radiation levels\n- Munkas and rabbits can get radiation poisoning giving them unique effects over their non-irradiated counterparts\n-  Settings for:\n  - Radiation poison multiplier\n  - Radiation dissipation multiplier\n  - Disabling radiation until you find a geiger counter\n- Radiation poison saves both for player and NPCs",
-    "category": "LEGACY",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Radiation.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-tr-radiation-36df4e36/M_TR_Radiation.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_TR_Radiation.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_TR_Radiation.dll",
-    "fileName": "M_TR_Radiation.dll",
-    "installPath": "BepInEx/plugins/M_TR_Radiation.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 1031168,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "ghaleas-random-horn",
@@ -3450,12 +3610,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/GHALEAS_RANDOM_HORN.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/GHALEAS_RANDOM_HORN.dll",
     "fileName": "GHALEAS_RANDOM_HORN.dll",
-    "installPath": "BepInEx/plugins/GHALEAS_RANDOM_HORN.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 6656,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "serena-basket-resize",
@@ -3469,12 +3633,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SERENA_BASKET_RESIZE.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SERENA_BASKET_RESIZE.dll",
     "fileName": "SERENA_BASKET_RESIZE.dll",
-    "installPath": "BepInEx/plugins/SERENA_BASKET_RESIZE.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 7168,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "rundenautomatic",
@@ -3488,12 +3656,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDENautomatic.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDENautomatic.dll",
     "fileName": "RUNDENautomatic.dll",
-    "installPath": "BepInEx/plugins/RUNDENautomatic.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 38912,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "redufo",
@@ -3507,31 +3679,16 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RedUFO.dll",
     "fileName": "RedUFO.dll",
-    "installPath": "BepInEx/plugins/RedUFO.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 8704,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "redufo-bd4803a7",
-    "name": "Red UFO",
-    "version": "1.0",
-    "author": "TumRunFreakSheep",
-    "description": "Standalone version of the red UFO from the BetterCrates mod\nMore destructive version of the green UFO\nGreat for some action in your game!",
-    "category": "LEGACY",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/RedUFO.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/redufo-bd4803a7/RedUFO.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RedUFO.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RedUFO.dll",
-    "fileName": "RedUFO.dll",
-    "installPath": "BepInEx/plugins/RedUFO.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 8704,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "norocksonroad",
@@ -3545,12 +3702,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/NoRocksOnRoad.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/NoRocksOnRoad.dll",
     "fileName": "NoRocksOnRoad.dll",
-    "installPath": "BepInEx/plugins/NoRocksOnRoad.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 12288,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "runden-rhd",
@@ -3564,12 +3725,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_RHD.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_RHD.dll",
     "fileName": "RUNDEN_RHD.dll",
-    "installPath": "BepInEx/plugins/RUNDEN_RHD.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 239616,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "roadsaveguard",
@@ -3583,12 +3748,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RoadSaveGuard.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RoadSaveGuard.dll",
     "fileName": "RoadSaveGuard.dll",
-    "installPath": "BepInEx/plugins/RoadSaveGuard.dll",
+    "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 71168,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "roadworthy",
@@ -3621,12 +3790,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_RobloxCars.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_RobloxCars.dll",
     "fileName": "RUNDEN_RobloxCars.dll",
-    "installPath": "BepInEx/plugins/RUNDEN_RobloxCars.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 32768,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "rossa88",
@@ -3652,7 +3825,7 @@
     "name": "RundenPhysicsGun",
     "version": "1.7dt",
     "author": "RUNDEN",
-    "description": "This is the REAL physics gun mod lol. \nFirst modloader mod that supports saving / loading! \nPhysics gun will spawn naturally as loot",
+    "description": "Додає фізичну гармату для маніпулювання об'єктами у світі; предмет може з'являтися як знахідка. Окрема клавіша активації в архівному описі не зазначена — використовуйте призначену в грі дію предмета.",
     "category": "Items",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/rundenphysicsgun.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/rundenphysicsgun/RundenPhysicsGun.zip",
@@ -3660,49 +3833,42 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundenPhysicsGun.zip",
     "fileName": "RundenPhysicsGun.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 424711,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Фізика",
+      "Будівництво"
+    ]
   },
   {
     "id": "rundentoolgun",
     "name": "RundenToolGun",
     "version": "1.3cdti beta backport",
     "author": "RUNDEN",
-    "description": "Tool gun from Garry's Mod. Replaces some revolvers. Use PageUp/PageDown to cycle through the menu. First Left Click to select an item, second left click to apply the action to an item. Z to undo",
+    "description": "Інструментальна зброя для операцій з об'єктами. Page Up / Page Down перемикають пункт меню; перше натискання лівої кнопки миші вибирає дію, друге застосовує її до об'єкта; Z скасовує останню дію.",
     "category": "weapons",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/ToolGun.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/rundentoolgun/RundenToolGun.dll",
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundenToolGun.dll",
     "fileName": "RundenToolGun.dll",
-    "installPath": "BepInEx/plugins/RundenToolGun.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 855552,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "rundentoolgun-2d10e358",
-    "name": "RundenToolGun",
-    "version": "1.3cdti beta backport",
-    "author": "RUNDEN",
-    "description": "Tool gun from Garry's Mod. Replaces some revolvers. Use PageUp/PageDown to cycle through the menu. First Left Click to select an item, second left click to apply the action to an item. Z to undo",
-    "category": "weapons",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/ToolGun.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/rundentoolgun-2d10e358/RundenToolGun.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundenToolGun.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundenToolGun.dll",
-    "fileName": "RundenToolGun.dll",
-    "installPath": "BepInEx/plugins/RundenToolGun.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 855552,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Інструменти",
+      "Будівництво"
+    ]
   },
   {
     "id": "coin",
@@ -3717,11 +3883,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/coin.zip",
     "fileName": "coin.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 319051,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "gauge",
@@ -3736,18 +3906,22 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/gauge.zip",
     "fileName": "gauge.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 111944,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "weather",
     "name": "Simple Weather",
     "version": "1",
     "author": "SgtJoe",
-    "description": "Adds purely cosmetic Rain, Snow, and Fog that have a small chance of happening each day.",
+    "description": "Додає декоративні дощ, сніг і туман із невеликою випадковою ймовірністю протягом ігрового дня. Погода змінюється автоматично; окремої клавіші керування немає.",
     "category": "LEGACY",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Weather.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/weather/Weather.zip",
@@ -3755,11 +3929,16 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Weather.zip",
     "fileName": "Weather.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 39320,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Погода"
+    ]
   },
   {
     "id": "sniper",
@@ -3774,30 +3953,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Sniper.zip",
     "fileName": "Sniper.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 91076,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "sniper-02c423b7",
-    "name": "Sniper Rifle",
-    "version": "1",
-    "author": "SgtJoe",
-    "description": "Replaces the BB gun with a high power bolt action rifle. To use the scope, you must also install the *Updated Iron Sights* mod. Fully compatible with my Gunslinger mod. Open/close the cap on the scope to switch between scoped aiming and ironsights aiming.",
-    "category": "weapons",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Sniper.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/sniper-02c423b7/Sniper.zip",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Sniper.zip",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Sniper.zip",
-    "fileName": "Sniper.zip",
-    "installPath": "",
-    "installMode": "GameRoot",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 91076,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "runden-snowmen",
@@ -3811,19 +3975,23 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_Snowmen.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_Snowmen.dll",
     "fileName": "RUNDEN_Snowmen.dll",
-    "installPath": "BepInEx/plugins/RUNDEN_Snowmen.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 7622144,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "jeep",
     "name": "Soviet Jeep",
     "version": "2",
     "author": "SgtJoe",
-    "description": "Replaces the Dacia with the 1943 GAZ-67, the Soviet answer to the Willys MB. The engine requires 3% oil in the gas tank, and the cap is on top in front of the windshield.",
+    "description": "Замінює Dacia на радянський позашляховик ГАЗ-67. Двигуну потрібна суміш із 3% оливи в паливному баку; кришка бака розташована спереду біля лобового скла. Окрема клавіша не потрібна.",
     "category": "Vehicles",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Jeep.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/jeep/Jeep.zip",
@@ -3831,11 +3999,17 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Jeep.zip",
     "fileName": "Jeep.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 2200222,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Позашляховики",
+      "Автомобілі"
+    ]
   },
   {
     "id": "spas12",
@@ -3849,31 +4023,16 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Spas12.dll",
     "fileName": "Spas12.dll",
-    "installPath": "BepInEx/plugins/Spas12.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 2688000,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "spas12-93d2606f",
-    "name": "Spas-12",
-    "version": "1.1",
-    "author": "PPSz",
-    "description": "Many are already familiar with the legendary Spas-12 shotgun. However, for those who aren’t, let me introduce you to this semi-automatic shotgun that can come in handy in sticky situations\n- 3 variants: long, medium and short. For easy recognition, on top of the barrel length, the variants have following differences:\n* Short has no stock and ironsight. Ammo capacity: 6. Widest spread\n* Medium has stock and ironsight. Ammo capacity: 7. Moderate spread\n* Long has stock and reflex sight: Ammo capacity: 8. Narrow spread (but still not as good as long double-barrel shotgun)\n\n- Has a chance to replace vanilla shotguns of matching lengths\n- Uses default shotgun ammunition\n- Should be compatible with RUNDEN Updated Iron sight Mod",
-    "category": "weapons",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Spas12.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/spas12-93d2606f/Spas12.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Spas12.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Spas12.dll",
-    "fileName": "Spas12.dll",
-    "installPath": "BepInEx/plugins/Spas12.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 2688000,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "spawnertld",
@@ -3887,12 +4046,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SpawnerTLD.zip",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SpawnerTLD.zip",
     "fileName": "SpawnerTLD.zip",
-    "installPath": "BepInEx/plugins/SpawnerTLD.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 33542,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "speedorboom",
@@ -3906,12 +4069,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SpeedOrBoom.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SpeedOrBoom.dll",
     "fileName": "SpeedOrBoom.dll",
-    "installPath": "BepInEx/plugins/SpeedOrBoom.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 7168,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "speedsensitivesteering",
@@ -3925,31 +4092,16 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SpeedSensitiveSteering.dll",
     "fileName": "SpeedSensitiveSteering.dll",
-    "installPath": "BepInEx/plugins/SpeedSensitiveSteering.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 6656,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "speedsensitivesteering-b6515d19",
-    "name": "Speed-sensitive Steering",
-    "version": "2.1",
-    "author": "PPSz",
-    "description": "This mod reduces the maximum steering angle as the speed increases, enabling you to take sharp turns at low speeds and stay in control at high speeds.\nYou can also adjust the speed at which the assistance kicks in, the speed at which the steering angle stops decreasing, and the minimum sensitivity in the mod loader settings.\n\nFor a better experience, you can increase the keyboard steering sensitivity.",
-    "category": "Gameplay",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/SpeedSensitiveSteering.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/speedsensitivesteering-b6515d19/SpeedSensitiveSteering.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SpeedSensitiveSteering.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SpeedSensitiveSteering.dll",
-    "fileName": "SpeedSensitiveSteering.dll",
-    "installPath": "BepInEx/plugins/SpeedSensitiveSteering.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6656,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "speedometer",
@@ -3964,11 +4116,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Speedometer.zip",
     "fileName": "Speedometer.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 514086,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "golfsp",
@@ -3982,12 +4138,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/golfsp.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/golfsp.dll",
     "fileName": "golfsp.dll",
-    "installPath": "BepInEx/plugins/golfsp.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 7680,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "spookyscaryskeleton",
@@ -4001,31 +4161,16 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SpookyScarySkeleton.dll",
     "fileName": "SpookyScarySkeleton.dll",
-    "installPath": "BepInEx/plugins/SpookyScarySkeleton.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 369152,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "spookyscaryskeleton-2d93e754",
-    "name": "Spooky Scary Skeleton",
-    "version": "2.0",
-    "author": "PPSz",
-    "description": "Spooky Scary Skeleton",
-    "category": "Gameplay",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/SpookyScarySkeleton.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/spookyscaryskeleton-2d93e754/SpookyScarySkeleton.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SpookyScarySkeleton.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SpookyScarySkeleton.dll",
-    "fileName": "SpookyScarySkeleton.dll",
-    "installPath": "BepInEx/plugins/SpookyScarySkeleton.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 369152,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "runden-stronger-sandstorms",
@@ -4039,12 +4184,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_Stronger_Sandstorms.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_Stronger_Sandstorms.dll",
     "fileName": "RUNDEN_Stronger_Sandstorms.dll",
-    "installPath": "BepInEx/plugins/RUNDEN_Stronger_Sandstorms.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 12288,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "supercharger",
@@ -4059,30 +4208,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SUPERCHARGER.zip",
     "fileName": "SUPERCHARGER.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 6405642,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "supercharger-3fcf1672",
-    "name": "Superchargers Mod",
-    "version": "2.1.1",
-    "author": "Platinum",
-    "description": "Overhauled as of March 27, 2025\nModeled and rewritten by Platinum.\nThis works by boosting your engine directly from your rpm, this means it boosts consistently and with no lag. It replaces some metal bars (30% chance to replace them.) Press G to attach the supercharger to your engine (KEEP IN MIND THAT SOME MODDED ENGINES DO NOT ALLOW FOR ANY ATTACHMENTS.) They will spawn as five different sizes, which will output different power. TO CHANGE SUPERCHARGER VOLUME: press M while in-game to view your mod list and scroll to superchargers, there will be a yellow settings button by which you will find the volume slider, ranging from completely muted to default volume.",
-    "category": "Items",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/SUPERCHARGER.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/supercharger-3fcf1672/SUPERCHARGER.zip",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SUPERCHARGER.zip",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SUPERCHARGER.zip",
-    "fileName": "SUPERCHARGER.zip",
-    "installPath": "",
-    "installMode": "GameRoot",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6405642,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "tachometers-mod",
@@ -4097,11 +4231,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Tachometers Mod.zip",
     "fileName": "Tachometers Mod.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 1392628,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "technical",
@@ -4115,12 +4253,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Technical.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Technical.dll",
     "fileName": "Technical.dll",
-    "installPath": "BepInEx/plugins/Technical.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 15360,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "temperature-gauge-mod",
@@ -4135,11 +4277,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Temperature Gauge Mod.zip",
     "fileName": "Temperature Gauge Mod.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 1353062,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "terrain-choice",
@@ -4173,30 +4319,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/TeslaMerkur.zip",
     "fileName": "TeslaMerkur.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 746910,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "teslamerkur-30537dee",
-    "name": "Tesla Merkur",
-    "version": "1.0",
-    "author": "RalphCZ",
-    "description": "Replaces television to old portable Czechoslovak Tesla Merkur",
-    "category": "Items",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/TeslaMerkur.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/teslamerkur-30537dee/TeslaMerkur.zip",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/TeslaMerkur.zip",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/TeslaMerkur.zip",
-    "fileName": "TeslaMerkur.zip",
-    "installPath": "",
-    "installMode": "GameRoot",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 746910,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "thermometer",
@@ -4210,31 +4341,16 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Thermometer.dll",
     "fileName": "Thermometer.dll",
-    "installPath": "BepInEx/plugins/Thermometer.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 529920,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "thermometer-dc937b1a",
-    "name": "Thermometer",
-    "version": "1",
-    "author": "SgtJoe",
-    "description": "Displays the ambient air temperature that affects your engine heat. Has a 60% chance to replace the water level.",
-    "category": "Items",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Thermometer.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/thermometer-dc937b1a/Thermometer.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Thermometer.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Thermometer.dll",
-    "fileName": "Thermometer.dll",
-    "installPath": "BepInEx/plugins/Thermometer.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 529920,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "runden-brick",
@@ -4248,12 +4364,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_BRICK.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_BRICK.dll",
     "fileName": "RUNDEN_BRICK.dll",
-    "installPath": "BepInEx/plugins/RUNDEN_BRICK.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 12800,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "rundentiredamage",
@@ -4267,12 +4387,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundenTireDamage.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundenTireDamage.dll",
     "fileName": "RundenTireDamage.dll",
-    "installPath": "BepInEx/plugins/RundenTireDamage.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 9728,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "tld-revamp",
@@ -4305,12 +4429,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/TLDToolset.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/TLDToolset.dll",
     "fileName": "TLDToolset.dll",
-    "installPath": "BepInEx/plugins/TLDToolset.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 2666496,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "m-tldplus",
@@ -4324,31 +4452,16 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_TLDPlus.dll",
     "fileName": "M_TLDPlus.dll",
-    "installPath": "BepInEx/plugins/M_TLDPlus.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 15360,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "m-tldplus-b5c240ba",
-    "name": "TLDPlus",
-    "version": "1.1.0",
-    "author": "M-",
-    "description": "Features:\n- Uses a modular system with each module able to be turned on or off on the fly, and have their available settings changed\n- Custom settings UI available from the default mod settings (M key mod list > Find TLDPlus > Settings)\n\nAvailable modules:\n- Better tank caps\n- Makes tank caps show fluids with a percentage lower than 1%, vanilla game hides those normally\n- Shows capacity and percentage to two decimal places allowing for more controlled pouring\n- Hold to shit\n- Tired of spamming B to have a shit? Now you can hold it instead\n- Better tumbleweeds\n- Limits the amount of tumbleweeds which can spawn to a configurable amount (defaults to 20)\n- Changing vehicle max speed cap (defaults to 1500km/h)",
-    "category": "QOL",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M_TLDPlus.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-tldplus-b5c240ba/M_TLDPlus.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_TLDPlus.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_TLDPlus.dll",
-    "fileName": "M_TLDPlus.dll",
-    "installPath": "BepInEx/plugins/M_TLDPlus.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 15360,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "nomoretwostroke",
@@ -4362,31 +4475,16 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/NoMoreTwoStroke.dll",
     "fileName": "NoMoreTwoStroke.dll",
-    "installPath": "BepInEx/plugins/NoMoreTwoStroke.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 8704,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "nomoretwostroke-dda95c02",
-    "name": "Too stroke for two-stroke",
-    "version": "0.6",
-    "author": "PPSz",
-    "description": "Changes all two-stroke engines into four-stroke with a makeshift oil tank made from an old oil can. Compatible with some engine related mods like Flexible Fuel Vehicles or Cassidy's Oil Barkas",
-    "category": "Engines",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/NoMoreTwoStroke.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/nomoretwostroke-dda95c02/NoMoreTwoStroke.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/NoMoreTwoStroke.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/NoMoreTwoStroke.dll",
-    "fileName": "NoMoreTwoStroke.dll",
-    "installPath": "BepInEx/plugins/NoMoreTwoStroke.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 8704,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "tumpy-graphics-v0-5",
@@ -4401,30 +4499,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Tumpy_Graphics_v0.5.zip",
     "fileName": "Tumpy_Graphics_v0.5.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 5805,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "tumpy-graphics-v0-5-2da90de7",
-    "name": "Tumpy Graphics",
-    "version": "0.5",
-    "author": "Tumpy_Noodles",
-    "description": "- Gives Reflectable Objects Around the player Reflections.\n - Metallic objects are shiny at all times and windows have reflections\n- By default set to Real Time Reflections.\n - Can set to Static Reflections\n - Static Reflections don't look good at the Moment. Sorry.\n- Low Quality Setting to make certain things Lower Quality\n - Reflections\n - Shadows\n - Smoke\n- Go back to Main Menu for Settings to take effect",
-    "category": "Graphical",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Tumpy_Graphics.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/tumpy-graphics-v0-5-2da90de7/Tumpy_Graphics_v0.5.zip",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Tumpy_Graphics_v0.5.zip",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Tumpy_Graphics_v0.5.zip",
-    "fileName": "Tumpy_Graphics_v0.5.zip",
-    "installPath": "",
-    "installMode": "GameRoot",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 5805,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "tumpy-diesel-i6-v0-5",
@@ -4439,30 +4522,40 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Tumpy_Diesel_i6_v0.5.zip",
     "fileName": "Tumpy_Diesel_i6_v0.5.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 5848206,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "runden-turbo",
     "name": "Turbo Mod",
     "version": "1.6ta",
     "author": "RUNDEN",
-    "description": "Adds turbochargers as loot from buildings, which you can mount to any engine, and get a nice power boost! USE MANUAL, AUTO SHIFT DOESN'T REV ENOUGH.",
+    "description": "Додає турбокомпресори як знахідки в будівлях. Турбіну можна встановити на двигун, щоб збільшити потужність. Автор радить механічну коробку: автоматична може не розкручувати двигун до потрібних обертів. Окрема клавіша не потрібна.",
     "category": "Items",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/turbo.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/runden-turbo/Turbo.zip",
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Turbo.zip",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Turbo.zip",
     "fileName": "Turbo.zip",
-    "installPath": "BepInEx/plugins/RUNDEN_TURBO.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 4830983,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Двигуни",
+      "Тюнінг"
+    ]
   },
   {
     "id": "unflipcar",
@@ -4476,12 +4569,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/UnflipCar.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/UnflipCar.dll",
     "fileName": "UnflipCar.dll",
-    "installPath": "BepInEx/plugins/UnflipCar.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 5120,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "iron",
@@ -4495,12 +4592,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/iron.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/iron.dll",
     "fileName": "iron.dll",
-    "installPath": "BepInEx/plugins/iron.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 7680,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "v8-v1-2",
@@ -4515,11 +4616,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/V8_V1.2.zip",
     "fileName": "V8_V1.2.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 1811464,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "vaz-2104-riva-estate",
@@ -4534,11 +4639,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/VAZ 2104 (Riva Estate).zip",
     "fileName": "VAZ 2104 _Riva Estate_.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 189761,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "m-vehicledeterioration",
@@ -4552,12 +4661,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_VehicleDeterioration.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_VehicleDeterioration.dll",
     "fileName": "M_VehicleDeterioration.dll",
-    "installPath": "BepInEx/plugins/M_VehicleDeterioration.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 9216,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "sabikurihoods",
@@ -4572,11 +4685,15 @@
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SabiKuriHoods.zip",
     "fileName": "SabiKuriHoods.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 71940,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "wearableheadlight",
@@ -4590,50 +4707,41 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/WearableHeadlight.dll",
     "fileName": "WearableHeadlight.dll",
-    "installPath": "BepInEx/plugins/WearableHeadlight.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 10752,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "wearableheadlight-86e09edb",
-    "name": "Wearable Headlights",
-    "version": "1.0",
-    "author": "QuantumRage",
-    "description": "This is a simple mod that lets you *equip* the round car headlights as *HeadLamps*\n\nYou can toggle the Head Light by using L (rebind able in settings menu)\n\nThe position and size of the headlamp is adjustable\n\nyou can wear a hat, sunglasses and smoke a cigarette while using your headlamp\n\nHeadlamp will turn off automatically when you enter a car",
-    "category": "Gameplay",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/WearableHeadlight.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/wearableheadlight-86e09edb/WearableHeadlight.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/WearableHeadlight.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/WearableHeadlight.dll",
-    "fileName": "WearableHeadlight.dll",
-    "installPath": "BepInEx/plugins/WearableHeadlight.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 10752,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "rundenswheelpositioneditor",
     "name": "WheelPositionEditor",
     "version": "1.0",
     "author": "RUNDEN",
-    "description": "Allows you to change the suspension and position of the wheels on your car and some other aspects of it.\nUse SCROLLLOCK to open, Arrow Keys to operate.\n\n\nPlease note, this mod writes data to your save file, but it should be unobtrusive and shouldn't cause issues after the mod is removed",
+    "description": "Дозволяє змінювати положення коліс і параметри підвіски автомобіля. Натисніть SCROLL LOCK, щоб відкрити редактор; для керування використовуйте клавіші зі стрілками. Мод записує значення у файл збереження.",
     "category": "Gameplay",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/wpe.png?inline=false",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/rundenswheelpositioneditor/RundensWheelPositionEditor.dll",
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundensWheelPositionEditor.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundensWheelPositionEditor.dll",
     "fileName": "RundensWheelPositionEditor.dll",
-    "installPath": "BepInEx/plugins/RundensWheelPositionEditor.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 23040,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Підвіска",
+      "Точне налаштування"
+    ]
   },
   {
     "id": "legacy-world-map",
@@ -4648,11 +4756,15 @@
     "sourceUrl": "https://github.com/Normal99/TLD-WorldMap",
     "fileName": "WorldMap-0.2.2.zip",
     "installPath": "",
-    "installMode": "GameRoot",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 23366,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "m-worldtweaker",
@@ -4666,31 +4778,16 @@
     "fallbackUrl": "",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_WorldTweaker.dll",
     "fileName": "M_WorldTweaker.dll",
-    "installPath": "BepInEx/plugins/M_WorldTweaker.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 8189440,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
-    "id": "m-worldtweaker-5b508486",
-    "name": "World Tweaker",
-    "version": "2.0.1",
-    "author": "M-",
-    "description": "Alter the world however you want it\n\nAllows you to alter the following world settings:\n- Road length\n  - Less than 5,000 km roads won't count towards the Long Driver role\n- Straight or normal roads\n- Building density\n- Object density\n  - Small rocks, cacti, foliage, etc\n- Large rock density\n- Item spawn rate\n  - Controls the amount of items that spawn in buildings and buried underground\n  - This also works for SgtJoe's Points of Interest mod buildings\n- Fluid amount\n  - Controls the quantity of fluids that spawn in containers and building taps\n- Crate modifier\n  - Allows modifying crates to reduce the quantity of items and randomise their conditions\n- Munkas spawn rate\n- World types\n  - Flat worlds\n  - Vanilla world\n  - Canyon - The road spawns in a canyon deep beneath the surface\n  - Road bridge - The road is suspended on ground high above the surface\n  - Tropical\n    - Inspired by RUNDEN's tropical mod for the winter 2019 build\n    - Adds water, swimming, buoyancy and palm trees\n  - Lava\n    - Similar to road bridge, but the world is lava\n    - Don't fall in, it might be a little hot\n\nSettings accessible by clicking 'Start' on the main menu\nCannot be applied to existing saves, except for item settings",
-    "category": "Gameplay",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/WorldTweaker.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-worldtweaker-5b508486/M_WorldTweaker.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_WorldTweaker.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_WorldTweaker.dll",
-    "fileName": "M_WorldTweaker.dll",
-    "installPath": "BepInEx/plugins/M_WorldTweaker.dll",
-    "installMode": "Plugin",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 8189440,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "wristwatch",
@@ -4704,12 +4801,16 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Wristwatch.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Wristwatch.dll",
     "fileName": "Wristwatch.dll",
-    "installPath": "BepInEx/plugins/Wristwatch.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 7168,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   },
   {
     "id": "runden-zombie",
@@ -4723,11 +4824,15 @@
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_Zombie.dll",
     "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_Zombie.dll",
     "fileName": "RUNDEN_Zombie.dll",
-    "installPath": "BepInEx/plugins/RUNDEN_Zombie.dll",
-    "installMode": "Plugin",
+    "installPath": "",
+    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
     "fileSize": 12763136,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
+    "isLiveDiscovery": true,
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ]
   }
 ]

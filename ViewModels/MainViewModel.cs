@@ -437,28 +437,35 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var version = mod.SupportedGameVersion ?? string.Empty;
             if (SelectedGameVersion == InstalledGameVersionFilter)
             {
-                if (string.IsNullOrWhiteSpace(InstalledGameBranch))
-                    return true;
+                // An undetected game branch means no version restriction.
+                // Never return true here: text search still has to run below.
+                if (!string.IsNullOrWhiteSpace(InstalledGameBranch))
+                {
+                    var matchesInstalledBranch =
+                        AppConfig.IsCurrentTestGameVersion(InstalledGameBranch)
+                            ? version.Contains("2024", StringComparison.OrdinalIgnoreCase) || mod.IsCoreLoader
+                            : AppConfig.IsLegacyGameVersion(InstalledGameBranch)
+                                ? version.Contains("2023", StringComparison.OrdinalIgnoreCase) ||
+                                  version.Contains("Legacy", StringComparison.OrdinalIgnoreCase) || mod.IsCoreLoader
+                                : true;
 
-                if (AppConfig.IsCurrentTestGameVersion(InstalledGameBranch))
-                    return version.Contains("2024", StringComparison.OrdinalIgnoreCase) || mod.IsCoreLoader;
-
-                if (AppConfig.IsLegacyGameVersion(InstalledGameBranch))
-                    return version.Contains("2023", StringComparison.OrdinalIgnoreCase) ||
-                           version.Contains("Legacy", StringComparison.OrdinalIgnoreCase) || mod.IsCoreLoader;
-
-                return true;
+                    if (!matchesInstalledBranch)
+                        return false;
+                }
             }
-            if (SelectedGameVersion.Contains("2024", StringComparison.OrdinalIgnoreCase) &&
-                !version.Contains("2024", StringComparison.OrdinalIgnoreCase))
-                return false;
+            else
+            {
+                if (SelectedGameVersion.Contains("2024", StringComparison.OrdinalIgnoreCase) &&
+                    !version.Contains("2024", StringComparison.OrdinalIgnoreCase))
+                    return false;
 
-            if ((SelectedGameVersion.Contains("2023", StringComparison.OrdinalIgnoreCase) ||
-                 SelectedGameVersion.Contains("Legacy", StringComparison.OrdinalIgnoreCase)) &&
-                !version.Contains("2023", StringComparison.OrdinalIgnoreCase) &&
-                !version.Contains("Legacy", StringComparison.OrdinalIgnoreCase) &&
-                !mod.IsCoreLoader)
-                return false;
+                if ((SelectedGameVersion.Contains("2023", StringComparison.OrdinalIgnoreCase) ||
+                     SelectedGameVersion.Contains("Legacy", StringComparison.OrdinalIgnoreCase)) &&
+                    !version.Contains("2023", StringComparison.OrdinalIgnoreCase) &&
+                    !version.Contains("Legacy", StringComparison.OrdinalIgnoreCase) &&
+                    !mod.IsCoreLoader)
+                    return false;
+            }
         }
 
         if (string.IsNullOrWhiteSpace(SearchText))
@@ -677,8 +684,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             Mods, Config.ModsPath, Config.GamePath, _shutdown.Token,
             targetGameVersion: Config.TargetGameVersion);
 
-        var installedCatalogMods = Mods
+        var installedCatalogMods = InstalledMods
+            .Concat(Mods.Where(mod => !mod.IsLocalOnly && mod.IsInstalled))
             .Where(mod => !mod.IsLocalOnly && mod.IsInstalled)
+            .GroupBy(mod => mod.Id, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.First())
             .ToList();
 
         var installedCatalogPaths = installedCatalogMods
@@ -721,20 +731,25 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private static string GetNormalizedModFileKey(ModItem mod)
     {
-        var fileName = mod.FileName;
-        if (string.IsNullOrWhiteSpace(fileName) &&
-            Uri.TryCreate(mod.DownloadUrl, UriKind.Absolute, out var downloadUri))
-        {
-            var extension = Path.GetExtension(downloadUri.AbsolutePath);
-            if (extension.Equals(".dll", StringComparison.OrdinalIgnoreCase) ||
-                extension.Equals(".zip", StringComparison.OrdinalIgnoreCase))
-            {
-                fileName = Path.GetFileName(Uri.UnescapeDataString(downloadUri.AbsolutePath));
-            }
-        }
+        static bool IsDllFile(string? value) =>
+            !string.IsNullOrWhiteSpace(value) &&
+            (value.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
+             value.EndsWith(".dll.disabled", StringComparison.OrdinalIgnoreCase));
 
-        if (string.IsNullOrWhiteSpace(fileName) && !string.IsNullOrWhiteSpace(mod.InstallPath))
-            fileName = Path.GetFileName(mod.InstallPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        // Prefer the actual installed DLL path; archive paths are directories.
+        var fileName = IsDllFile(mod.InstallPath)
+            ? Path.GetFileName(mod.InstallPath)
+            : string.Empty;
+
+        if (string.IsNullOrWhiteSpace(fileName) && IsDllFile(mod.FileName))
+            fileName = Path.GetFileName(mod.FileName);
+
+        if (string.IsNullOrWhiteSpace(fileName) &&
+            Uri.TryCreate(mod.DownloadUrl, UriKind.Absolute, out var downloadUri) &&
+            Path.GetExtension(downloadUri.AbsolutePath).Equals(".dll", StringComparison.OrdinalIgnoreCase))
+        {
+            fileName = Path.GetFileName(Uri.UnescapeDataString(downloadUri.AbsolutePath));
+        }
 
         if (string.IsNullOrWhiteSpace(fileName))
             fileName = mod.Name;
