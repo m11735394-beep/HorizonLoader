@@ -487,9 +487,9 @@ jobs:
             throw "One-hour persistent GitHub search cache is missing."
           }
 
-          if ($service -notmatch 'HideManagerGameObject.*false' -or
-              $service -notmatch 'Enabled.*true' -or
-              $service -notmatch 'Fatal, Error, Warning, Message, Info') {
+          if ($service -notmatch '"HideManagerGameObject",\s*"false"' -or
+              $service -notmatch '"Enabled",\s*"true"' -or
+              $service -notmatch '"LogLevels",\s*"Fatal, Error, Warning, Message, Info"') {
             throw "BepInEx Chainloader and full disk logging configuration is missing."
           }
 
