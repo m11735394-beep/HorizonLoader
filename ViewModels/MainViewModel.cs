@@ -1568,7 +1568,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         var selected = new ModItem
         {
-            Id = parent.Id + "@" + release.Version,
+            Id = parent.Id,
             Name = parent.Name,
             Version = release.Version,
             Author = parent.Author,
