@@ -260,7 +260,7 @@ jobs:
 
           if ($service -notmatch 'ProcessPriorityClass\.High' -or
               $service -notmatch 'GetAutoPerformanceProfile' -or
-              $service -notmatch 'LogLevels = Error' -or
+              $service -notmatch 'Fatal, Error, Warning, Message, Info' -or
               $service -notmatch 'D3DSCache' -or
               $service -notmatch 'Unity.*cache') {
             throw "The game FPS boost and temporary-cache maintenance are incomplete."
@@ -327,8 +327,9 @@ jobs:
           }
 
           if ($main -notmatch 'Config\.EnableUnityPerformanceMode' -or
-              $main -notmatch 'Config\.OptimizeBepInExLogging' -or
-              $main -notmatch 'ClearGameCacheCommand') {
+              $main -notmatch 'Повне дискове логування BepInEx' -or
+              $main -notmatch 'ClearGameCacheCommand' -or
+              $main -match 'OptimizeBepInExLogging') {
             throw "FPS Boost settings card or its commands are missing."
           }
 
@@ -486,8 +487,10 @@ jobs:
             throw "One-hour persistent GitHub search cache is missing."
           }
 
-          if ($service -notmatch 'HideManagerGameObject = true') {
-            throw "BepInEx Chainloader persistence setting is missing."
+          if ($service -notmatch 'HideManagerGameObject.*false' -or
+              $service -notmatch 'Enabled.*true' -or
+              $service -notmatch 'Fatal, Error, Warning, Message, Info') {
+            throw "BepInEx Chainloader and full disk logging configuration is missing."
           }
 
           if ($plugin -notmatch 'HorizonInGameMenuHost' -or
