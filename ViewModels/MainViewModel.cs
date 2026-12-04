@@ -1561,6 +1561,49 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    public async Task InstallModReleaseAsync(ModItem parent, ModRelease release)
+    {
+        if (parent is null || release is null || string.IsNullOrWhiteSpace(release.DownloadUrl))
+            return;
+
+        var selected = new ModItem
+        {
+            Id = parent.Id + "@" + release.Version,
+            Name = parent.Name,
+            Version = release.Version,
+            Author = parent.Author,
+            Description = parent.Description,
+            Category = parent.Category,
+            ImageUrl = release.ImageUrl.Length > 0 ? release.ImageUrl : parent.ImageUrl,
+            BannerUrl = parent.BannerUrl,
+            DownloadUrl = release.DownloadUrl,
+            FallbackUrl = release.FallbackUrl,
+            FileName = release.FileName,
+            InstallPath = parent.InstallPath,
+            SupportedGameVersion = release.SupportedGameVersion.Length > 0 ? release.SupportedGameVersion : parent.SupportedGameVersion,
+            FileSize = release.FileSize,
+            SourceUrl = release.SourceUrl.Length > 0 ? release.SourceUrl : parent.SourceUrl,
+            InstallMode = release.InstallMode.Length > 0 ? release.InstallMode : parent.InstallMode,
+            Compatibility = release.Compatibility.Length > 0 ? release.Compatibility : parent.Compatibility,
+            CanInstall = true,
+            Language = Language
+        };
+
+        await DownloadCommand.ExecuteAsync(selected);
+        if (selected.IsInstalled)
+        {
+            parent.Version = release.Version;
+            parent.FileSize = release.FileSize;
+            parent.DownloadUrl = release.DownloadUrl;
+            parent.FileName = release.FileName;
+            parent.SupportedGameVersion = selected.SupportedGameVersion;
+            parent.InstallMode = selected.InstallMode;
+            parent.Compatibility = selected.Compatibility;
+            ApplyInstalledModMetadata(parent);
+            RebuildDerivedLists();
+        }
+    }
+
     [RelayCommand]
     private async Task Download(ModItem? mod)
     {
