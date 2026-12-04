@@ -5009,19 +5009,6 @@
     "isLiveDiscovery": false,
     "releases": [
       {
-        "version": "v4.0.0",
-        "releaseDate": "2025-04-07T19:23:56Z",
-        "fileSize": 597291,
-        "supportedGameVersion": "2023 Legacy",
-        "compatibility": "2023 Legacy",
-        "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-ultitool-v4-0-0/M-ultiTool_v4.0.0.zip",
-        "fallbackUrl": "https://github.com/OfficiallyM/M-ultiTool/releases/download/v4.0.0/M-ultiTool_v4.0.0.zip",
-        "fileName": "M-ultiTool_v4.0.0.zip",
-        "installMode": "ModsFolder",
-        "sourceUrl": "https://github.com/OfficiallyM/M-ultiTool",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M-ultiTool.png"
-      },
-      {
         "version": "v4.0.1",
         "releaseDate": null,
         "fileSize": 597844,
@@ -5031,6 +5018,19 @@
         "fallbackUrl": "https://github.com/OfficiallyM/M-ultiTool/releases/download/v4.0.1/M-ultiTool_v4.0.1.zip",
         "fileName": "M-ultiTool_v4.0.1.zip",
         "installMode": "GameRoot",
+        "sourceUrl": "https://github.com/OfficiallyM/M-ultiTool",
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M-ultiTool.png"
+      },
+      {
+        "version": "v4.0.0",
+        "releaseDate": "2025-04-07T19:23:56Z",
+        "fileSize": 597291,
+        "supportedGameVersion": "2023 Legacy",
+        "compatibility": "2023 Legacy",
+        "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-ultitool-v4-0-0/M-ultiTool_v4.0.0.zip",
+        "fallbackUrl": "https://github.com/OfficiallyM/M-ultiTool/releases/download/v4.0.0/M-ultiTool_v4.0.0.zip",
+        "fileName": "M-ultiTool_v4.0.0.zip",
+        "installMode": "ModsFolder",
         "sourceUrl": "https://github.com/OfficiallyM/M-ultiTool",
         "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M-ultiTool.png"
       },
@@ -5071,19 +5071,6 @@
     "isLiveDiscovery": false,
     "releases": [
       {
-        "version": "v4.0.0",
-        "releaseDate": "2025-04-07T19:23:56Z",
-        "fileSize": 597291,
-        "supportedGameVersion": "2023 Legacy",
-        "compatibility": "2023 Legacy",
-        "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-ultitool-v4-0-0/M-ultiTool_v4.0.0.zip",
-        "fallbackUrl": "https://github.com/OfficiallyM/M-ultiTool/releases/download/v4.0.0/M-ultiTool_v4.0.0.zip",
-        "fileName": "M-ultiTool_v4.0.0.zip",
-        "installMode": "ModsFolder",
-        "sourceUrl": "https://github.com/OfficiallyM/M-ultiTool",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M-ultiTool.png"
-      },
-      {
         "version": "v4.0.1",
         "releaseDate": null,
         "fileSize": 597844,
@@ -5093,6 +5080,19 @@
         "fallbackUrl": "https://github.com/OfficiallyM/M-ultiTool/releases/download/v4.0.1/M-ultiTool_v4.0.1.zip",
         "fileName": "M-ultiTool_v4.0.1.zip",
         "installMode": "GameRoot",
+        "sourceUrl": "https://github.com/OfficiallyM/M-ultiTool",
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M-ultiTool.png"
+      },
+      {
+        "version": "v4.0.0",
+        "releaseDate": "2025-04-07T19:23:56Z",
+        "fileSize": 597291,
+        "supportedGameVersion": "2023 Legacy",
+        "compatibility": "2023 Legacy",
+        "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-ultitool-v4-0-0/M-ultiTool_v4.0.0.zip",
+        "fallbackUrl": "https://github.com/OfficiallyM/M-ultiTool/releases/download/v4.0.0/M-ultiTool_v4.0.0.zip",
+        "fileName": "M-ultiTool_v4.0.0.zip",
+        "installMode": "ModsFolder",
         "sourceUrl": "https://github.com/OfficiallyM/M-ultiTool",
         "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M-ultiTool.png"
       },
