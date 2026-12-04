@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Text.Json;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -121,11 +120,7 @@ public sealed class HorizonRenderScaler : MonoBehaviour
     {
         var normalized = Mathf.Clamp(percent, MinimumPercent, MaximumPercent);
         if (_percent == normalized && _lastAppliedPercent == normalized)
-        {
-            if (persist)
-                SaveConfiguredPercent(normalized);
             return;
-        }
 
         ApplyPercent(normalized, persist);
     }
@@ -426,22 +421,44 @@ public sealed class HorizonRenderScaler : MonoBehaviour
             {
                 File.WriteAllText(
                     path,
-                    "{\"RenderScalePercent\":" + percent.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}");
+                    "{\"RenderScalePercent\":" +
+                    percent.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+                    "}");
                 return;
             }
 
             var json = File.ReadAllText(path);
-            using var document = JsonDocument.Parse(json);
-            var root = document.RootElement;
+            var pattern = "\"RenderScalePercent\"\\s*:\\s*-?\\d+";
+            var replacement = "\"RenderScalePercent\":" +
+                              percent.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-            var values = new System.Collections.Generic.Dictionary<string, object?>(StringComparer.Ordinal);
-            foreach (var property in root.EnumerateObject())
-                values[property.Name] = property.Value.Clone();
+            if (System.Text.RegularExpressions.Regex.IsMatch(
+                json,
+                pattern,
+                System.Text.RegularExpressions.RegexOptions.CultureInvariant))
+            {
+                json = System.Text.RegularExpressions.Regex.Replace(
+                    json,
+                    pattern,
+                    replacement,
+                    System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+            }
+            else
+            {
+                var closingBrace = json.LastIndexOf('}');
+                if (closingBrace >= 0)
+                {
+                    var prefix = json.Substring(0, closingBrace).TrimEnd();
+                    var needsComma = prefix.Length > 0 && prefix[prefix.Length - 1] != '{';
+                    json = prefix +
+                           (needsComma ? "," : string.Empty) +
+                           "\"RenderScalePercent\":" +
+                           percent.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+                           json.Substring(closingBrace);
+                }
+            }
 
-            values["RenderScalePercent"] = percent;
-
-            var options = new JsonSerializerOptions { WriteIndented = true };
-            File.WriteAllText(path, JsonSerializer.Serialize(values, options));
+            File.WriteAllText(path, json);
         }
         catch
         {
