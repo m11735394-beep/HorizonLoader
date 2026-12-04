@@ -1156,7 +1156,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 Path.Combine(modsRoot, "Assets", SanitizeLegacyAssetFolderName(modId)),
                 Path.Combine(modsRoot, "Assets", SanitizeLegacyAssetFolderName(dllName)),
                 Path.Combine(modsRoot, SanitizeLegacyAssetFolderName(modId), "Assets"),
-                Path.Combine(modsRoot, SanitizeLegacyAssetFolderName(dllName), "Assets")
+                Path.Combine(modsRoot, SanitizeLegacyAssetFolderName(dllName), "Assets"),
+                Path.Combine(modsRoot, SanitizeLegacyAssetFolderName(modId)),
+                Path.Combine(modsRoot, SanitizeLegacyAssetFolderName(dllName))
             };
 
             foreach (var candidate in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
@@ -2294,7 +2296,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             if (menuObject is UnityEngine.Object unityMenuObject && unityMenuObject == null)
                 return false;
 
-            return HasUsableLegacyGuiSkin(GUI.skin) || GUI.skin == null;
+            return HasUsableLegacyGuiSkin(GUI.skin);
         }
         catch
         {
