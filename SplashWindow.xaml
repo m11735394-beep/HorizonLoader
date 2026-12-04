@@ -43,7 +43,7 @@
             </StackPanel>
 
             <StackPanel Grid.Row="1" VerticalAlignment="Bottom" Margin="0,0,0,18">
-                <TextBlock Text="Ініціалізація каталогу та перевірка BepInEx • перевірка GitHub-оновлення..."
+                <TextBlock Text="Ініціалізація HorizonCore Engine • перевірка GitHub-оновлення..."
                            Foreground="#C5CEDB" FontSize="11"
                            TextTrimming="CharacterEllipsis"/>
             </StackPanel>

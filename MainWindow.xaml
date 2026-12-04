@@ -875,7 +875,7 @@
           <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.EnableInGameMenu}" Content="{Binding CompanionText}" Margin="0,8,0,0"/>
           <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.EnableLegacyCompatibilityEmulator}"
                     Content="Режим сумісності (Емулятор 2023 → 2024)" Margin="0,10,0,0"/>
-          <TextBlock Text="Переписує старі посилання TLDLoader на API гри 2024+ перед завантаженням DLL. Якщо мод має несумісну логіку, емулятор не може гарантувати повну сумісність."
+          <TextBlock Text="Переписує старі API-посилання модів на API гри 2024+ перед завантаженням DLL. Якщо мод має несумісну логіку, емулятор не може гарантувати повну сумісність."
                      Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
           <TextBlock Text="{Binding CompanionDescText}" Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
           <TextBlock Text="{Binding CatalogUrlText}" Foreground="#AEB7C7" FontSize="10" Margin="0,10,0,0"/>

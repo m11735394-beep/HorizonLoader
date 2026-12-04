@@ -70,14 +70,14 @@ public sealed class AppConfig : INotifyPropertyChanged
     private bool _legacySupportEnabled;
     private List<string> _dashboardTileOrder = new()
     {
-        "GameStatus", "InstalledMods", "Catalog", "BepInEx", "FpsBoost", "Updates"
+        "GameStatus", "InstalledMods", "Catalog", "HorizonCore", "FpsBoost", "Updates"
     };
     private Dictionary<string, int> _dashboardTileWidths = new(StringComparer.OrdinalIgnoreCase)
     {
         ["GameStatus"] = 1,
         ["InstalledMods"] = 1,
         ["Catalog"] = 1,
-        ["BepInEx"] = 1,
+        ["HorizonCore"] = 1,
         ["FpsBoost"] = 1,
         ["Updates"] = 1
     };

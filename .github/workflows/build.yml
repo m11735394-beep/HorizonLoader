@@ -285,7 +285,7 @@ jobs:
               $splash -notmatch 'Height="220"' -or
               $splash -notmatch 'WindowStyle="None"' -or
               $splash -notmatch 'Background="#0B0E14"' -or
-              $splash -notmatch 'Ініціалізація каталогу та перевірка BepInEx' -or
+              $splash -notmatch 'Ініціалізація HorizonCore Engine' -or
               $splash -notmatch 'IsIndeterminate="True"' -or
               $appCode -notmatch 'TimeSpan\.FromMilliseconds\(1200\)' -or
               $appCode -notmatch 'TimeSpan\.FromSeconds\(0\.25\)' -or
@@ -380,7 +380,7 @@ jobs:
           }
 
           if ($main -notmatch 'Config\.EnableUnityPerformanceMode' -or
-              $main -notmatch 'Повне дискове логування BepInEx' -or
+              $main -notmatch 'Повне дискове логування HorizonCore Engine' -or
               $main -notmatch 'ClearGameCacheCommand' -or
               $main -match 'OptimizeBepInExLogging') {
             throw "FPS Boost settings card or its commands are missing."
