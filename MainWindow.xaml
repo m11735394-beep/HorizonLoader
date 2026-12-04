@@ -1258,14 +1258,14 @@
           <DockPanel Margin="0,0,0,8">
            <TextBlock Text="3D-ОГЛЯД МОДЕЛІ" Foreground="#F59E0B" FontSize="10" FontWeight="Bold" VerticalAlignment="Center"/>
            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-            <Button Content="Спереду" Tag="Front" Click="ModelCamera_Click" Padding="8,4" Margin="4,0,0,0"/><Button Content="Збоку" Tag="Side" Click="ModelCamera_Click" Padding="8,4" Margin="4,0,0,0"/><Button Content="Ззаду" Tag="Back" Click="ModelCamera_Click" Padding="8,4" Margin="4,0,0,0"/><Button Content="Зверху" Tag="Top" Click="ModelCamera_Click" Padding="8,4" Margin="4,0,0,0"/><Button Content="Скинути" Tag="Reset" Click="ModelCamera_Click" Padding="8,4" Margin="4,0,0,0"/>
+            <Button Content="Спереду" Tag="Front" Click="ModelCamera_Click" Padding="8,4" Margin="4,0,0,0"/><Button Content="Збоку" Tag="Side" Click="ModelCamera_Click" Padding="8,4" Margin="4,0,0,0"/><Button Content="Ззаду" Tag="Back" Click="ModelCamera_Click" Padding="8,4" Margin="4,0,0,0"/><Button Content="Зверху" Tag="Top" Click="ModelCamera_Click" Padding="8,4" Margin="4,0,0,0"/><Button Content="Скинути" Tag="Reset" Click="ModelCamera_Click" Padding="8,4" Margin="4,0,0,0"/><Button x:Name="ModDetailsStudioLightButton" Content="Студійне світло: ON" Click="ModelStudioLight_Click" Padding="8,4" Margin="4,0,0,0"/>
            </StackPanel>
           </DockPanel>
           <Border Height="330" Background="#080A0F" CornerRadius="8" ClipToBounds="True" MouseLeftButtonDown="ModelViewport_MouseLeftButtonDown" MouseLeftButtonUp="ModelViewport_MouseLeftButtonUp" MouseMove="ModelViewport_MouseMove" MouseRightButtonDown="ModelViewport_MouseRightButtonDown" MouseRightButtonUp="ModelViewport_MouseRightButtonUp" MouseWheel="ModelViewport_MouseWheel">
            <Viewport3D x:Name="ModDetailsViewport">
             <Viewport3D.Camera><PerspectiveCamera x:Name="ModDetailsCamera" Position="0,1.8,5" LookDirection="0,-0.2,-5" UpDirection="0,1,0" FieldOfView="45"/></Viewport3D.Camera>
             <ModelVisual3D x:Name="ModDetailsModelVisual"/>
-            <ModelVisual3D><ModelVisual3D.Content><Model3DGroup><AmbientLight Color="#70757F"/><DirectionalLight Color="#FFFFFF" Direction="-1,-1,-2"/><DirectionalLight Color="#AFC7FF" Direction="1,-0.5,1"/></Model3DGroup></ModelVisual3D.Content></ModelVisual3D>
+            <ModelVisual3D x:Name="ModDetailsStudioLights"><ModelVisual3D.Content><Model3DGroup><AmbientLight Color="#70757F"/><DirectionalLight Color="#FFFFFF" Direction="-1,-1,-2"/><DirectionalLight Color="#AFC7FF" Direction="1,-0.5,1"/></Model3DGroup></ModelVisual3D.Content></ModelVisual3D>
            </Viewport3D>
           </Border>
           <TextBlock Text="ЛКМ — обертання • ПКМ — переміщення • колесо — масштаб" Foreground="#778397" FontSize="9" Margin="2,7,0,0"/>
