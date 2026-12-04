@@ -27,8 +27,18 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private AssetBundle? _legacyCoreAssetBundle;
     private AssetBundle? _legacySettingsAssetBundle;
     private GUISkin? _legacyGuiSkin;
+    private GameObject? _legacyLoaderHost;
+    private GameObject? _legacySubsystemHost;
+    private Assembly? _legacyLoaderAssembly;
+    private object? _legacyHarmony;
     private bool _legacyStarted;
+    private bool _legacyMenuSeen;
+    private bool _legacyWorldStarted;
+    private int _lastLegacySaveFrame = -1;
     private readonly HashSet<string> _legacyGuiErrorKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _legacyBundlePathCache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    private readonly object _legacyBundleCacheLock = new object();
+    private static HorizonCorePlugin? _activeRuntime;
     private float _legacyGuiReadyAt;
 
     private string GameRoot =>
@@ -43,6 +53,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
     private void Awake()
     {
+        _activeRuntime = this;
         _host = new GameObject("HorizonCoreHost")
         {
             hideFlags = HideFlags.None
@@ -90,10 +101,20 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
     private void OnGUI()
     {
-        if (Time.unscaledTime < _legacyGuiReadyAt || Camera.main is null)
+        var activeScene = SceneManager.GetActiveScene();
+        if (Time.unscaledTime < _legacyGuiReadyAt ||
+            !activeScene.IsValid() ||
+            !activeScene.isLoaded ||
+            Camera.main is null ||
+            Event.current is null)
             return;
-        // GUI.skin may only be available once Unity enters OnGUI.
-        if (_legacyGuiSkin is null && _legacyLoaderType is not null)
+
+        if (_legacyGuiSkin is null)
+        {
+            try { _legacyGuiSkin = GUI.skin; }
+            catch { }
+        }
+        if (_legacyLoaderType is not null)
             PrepareLegacyLoader(_legacyLoaderType, LegacyModsRoot, _legacyLoaderInstance);
 
         for (var i = 0; i < _legacyMods.Count; i++)
@@ -102,20 +123,36 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
     private void OnLegacySceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        if (!scene.IsValid() || !scene.isLoaded)
+            return;
+
+        var sceneName = scene.name ?? string.Empty;
+        var isMenu = scene.buildIndex == 0 ||
+                     sceneName.IndexOf("menu", StringComparison.OrdinalIgnoreCase) >= 0;
+        if (isMenu)
+            _legacyMenuSeen = true;
+
         for (var i = 0; i < _legacyMods.Count; i++)
         {
             var mod = _legacyMods[i];
             InvokeLegacyIntActions(mod.OnLevelWasLoadedActions, mod, scene.buildIndex, "OnLevelWasLoaded");
             InvokeLegacyActions(mod.OnSceneLoadedActions, mod, "OnSceneLoaded");
-            if (scene.buildIndex == 0 || (scene.name ?? string.Empty).IndexOf("Menu", StringComparison.OrdinalIgnoreCase) >= 0)
+            if (isMenu)
                 InvokeLegacyActions(mod.OnMenuLoadActions, mod, "OnMenuLoad");
+            else if (!_legacyWorldStarted)
+                InvokeLegacyActions(mod.OnNewGameActions, mod, "OnNewGame");
         }
+
+        if (!isMenu)
+            _legacyWorldStarted = true;
     }
 
     private void OnDestroy()
     {
         SceneManager.sceneLoaded -= OnLegacySceneLoaded;
         AppDomain.CurrentDomain.AssemblyResolve -= ResolveAssembly;
+        if (ReferenceEquals(_activeRuntime, this))
+            _activeRuntime = null;
     }
 
     private void InstallAssemblyResolver()
@@ -331,6 +368,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             }
 
             var loaderAssembly = LoadAssembly(loaderPath);
+            _legacyLoaderAssembly = loaderAssembly;
             var modType = loaderAssembly.GetType("TLDLoader.Mod", false);
             _legacyLoaderType = loaderAssembly.GetType("TLDLoader.ModLoader", false);
 
@@ -349,6 +387,9 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             _legacyLoaderInstance = CreateLegacyLoaderHost(_legacyLoaderType, LegacyModsRoot);
             if (_legacyLoaderInstance is not null)
                 PrepareLegacyLoader(_legacyLoaderType, LegacyModsRoot, _legacyLoaderInstance);
+
+            InitializeLegacySubsystems(loaderAssembly);
+            PatchLegacyLoaderMethods(loaderAssembly);
 
             var legacyScanRoots = new[]
             {
@@ -382,6 +423,12 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
     private void PrepareLegacyLoader(Type loaderType, string modsRoot, object? loaderInstance = null)
     {
+        var assetsRoot = Path.Combine(modsRoot, "Assets");
+        var configRoot = Path.Combine(modsRoot, "Config");
+        Directory.CreateDirectory(modsRoot);
+        Directory.CreateDirectory(assetsRoot);
+        Directory.CreateDirectory(configRoot);
+
         foreach (var memberName in new[]
         {
             "ModsFolder", "ModsDirectory", "ModFolder", "modsFolder", "modsDirectory"
@@ -392,15 +439,33 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 TrySetString(loaderType, loaderInstance, memberName, modsRoot);
         }
 
-        EnsureCollection(loaderType, null, "Mods");
+        foreach (var memberName in new[] { "AssetsFolder", "AssetsDirectory", "assetsFolder", "assetsDirectory" })
+        {
+            TrySetString(loaderType, null, memberName, assetsRoot);
+            if (loaderInstance is not null)
+                TrySetString(loaderType, loaderInstance, memberName, assetsRoot);
+        }
+
+        foreach (var memberName in new[] { "ConfigFolder", "ConfigDirectory", "configFolder", "configDirectory" })
+        {
+            TrySetString(loaderType, null, memberName, configRoot);
+            if (loaderInstance is not null)
+                TrySetString(loaderType, loaderInstance, memberName, configRoot);
+        }
+
+        foreach (var collectionName in new[] { "Mods", "LoadedMods" })
+        {
+            EnsureLegacyCollectionMember(loaderType, null, collectionName);
+            if (loaderInstance is not null)
+                EnsureLegacyCollectionMember(loaderType, loaderInstance, collectionName);
+        }
         EnsureMember(loaderType, null, "Settings", modsRoot);
-        EnsureMember(loaderType, null, "Config", modsRoot);
+        EnsureMember(loaderType, null, "Config", configRoot);
 
         if (loaderInstance is not null)
         {
-            EnsureCollection(loaderType, loaderInstance, "Mods");
             EnsureMember(loaderType, loaderInstance, "Settings", modsRoot);
-            EnsureMember(loaderType, loaderInstance, "Config", modsRoot);
+            EnsureMember(loaderType, loaderInstance, "Config", configRoot);
             TrySetMember(loaderType, null, "Instance", loaderInstance);
             TrySetMember(loaderType, loaderInstance, "Instance", loaderInstance);
         }
@@ -433,7 +498,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
             if (component is null)
             {
-                createdHost = new GameObject("HorizonCore-TLDLoaderHost")
+                createdHost = new GameObject("TLDLoaderHost")
                 {
                     hideFlags = HideFlags.None
                 };
@@ -450,6 +515,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                     createdHost.SetActive(true);
             }
 
+            _legacyLoaderHost = component.gameObject;
             return component;
         }
 
