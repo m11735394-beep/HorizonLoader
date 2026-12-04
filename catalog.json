@@ -4165,29 +4165,6 @@
     "isLiveDiscovery": true
   },
   {
-    "id": "spawnertld",
-    "name": "SpawnerTLD Pause Menu",
-    "version": "2.5.0",
-    "author": "M-",
-    "description": "Spawn any vehicle or item\n\nMain menu 'Distance Driven' must be 1000km or more to work\n\nOpen the menu with F1 by default. This can be rebound from the pause menu\n\nLegacy mode available which looks more like the old spawner, activate from the pause menu",
-    "category": "LEGACY",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/spawneresc.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/spawnertld/SpawnerTLD.zip",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SpawnerTLD.zip",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SpawnerTLD.zip",
-    "fileName": "SpawnerTLD.zip",
-    "installPath": "",
-    "installMode": "ModsFolder",
-    "supportedGameVersion": "2023 Legacy",
-    "compatibility": "2023 Legacy",
-    "tags": [
-      "2023 Legacy"
-    ],
-    "fileSize": 33542,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true
-  },
-  {
     "id": "speedorboom",
     "name": "Speed Or Boom",
     "version": "1.0",
