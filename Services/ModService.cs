@@ -25,6 +25,7 @@ public sealed class ModService
     private static readonly SemaphoreSlim _githubDiscoveryGate = new(1, 1);
     private static readonly SemaphoreSlim _legacyRegistryGate = new(1, 1);
     private static readonly SemaphoreSlim _companionInstallGate = new(1, 1);
+    private readonly UpdateService _updateService = new();
     private static readonly SemaphoreSlim _bepInExInstallGate = new(1, 1);
     private static readonly SemaphoreSlim _horizonCoreInstallGate = new(1, 1);
     private static readonly object _legacyLoaderRetrySync = new();
@@ -4852,72 +4853,13 @@ public sealed class ModService
     }
 
     /// <summary>
-    /// Starts Windows Robocopy to copy the staged release over the current
-    /// installation. Locked files are retried while the launcher exits.
-    /// No command or batch script is written to disk.
+    /// Starts the external updater script. The script waits for this process to exit,
+    /// copies the staged release with Robocopy, launches the updated executable with
+    /// an explicit working directory, then cleans up the temporary updater.
     /// </summary>
     public string StartRobocopyLauncherUpdate(string stagingDirectory)
     {
-        if (string.IsNullOrWhiteSpace(stagingDirectory))
-            throw new ArgumentException("The update staging directory is required.", nameof(stagingDirectory));
-
-        var expectedStagingDirectory = Path.GetFullPath(LauncherUpdateStagingDirectory)
-            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        var sourceDirectory = Path.GetFullPath(stagingDirectory)
-            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-
-        if (!string.Equals(sourceDirectory, expectedStagingDirectory, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("The update source is not the HorizonLoader staging directory.");
-
-        if (!File.Exists(Path.Combine(sourceDirectory, "HorizonLoader.exe")) ||
-            !File.Exists(Path.Combine(sourceDirectory, "HorizonInGameMenu.dll")))
-        {
-            throw new InvalidDataException("The staged release is incomplete.");
-        }
-
-        var destinationDirectory = Path.GetFullPath(AppContext.BaseDirectory)
-            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        if (string.Equals(sourceDirectory, destinationDirectory, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("The update source and installation directories must be different.");
-
-        var systemDirectory = Environment.GetFolderPath(Environment.SpecialFolder.System);
-        var robocopyPath = Path.Combine(systemDirectory, "robocopy.exe");
-        if (!File.Exists(robocopyPath))
-            throw new FileNotFoundException("The Windows Robocopy utility could not be found.", robocopyPath);
-
-        // Keep the log outside the source tree so Robocopy does not copy it.
-        var logDirectory = Path.GetDirectoryName(sourceDirectory)
-            ?? throw new InvalidOperationException("The update log directory is invalid.");
-        var logPath = Path.Combine(logDirectory, "update-robocopy.log");
-
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = robocopyPath,
-            WorkingDirectory = sourceDirectory,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            WindowStyle = ProcessWindowStyle.Hidden
-        };
-
-        startInfo.ArgumentList.Add(sourceDirectory);
-        startInfo.ArgumentList.Add(destinationDirectory);
-        startInfo.ArgumentList.Add("/E");
-        startInfo.ArgumentList.Add("/COPY:DAT");
-        startInfo.ArgumentList.Add("/DCOPY:DAT");
-        startInfo.ArgumentList.Add("/R:60");
-        startInfo.ArgumentList.Add("/W:1");
-        startInfo.ArgumentList.Add("/XJ");
-        startInfo.ArgumentList.Add("/NFL");
-        startInfo.ArgumentList.Add("/NDL");
-        startInfo.ArgumentList.Add("/NJH");
-        startInfo.ArgumentList.Add("/NJS");
-        startInfo.ArgumentList.Add("/NP");
-        startInfo.ArgumentList.Add($"/LOG:{logPath}");
-
-        using var process = Process.Start(startInfo)
-            ?? throw new InvalidOperationException("Windows Robocopy could not be started.");
-
-        return logPath;
+        return _updateService.StartLauncherUpdate(stagingDirectory);
     }
 
     public Task OpenLauncherUpdateFolderAsync()

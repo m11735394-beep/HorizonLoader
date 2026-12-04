@@ -203,7 +203,7 @@ public partial class MainWindow : Window
             System.Windows.Media.Imaging.BitmapSource? bannerImage = null;
             if (!string.IsNullOrWhiteSpace(bannerUrl))
             {
-                bannerImage = await vm.GetImageAsync(bannerUrl, 1280, ct);
+                bannerImage = await vm.GetImageAsync(bannerUrl, 960, ct);
                 if (bannerImage is not null)
                 {
                     ModDetailsBanner.Source = bannerImage;
@@ -946,7 +946,7 @@ public static class ImageCache
             if (window?.DataContext is not MainViewModel vm)
                 return;
 
-            var bitmap = await vm.GetImageAsync(url, 480);
+            var bitmap = await vm.GetImageAsync(url, 360);
             if (bitmap is null)
                 return;
 

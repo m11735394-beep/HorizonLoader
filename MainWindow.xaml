@@ -164,7 +164,10 @@
               Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
        </Border>
        <Image local:ImageCache.Url="{Binding ImageUrl}"
-              Stretch="UniformToFill" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+              Stretch="UniformToFill"
+              RenderOptions.BitmapScalingMode="LowQuality"
+              SnapsToDevicePixels="True"
+              HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
        <Border Background="#52000000"/>
        <StackPanel VerticalAlignment="Bottom" Margin="10,0,10,8">
         <TextBlock Text="{Binding Name}" Foreground="White" FontSize="13" FontWeight="SemiBold"

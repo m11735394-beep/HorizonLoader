@@ -1400,9 +1400,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                                 Path.GetFileNameWithoutExtension(dllPath),
                                 type.FullName ?? type.Name,
                                 instance,
-                                GetLegacyModMethod(type, "Update"),
-                                GetLegacyModMethod(type, "FixedUpdate"),
-                                GetLegacyModMethod(type, "OnGUI")));
+                                CreateLegacyAction(GetLegacyModMethod(type, "Update"), instance),
+                                CreateLegacyAction(GetLegacyModMethod(type, "FixedUpdate"), instance),
+                                CreateLegacyAction(GetLegacyModMethod(type, "OnGUI"), instance)));
 
                             successfulTypes++;
                             _logger?.LogInfo(
@@ -1468,14 +1468,31 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             modifiers: null);
     }
 
-    private void InvokeLegacyModMethod(LegacyTldModRuntime mod, MethodInfo? method, string methodName)
+    private static Action? CreateLegacyAction(MethodInfo? method, object instance)
     {
-        if (method is null)
+        if (method is null ||
+            method.GetParameters().Length != 0 ||
+            method.ReturnType != typeof(void))
+            return null;
+
+        try
+        {
+            return method.CreateDelegate(typeof(Action), instance) as Action;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private void InvokeLegacyAction(LegacyTldModRuntime mod, Action? action, string methodName)
+    {
+        if (action is null)
             return;
 
         try
         {
-            method.Invoke(mod.Instance, null);
+            action();
         }
         catch (Exception ex)
         {
@@ -1502,7 +1519,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         for (var i = 0; i < _embeddedLegacyMods.Count; i++)
         {
             var mod = _embeddedLegacyMods[i];
-            InvokeLegacyModMethod(mod, mod.UpdateMethod, "Update");
+            InvokeLegacyAction(mod, mod.UpdateAction, "Update");
         }
     }
 
@@ -1511,7 +1528,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         for (var i = 0; i < _embeddedLegacyMods.Count; i++)
         {
             var mod = _embeddedLegacyMods[i];
-            InvokeLegacyModMethod(mod, mod.FixedUpdateMethod, "FixedUpdate");
+            InvokeLegacyAction(mod, mod.FixedUpdateAction, "FixedUpdate");
         }
     }
 
@@ -1520,7 +1537,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         for (var i = 0; i < _embeddedLegacyMods.Count; i++)
         {
             var mod = _embeddedLegacyMods[i];
-            InvokeLegacyModMethod(mod, mod.OnGuiMethod, "OnGUI");
+            InvokeLegacyAction(mod, mod.OnGUIAction, "OnGUI");
         }
     }
 
@@ -1745,14 +1762,27 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         if (!_horizonCoreRuntimeDetected)
             UpdateEmbeddedLegacyMods();
 
+        if (!_isOpen)
+        {
+            if (Input.GetKeyDown(KeyCode.M))
+                ToggleOverlay();
+
+            if (!_pluginStatusCheckStarted && Time.unscaledTime >= _statusFallbackAt)
+                StartPluginStatusCheck();
+
+            if (_activePluginToasts.Count > 0 || _pendingPluginToasts.Count > 0)
+                UpdatePluginToastQueue();
+
+            return;
+        }
+
         var delta = Time.unscaledDeltaTime;
         if (delta > 0.0001f)
         {
             var instantFps = 1f / delta;
             _fps = Mathf.Lerp(_fps, instantFps, 1f - Mathf.Exp(-delta * 6f));
+            _sessionSeconds += delta;
         }
-
-        _sessionSeconds += Mathf.Max(0f, delta);
 
         if (!_pluginStatusCheckStarted && Time.unscaledTime >= _statusFallbackAt)
             StartPluginStatusCheck();
@@ -1762,14 +1792,11 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         if (Input.GetKeyDown(KeyCode.M))
             ToggleOverlay();
 
-        if (_isOpen)
-        {
-            Cursor.visible = true;
-            Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        Cursor.lockState = CursorLockMode.None;
 
-            if (Input.GetKeyDown(KeyCode.Escape))
-                SetOverlayVisible(false);
-        }
+        if (Input.GetKeyDown(KeyCode.Escape))
+            SetOverlayVisible(false);
     }
 
     private void FixedUpdate()
@@ -3127,24 +3154,24 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         public string AssemblyName { get; }
         public string TypeName { get; }
         public object Instance { get; }
-        public MethodInfo? UpdateMethod { get; }
-        public MethodInfo? FixedUpdateMethod { get; }
-        public MethodInfo? OnGuiMethod { get; }
+        public Action? UpdateAction { get; }
+        public Action? FixedUpdateAction { get; }
+        public Action? OnGUIAction { get; }
 
         public LegacyTldModRuntime(
             string assemblyName,
             string typeName,
             object instance,
-            MethodInfo? updateMethod,
-            MethodInfo? fixedUpdateMethod,
-            MethodInfo? onGuiMethod)
+            Action? updateAction,
+            Action? fixedUpdateAction,
+            Action? onGuiAction)
         {
             AssemblyName = assemblyName;
             TypeName = typeName;
             Instance = instance;
-            UpdateMethod = updateMethod;
-            FixedUpdateMethod = fixedUpdateMethod;
-            OnGuiMethod = onGuiMethod;
+            UpdateAction = updateAction;
+            FixedUpdateAction = fixedUpdateAction;
+            OnGUIAction = onGuiAction;
         }
     }
 

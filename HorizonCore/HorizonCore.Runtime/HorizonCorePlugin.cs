@@ -14,10 +14,10 @@ using UnityEngine.SceneManagement;
 
 namespace HorizonCore;
 
-[BepInPlugin("m11735394-beep.horizonloader.core", "HorizonCore Runtime", "1.0.0")]
+[BepInPlugin("m11735394-beep.horizonloader.core", "HorizonCore Runtime", EngineVersion)]
 public sealed class HorizonCorePlugin : BaseUnityPlugin
 {
-    private const string EngineVersion = "1.0.0";
+    private const string EngineVersion = "1.1.0";
     private readonly List<LegacyModRuntime> _legacyMods = new List<LegacyModRuntime>();
     private readonly HashSet<string> _loadedHorizonPluginGuids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -51,13 +51,11 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         InstallAssemblyResolver();
         WriteEngineStatus("HorizonCore", true, "Runtime host created; DontDestroyOnLoad host is visible.");
 
-        SceneManager.sceneLoaded += OnSceneLoaded;
         StartCoroutine(BootstrapAfterBepInEx());
     }
 
     private IEnumerator BootstrapAfterBepInEx()
     {
-        yield return null;
         yield return null;
         LoadHorizonPlugins();
         LoadLegacyTldLoader();
@@ -67,30 +65,22 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             "HorizonCore Runtime finished plugin and legacy bootstrap.");
     }
 
-    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-    {
-        // Keep the engine host alive across every scene. The method intentionally
-        // remains explicit so diagnostics show that the host is scene-independent.
-        if (_host is not null && !_host)
-            _host = null;
-    }
-
     private void Update()
     {
         for (var i = 0; i < _legacyMods.Count; i++)
-            InvokeLegacyMethod(_legacyMods[i], _legacyMods[i].UpdateMethod, "Update");
+            InvokeLegacyAction(_legacyMods[i], _legacyMods[i].UpdateAction, "Update");
     }
 
     private void FixedUpdate()
     {
         for (var i = 0; i < _legacyMods.Count; i++)
-            InvokeLegacyMethod(_legacyMods[i], _legacyMods[i].FixedUpdateMethod, "FixedUpdate");
+            InvokeLegacyAction(_legacyMods[i], _legacyMods[i].FixedUpdateAction, "FixedUpdate");
     }
 
     private void OnGUI()
     {
         for (var i = 0; i < _legacyMods.Count; i++)
-            InvokeLegacyMethod(_legacyMods[i], _legacyMods[i].OnGUIHandler, "OnGUI");
+            InvokeLegacyAction(_legacyMods[i], _legacyMods[i].OnGUIAction, "OnGUI");
     }
 
     private void InstallAssemblyResolver()
@@ -413,12 +403,23 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         try
         {
             var bytes = File.ReadAllBytes(dllPath);
+            var gameVersion = string.IsNullOrWhiteSpace(Application.version)
+                ? "unknown"
+                : Application.version;
             var rewritten = 0;
-            var translated = LegacyEmulator.RewriteAssembly(
+            var cacheHit = false;
+
+            var translated = HorizonCorePatchCache.GetOrCreate(
+                GameRoot,
                 bytes,
+                gameVersion,
                 dllPath,
-                out rewritten,
-                message => Logger.LogInfo(message));
+                () => LegacyEmulator.RewriteAssembly(
+                    bytes,
+                    dllPath,
+                    out rewritten,
+                    message => Logger.LogInfo(message)),
+                out cacheHit);
             var assembly = Assembly.Load(translated);
 
             foreach (var type in GetLoadableTypes(assembly)
@@ -431,21 +432,28 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 PrepareLegacyMod(type, instance, dllPath);
                 AddLegacyModToLoader(instance);
 
-                var onLoad = FindLegacyMethod(type, "OnLoad");
-                onLoad?.Invoke(instance, null);
+                FindLegacyMethod(type, "OnLoad")?.Invoke(instance, null);
+
+                var updateAction = CreateLegacyAction(FindLegacyMethod(type, "Update"), instance);
+                var fixedUpdateAction = CreateLegacyAction(FindLegacyMethod(type, "FixedUpdate"), instance);
+                var onGuiAction = CreateLegacyAction(FindLegacyMethod(type, "OnGUI"), instance);
 
                 _legacyMods.Add(new LegacyModRuntime(
                     Path.GetFileNameWithoutExtension(dllPath),
                     type.FullName ?? type.Name,
                     instance,
-                    FindLegacyMethod(type, "Update"),
-                    FindLegacyMethod(type, "FixedUpdate"),
-                    FindLegacyMethod(type, "OnGUI")));
+                    updateAction,
+                    fixedUpdateAction,
+                    onGuiAction));
 
                 WriteEngineStatus(
                     Path.GetFileNameWithoutExtension(dllPath),
                     true,
-                    "Legacy TLDLoader.Mod started. Cecil rewrites=" + rewritten + ".");
+                    "Legacy TLDLoader.Mod started. " +
+                    (cacheHit
+                        ? "Cecil patch cache hit."
+                        : "Cecil translation completed with rewrites=" +
+                          rewritten.ToString(System.Globalization.CultureInfo.InvariantCulture) + "."));
             }
         }
         catch (Exception ex)
@@ -460,6 +468,23 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 Path.GetFileName(dllPath) +
                 " failed: " +
                 real);
+        }
+    }
+
+    private static Action? CreateLegacyAction(MethodInfo? method, object instance)
+    {
+        if (method is null ||
+            method.GetParameters().Length != 0 ||
+            method.ReturnType != typeof(void))
+            return null;
+
+        try
+        {
+            return method.CreateDelegate(typeof(Action), instance) as Action;
+        }
+        catch
+        {
+            return null;
         }
     }
 
@@ -516,14 +541,14 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             Type.EmptyTypes,
             null);
 
-    private void InvokeLegacyMethod(LegacyModRuntime mod, MethodInfo? method, string name)
+    private void InvokeLegacyAction(LegacyModRuntime mod, Action? action, string name)
     {
-        if (method is null)
+        if (action is null)
             return;
 
         try
         {
-            method.Invoke(mod.Instance, null);
+            action();
         }
         catch (Exception ex)
         {
@@ -816,24 +841,25 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         public string AssemblyName { get; }
         public string TypeName { get; }
         public object Instance { get; }
-        public MethodInfo? UpdateMethod { get; }
-        public MethodInfo? FixedUpdateMethod { get; }
-        public MethodInfo? OnGUIHandler { get; }
+        public Action? UpdateAction { get; }
+        public Action? FixedUpdateAction { get; }
+        public Action? OnGUIAction { get; }
 
         public LegacyModRuntime(
             string assemblyName,
             string typeName,
             object instance,
-            MethodInfo? updateMethod,
-            MethodInfo? fixedUpdateMethod,
-            MethodInfo? onGuiHandler)
+            Action? updateAction,
+            Action? fixedUpdateAction,
+            Action? onGuiAction)
         {
             AssemblyName = assemblyName;
             TypeName = typeName;
             Instance = instance;
-            UpdateMethod = updateMethod;
-            FixedUpdateMethod = fixedUpdateMethod;
-            OnGUIHandler = onGuiHandler;
+            UpdateAction = updateAction;
+            FixedUpdateAction = fixedUpdateAction;
+            OnGUIAction = onGuiAction;
         }
+
     }
 }

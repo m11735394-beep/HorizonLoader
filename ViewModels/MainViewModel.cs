@@ -1214,11 +1214,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
             ActiveDownloadProgressText = "100%";
             ActiveDownloadStatus = Language == "EN" ? "Staged • closing..." : "Підготовлено • закриваюсь...";
             LauncherUpdateStatus = Language == "EN"
-                ? $"Update files are being copied with Windows Robocopy. HorizonLoader will close now; wait a few seconds before reopening it.{Environment.NewLine}Log: {robocopyLog}"
-                : $"Файли оновлення копіюються системною утилітою Robocopy. Лаунчер зараз закриється; зачекайте кілька секунд і запустіть його знову.{Environment.NewLine}Журнал: {robocopyLog}";
+                ? $"Update is being installed. HorizonLoader will close and restart automatically.{Environment.NewLine}Log: {robocopyLog}"
+                : $"Оновлення встановлюється. HorizonLoader закриється та автоматично запуститься знову.{Environment.NewLine}Журнал: {robocopyLog}";
             RebuildDashboardTiles();
 
-            await Task.Delay(750);
+            // The external updater waits for this process to exit, copies the new files,
+            // starts HorizonLoader.exe with its installation directory as WorkingDirectory,
+            // and removes its temporary script after the new process has started.
             Application.Current?.Shutdown();
         }
         catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
