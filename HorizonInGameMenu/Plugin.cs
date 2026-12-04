@@ -1469,6 +1469,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 EnsureLegacyCollectionMember(loaderType, loaderInstance, collectionName);
         }
 
+        if (loaderInstance is Component loaderComponent)
+            TrySetMember(loaderType, null, "modloaderinit", loaderComponent.gameObject);
+
         var modsCollection = GetMemberValue(loaderType, null, "Mods");
         var settingsReady = EnsureLegacyMemberInitialized(loaderType, null, "Settings", configRoot);
         var configReady = EnsureLegacyMemberInitialized(loaderType, null, "Config", configRoot);
@@ -1486,7 +1489,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         var skin = ResolveTldLoaderGuiSkin();
         if (skin is not null)
         {
-            foreach (var memberName in new[] { "Skin", "GUISkin", "GuiSkin", "skin", "guiSkin" })
+            foreach (var memberName in new[] { "guiskin", "Skin", "GUISkin", "GuiSkin", "skin", "guiSkin" })
             {
                 var memberType = GetMemberType(loaderType, memberName);
                 if (memberType is null || !memberType.IsAssignableFrom(skin.GetType()))
@@ -2018,6 +2021,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         var modsRoot = GetLegacyTldModsDirectory();
         var roots = new[]
         {
+            Path.Combine(Application.dataPath, "Managed", "TLDLoader_Core"),
+            Path.Combine(Application.dataPath, "Managed", "TLDLoader_Settings"),
             Path.Combine(modsRoot, "Assets", SanitizeLegacyAssetFolderName(
                 string.IsNullOrWhiteSpace(modId) ? "UnknownMod" : (modId ?? "UnknownMod"))),
             Path.Combine(modsRoot, "Assets"),
@@ -2220,7 +2225,61 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
     private void InvokeExplicitLoaderInitializer(Type loaderType, object instance)
     {
-        foreach (var methodName in new[] { "Init", "Initialize" })
+        // The inspected 2023 TLDLoader build has no ModLoader.Init()/Initialize().
+        // Its native entry point is InitMainMenu(), which reuses modloaderinit,
+        // assigns Instance and then synchronously runs Bootstrap().
+        foreach (var methodName in new[] { "InitMainMenu", "Bootstrap" })
+        {
+            var method = loaderType.GetMethods(
+                    BindingFlags.Static | BindingFlags.Instance |
+                    BindingFlags.Public | BindingFlags.NonPublic)
+                .FirstOrDefault(candidate =>
+                    string.Equals(candidate.Name, methodName, StringComparison.Ordinal) &&
+                    candidate.GetParameters().Length == 0 &&
+                    candidate.ReturnType == typeof(void));
+
+            if (method is null)
+                continue;
+
+            try
+            {
+                if (method.IsStatic)
+                    method.Invoke(null, null);
+                else
+                    method.Invoke(instance, null);
+
+                SyncTldLoaderNativeInstance(loaderType, instance);
+                PrepareLegacyLoaderConfiguration(
+                    loaderType,
+                    GetLegacyTldModsDirectory(),
+                    Path.Combine(Application.dataPath, "Managed", "TLDLoader_Core", "core.unity3d"),
+                    _tldLoaderLoaderInstance);
+                EnsureTldLoaderNativeGuiSkin();
+
+                _logger?.LogInfo(
+                    "HorizonLoader: called native TLDLoader.ModLoader." +
+                    methodName + "() and synchronized native loader state.");
+                return;
+            }
+            catch (Exception ex)
+            {
+                LogLegacyException(
+                    "TLDLoader.ModLoader." + methodName + "() failed.",
+                    ex);
+
+                // InitMainMenu is authoritative for this 2023 build. If it
+                // fails, do not immediately call Bootstrap as a second partial
+                // initializer unless InitMainMenu does not exist at all.
+                if (string.Equals(methodName, "InitMainMenu", StringComparison.Ordinal))
+                    continue;
+
+                return;
+            }
+        }
+
+        // Compatibility fallback for older/newer TLDLoader releases that
+        // actually expose Init()/Initialize()/Setup().
+        foreach (var methodName in new[] { "Init", "Initialize", "Setup" })
         {
             var method = GetLegacyModMethod(loaderType, methodName);
             if (method is null)
@@ -2228,7 +2287,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
             try
             {
-                method.Invoke(instance, null);
+                method.Invoke(method.IsStatic ? null : instance, null);
                 _logger?.LogInfo("HorizonLoader: called TLDLoader." + methodName + "().");
             }
             catch (Exception ex)
@@ -2239,6 +2298,59 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
             return;
         }
+    }
+
+    private void SyncTldLoaderNativeInstance(Type loaderType, object fallbackInstance)
+    {
+        try
+        {
+            var current = GetMemberValue(loaderType, null, "Instance");
+            if (current is UnityEngine.Object unityObject && unityObject == null)
+                current = null;
+
+            if (current is not null)
+                _tldLoaderLoaderInstance = current;
+            else if (_tldLoaderLoaderInstance is null)
+                _tldLoaderLoaderInstance = fallbackInstance;
+
+            if (_tldLoaderLoaderInstance is Component component)
+            {
+                _tldLoaderLoaderHost = component.gameObject;
+                UnityEngine.Object.DontDestroyOnLoad(component.gameObject);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogDebug(
+                "HorizonLoader: could not synchronize TLDLoader.Instance after native initialization: " +
+                ex.Message);
+        }
+    }
+
+    private void EnsureTldLoaderNativeGuiSkin()
+    {
+        var loaderType = _tldLoaderLoaderType;
+        if (loaderType is null)
+            return;
+
+        object? skin = GetMemberValue(loaderType, null, "guiskin");
+        if (skin is not GUISkin)
+            skin = ResolveTldLoaderGuiSkin();
+
+        if (skin is not GUISkin)
+        {
+            try { skin = GUI.skin; }
+            catch { skin = null; }
+        }
+
+        if (skin is not GUISkin usableSkin)
+            return;
+
+        TrySetMember(loaderType, null, "guiskin", usableSkin);
+        TrySetMember(loaderType, null, "GUISkin", usableSkin);
+        TrySetMember(loaderType, _tldLoaderLoaderInstance, "guiskin", usableSkin);
+        TrySetMember(loaderType, _tldLoaderLoaderInstance, "GUISkin", usableSkin);
+        _tldLoaderGuiSkin = usableSkin;
     }
 
     private void LoadEmbeddedLegacyMods()
@@ -2775,6 +2887,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         var skinCaptured = false;
         try
         {
+            EnsureTldLoaderNativeGuiSkin();
             previousSkin = GUI.skin;
             skinCaptured = true;
             if (!HasUsableLegacyGuiSkin(previousSkin) && HasUsableLegacyGuiSkin(_tldLoaderGuiSkin))
