@@ -564,7 +564,8 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             {
                 // On a new inactive host, fields are set before Awake/OnEnable.
                 PrepareLegacyLoader(loaderType, modsRoot, component);
-                UnityEngine.Object.DontDestroyOnLoad(component.gameObject);
+                if (component is Component loaderComponent)
+                    UnityEngine.Object.DontDestroyOnLoad(loaderComponent.gameObject);
                 if (createdHost is not null)
                     createdHost.SetActive(true);
             }
@@ -936,7 +937,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
         var roots = new[]
         {
-            Path.Combine(LegacyModsRoot, "Assets", SanitizeName(string.IsNullOrWhiteSpace(modId) ? "UnknownMod" : modId)),
+            Path.Combine(LegacyModsRoot, "Assets", SanitizeName(string.IsNullOrWhiteSpace(modId) ? "UnknownMod" : (modId ?? "UnknownMod"))),
             Path.Combine(LegacyModsRoot, "Assets"),
             LegacyModsRoot,
             Path.Combine(GameRoot, "BepInEx", "plugins")
@@ -1449,7 +1450,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                      "Unknown";
 
         foreach (var member in new[] { "ID", "Id", "id", "GUID", "Guid", "guid", "Identifier", "identifier" })
-            TrySetLegacyModText(type, instance, member, id);
+            TrySetLegacyModText(type, instance, member, id ?? fileId);
         foreach (var member in new[] { "Name", "name", "ModName", "modName" })
             TrySetLegacyModText(type, instance, member, name);
         foreach (var member in new[] { "Version", "version", "ModVersion", "modVersion" })
