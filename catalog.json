@@ -14,13 +14,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 2864128,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 2864128,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "amt-littlebird",
@@ -37,13 +37,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 4506112,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 4506112,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "amt-roofracksandlightbars",
@@ -60,13 +60,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 169984,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 169984,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "amt-sparewheelstraps",
@@ -83,13 +83,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 114688,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 114688,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "amt-spoilers",
@@ -106,13 +106,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 97280,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 97280,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "legacy-diesel-engines-1-9tdi-edition",
@@ -129,13 +129,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 9728,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 9728,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "m-achievements",
@@ -152,13 +152,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 1228800,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 1228800,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "additional-rims",
@@ -175,13 +175,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 213304,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 213304,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "amt",
@@ -198,17 +198,17 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 98304,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 98304,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "weather2",
-    "name": "Advanced Weather",
+    "name": "Advanced Weather (2023 Legacy)",
     "version": "1",
     "author": "SgtJoe",
     "description": "Додає шість типів динамічної погоди та двірники для автомобілів. Двірники вмикаються клавішею T; шанси появи погоди й негативні ефекти налаштовуються в Mod Settings.",
@@ -221,15 +221,15 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 2430464,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy",
       "Погода",
       "Двірники"
-    ]
+    ],
+    "fileSize": 2430464,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "ai-traffic",
@@ -246,13 +246,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 71680,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 71680,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "ammoboxes",
@@ -269,13 +269,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 9065984,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 9065984,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "askjimmy",
@@ -292,13 +292,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 3644928,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 3644928,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "attach-everything",
@@ -309,46 +309,46 @@
     "category": "Gameplay",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/attach.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/attach-everything/Kuri_AttachEverything.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Kuri_AttachEverything.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Kuri_AttachEverything.dll",
+    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/049202582f70e82fad72cfa44f1123b093c1ca1c/Kuri_AttachEverything.dll",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
     "fileName": "Kuri_AttachEverything.dll",
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 10752,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy",
       "Кріплення",
       "Будівництво"
-    ]
+    ],
+    "fileSize": 10752,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "attach-preview",
-    "name": "Attach preview",
+    "name": "Attach Preview",
     "version": "1.0",
     "author": "RUNDEN",
     "description": "Показує напівпрозорий контур місця, куди стане предмет під час прикріплення. Використовуйте стандартне прикріплення G; утримуйте праву кнопку миші та рухайте мишу ліворуч або праворуч, щоб точніше вибрати позицію.",
     "category": "Gameplay",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/preview.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/attach-preview/RUNDEN_ShowPlaceLocation.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_ShowPlaceLocation.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_ShowPlaceLocation.dll",
+    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/049202582f70e82fad72cfa44f1123b093c1ca1c/RUNDEN_ShowPlaceLocation.dll",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
     "fileName": "RUNDEN_ShowPlaceLocation.dll",
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 348672,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy",
       "Кріплення",
       "Точне розміщення"
-    ]
+    ],
+    "fileSize": 348672,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "runden-backgroundautosave",
@@ -365,13 +365,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 10240,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 10240,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "backpackmod",
@@ -388,13 +388,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6919680,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 6919680,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "badger-s-rotary-engine",
@@ -411,13 +411,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 2355712,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 2355712,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "badges",
@@ -434,13 +434,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 7663468,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 7663468,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "barkas-trailer-hitch",
@@ -457,13 +457,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 8192,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 8192,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "barkastransporterphyslock",
@@ -480,13 +480,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 12800,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 12800,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "sossbasketsizes",
@@ -503,13 +503,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 3766784,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 3766784,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "beanmg-drive-caravan-mod",
@@ -526,13 +526,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 19169272,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 19169272,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "beefymunkas",
@@ -549,13 +549,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 5632,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 5632,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "beetle-trailer-hitch",
@@ -572,13 +572,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6144,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 6144,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "betteramradio",
@@ -595,13 +595,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 5632,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 5632,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "m-betterenemies",
@@ -618,13 +618,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 14848,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 14848,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "m-betterhandbrake",
@@ -641,13 +641,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 8704,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 8704,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "better-headlights",
@@ -664,13 +664,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 10240,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 10240,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "m-betterradio",
@@ -687,13 +687,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 553472,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 553472,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "better-trabant-sound",
@@ -710,13 +710,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 76027,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 76027,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "m-bettervehiclephysics",
@@ -733,13 +733,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 12800,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 12800,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "bettercrates-v2",
@@ -756,13 +756,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 11776,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 11776,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "motorbikefix",
@@ -779,13 +779,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6144,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 6144,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "blood-engines-for-the-vw-gold-and-vw-caddy",
@@ -802,13 +802,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 9728,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 9728,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "blood-engines-mod",
@@ -825,13 +825,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 10240,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 10240,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "breakable-rocks",
@@ -848,13 +848,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 13824,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 13824,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "busgut",
@@ -871,6 +871,8 @@
     "installPath": "",
     "installMode": "GameRoot",
     "supportedGameVersion": "Unverified",
+    "compatibility": "Unverified",
+    "tags": [],
     "fileSize": 11683,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -890,13 +892,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 7168,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 7168,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "campingtools",
@@ -913,6 +915,8 @@
     "installPath": "",
     "installMode": "GameRoot",
     "supportedGameVersion": "Unverified",
+    "compatibility": "Unverified",
+    "tags": [],
     "fileSize": 16933729,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -932,13 +936,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 1270784,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 1270784,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "kuri-cardboardboxes",
@@ -955,13 +959,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 9146880,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 9146880,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "carinfotainmenttext",
@@ -978,13 +982,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 8704,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 8704,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "m-chaosmod",
@@ -1001,13 +1005,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 54272,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 54272,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "companycruiser-lethalcompany",
@@ -1024,13 +1028,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 16808960,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 16808960,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "consistent-odometers",
@@ -1047,13 +1051,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 5632,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 5632,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "cozyblankets",
@@ -1070,6 +1074,8 @@
     "installPath": "",
     "installMode": "GameRoot",
     "supportedGameVersion": "Unverified",
+    "compatibility": "Unverified",
+    "tags": [],
     "fileSize": 2332997,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1089,13 +1095,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 10752,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 10752,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "custom-autosave-interavall",
@@ -1112,13 +1118,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6144,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 6144,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "custom-posters",
@@ -1135,13 +1141,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6943045,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 6943045,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "custom-radio-song-skip",
@@ -1158,13 +1164,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6144,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 6144,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "custom-tachometer-for-the-golf",
@@ -1181,13 +1187,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 592384,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 592384,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "dacia-1300-break",
@@ -1198,21 +1204,21 @@
     "category": "Vehicles",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/daciabreak.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/dacia-1300-break/daciabreak.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/daciabreak.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/daciabreak.dll",
+    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/049202582f70e82fad72cfa44f1123b093c1ca1c/daciabreak.dll",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
     "fileName": "daciabreak.dll",
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 445952,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy",
       "Dacia",
       "Універсали"
-    ]
+    ],
+    "fileSize": 445952,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "diesel-2101",
@@ -1229,13 +1235,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 8192,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 8192,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "diesel-beetle-engine",
@@ -1252,13 +1258,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 8704,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 8704,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "diesel-engines-remaster",
@@ -1275,13 +1281,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 799155,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 799155,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "diesel-swap-mod-legacy",
@@ -1298,13 +1304,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 9216,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 9216,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "diesel-truck-v8-legacy",
@@ -1321,13 +1327,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 7680,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 7680,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "diesel-v8-engine-legacy",
@@ -1344,13 +1350,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 7680,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 7680,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "dingus",
@@ -1367,13 +1373,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 393728,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 393728,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "dirtifier",
@@ -1390,38 +1396,38 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6144,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 6144,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "dropcamtweak",
     "name": "DropCamTweak",
     "version": "1.0",
-    "author": "user-m89o8bivor",
+    "author": "WorkshopTLDMods",
     "description": "Налаштовує поведінку прихованої DropCam: камера спочатку з'являється в точці поточного ігрового огляду, а її поведінка залежить від клавіш, затиснутих перед активацією. Точну комбінацію клавіш архівний запис не документує.",
     "category": "Gameplay",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/dropcam.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/dropcamtweak/DropCamTweak.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/DropCamTweak.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/DropCamTweak.dll",
+    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/049202582f70e82fad72cfa44f1123b093c1ca1c/DropCamTweak.dll",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
     "fileName": "DropCamTweak.dll",
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 10752,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy",
       "Камера",
       "Фото"
-    ]
+    ],
+    "fileSize": 10752,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "ducktail-spoiler-for-ladas",
@@ -1438,13 +1444,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 7680,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 7680,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "electric-motors-mod",
@@ -1461,13 +1467,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 1292950,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 1292950,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "elon-musk",
@@ -1484,38 +1490,63 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 298938,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 298938,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
+  },
+  {
+    "id": "engine-tuner-legacy",
+    "name": "Engine Tuner (2023 Legacy)",
+    "version": "Workshop legacy",
+    "author": "WorkshopTLDMods",
+    "description": "Класичний плагін Engine Tuner для налаштування параметрів двигуна у збірці TLDLoader. Доступні регулятори залежать від цієї версії DLL; окрему гарячу клавішу архівний запис не документує.",
+    "category": "Vehicles",
+    "imageUrl": "",
+    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/engine-tuner-legacy/EngineTuner.dll",
+    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/049202582f70e82fad72cfa44f1123b093c1ca1c/EngineTuner.dll",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
+    "fileName": "EngineTuner.dll",
+    "installPath": "",
+    "installMode": "ModsFolder",
+    "supportedGameVersion": "2023 Legacy",
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Двигуни",
+      "Тюнінг"
+    ],
+    "fileSize": 57856,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "eternal-day-time",
-    "name": "Eternal day time",
+    "name": "Eternal Day Time",
     "version": "1.0",
-    "author": "Zorkind",
+    "author": "WorkshopTLDMods",
     "description": "Фіксує денний час і прибирає звичайний перехід до ночі. Окремої клавіші керування немає; якщо зміна не застосувалася, автор радить перезавантажити збереження.",
-    "category": "LEGACY",
+    "category": "Gameplay",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/daycycle.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/eternal-day-time/daycycle.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/daycycle.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/daycycle.dll",
+    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/049202582f70e82fad72cfa44f1123b093c1ca1c/daycycle.dll",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
     "fileName": "daycycle.dll",
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 5120,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy",
       "Час",
       "День"
-    ]
+    ],
+    "fileSize": 5120,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "exploding-cacti-in-tld",
@@ -1532,13 +1563,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6656,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 6656,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "explosives-mod",
@@ -1555,13 +1586,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 16282282,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 16282282,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "badgesextra",
@@ -1578,13 +1609,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 7453905,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 7453905,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "rundenextrafoodmod",
@@ -1601,13 +1632,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 2419200,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 2419200,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "sabi-fastwalk",
@@ -1624,13 +1655,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 5120,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 5120,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "fastpedal",
@@ -1647,13 +1678,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 4608,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 4608,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "firepack",
@@ -1670,6 +1701,8 @@
     "installPath": "",
     "installMode": "GameRoot",
     "supportedGameVersion": "Unverified",
+    "compatibility": "Unverified",
+    "tags": [],
     "fileSize": 2497140,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -1689,13 +1722,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 10752,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 10752,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "serena-fuckoffcactus",
@@ -1712,13 +1745,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6656,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 6656,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "fuelguages",
@@ -1735,13 +1768,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 2842870,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 2842870,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "fueltankseditor",
@@ -1758,13 +1791,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 9216,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 9216,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "fugitive",
@@ -1781,13 +1814,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 5120,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 5120,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "runden-gangster-bunny",
@@ -1804,13 +1837,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 9216,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 9216,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "m-gaugetanksync",
@@ -1827,38 +1860,38 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6144,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 6144,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "kuri-ares-gaz24volga",
-    "name": "GAZ-24 - Volga",
+    "name": "GAZ-24 Volga",
     "version": "1.0",
-    "author": "Ares, Kuri, Jessica",
+    "author": "Kuri / Ares",
     "description": "Додає ГАЗ-24 «Волга»; у цій версії мод повністю замінює ВАЗ-2101. Автор попереджає про недоліки моделі та можливі несумісності з окремими модами трафіку. Окрема клавіша не потрібна.",
     "category": "Vehicles",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/kuri-ares-gaz24volga/Kuri_Ares_GAZ24Volga.zip",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Kuri_Ares_GAZ24Volga.zip",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Kuri_Ares_GAZ24Volga.zip",
+    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/049202582f70e82fad72cfa44f1123b093c1ca1c/Kuri_Ares_GAZ24Volga.zip",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
     "fileName": "Kuri_Ares_GAZ24Volga.zip",
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 4164343,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy",
       "Волга",
       "Автомобілі"
-    ]
+    ],
+    "fileSize": 4164343,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "getdrunk",
@@ -1875,13 +1908,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 8192,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 8192,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "poptires",
@@ -1898,13 +1931,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6144,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 6144,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "gunslinger",
@@ -1921,13 +1954,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 233378,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 233378,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "serena-gutted-ikarus",
@@ -1944,15 +1977,15 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 7168,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy",
       "Автобуси",
       "Транспорт"
-    ]
+    ],
+    "fileSize": 7168,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "hs480",
@@ -1969,13 +2002,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 8704,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 8704,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "hc1",
@@ -1992,13 +2025,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 9216,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 9216,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "runden-snowman-hardcoree",
@@ -2015,13 +2048,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 7622144,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 7622144,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "hardcorestart",
@@ -2038,13 +2071,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6656,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 6656,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "rodney-dawn-carryweight2",
@@ -2061,13 +2094,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 4608,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 4608,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "serena-caddyhitch",
@@ -2084,13 +2117,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 8192,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 8192,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "hud-odometer",
@@ -2107,13 +2140,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6656,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 6656,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "humandrivers",
@@ -2130,13 +2163,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 17408,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 17408,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "hyperzine-2-0",
@@ -2153,13 +2186,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6144,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 6144,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "radioignition",
@@ -2176,13 +2209,38 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 4608,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 4608,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
+  },
+  {
+    "id": "ikarus-260-legacy",
+    "name": "Ikarus 260 (2023 Legacy)",
+    "version": "Workshop legacy",
+    "author": "WorkshopTLDMods",
+    "description": "Класичний пакет автобуса Ikarus 260 для старої гілки The Long Drive. Це транспортний мод: окрема клавіша запуску не потрібна, автобус з'являється у світі за правилами спавну мода.",
+    "category": "Vehicles",
+    "imageUrl": "",
+    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/ikarus-260-legacy/Ikarus 260.zip",
+    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/049202582f70e82fad72cfa44f1123b093c1ca1c/Ikarus%20260.zip",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
+    "fileName": "Ikarus 260.zip",
+    "installPath": "",
+    "installMode": "ModsFolder",
+    "supportedGameVersion": "2023 Legacy",
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Автобуси",
+      "Транспорт"
+    ],
+    "fileSize": 131173,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "rundenhandbrake",
@@ -2199,13 +2257,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 9216,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 9216,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "runden-indicators",
@@ -2222,36 +2280,38 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 9728,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 9728,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "industrial-diesel-v8",
-    "name": "Industrial v8 Engines",
+    "name": "Industrial Diesel V8",
     "version": "1.1",
-    "author": "Rodney Dawn",
-    "description": "This is the industrial Diesel V8 I've been working on.  It is a port of Serena's V8 engine, and all credit goes to Jessica for all the hard work.  I just wrote some additional code, and adjusted the engine parameters to suit its new role.   This is functional as a standalone, but is intended as a companion to the original mod, Serena's V8 engine.What this does is adds the possibility for Industrial sized diesel V8's to spawn as bus and truck engines.  These range in size from 7.3 to 14L displacement, and are intended for heavy vehicles (Bus and truck)  so they will be extremely slow in regular cars (except the Fury because of its gearing it can do 160kph with the largest of these engines , the 14L version.)Due to the IFA gearing the IFA gets too fast in 5th gear, so stick to 4th to avoid erratic handling.Bus works flawlessly, and tops out around the top of its speedometer just barely on flat ground.These run hot so be sure to have a clean radiator full of pure water or blood",
-    "category": "Engines",
+    "author": "WorkshopTLDMods",
+    "description": "Додає промисловий дизельний V8 як варіант двигуна. Мод змінює доступний транспортний контент і не має окремої клавіші керування.",
+    "category": "Vehicles",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/industrialv8.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/industrial-diesel-v8/Industrial_Diesel_V8.zip",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Industrial_Diesel_V8.zip",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Industrial_Diesel_V8.zip",
+    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/049202582f70e82fad72cfa44f1123b093c1ca1c/Industrial_Diesel_V8.zip",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
     "fileName": "Industrial_Diesel_V8.zip",
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 1811843,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
-      "2023 Legacy"
-    ]
+      "2023 Legacy",
+      "Двигуни",
+      "Дизель"
+    ],
+    "fileSize": 2823620,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "informativeradio",
@@ -2268,13 +2328,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 88190,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 88190,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "iteminspector",
@@ -2291,13 +2351,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 39424,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 39424,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "karabiner",
@@ -2314,13 +2374,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 219136,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 219136,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "karl",
@@ -2337,13 +2397,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 120832,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 120832,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "killenger-attachableweapons",
@@ -2360,13 +2420,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 401920,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 401920,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "killenger-autopilot",
@@ -2383,13 +2443,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 942080,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 942080,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "killenger-hoodsandspoilers",
@@ -2406,13 +2466,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 119808,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 119808,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "killenger-optimizations",
@@ -2429,13 +2489,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 111616,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 111616,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "killenger-roadrage",
@@ -2452,13 +2512,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 888832,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 888832,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "killenger-customengines",
@@ -2475,13 +2535,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 1178112,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 1178112,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "kuri-oilguage",
@@ -2498,13 +2558,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 137653,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 137653,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "kuri-qol",
@@ -2521,13 +2581,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 17920,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 17920,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "kuri-fueltanks",
@@ -2544,13 +2604,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 10240,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 10240,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "kuri-portableradio",
@@ -2567,38 +2627,38 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 667920,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 667920,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "2107",
     "name": "LADA VAZ 2107",
-    "version": "0.99917738725572873673873",
-    "author": "anonymous",
+    "version": "0.999",
+    "author": "WorkshopTLDMods",
     "description": "Додає до гри класичний седан LADA VAZ 2107. Автомобіль з'являється як транспортна знахідка; окремої клавіші керування модом немає.",
     "category": "Vehicles",
     "imageUrl": "",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/2107/2107.zip",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/2107.zip",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/2107.zip",
+    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/049202582f70e82fad72cfa44f1123b093c1ca1c/2107.zip",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
     "fileName": "2107.zip",
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 707181,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy",
       "Lada",
       "Автомобілі"
-    ]
+    ],
+    "fileSize": 707181,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "ladder",
@@ -2615,13 +2675,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 9728,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 9728,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "lampost-mod",
@@ -2638,13 +2698,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 7680,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 7680,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "sabi-less-violent-crashes",
@@ -2661,13 +2721,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 7680,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 7680,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "plateprinter",
@@ -2684,13 +2744,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 339518,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 339518,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "limited-paint-palette",
@@ -2707,15 +2767,15 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6144,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy",
       "Фарбування",
       "Кольори"
-    ]
+    ],
+    "fileSize": 6144,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "liquiddistiller",
@@ -2732,13 +2792,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 11264,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 11264,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "longhauloverhaul-1-0-0",
@@ -2755,13 +2815,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 858748,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 858748,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "policemod",
@@ -2778,36 +2838,39 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 249113,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 249113,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
-    "id": "kuriandmilk-luxury-golf-engines-1124",
+    "id": "luxury-golf-engines-legacy",
     "name": "Luxury Golf Engines",
-    "version": "1.2.0.3",
-    "author": "Kuri, NICULL",
-    "description": "-Changed and balanced torque curve of both engines, based off the real 1983 top end engine models offered for the mk1 golfs.\n-Adjusted the pitch of both engine sounds\n-Reversed oil consumption, the diesel engine is now more oil efficient, the petrol engine is less oil efficient\n-Adjusted max oil tank capacity of both engines, Petrol engine now holds 6L of oil and the Diesel engine now hold 5L\n-Both engines now do not stall at idle in 1st gear on flat terrain, it is infact recommended to start accelerating from idle in first gear on both engines in order to avoid loss of traction. (Manual transmission is recommended with this mod)\n-The Petrol engine now makes 156nm of torque at 4600rpm and the Diesel engine now makes 140nm of torque at 2500rpm (Just like the real models) But the torque curves have been slightly altered and adjusted for how game simulates cars, in order to also reach the real top speed of these engines.\n-Torque curves shown in the mod's page on the discord for the game\n-New Engine sound and idle sound for the petrol golf engine",
-    "category": "Engines",
+    "version": "1.1.24",
+    "author": "Kuri and Milk",
+    "description": "Пакет класичних модифікованих двигунів для VW Golf. Це контентний мод зі спавном двигунів; окрема клавіша не потрібна. Перед встановленням перевірте сумісність з іншими дизельними модами.",
+    "category": "Vehicles",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/luxgolfengine.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/kuriandmilk-luxury-golf-engines-1124/KuriAndMilk_Luxury_golf_engines_1124.zip",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/KuriAndMilk_Luxury_golf_engines_1124.zip",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/KuriAndMilk_Luxury_golf_engines_1124.zip",
+    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/luxury-golf-engines-legacy/KuriAndMilk_Luxury_golf_engines_1124.zip",
+    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/049202582f70e82fad72cfa44f1123b093c1ca1c/KuriAndMilk_Luxury_golf_engines_1124.zip",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
     "fileName": "KuriAndMilk_Luxury_golf_engines_1124.zip",
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 463379,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
-      "2023 Legacy"
-    ]
+      "2023 Legacy",
+      "Двигуни",
+      "Golf",
+      "Тюнінг"
+    ],
+    "fileSize": 527278,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "m-ultitool-2024-test",
@@ -2843,13 +2906,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 9216,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 9216,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "bowrepair",
@@ -2866,6 +2929,8 @@
     "installPath": "BepInEx/plugins/BowRepair.dll",
     "installMode": "Plugin",
     "supportedGameVersion": "Unverified",
+    "compatibility": "Unverified",
+    "tags": [],
     "fileSize": 28160,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2885,6 +2950,8 @@
     "installPath": "",
     "installMode": "GameRoot",
     "supportedGameVersion": "Unverified",
+    "compatibility": "Unverified",
+    "tags": [],
     "fileSize": 1551696,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2904,6 +2971,8 @@
     "installPath": "BepInEx/plugins/PlantHarvestTweaker.dll",
     "installMode": "Plugin",
     "supportedGameVersion": "Unverified",
+    "compatibility": "Unverified",
+    "tags": [],
     "fileSize": 35328,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2923,13 +2992,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 267851,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 267851,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "moddersgeartoolbox",
@@ -2946,6 +3015,8 @@
     "installPath": "",
     "installMode": "GameRoot",
     "supportedGameVersion": "Unverified",
+    "compatibility": "Unverified",
+    "tags": [],
     "fileSize": 6865364,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -2965,13 +3036,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 1062090,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 1062090,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "morefridges",
@@ -2988,13 +3059,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 40562,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 40562,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "m-moreufos",
@@ -3011,38 +3082,38 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 23552,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 23552,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "rundenmountanywhere",
-    "name": "Mount Anywhere Mod",
+    "name": "Mount Anywhere (Runden Legacy)",
     "version": "1.3",
-    "author": "RUNDEN, Ghaleas",
+    "author": "RUNDEN",
     "description": "Дозволяє монтувати предмети в альтернативні слоти. Утримуйте F, дочекайтеся повного заповнення індикатора та його повного спорожнення, після чого відпустіть F. Це класична версія для TLDLoader 2023.",
-    "category": "Vehicles",
+    "category": "Gameplay",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/mountanywhere.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/rundenmountanywhere/RundenMountAnywhere.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundenMountAnywhere.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundenMountAnywhere.dll",
+    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/049202582f70e82fad72cfa44f1123b093c1ca1c/RundenMountAnywhere.dll",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
     "fileName": "RundenMountAnywhere.dll",
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6656,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy",
       "Кріплення",
       "Будівництво"
-    ]
+    ],
+    "fileSize": 6656,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "mount-anything",
@@ -3059,6 +3130,8 @@
     "installPath": "",
     "installMode": "GameRoot",
     "supportedGameVersion": "Unverified",
+    "compatibility": "Unverified",
+    "tags": [],
     "fileSize": 35753,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3078,13 +3151,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 1016848,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 1016848,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "uhhhh-mod-that-lets-you-engine",
@@ -3101,13 +3174,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 11264,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 11264,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "serenas-msc-tires",
@@ -3124,13 +3197,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 2049404,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 2049404,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "m-nitrous",
@@ -3147,13 +3220,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 730624,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 730624,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "no-buns",
@@ -3170,15 +3243,15 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 5632,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy",
       "Продуктивність",
       "FPS"
-    ]
+    ],
+    "fileSize": 5632,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "nogc",
@@ -3195,13 +3268,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 5632,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 5632,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "nosleepcooldown",
@@ -3218,13 +3291,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 5120,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 5120,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "no-tumbleweeds",
@@ -3241,13 +3314,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 8192,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 8192,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "rundennoconsole",
@@ -3264,13 +3337,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 5632,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 5632,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "noufo",
@@ -3287,13 +3360,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 5632,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 5632,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "paintablerims",
@@ -3310,15 +3383,15 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 7168,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy",
       "Фарбування",
       "Диски"
-    ]
+    ],
+    "fileSize": 7168,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "pepesza",
@@ -3335,17 +3408,17 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 3699200,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 3699200,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "performancebooster",
-    "name": "Performance Booster",
+    "name": "Performance Booster (2023 Legacy)",
     "version": "1.0",
     "author": "PPSz",
     "description": "Оптимізація для слабких ПК: дає змогу знижувати якість текстур і тіней, кількість джерел світла, якість відбиттів і диму, а також прибирає частину зайвих візуальних ефектів. Налаштування: M → Performance Booster → Settings.",
@@ -3358,15 +3431,15 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 25600,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy",
       "Продуктивність",
       "FPS"
-    ]
+    ],
+    "fileSize": 25600,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "rostik-katona-mod",
@@ -3383,13 +3456,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 7680,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 7680,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "serena-carphyslock",
@@ -3406,13 +3479,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 7168,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 7168,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "rundentrabantradiator",
@@ -3429,13 +3502,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6144,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 6144,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "rundenpiano",
@@ -3452,13 +3525,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 665245,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 665245,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "furycabrio",
@@ -3475,13 +3548,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 130353,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 130353,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "sgtjoebuildings",
@@ -3498,13 +3571,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6218173,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 6218173,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "portableturret",
@@ -3521,13 +3594,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 14848,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 14848,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "distancetracker",
@@ -3544,13 +3617,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 60928,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 60928,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "pushharder",
@@ -3567,13 +3640,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 4096,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 4096,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "m-tr-radiation",
@@ -3590,13 +3663,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 1031168,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 1031168,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "ghaleas-random-horn",
@@ -3613,13 +3686,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6656,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 6656,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "serena-basket-resize",
@@ -3636,13 +3709,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 7168,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 7168,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "rundenautomatic",
@@ -3659,13 +3732,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 38912,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 38912,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "redufo",
@@ -3682,13 +3755,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 8704,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 8704,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "norocksonroad",
@@ -3705,13 +3778,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 12288,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 12288,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "runden-rhd",
@@ -3728,13 +3801,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 239616,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 239616,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "roadsaveguard",
@@ -3751,13 +3824,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 71168,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 71168,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "roadworthy",
@@ -3774,6 +3847,8 @@
     "installPath": "",
     "installMode": "GameRoot",
     "supportedGameVersion": "Unverified",
+    "compatibility": "Unverified",
+    "tags": [],
     "fileSize": 5384992,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -3793,13 +3868,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 32768,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 32768,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "rossa88",
@@ -3816,34 +3891,61 @@
     "installPath": "",
     "installMode": "GameRoot",
     "supportedGameVersion": "Unverified",
+    "compatibility": "Unverified",
+    "tags": [],
     "fileSize": 68535,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
   },
   {
     "id": "rundenphysicsgun",
-    "name": "RundenPhysicsGun",
+    "name": "Runden Physics Gun",
     "version": "1.7dt",
     "author": "RUNDEN",
     "description": "Додає фізичну гармату для маніпулювання об'єктами у світі; предмет може з'являтися як знахідка. Окрема клавіша активації в архівному описі не зазначена — використовуйте призначену в грі дію предмета.",
-    "category": "Items",
+    "category": "Gameplay",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/rundenphysicsgun.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/rundenphysicsgun/RundenPhysicsGun.zip",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundenPhysicsGun.zip",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundenPhysicsGun.zip",
+    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/049202582f70e82fad72cfa44f1123b093c1ca1c/RundenPhysicsGun.zip",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
     "fileName": "RundenPhysicsGun.zip",
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 424711,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy",
       "Фізика",
       "Будівництво"
-    ]
+    ],
+    "fileSize": 424711,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
+  },
+  {
+    "id": "runden-turbo",
+    "name": "Runden Turbo Mod",
+    "version": "1.6ta",
+    "author": "RUNDEN",
+    "description": "Додає турбокомпресори як знахідки в будівлях. Турбіну можна встановити на двигун, щоб збільшити потужність. Автор радить механічну коробку: автоматична може не розкручувати двигун до потрібних обертів. Окрема клавіша не потрібна.",
+    "category": "Vehicles",
+    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/turbo.png",
+    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/runden-turbo/Turbo.zip",
+    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/049202582f70e82fad72cfa44f1123b093c1ca1c/Turbo.zip",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
+    "fileName": "Turbo.zip",
+    "installPath": "",
+    "installMode": "ModsFolder",
+    "supportedGameVersion": "2023 Legacy",
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Двигуни",
+      "Тюнінг"
+    ],
+    "fileSize": 4830983,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "rundentoolgun",
@@ -3860,15 +3962,15 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 855552,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy",
       "Інструменти",
       "Будівництво"
-    ]
+    ],
+    "fileSize": 855552,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "coin",
@@ -3885,13 +3987,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 319051,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 319051,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "gauge",
@@ -3908,37 +4010,37 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 111944,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 111944,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "weather",
     "name": "Simple Weather",
     "version": "1",
-    "author": "SgtJoe",
+    "author": "WorkshopTLDMods",
     "description": "Додає декоративні дощ, сніг і туман із невеликою випадковою ймовірністю протягом ігрового дня. Погода змінюється автоматично; окремої клавіші керування немає.",
-    "category": "LEGACY",
+    "category": "Graphics",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Weather.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/weather/Weather.zip",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Weather.zip",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Weather.zip",
+    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/049202582f70e82fad72cfa44f1123b093c1ca1c/Weather.zip",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
     "fileName": "Weather.zip",
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 39320,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy",
       "Погода"
-    ]
+    ],
+    "fileSize": 39320,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "sniper",
@@ -3955,13 +4057,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 91076,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 91076,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "runden-snowmen",
@@ -3978,38 +4080,38 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 7622144,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 7622144,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "jeep",
-    "name": "Soviet Jeep",
+    "name": "Soviet Jeep (GAZ-67)",
     "version": "2",
-    "author": "SgtJoe",
+    "author": "WorkshopTLDMods",
     "description": "Замінює Dacia на радянський позашляховик ГАЗ-67. Двигуну потрібна суміш із 3% оливи в паливному баку; кришка бака розташована спереду біля лобового скла. Окрема клавіша не потрібна.",
     "category": "Vehicles",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Jeep.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/jeep/Jeep.zip",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Jeep.zip",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Jeep.zip",
+    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/049202582f70e82fad72cfa44f1123b093c1ca1c/Jeep.zip",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
     "fileName": "Jeep.zip",
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 2200222,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy",
       "Позашляховики",
       "Автомобілі"
-    ]
+    ],
+    "fileSize": 2200222,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "spas12",
@@ -4026,13 +4128,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 2688000,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 2688000,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "spawnertld",
@@ -4049,13 +4151,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 33542,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 33542,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "speedorboom",
@@ -4072,13 +4174,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 7168,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 7168,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "speedsensitivesteering",
@@ -4095,13 +4197,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6656,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 6656,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "speedometer",
@@ -4118,13 +4220,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 514086,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 514086,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "golfsp",
@@ -4141,13 +4243,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 7680,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 7680,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "spookyscaryskeleton",
@@ -4164,13 +4266,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 369152,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 369152,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "runden-stronger-sandstorms",
@@ -4187,13 +4289,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 12288,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 12288,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "supercharger",
@@ -4210,13 +4312,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 6405642,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 6405642,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "tachometers-mod",
@@ -4233,13 +4335,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 1392628,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 1392628,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "technical",
@@ -4256,13 +4358,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 15360,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 15360,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "temperature-gauge-mod",
@@ -4279,13 +4381,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 1353062,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 1353062,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "terrain-choice",
@@ -4302,6 +4404,8 @@
     "installPath": "",
     "installMode": "GameRoot",
     "supportedGameVersion": "Unverified",
+    "compatibility": "Unverified",
+    "tags": [],
     "fileSize": 27113,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4321,13 +4425,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 746910,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 746910,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "thermometer",
@@ -4344,13 +4448,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 529920,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 529920,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "runden-brick",
@@ -4367,13 +4471,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 12800,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 12800,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "rundentiredamage",
@@ -4390,13 +4494,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 9728,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 9728,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "tld-revamp",
@@ -4413,6 +4517,8 @@
     "installPath": "",
     "installMode": "GameRoot",
     "supportedGameVersion": "Unverified",
+    "compatibility": "Unverified",
+    "tags": [],
     "fileSize": 1961889,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
@@ -4432,13 +4538,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 2666496,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 2666496,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "m-tldplus",
@@ -4455,13 +4561,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 15360,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 15360,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "nomoretwostroke",
@@ -4478,13 +4584,38 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 8704,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 8704,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
+  },
+  {
+    "id": "tumpy-diesel-i6-v0-5",
+    "name": "Tumpy Diesel I6",
+    "version": "0.5",
+    "author": "Tumpy",
+    "description": "Додає рядний шестициліндровий дизель Caterpillar у п'яти варіантах об'єму. Більший двигун має вищу потужність, але споживає більше пального й оливи. Окрема клавіша не потрібна.",
+    "category": "Vehicles",
+    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/tumpyi6.png",
+    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/tumpy-diesel-i6-v0-5/Tumpy_Diesel_i6_v0.5.zip",
+    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/049202582f70e82fad72cfa44f1123b093c1ca1c/Tumpy_Diesel_i6_v0.5.zip",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
+    "fileName": "Tumpy_Diesel_i6_v0.5.zip",
+    "installPath": "",
+    "installMode": "ModsFolder",
+    "supportedGameVersion": "2023 Legacy",
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Двигуни",
+      "Дизель"
+    ],
+    "fileSize": 5848206,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "tumpy-graphics-v0-5",
@@ -4501,61 +4632,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy"
+    ],
     "fileSize": 5805,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
-    "compatibility": "2023 Legacy",
-    "tags": [
-      "2023 Legacy"
-    ]
-  },
-  {
-    "id": "tumpy-diesel-i6-v0-5",
-    "name": "Tumpy_Diesel_i6",
-    "version": "0.5",
-    "author": "Tumpy_Noodles",
-    "description": "-Caterpillar Diesel i6 engine\n-Custom Model & Textures\n-Replaces 1/2 all IFA Engines\n-Comes in 5 sizes. Larger = more fuel and oil consumption\n-Scaled to and Perform like real counterparts. With half nm and double rpms\n-From 7.2L ~2x IFA. To 18.1L ~6.5x IFA.\n-Side Oil Cap acts like a bottom oil cap. Sorry.\n-NOT COMPATIBLE WITH BLOOD ENGINES\n\nPlanned for Final Release:\n-Custom Sounds!!!!!\n-Bottom oil cap working properly\n-Make it compatible with Bus\n-Larger oil capacity cause why not",
-    "category": "Engines",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/tumpyi6.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/tumpy-diesel-i6-v0-5/Tumpy_Diesel_i6_v0.5.zip",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Tumpy_Diesel_i6_v0.5.zip",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Tumpy_Diesel_i6_v0.5.zip",
-    "fileName": "Tumpy_Diesel_i6_v0.5.zip",
-    "installPath": "",
-    "installMode": "ModsFolder",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 5848206,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
-    "compatibility": "2023 Legacy",
-    "tags": [
-      "2023 Legacy"
-    ]
-  },
-  {
-    "id": "runden-turbo",
-    "name": "Turbo Mod",
-    "version": "1.6ta",
-    "author": "RUNDEN",
-    "description": "Додає турбокомпресори як знахідки в будівлях. Турбіну можна встановити на двигун, щоб збільшити потужність. Автор радить механічну коробку: автоматична може не розкручувати двигун до потрібних обертів. Окрема клавіша не потрібна.",
-    "category": "Items",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/turbo.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/runden-turbo/Turbo.zip",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Turbo.zip",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Turbo.zip",
-    "fileName": "Turbo.zip",
-    "installPath": "",
-    "installMode": "ModsFolder",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 4830983,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
-    "compatibility": "2023 Legacy",
-    "tags": [
-      "2023 Legacy",
-      "Двигуни",
-      "Тюнінг"
-    ]
+    "isLiveDiscovery": true
   },
   {
     "id": "unflipcar",
@@ -4572,13 +4655,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 5120,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 5120,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "iron",
@@ -4595,36 +4678,38 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 7680,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 7680,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "v8-v1-2",
-    "name": "V8 Gas Engine",
-    "version": "1.4",
-    "author": "Jessica",
-    "description": "A powerful V8 engine that comes in varying sizes, from 4.6L to 7.2L! Bigger engine = more power, but also more fuel consumption.\n\nImportant notes:\nYou'll have a 25% chance to find this engine as a Lada 2101/2102 engine replacement, so it's a bit rare.\nTurbo's can work but may actually make the engine perform worse, use at your own risk!\n\nSound volume now conforms to the ingame slider and turbo's no longer become",
-    "category": "Engines",
+    "name": "V8 Engine Pack",
+    "version": "1.2",
+    "author": "WorkshopTLDMods",
+    "description": "Додає бензинові V8 різного об'єму від 4,6 до 7,2 л. Більший варіант має більше потужності, але споживає більше пального. Окрема клавіша не потрібна.",
+    "category": "Vehicles",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/v8.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/v8-v1-2/V8_V1.2.zip",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/V8_V1.2.zip",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/V8_V1.2.zip",
+    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/049202582f70e82fad72cfa44f1123b093c1ca1c/V8_V1.2.zip",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
     "fileName": "V8_V1.2.zip",
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 1811464,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
-      "2023 Legacy"
-    ]
+      "2023 Legacy",
+      "Двигуни",
+      "V8"
+    ],
+    "fileSize": 2823264,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "vaz-2104-riva-estate",
@@ -4641,13 +4726,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 189761,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 189761,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "m-vehicledeterioration",
@@ -4664,13 +4749,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 9216,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 9216,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "sabikurihoods",
@@ -4687,13 +4772,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 71940,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 71940,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "wearableheadlight",
@@ -4710,13 +4795,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 10752,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 10752,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "rundenswheelpositioneditor",
@@ -4724,24 +4809,24 @@
     "version": "1.0",
     "author": "RUNDEN",
     "description": "Дозволяє змінювати положення коліс і параметри підвіски автомобіля. Натисніть SCROLL LOCK, щоб відкрити редактор; для керування використовуйте клавіші зі стрілками. Мод записує значення у файл збереження.",
-    "category": "Gameplay",
+    "category": "Vehicles",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/wpe.png?inline=false",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/rundenswheelpositioneditor/RundensWheelPositionEditor.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundensWheelPositionEditor.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundensWheelPositionEditor.dll",
+    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/049202582f70e82fad72cfa44f1123b093c1ca1c/RundensWheelPositionEditor.dll",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
     "fileName": "RundensWheelPositionEditor.dll",
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 23040,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy",
       "Підвіска",
       "Точне налаштування"
-    ]
+    ],
+    "fileSize": 23040,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "legacy-world-map",
@@ -4758,13 +4843,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 23366,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 23366,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "m-worldtweaker",
@@ -4781,13 +4866,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 8189440,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 8189440,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "wristwatch",
@@ -4804,13 +4889,13 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 7168,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 7168,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   },
   {
     "id": "runden-zombie",
@@ -4827,12 +4912,12 @@
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 12763136,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
     "compatibility": "2023 Legacy",
     "tags": [
       "2023 Legacy"
-    ]
+    ],
+    "fileSize": 12763136,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true
   }
 ]
