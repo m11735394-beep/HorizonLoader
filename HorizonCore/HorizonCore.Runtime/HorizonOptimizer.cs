@@ -162,11 +162,55 @@ internal static class HorizonPerformanceConfigStore
 
     private static string SetProperty(string json, string key, string serializedValue)
     {
-        var pattern = "(\\"" + Regex.Escape(key) +
-            "\\"\\s*:\\s*)(?:\\"(?:\\\\\\.|[^\\"\\\\])*\\"|true|false|-?\\d+|null)";
-        var regex = new Regex(pattern, RegexOptions.IgnoreCase);
-        if (regex.IsMatch(json))
-            return regex.Replace(json, match => match.Groups[1].Value + serializedValue, 1);
+        var propertyToken = "\"" + key + "\"";
+        var keyIndex = json.IndexOf(propertyToken, StringComparison.OrdinalIgnoreCase);
+        if (keyIndex >= 0)
+        {
+            var colonIndex = json.IndexOf(':', keyIndex + propertyToken.Length);
+            if (colonIndex >= 0)
+            {
+                var valueStart = colonIndex + 1;
+                while (valueStart < json.Length && char.IsWhiteSpace(json[valueStart]))
+                    valueStart++;
+
+                var valueEnd = valueStart;
+                if (valueEnd < json.Length && json[valueEnd] == '"')
+                {
+                    valueEnd++;
+                    var escaped = false;
+                    while (valueEnd < json.Length)
+                    {
+                        var character = json[valueEnd++];
+                        if (escaped)
+                        {
+                            escaped = false;
+                            continue;
+                        }
+
+                        if (character == '\\')
+                        {
+                            escaped = true;
+                            continue;
+                        }
+
+                        if (character == '"')
+                            break;
+                    }
+                }
+                else
+                {
+                    while (valueEnd < json.Length &&
+                           !char.IsWhiteSpace(json[valueEnd]) &&
+                           json[valueEnd] != ',' &&
+                           json[valueEnd] != '}')
+                        valueEnd++;
+                }
+
+                return json.Substring(0, valueStart) +
+                    serializedValue +
+                    json.Substring(valueEnd);
+            }
+        }
 
         var closingBrace = json.LastIndexOf('}');
         if (closingBrace < 0)
@@ -489,6 +533,16 @@ public sealed class HorizonOptimizer : IDisposable
             return;
         }
 
+        Camera[] cameras;
+        try
+        {
+            cameras = UnityEngine.Object.FindObjectsOfType<Camera>();
+        }
+        catch
+        {
+            cameras = Array.Empty<Camera>();
+        }
+
         var maximum = _options.Profile == "MaxFps";
         if (_options.OptimizeVegetation)
             ApplyTerrainOptimization(maximum);
@@ -496,12 +550,12 @@ public sealed class HorizonOptimizer : IDisposable
             RestoreTerrainStates();
 
         if (_options.OptimizeMirrors)
-            ApplyMirrorOptimization(maximum);
+            ApplyMirrorOptimization(maximum, cameras);
         else
             RestoreMirrorStates();
 
         if (_options.DisablePostProcessing || maximum)
-            ApplyPostProcessingOptimization();
+            ApplyPostProcessingOptimization(cameras);
         else
             RestorePostProcessingStates();
     }
@@ -562,42 +616,9 @@ public sealed class HorizonOptimizer : IDisposable
         _terrainStates.Clear();
     }
 
-    private void ApplyMirrorOptimization(bool maximum)
+    private void ApplyMirrorOptimization(bool maximum, Camera[] cameras)
     {
-        Camera[] cameras;
-        try { cameras = UnityEngine.Object.FindObjectsOfType<Camera>(); }
-        catch { return; }
-
         foreach (var camera in cameras)
-        {
-            if (camera == null || !IsMirrorCamera(camera))
-                continue;
-
-            var id = camera.GetInstanceID();
-            if (!_mirrorStates.TryGetValue(id, out var state))
-            {
-                var texture = camera.targetTexture;
-                state = new MirrorState
-                {
-                    Camera = camera,
-                    Enabled = camera.enabled,
-                    Texture = texture,
-                    Width = texture != null ? texture.width : 0,
-                    Height = texture != null ? texture.height : 0
-                };
-                _mirrorStates[id] = state;
-            }
-
-            if (state.Texture != null && state.Width > 0 && state.Height > 0)
-            {
-                var scale = maximum ? 0.35f : 0.5f;
-                var width = Mathf.Max(128, Mathf.RoundToInt(state.Width * scale));
-                var height = Mathf.Max(128, Mathf.RoundToInt(state.Height * scale));
-                ResizeRenderTexture(state.Texture, width, height);
-            }
-        }
-    }
-
     private static bool IsMirrorCamera(Camera camera)
     {
         var names = (camera.name ?? string.Empty) + " " +
@@ -660,42 +681,50 @@ public sealed class HorizonOptimizer : IDisposable
         _mirrorStates.Clear();
     }
 
-    private void ApplyPostProcessingOptimization()
+    private void ApplyPostProcessingOptimization(Camera[] cameras)
     {
-        Behaviour[] behaviours;
-        try { behaviours = UnityEngine.Object.FindObjectsOfType<Behaviour>(); }
-        catch { return; }
-
-        foreach (var behaviour in behaviours)
+        // Post-processing components in this game are camera-attached. Inspect only
+        // camera component lists instead of enumerating every Behaviour in the scene.
+        foreach (var camera in cameras)
         {
-            if (behaviour == null)
+            if (camera == null)
                 continue;
 
-            var typeName = behaviour.GetType().Name;
-            var isPostEffect = false;
-            foreach (var token in PostProcessingTokens)
+            Behaviour[] behaviours;
+            try { behaviours = camera.GetComponents<Behaviour>(); }
+            catch { continue; }
+
+            foreach (var behaviour in behaviours)
             {
-                if (typeName.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0)
+                if (behaviour == null)
+                    continue;
+
+                var typeName = behaviour.GetType().Name;
+                var isPostEffect = false;
+                foreach (var token in PostProcessingTokens)
                 {
-                    isPostEffect = true;
-                    break;
+                    if (typeName.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        isPostEffect = true;
+                        break;
+                    }
                 }
-            }
 
-            if (!isPostEffect)
-                continue;
+                if (!isPostEffect)
+                    continue;
 
-            var id = behaviour.GetInstanceID();
-            if (!_postEffectStates.ContainsKey(id))
-            {
-                _postEffectStates[id] = new BehaviourState
+                var id = behaviour.GetInstanceID();
+                if (!_postEffectStates.ContainsKey(id))
                 {
-                    Behaviour = behaviour,
-                    Enabled = behaviour.enabled
-                };
-            }
+                    _postEffectStates[id] = new BehaviourState
+                    {
+                        Behaviour = behaviour,
+                        Enabled = behaviour.enabled
+                    };
+                }
 
-            try { behaviour.enabled = false; } catch { }
+                try { behaviour.enabled = false; } catch { }
+            }
         }
     }
 
