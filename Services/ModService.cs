@@ -3546,6 +3546,40 @@ public sealed class ModService
                 }
             }
 
+            // Also scan the complete archive for bundles whose parent directory
+            // is named after the mod instead of "Assets", or which are nested in
+            // arbitrary package folders. Make them directly addressable by basename.
+            if (Directory.Exists(packageRoot))
+            {
+                foreach (var source in Directory.EnumerateFiles(
+                    packageRoot, "*", SearchOption.AllDirectories)
+                    .OrderBy(file => file, StringComparer.OrdinalIgnoreCase))
+                {
+                    ct.ThrowIfCancellationRequested();
+                    if (!IsLegacyAssetBundleFile(source))
+                        continue;
+
+                    var info = new FileInfo(source);
+                    if (!info.Exists || info.Length < 0 || info.Length > maxSingleFileBytes ||
+                        copiedBytes + info.Length > 2L * 1024L * 1024L * 1024L)
+                        continue;
+
+                    foreach (var destination in destinations)
+                    {
+                        var directTarget = Path.Combine(destination, Path.GetFileName(source));
+                        if (string.Equals(
+                            Path.GetFullPath(source),
+                            Path.GetFullPath(directTarget),
+                            StringComparison.OrdinalIgnoreCase))
+                            continue;
+
+                        File.Copy(source, directTarget, true);
+                    }
+
+                    copiedBytes += info.Length;
+                }
+            }
+
             // A surprising number of 2020-2023 archives put .unity3d or raw
             // UnityFS bundles beside the DLL or in the archive root, not under Assets.
             LoggerForLegacyAssetCopy(mod, copiedBytes, destinations);
