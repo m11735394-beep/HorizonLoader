@@ -113,6 +113,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
     private ManualLogSource? _logger;
     private HorizonOptimizer? _optimizer;
+    private HorizonRenderScaler? _renderScaler;
     private LegacyHarmonyAssemblyResolver? _legacyHarmonyResolver;
     private bool _isOpen;
     private bool _wasCursorVisible;
@@ -252,6 +253,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         _optimizer = new HorizonOptimizer(
             message => _logger?.LogInfo("HorizonLoader optimizer: " + message),
             applySettings: !_horizonCoreRuntimeDetected);
+        _renderScaler = HorizonRenderScaler.Ensure();
         _window = new Rect((Screen.width - WindowWidth) / 2f, (Screen.height - WindowHeight) / 2f, WindowWidth, WindowHeight);
         _windowPositionInitialized = true;
         RefreshMods();
@@ -4996,6 +4998,67 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             if (priority != _optimizer.HighProcessPriority)
                 _optimizer.SetHighProcessPriority(priority);
         }
+
+        GUILayout.Space(10f);
+        GUILayout.Label("NATIVE RENDER SCALE / RESOLUTION SCALING", _mutedStyle);
+        GUILayout.Label(
+            "Нативний Unity-скейл 3D-сцени. OnGUI/IMGUI оверлей залишається у рідній роздільній здатності.",
+            _mutedStyle);
+
+        var scaler = _renderScaler ?? HorizonRenderScaler.Ensure();
+        _renderScaler = scaler;
+
+        GUILayout.Space(5f);
+        GUILayout.BeginHorizontal();
+        var renderPercent = scaler.Percent;
+        if (GUILayout.Button("100%", renderPercent == 100 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
+            scaler.SetPercent(100);
+        if (GUILayout.Button("85%", renderPercent == 85 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
+            scaler.SetPercent(85);
+        if (GUILayout.Button("77%", renderPercent == 77 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
+            scaler.SetPercent(77);
+        if (GUILayout.Button("67%", renderPercent == 67 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
+            scaler.SetPercent(67);
+        if (GUILayout.Button("59%", renderPercent == 59 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
+            scaler.SetPercent(59);
+        GUILayout.EndHorizontal();
+
+        GUILayout.Space(6f);
+        GUILayout.Label(
+            string.Format(
+                CultureInfo.InvariantCulture,
+                "Масштаб: {0}%   •   {1}",
+                scaler.Percent,
+                scaler.ResolutionText),
+            _bodyStyle);
+
+        GUILayout.Space(4f);
+        var sliderPercent = GUILayout.HorizontalSlider(
+            scaler.Percent,
+            HorizonRenderScaler.MinimumPercent,
+            HorizonRenderScaler.MaximumPercent,
+            GUILayout.Height(24f));
+        var sliderValue = Mathf.Clamp(
+            Mathf.RoundToInt(sliderPercent),
+            HorizonRenderScaler.MinimumPercent,
+            HorizonRenderScaler.MaximumPercent);
+        if (sliderValue != scaler.Percent)
+            scaler.SetPercent(sliderValue);
+
+        GUILayout.BeginHorizontal();
+        GUILayout.Label("50%", _mutedStyle, GUILayout.Width(45f));
+        GUILayout.FlexibleSpace();
+        GUILayout.Label(scaler.Percent + "%", _bodyStyle, GUILayout.Width(55f));
+        GUILayout.FlexibleSpace();
+        GUILayout.Label("100%", _mutedStyle, GUILayout.Width(55f));
+        GUILayout.EndHorizontal();
+
+        GUILayout.Space(4f);
+        GUILayout.Label(
+            scaler.Percent < 100
+                ? "Працює без сторонніх DXGI/ReShade DLL; зміна застосовується одразу, без перезапуску."
+                : "100% — повністю нативний рендер без додаткового RenderTexture.",
+            _mutedStyle);
 
         GUILayout.Space(6f);
         GUILayout.Label(
