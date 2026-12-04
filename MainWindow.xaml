@@ -1313,8 +1313,6 @@
     </Border>
    </Grid>
 
-  </Grid>
- </Border>
  <Grid x:Name="ModDetailsLightbox" Visibility="Collapsed" Panel.ZIndex="2000" Background="#F007090E" MouseLeftButtonDown="Lightbox_BackgroundMouseLeftButtonDown">
   <Border Background="#121722" BorderBrush="#394355" BorderThickness="1" CornerRadius="14" Padding="10" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="1200" MaxHeight="820">
    <Grid>
@@ -1323,4 +1321,7 @@
    </Grid>
   </Border>
  </Grid>
+
+  </Grid>
+ </Border>
 </Window>
