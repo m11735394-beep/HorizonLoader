@@ -67,6 +67,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         _optimizer = new HorizonOptimizer(
             message => Logger.LogInfo("HorizonCore optimizer: " + message),
             applySettings: true);
+        HorizonRenderScaler.Ensure();
         _host = new GameObject("HorizonCoreHost")
         {
             hideFlags = HideFlags.None
