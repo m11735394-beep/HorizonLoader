@@ -53,6 +53,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
         InstallAssemblyResolver();
         SceneManager.sceneLoaded += OnLegacySceneLoaded;
+        _legacyGuiReadyAt = Time.unscaledTime + 2f;
         WriteEngineStatus("HorizonCore", true, "Runtime host created; DontDestroyOnLoad host is visible.");
 
         StartCoroutine(BootstrapAfterBepInEx());
@@ -87,6 +88,8 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
     private void OnGUI()
     {
+        if (Time.unscaledTime < _legacyGuiReadyAt || Camera.main is null)
+            return;
         // GUI.skin may only be available once Unity enters OnGUI.
         if (_legacyGuiSkin is null && _legacyLoaderType is not null)
             PrepareLegacyLoader(_legacyLoaderType, LegacyModsRoot, _legacyLoaderInstance);
@@ -102,6 +105,8 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             var mod = _legacyMods[i];
             InvokeLegacyIntActions(mod.OnLevelWasLoadedActions, mod, scene.buildIndex, "OnLevelWasLoaded");
             InvokeLegacyActions(mod.OnSceneLoadedActions, mod, "OnSceneLoaded");
+            if (scene.buildIndex == 0 || (scene.name ?? string.Empty).Contains("Menu", StringComparison.OrdinalIgnoreCase))
+                InvokeLegacyActions(mod.OnMenuLoadActions, mod, "OnMenuLoad");
         }
     }
 
@@ -679,6 +684,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                     CreateLegacyActions(FindLegacyMethods(type, "FixedUpdate", Type.EmptyTypes), instance),
                     CreateLegacyActions(FindLegacyMethods(type, "OnGUI", Type.EmptyTypes), instance),
                     CreateLegacyActions(FindLegacyMethods(type, "OnSceneLoaded", Type.EmptyTypes), instance),
+                    CreateLegacyActions(FindLegacyMethods(type, "OnMenuLoad", Type.EmptyTypes), instance),
                     CreateLegacyIntActions(FindLegacyMethods(type, "OnLevelWasLoaded", typeof(int)), instance));
 
                 _legacyMods.Add(runtime);
@@ -1278,6 +1284,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         public Action[] FixedUpdateActions { get; }
         public Action[] OnGUIActions { get; }
         public Action[] OnSceneLoadedActions { get; }
+        public Action[] OnMenuLoadActions { get; }
         public Action<int>[] OnLevelWasLoadedActions { get; }
 
         public LegacyModRuntime(
@@ -1289,6 +1296,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             Action[] fixedUpdateActions,
             Action[] onGuiActions,
             Action[] onSceneLoadedActions,
+            Action[] onMenuLoadActions,
             Action<int>[] onLevelWasLoadedActions)
         {
             AssemblyName = assemblyName;
@@ -1299,6 +1307,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             FixedUpdateActions = fixedUpdateActions;
             OnGUIActions = onGuiActions;
             OnSceneLoadedActions = onSceneLoadedActions;
+            OnMenuLoadActions = onMenuLoadActions;
             OnLevelWasLoadedActions = onLevelWasLoadedActions;
         }
     }
