@@ -842,11 +842,27 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             if (property is not null)
             {
                 var setter = property.GetSetMethod(true);
-                if (setter is null)
-                    return false;
+                if (setter is not null)
+                {
+                    setter.Invoke(setter.IsStatic ? null : target, new[] { value });
+                    return true;
+                }
 
-                setter.Invoke(target, new[] { value });
-                return true;
+                var normalizedName = NormalizeLegacyFieldName(memberName);
+                foreach (var current in EnumerateTypeHierarchy(type))
+                {
+                    foreach (var backing in current.GetFields(
+                        BindingFlags.Instance | BindingFlags.Static |
+                        BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                    {
+                        if (NormalizeLegacyFieldName(backing.Name) != normalizedName)
+                            continue;
+                        backing.SetValue(backing.IsStatic ? null : target, value);
+                        return true;
+                    }
+                }
+
+                return false;
             }
         }
         catch
