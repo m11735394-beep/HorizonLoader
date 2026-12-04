@@ -127,6 +127,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private string _catalogSearch = string.Empty;
     private Vector2 _scrollPos;
     private Vector2 _catalogScrollPos;
+    private Vector2 _performanceScrollPos;
     private string _notes = string.Empty;
     private string _lastPersistedNotes = string.Empty;
     private string _operationMessage = string.Empty;
@@ -4916,6 +4917,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     private void DrawPerformance(float width, float height)
     {
         GUILayout.BeginArea(new Rect(0f, 0f, width, height));
+        _performanceScrollPos = GUILayout.BeginScrollView(_performanceScrollPos, false, true, GUILayout.Width(width), GUILayout.Height(height));
         GUILayout.Label("Оптимізація / FPS", _titleStyle);
         GUILayout.Label(
             "Профілі змінюють Unity Quality, дальність рослинності, дзеркала та GC. Стандарт повертає початкові значення.",
@@ -5064,6 +5066,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.Label(
             "Невикористані асети очищуються лише під час паузи. Далекі колізії не вимикаються, щоб зберегти фізику та сумісність модів.",
             _mutedStyle);
+        GUILayout.EndScrollView();
         GUILayout.EndArea();
     }
 
