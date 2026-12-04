@@ -35,6 +35,7 @@ public partial class MainWindow : Window
     private double _modelYaw;
     private double _modelPitch;
     private double _modelDistance = 5d;
+    private bool _modelStudioLightingEnabled = true;
     private Vector3D _modelTarget = new(0, 0, 0);
     private bool _modelOrbiting;
     private bool _modelPanning;
@@ -294,9 +295,15 @@ public partial class MainWindow : Window
         }
     }
 
+    private static Version ParseReleaseVersion(string? label)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(label ?? string.Empty, @"v?(\\d+(?:\\.\\d+){0,3})", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return Version.TryParse(match.Success ? match.Groups[1].Value : "0.0", out var version) ? version : new Version(0, 0);
+    }
+
     private void PopulateReleaseList(ModItem mod)
     {
-        var releases = (mod.Releases ?? []).OrderByDescending(r => r.ReleaseDate ?? DateTimeOffset.MinValue).ThenByDescending(r => r.Version, StringComparer.OrdinalIgnoreCase).ToList();
+        var releases = (mod.Releases ?? []).OrderByDescending(r => ParseReleaseVersion(r.Version)).ThenByDescending(r => r.ReleaseDate ?? DateTimeOffset.MinValue).ToList();
         if (releases.Count == 0)
         {
             releases.Add(new ModRelease { Version = mod.Version, FileSize = mod.FileSize, SupportedGameVersion = mod.SupportedGameVersion, Compatibility = mod.Compatibility, DownloadUrl = mod.DownloadUrl, FallbackUrl = mod.FallbackUrl, FileName = mod.FileName, InstallMode = mod.InstallMode, SourceUrl = mod.SourceUrl });
@@ -664,6 +671,20 @@ public partial class MainWindow : Window
         var yaw=_modelYaw*Math.PI/180d; var pitch=_modelPitch*Math.PI/180d; var cp=Math.Cos(pitch); var dir=new Vector3D(Math.Sin(yaw)*cp,Math.Sin(pitch),Math.Cos(yaw)*cp); var pos=new Point3D(_modelTarget.X-dir.X*_modelDistance,_modelTarget.Y-dir.Y*_modelDistance,_modelTarget.Z-dir.Z*_modelDistance); ModDetailsCamera.Position=pos; ModDetailsCamera.LookDirection=new Vector3D(dir.X*_modelDistance,dir.Y*_modelDistance,dir.Z*_modelDistance);
     }
     private void ResetModelCamera(){_modelYaw=0;_modelPitch=8;_modelDistance=5;_modelTarget=new Vector3D(0,0,0);UpdateModelCamera();}
+    private void ModelStudioLight_Click(object sender, RoutedEventArgs e)
+    {
+        _modelStudioLightingEnabled = !_modelStudioLightingEnabled;
+        var lights = new Model3DGroup();
+        lights.Children.Add(new AmbientLight { Color = _modelStudioLightingEnabled ? Color.FromRgb(112, 117, 127) : Color.FromRgb(42, 46, 54) });
+        if (_modelStudioLightingEnabled)
+        {
+            lights.Children.Add(new DirectionalLight { Color = Colors.White, Direction = new Vector3D(-1, -1, -2) });
+            lights.Children.Add(new DirectionalLight { Color = Color.FromRgb(175, 199, 255), Direction = new Vector3D(1, -0.5, 1) });
+        }
+        ModDetailsStudioLights.Content = lights;
+        ModDetailsStudioLightButton.Content = _modelStudioLightingEnabled ? "Студійне світло: ON" : "Студійне світло: OFF";
+    }
+
     private void ModelCamera_Click(object sender, RoutedEventArgs e){var tag=(sender as Button)?.Tag?.ToString();switch(tag){case "Front":_modelYaw=0;_modelPitch=8;break;case "Side":_modelYaw=90;_modelPitch=8;break;case "Back":_modelYaw=180;_modelPitch=8;break;case "Top":_modelYaw=0;_modelPitch=85;break;default:ResetModelCamera();return;}UpdateModelCamera();}
     private void ModelViewport_MouseLeftButtonDown(object sender, MouseButtonEventArgs e){_modelOrbiting=true;_modelLastPoint=e.GetPosition((IInputElement)sender);((UIElement)sender).CaptureMouse();}
     private void ModelViewport_MouseLeftButtonUp(object sender, MouseButtonEventArgs e){_modelOrbiting=false;((UIElement)sender).ReleaseMouseCapture();}
