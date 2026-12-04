@@ -2916,6 +2916,20 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         }
     }
 
+    private static bool HasUsableLegacyGuiSkin(GUISkin? skin)
+    {
+        try
+        {
+            return skin != null &&
+                   skin.verticalScrollbar != null &&
+                   skin.verticalScrollbarThumb != null;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     private bool IsLegacyModStartupContextReady()
     {
         if (_legacyStartupProbeFrame == Time.frameCount)
