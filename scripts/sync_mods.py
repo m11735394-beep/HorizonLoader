@@ -1433,7 +1433,7 @@ def deduplicate_catalog_entries(entries):
             link("name:" + name + "|compat:" + catalog_compatibility_key(entry) + "|version:" + str(entry.get("version") or "").casefold(), index)
         filename = catalog_file_key(entry.get("fileName"))
         if filename:
-            link("file:" + filename, index)
+            link("file:" + filename + "|version:" + str(entry.get("version") or "").casefold(), index)
         url = str(entry.get("downloadUrl") or "").strip().rstrip("/")
         if url:
             link("url:" + url.casefold(), index)
