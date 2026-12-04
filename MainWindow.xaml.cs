@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Text;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -292,10 +294,10 @@ public partial class MainWindow : Window
         }
         ModDetailsMediaTitle.Visibility = Visibility.Visible;
 
-        var modelUrl = (mod.ModelUrls ?? []).FirstOrDefault(x => x.EndsWith(".obj", StringComparison.OrdinalIgnoreCase) || x.EndsWith(".gltf", StringComparison.OrdinalIgnoreCase) || x.EndsWith(".glb", StringComparison.OrdinalIgnoreCase));
-        if (string.IsNullOrWhiteSpace(modelUrl) && mod.DownloadUrl.EndsWith(".obj", StringComparison.OrdinalIgnoreCase)) modelUrl = mod.DownloadUrl;
-        if (!string.IsNullOrWhiteSpace(modelUrl) && modelUrl.EndsWith(".obj", StringComparison.OrdinalIgnoreCase))
-            await LoadObjModelAsync(modelUrl, ct);
+        var modelUrl = (mod.ModelUrls ?? []).FirstOrDefault(IsSupportedModelUrl);
+        if (string.IsNullOrWhiteSpace(modelUrl) && IsSupportedModelUrl(mod.DownloadUrl)) modelUrl = mod.DownloadUrl;
+        if (!string.IsNullOrWhiteSpace(modelUrl))
+            await LoadModelAsync(modelUrl, ct);
     }
 
     private void AddDetailsImage(BitmapSource image)
@@ -340,17 +342,36 @@ public partial class MainWindow : Window
     private void LightboxImage_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) { _lightboxDragging = false; LightboxImage.ReleaseMouseCapture(); }
     private void LightboxImage_MouseMove(object sender, MouseEventArgs e) { if (!_lightboxDragging) return; var p=e.GetPosition(this); LightboxTranslate.X += p.X-_lightboxLastPoint.X; LightboxTranslate.Y += p.Y-_lightboxLastPoint.Y; _lightboxLastPoint=p; }
 
-    private async Task LoadObjModelAsync(string url, CancellationToken ct)
+    private static bool IsSupportedModelUrl(string? value)
+    {
+        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri)) return false;
+        var extension = Path.GetExtension(uri.AbsolutePath);
+        return extension.Equals(".obj", StringComparison.OrdinalIgnoreCase) ||
+               extension.Equals(".gltf", StringComparison.OrdinalIgnoreCase) ||
+               extension.Equals(".glb", StringComparison.OrdinalIgnoreCase) ||
+               extension.Equals(".fbx", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async Task LoadModelAsync(string url, CancellationToken ct)
     {
         try
         {
-            var text = await ModService.SharedHttpClient.GetStringAsync(url, ct);
-            var model = ParseObj(text);
+            var bytes = await ModService.SharedHttpClient.GetByteArrayAsync(url, ct);
+            var extension = Path.GetExtension(new Uri(url).AbsolutePath).ToLowerInvariant();
+            Model3D? model = extension switch
+            {
+                ".obj" => ParseObj(Encoding.UTF8.GetString(bytes)),
+                ".fbx" => ParseAsciiFbx(Encoding.UTF8.GetString(bytes)),
+                ".glb" => await ParseGlbAsync(bytes, url, ct),
+                ".gltf" => await ParseGltfAsync(bytes, null, url, ct),
+                _ => null
+            };
             if (model is null) return;
             ModDetailsModelVisual.Content = model;
             ModDetailsModelPanel.Visibility = Visibility.Visible;
             ResetModelCamera();
         }
+        catch (OperationCanceledException) { }
         catch { }
     }
 
@@ -363,20 +384,225 @@ public partial class MainWindow : Window
             var line = raw.Trim();
             if (line.StartsWith("v ", StringComparison.Ordinal))
             {
-                var p=line.Split(' ', StringSplitOptions.RemoveEmptyEntries); if(p.Length>=4 && double.TryParse(p[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture,out var x) && double.TryParse(p[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture,out var y) && double.TryParse(p[3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture,out var z)) vertices.Add(new Point3D(x,y,z));
+                var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length >= 4 &&
+                    double.TryParse(parts[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var x) &&
+                    double.TryParse(parts[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var y) &&
+                    double.TryParse(parts[3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var z))
+                    vertices.Add(new Point3D(x, y, z));
             }
-            else if(line.StartsWith("f ", StringComparison.Ordinal))
+            else if (line.StartsWith("f ", StringComparison.Ordinal))
             {
-                var parts=line.Split(' ', StringSplitOptions.RemoveEmptyEntries); if(parts.Length<4) continue;
-                var ids=new List<int>(); foreach(var part in parts.Skip(1)){ var s=part.Split('/')[0]; if(int.TryParse(s,out var id)){ if(id<0) id=vertices.Count+id+1; if(id>0&&id<=vertices.Count) ids.Add(id-1); } }
-                for(int i=1;i+1<ids.Count;i++){ mesh.Positions.Add(vertices[ids[0]]); mesh.Positions.Add(vertices[ids[i]]); mesh.Positions.Add(vertices[ids[i+1]]); int n=mesh.Positions.Count; mesh.TriangleIndices.Add(n-3); mesh.TriangleIndices.Add(n-2); mesh.TriangleIndices.Add(n-1); }
+                var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length < 4) continue;
+                var ids = new List<int>();
+                foreach (var part in parts.Skip(1))
+                {
+                    var token = part.Split('/')[0];
+                    if (!int.TryParse(token, out var index)) continue;
+                    if (index < 0) index = vertices.Count + index + 1;
+                    if (index > 0 && index <= vertices.Count) ids.Add(index - 1);
+                }
+                AddPolygon(mesh, vertices, ids);
             }
         }
-        if(mesh.Positions.Count==0) return null;
-        var minX=mesh.Positions.Min(p=>p.X); var maxX=mesh.Positions.Max(p=>p.X); var minY=mesh.Positions.Min(p=>p.Y); var maxY=mesh.Positions.Max(p=>p.Y); var minZ=mesh.Positions.Min(p=>p.Z); var maxZ=mesh.Positions.Max(p=>p.Z);
-        var center=new Vector3D((minX+maxX)/2,(minY+maxY)/2,(minZ+maxZ)/2); var span=Math.Max(maxX-minX,Math.Max(maxY-minY,maxZ-minZ)); var scale=span>0?3.0/span:1;
-        for(int i=0;i<mesh.Positions.Count;i++){var p=mesh.Positions[i]; mesh.Positions[i]=new Point3D((p.X-center.X)*scale,(p.Y-center.Y)*scale,(p.Z-center.Z)*scale);}
-        return new GeometryModel3D(mesh,new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(190,198,210))));
+        return CreateNormalizedModel(mesh);
+    }
+
+    private static Model3D? ParseAsciiFbx(string text)
+    {
+        var vertexValues = ReadFbxArray(text, "Vertices");
+        var polygonValues = ReadFbxArray(text, "PolygonVertexIndex");
+        if (vertexValues.Count < 9 || polygonValues.Count < 3) return null;
+        var vertices = new List<Point3D>();
+        for (var i = 0; i + 2 < vertexValues.Count; i += 3)
+            vertices.Add(new Point3D(vertexValues[i], vertexValues[i + 1], vertexValues[i + 2]));
+
+        var mesh = new MeshGeometry3D();
+        var polygon = new List<int>();
+        foreach (var encoded in polygonValues)
+        {
+            var raw = (int)encoded;
+            var isLast = raw < 0;
+            var index = isLast ? -raw - 1 : raw;
+            if (index >= 0 && index < vertices.Count) polygon.Add(index);
+            if (isLast)
+            {
+                AddPolygon(mesh, vertices, polygon);
+                polygon.Clear();
+            }
+        }
+        return CreateNormalizedModel(mesh);
+    }
+
+    private static List<double> ReadFbxArray(string text, string arrayName)
+    {
+        var marker = arrayName + ":";
+        var start = text.IndexOf(marker, StringComparison.Ordinal);
+        if (start < 0) return [];
+        var dataStart = text.IndexOf("a:", start, StringComparison.Ordinal);
+        if (dataStart < 0) return [];
+        dataStart += 2;
+        var end = text.IndexOf('}', dataStart);
+        if (end < 0) return [];
+        var values = new List<double>();
+        foreach (var token in text.Substring(dataStart, end - dataStart).Split(',', StringSplitOptions.RemoveEmptyEntries))
+            if (double.TryParse(token.Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var value))
+                values.Add(value);
+        return values;
+    }
+
+    private static void AddPolygon(MeshGeometry3D mesh, IReadOnlyList<Point3D> vertices, IReadOnlyList<int> indices)
+    {
+        if (indices.Count < 3) return;
+        for (var i = 1; i + 1 < indices.Count; i++)
+        {
+            var a = indices[0]; var b = indices[i]; var d = indices[i + 1];
+            if (a < 0 || b < 0 || d < 0 || a >= vertices.Count || b >= vertices.Count || d >= vertices.Count) continue;
+            var offset = mesh.Positions.Count;
+            mesh.Positions.Add(vertices[a]); mesh.Positions.Add(vertices[b]); mesh.Positions.Add(vertices[d]);
+            mesh.TriangleIndices.Add(offset); mesh.TriangleIndices.Add(offset + 1); mesh.TriangleIndices.Add(offset + 2);
+        }
+    }
+
+    private static Model3D? CreateNormalizedModel(MeshGeometry3D mesh)
+    {
+        if (mesh.Positions.Count == 0) return null;
+        var minX = mesh.Positions.Min(p => p.X); var maxX = mesh.Positions.Max(p => p.X);
+        var minY = mesh.Positions.Min(p => p.Y); var maxY = mesh.Positions.Max(p => p.Y);
+        var minZ = mesh.Positions.Min(p => p.Z); var maxZ = mesh.Positions.Max(p => p.Z);
+        var center = new Vector3D((minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2);
+        var span = Math.Max(maxX - minX, Math.Max(maxY - minY, maxZ - minZ));
+        var scale = span > 0 ? 3.0 / span : 1;
+        for (var i = 0; i < mesh.Positions.Count; i++)
+        {
+            var p = mesh.Positions[i];
+            mesh.Positions[i] = new Point3D((p.X - center.X) * scale, (p.Y - center.Y) * scale, (p.Z - center.Z) * scale);
+        }
+        return new GeometryModel3D(mesh, new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(190, 198, 210))));
+    }
+
+    private async Task<Model3D?> ParseGlbAsync(byte[] bytes, string sourceUrl, CancellationToken ct)
+    {
+        if (bytes.Length < 20 || !bytes.AsSpan(0, 4).SequenceEqual(new byte[] { 0x67, 0x6C, 0x54, 0x46 })) return null;
+        var offset = 12;
+        byte[]? jsonBytes = null;
+        byte[]? binaryChunk = null;
+        while (offset + 8 <= bytes.Length)
+        {
+            var length = BitConverter.ToInt32(bytes, offset); var type = BitConverter.ToUInt32(bytes, offset + 4); offset += 8;
+            if (length < 0 || offset + length > bytes.Length) return null;
+            if (type == 0x4E4F534A) jsonBytes = bytes.AsSpan(offset, length).ToArray();
+            else if (type == 0x004E4942) binaryChunk = bytes.AsSpan(offset, length).ToArray();
+            offset += length;
+        }
+        return jsonBytes is null ? null : await ParseGltfAsync(jsonBytes, binaryChunk, sourceUrl, ct);
+    }
+
+    private async Task<Model3D?> ParseGltfAsync(byte[] jsonBytes, byte[]? binaryChunk, string sourceUrl, CancellationToken ct)
+    {
+        using var document = JsonDocument.Parse(jsonBytes);
+        var root = document.RootElement;
+        var buffers = new List<byte[]>();
+        if (root.TryGetProperty("buffers", out var bufferArray) && bufferArray.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var buffer in bufferArray.EnumerateArray())
+            {
+                if (!buffer.TryGetProperty("uri", out var uriValue))
+                {
+                    if (binaryChunk is null) return null;
+                    buffers.Add(binaryChunk);
+                    continue;
+                }
+                var uri = uriValue.GetString() ?? string.Empty;
+                if (uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+                {
+                    var comma = uri.IndexOf(',');
+                    if (comma < 0 || !uri.Substring(0, comma).EndsWith(";base64", StringComparison.OrdinalIgnoreCase)) return null;
+                    buffers.Add(Convert.FromBase64String(uri.Substring(comma + 1)));
+                }
+                else
+                {
+                    var bufferUri = new Uri(new Uri(sourceUrl), uri);
+                    buffers.Add(await ModService.SharedHttpClient.GetByteArrayAsync(bufferUri, ct));
+                }
+            }
+        }
+
+        if (!root.TryGetProperty("accessors", out var accessors) || !root.TryGetProperty("bufferViews", out var views) ||
+            !root.TryGetProperty("meshes", out var meshes) || meshes.ValueKind != JsonValueKind.Array)
+            return null;
+
+        var mesh = new MeshGeometry3D();
+        foreach (var sourceMesh in meshes.EnumerateArray())
+        {
+            if (!sourceMesh.TryGetProperty("primitives", out var primitives) || primitives.ValueKind != JsonValueKind.Array) continue;
+            foreach (var primitive in primitives.EnumerateArray())
+            {
+                if (primitive.TryGetProperty("mode", out var mode) && mode.GetInt32() != 4) continue;
+                if (!primitive.TryGetProperty("attributes", out var attributes) || !attributes.TryGetProperty("POSITION", out var positionIndex)) continue;
+                var positionAccessor = accessors[positionIndex.GetInt32()];
+                if (!TryReadGltfAccessor(positionAccessor, views, buffers, 3, out var points)) continue;
+                var localBase = mesh.Positions.Count;
+                foreach (var point in points) mesh.Positions.Add(point);
+
+                var indices = new List<int>();
+                if (primitive.TryGetProperty("indices", out var indexValue))
+                {
+                    if (!TryReadGltfIndices(accessors[indexValue.GetInt32()], views, buffers, out indices)) continue;
+                }
+                else
+                {
+                    indices.AddRange(Enumerable.Range(0, points.Count));
+                }
+                for (var i = 0; i + 2 < indices.Count; i += 3)
+                {
+                    var a = indices[i]; var b = indices[i + 1]; var d = indices[i + 2];
+                    if (a < 0 || b < 0 || d < 0 || a >= points.Count || b >= points.Count || d >= points.Count) continue;
+                    mesh.TriangleIndices.Add(localBase + a); mesh.TriangleIndices.Add(localBase + b); mesh.TriangleIndices.Add(localBase + d);
+                }
+            }
+        }
+        return CreateNormalizedModel(mesh);
+    }
+
+    private static bool TryReadGltfAccessor(JsonElement accessor, JsonElement views, IReadOnlyList<byte[]> buffers, int components, out List<Point3D> points)
+    {
+        points = [];
+        if (accessor.GetProperty("componentType").GetInt32() != 5126 || accessor.GetProperty("type").GetString() != "VEC3") return false;
+        var view = views[accessor.GetProperty("bufferView").GetInt32()];
+        var bufferIndex = view.GetProperty("buffer").GetInt32(); if (bufferIndex < 0 || bufferIndex >= buffers.Count) return false;
+        var data = buffers[bufferIndex]; var viewOffset = view.TryGetProperty("byteOffset", out var vo) ? vo.GetInt32() : 0;
+        var accessorOffset = accessor.TryGetProperty("byteOffset", out var ao) ? ao.GetInt32() : 0;
+        var stride = view.TryGetProperty("byteStride", out var strideValue) ? strideValue.GetInt32() : components * 4;
+        var count = accessor.GetProperty("count").GetInt32();
+        if (count < 1 || count > 2_000_000 || stride < components * 4) return false;
+        for (var i = 0; i < count; i++)
+        {
+            var offset = viewOffset + accessorOffset + i * stride;
+            if (offset < 0 || offset + 12 > data.Length) return false;
+            points.Add(new Point3D(BitConverter.ToSingle(data, offset), BitConverter.ToSingle(data, offset + 4), BitConverter.ToSingle(data, offset + 8)));
+        }
+        return true;
+    }
+
+    private static bool TryReadGltfIndices(JsonElement accessor, JsonElement views, IReadOnlyList<byte[]> buffers, out List<int> indices)
+    {
+        indices = [];
+        var componentType = accessor.GetProperty("componentType").GetInt32();
+        var componentSize = componentType switch { 5121 => 1, 5123 => 2, 5125 => 4, _ => 0 };
+        if (componentSize == 0 || accessor.GetProperty("type").GetString() != "SCALAR") return false;
+        var view = views[accessor.GetProperty("bufferView").GetInt32()];
+        var bufferIndex = view.GetProperty("buffer").GetInt32(); if (bufferIndex < 0 || bufferIndex >= buffers.Count) return false;
+        var data = buffers[bufferIndex]; var offset = (view.TryGetProperty("byteOffset", out var vo) ? vo.GetInt32() : 0) + (accessor.TryGetProperty("byteOffset", out var ao) ? ao.GetInt32() : 0);
+        var count = accessor.GetProperty("count").GetInt32(); if (count < 1 || count > 6_000_000 || offset < 0 || offset + (long)count * componentSize > data.Length) return false;
+        for (var i = 0; i < count; i++)
+        {
+            var at = offset + i * componentSize;
+            var value = componentType switch { 5121 => data[at], 5123 => BitConverter.ToUInt16(data, at), 5125 => (int)BitConverter.ToUInt32(data, at), _ => 0 };
+            indices.Add(value);
+        }
+        return true;
     }
 
     private void UpdateModelCamera()
