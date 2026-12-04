@@ -3595,12 +3595,271 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         return frame.Length == 0 ? null : frame;
     }
 
+    private void QueueModFailure(string modName, string reason)
+    {
+        var normalizedName = GetModStatusKey(modName);
+        if (string.IsNullOrWhiteSpace(normalizedName))
+            normalizedName = "Unknown mod";
+
+        var detail = string.IsNullOrWhiteSpace(reason)
+            ? "Причину не вдалося визначити."
+            : reason.Trim();
+        RecordModFailure(normalizedName, detail);
+
+        // One detailed toast per broken mod prevents repeated OnLoad/Update
+        // exceptions from creating another wall of identical notifications.
+        if (!_reportedModFailures.Add(normalizedName))
+            return;
+
+        _pendingPluginToasts.Enqueue(new PluginStatusToast(
+            "✕ Помилка: " + normalizedName,
+            FitToastDetail(detail) + " • Детальніше в лозі / Меню (M)",
+            false));
+    }
+
+    private void RecordModFailure(string modName, string detail)
+    {
+        var key = GetModStatusKey(modName);
+        if (string.IsNullOrWhiteSpace(key))
+            return;
+
+        if (_modFailureDetails.TryGetValue(key, out var previous) &&
+            !string.IsNullOrWhiteSpace(previous) &&
+            previous.IndexOf(detail, StringComparison.OrdinalIgnoreCase) < 0)
+        {
+            detail = previous + "\n" + detail;
+        }
+
+        if (detail.Length > 900)
+            detail = detail.Substring(0, 897) + "...";
+
+        _modFailureDetails[key] = detail;
+        foreach (var mod in _mods)
+        {
+            if (string.Equals(GetModStatusKey(mod.Name), key, StringComparison.OrdinalIgnoreCase))
+                mod.FailureDetail = detail;
+        }
+    }
+
+    private static string GetModStatusKey(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return string.Empty;
+
+        var name = value.Trim();
+        try
+        {
+            name = Path.GetFileName(name);
+            if (name.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase))
+                name = name.Substring(0, name.Length - ".disabled".Length);
+            if (name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
+                name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                name = Path.GetFileNameWithoutExtension(name);
+        }
+        catch
+        {
+            // Preserve the original display identifier if it is not a filesystem path.
+        }
+
+        return name.Trim();
+    }
+
+    private void UpdateModProgressToast(string phase, int completed, int total, string currentMod)
+    {
+        if (total <= 0)
+            return;
+
+        if (_modProgressToast is null || !_activePluginToasts.Contains(_modProgressToast))
+        {
+            _modProgressToast = new PluginStatusToast(
+                phase,
+                string.Empty,
+                false,
+                true)
+            {
+                IsProgress = true,
+                Lifetime = float.PositiveInfinity,
+                StartedAt = Time.unscaledTime
+            };
+            _activePluginToasts.Add(_modProgressToast);
+        }
+
+        var safeCompleted = Mathf.Clamp(completed, 0, total);
+        _modProgressToast.Message = phase + ": [" +
+            safeCompleted.ToString(CultureInfo.InvariantCulture) + " / " +
+            total.ToString(CultureInfo.InvariantCulture) + "]";
+        _modProgressToast.Detail = string.IsNullOrWhiteSpace(currentMod)
+            ? "Підготовка модів..."
+            : "Ініціалізація: " + currentMod;
+        _modProgressToast.Progress = Mathf.Clamp01((float)safeCompleted / total);
+        _modProgressToast.IsProgress = true;
+        _modProgressToast.IsSuccess = false;
+        _modProgressToast.IsWarning = true;
+        _modProgressToast.Lifetime = float.PositiveInfinity;
+    }
+
+    private void CompleteModProgressToast(
+        int successfulCount,
+        int totalCount,
+        IEnumerable<string>? successfulNames = null,
+        string? note = null)
+    {
+        if (totalCount <= 0)
+        {
+            if (_modProgressToast is not null)
+                _activePluginToasts.Remove(_modProgressToast);
+            _modProgressToast = null;
+            return;
+        }
+
+        if (_modProgressToast is null || !_activePluginToasts.Contains(_modProgressToast))
+        {
+            _modProgressToast = new PluginStatusToast(string.Empty, string.Empty, true);
+            _activePluginToasts.Add(_modProgressToast);
+        }
+
+        var safeSuccess = Mathf.Clamp(successfulCount, 0, totalCount);
+        var names = (successfulNames ?? Enumerable.Empty<string>())
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(3)
+            .ToArray();
+        var detailParts = new List<string>();
+        if (names.Length > 0)
+            detailParts.Add("Успішні: " + string.Join(", ", names));
+        if (totalCount - safeSuccess > 0)
+            detailParts.Add("Помилок: " + (totalCount - safeSuccess).ToString(CultureInfo.InvariantCulture) +
+                            " • Деталі в меню (M)");
+        if (!string.IsNullOrWhiteSpace(note))
+            detailParts.Add(note);
+        if (detailParts.Count == 0)
+            detailParts.Add("Детальніше в меню (M).");
+
+        _modProgressToast.Message = "Успішно завантажено: " +
+            safeSuccess.ToString(CultureInfo.InvariantCulture) + " з " +
+            totalCount.ToString(CultureInfo.InvariantCulture) + " модів";
+        _modProgressToast.Detail = FitToastDetail(string.Join(" • ", detailParts));
+        _modProgressToast.Progress = (float)safeSuccess / totalCount;
+        _modProgressToast.IsProgress = false;
+        _modProgressToast.IsSuccess = safeSuccess == totalCount;
+        _modProgressToast.IsWarning = safeSuccess != totalCount;
+        _modProgressToast.Lifetime = 4.7f;
+        _modProgressToast.StartedAt = Time.unscaledTime;
+    }
+
+    private void PollHorizonCoreProgress()
+    {
+        if (Time.unscaledTime < _nextCoreProgressPollAt)
+            return;
+        _nextCoreProgressPollAt = Time.unscaledTime + 0.2f;
+
+        var gameRoot = Directory.GetParent(Application.dataPath)?.FullName;
+        if (string.IsNullOrWhiteSpace(gameRoot))
+            return;
+
+        var path = Path.Combine(gameRoot, "HorizonCore", "progress.json");
+        if (!File.Exists(path))
+            return;
+
+        try
+        {
+            using var stream = new FileStream(
+                path,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
+            var serializer = new DataContractJsonSerializer(typeof(HorizonCoreProgressEntry));
+            var progress = serializer.ReadObject(stream) as HorizonCoreProgressEntry;
+            if (progress is null || progress.Total <= 0)
+                return;
+
+            var signature = string.Join("|",
+                progress.Phase,
+                progress.Completed.ToString(CultureInfo.InvariantCulture),
+                progress.Total.ToString(CultureInfo.InvariantCulture),
+                progress.Current,
+                progress.IsComplete.ToString(),
+                progress.TimestampUtc.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture));
+            if (string.Equals(signature, _lastCoreProgressSignature, StringComparison.Ordinal))
+                return;
+            _lastCoreProgressSignature = signature;
+
+            if (progress.IsComplete)
+            {
+                CompleteModProgressToast(
+                    progress.SuccessCount,
+                    progress.Total,
+                    null,
+                    progress.FailureCount > 0
+                        ? "Помилок: " + progress.FailureCount.ToString(CultureInfo.InvariantCulture) + " • Деталі в меню (M)"
+                        : "Ініціалізацію завершено.");
+            }
+            else
+            {
+                UpdateModProgressToast(
+                    string.IsNullOrWhiteSpace(progress.Phase) ? "Завантаження модів" : progress.Phase,
+                    progress.Completed,
+                    progress.Total,
+                    progress.Current);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogDebug("HorizonLoader: HorizonCore progress read failed: " + ex.Message);
+        }
+    }
+
+    private void PollHorizonCoreStatusFailures()
+    {
+        if (Time.unscaledTime < _nextCoreStatusPollAt)
+            return;
+        _nextCoreStatusPollAt = Time.unscaledTime + 0.75f;
+
+        var gameRoot = Directory.GetParent(Application.dataPath)?.FullName;
+        if (string.IsNullOrWhiteSpace(gameRoot))
+            return;
+
+        var path = Path.Combine(gameRoot, "HorizonCore", "status.json");
+        if (!File.Exists(path))
+            return;
+
+        try
+        {
+            using var stream = new FileStream(
+                path,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
+            var serializer = new DataContractJsonSerializer(typeof(List<HorizonCoreStatusEntry>));
+            var entries = serializer.ReadObject(stream) as List<HorizonCoreStatusEntry>;
+            if (entries is null)
+                return;
+
+            var recentCutoff = DateTimeOffset.UtcNow.AddMinutes(-3);
+            foreach (var entry in entries)
+            {
+                if (entry.Success || entry.TimestampUtc < recentCutoff)
+                    continue;
+                QueueModFailure(entry.Id, entry.Message);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogDebug("HorizonLoader: HorizonCore runtime errors read failed: " + ex.Message);
+        }
+    }
+
     private void UpdatePluginToastQueue()
     {
         for (var i = _activePluginToasts.Count - 1; i >= 0; i--)
         {
-            if (Time.unscaledTime - _activePluginToasts[i].StartedAt >= PluginToastLifetime)
-                _activePluginToasts.RemoveAt(i);
+            var toast = _activePluginToasts[i];
+            if (toast.IsProgress || Time.unscaledTime - toast.StartedAt < toast.Lifetime)
+                continue;
+
+            if (ReferenceEquals(_modProgressToast, toast))
+                _modProgressToast = null;
+            _activePluginToasts.RemoveAt(i);
         }
 
         if (_pendingPluginToasts.Count == 0 ||
@@ -3625,8 +3884,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
         try
         {
-            const float width = 430f;
-            const float height = 70f;
+            const float width = 440f;
+            const float height = 82f;
             const float gap = 9f;
             var safeWidth = Mathf.Min(width, Mathf.Max(220f, Screen.width - 24f));
 
@@ -3635,7 +3894,9 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                 var toast = _activePluginToasts[i];
                 var elapsed = Time.unscaledTime - toast.StartedAt;
                 var fadeIn = Mathf.Clamp01(elapsed / 0.28f);
-                var fadeOut = Mathf.Clamp01((PluginToastLifetime - elapsed) / 0.65f);
+                var fadeOut = toast.IsProgress
+                    ? 1f
+                    : Mathf.Clamp01((toast.Lifetime - elapsed) / 0.65f);
                 var alpha = Mathf.Min(fadeIn, fadeOut);
                 var slide = (1f - fadeIn) * 18f;
                 var rect = new Rect(
@@ -3647,19 +3908,32 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                 GUI.color = new Color(1f, 1f, 1f, alpha);
                 GUI.DrawTexture(rect, _cardTexture!, ScaleMode.StretchToFill, false);
 
-                var statusColor = toast.IsWarning ? YellowColor : (toast.IsSuccess ? GreenColor : RedColor);
+                var statusColor = toast.IsProgress
+                    ? AccentColor
+                    : (toast.IsWarning ? YellowColor : (toast.IsSuccess ? GreenColor : RedColor));
                 GUI.color = new Color(statusColor.r, statusColor.g, statusColor.b, alpha);
                 GUI.DrawTexture(new Rect(rect.x, rect.y, 4f, rect.height), Texture2D.whiteTexture);
 
                 GUI.color = new Color(1f, 1f, 1f, alpha);
                 GUI.Label(
-                    new Rect(rect.x + 16f, rect.y + 8f, safeWidth - 62f, 28f),
+                    new Rect(rect.x + 16f, rect.y + 7f, safeWidth - 62f, 27f),
                     toast.Message,
                     _bodyStyle!);
                 GUI.Label(
-                    new Rect(rect.x + 16f, rect.y + 36f, safeWidth - 62f, 25f),
+                    new Rect(rect.x + 16f, rect.y + 34f, safeWidth - 32f, toast.IsProgress ? 22f : 39f),
                     toast.Detail,
                     _mutedStyle!);
+
+                if (toast.IsProgress)
+                {
+                    var progressRect = new Rect(rect.x + 16f, rect.yMax - 14f, safeWidth - 32f, 6f);
+                    GUI.color = new Color(0.18f, 0.21f, 0.27f, alpha);
+                    GUI.DrawTexture(progressRect, Texture2D.whiteTexture);
+                    GUI.color = new Color(AccentColor.r, AccentColor.g, AccentColor.b, alpha);
+                    GUI.DrawTexture(
+                        new Rect(progressRect.x, progressRect.y, progressRect.width * toast.Progress, progressRect.height),
+                        Texture2D.whiteTexture);
+                }
 
                 if (GUI.Button(
                     new Rect(rect.xMax - 35f, rect.y + 10f, 26f, 26f),
@@ -5406,10 +5680,13 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private sealed class PluginStatusToast
     {
-        public string Message { get; }
-        public string Detail { get; }
-        public bool IsSuccess { get; }
-        public bool IsWarning { get; }
+        public string Message { get; set; }
+        public string Detail { get; set; }
+        public bool IsSuccess { get; set; }
+        public bool IsWarning { get; set; }
+        public bool IsProgress { get; set; }
+        public float Progress { get; set; }
+        public float Lifetime { get; set; }
         public float StartedAt { get; set; }
 
         public PluginStatusToast(string message, string detail, bool isSuccess, bool isWarning = false)
@@ -5418,6 +5695,21 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             Detail = detail;
             IsSuccess = isSuccess;
             IsWarning = isWarning;
+            Lifetime = PluginToastLifetime;
+        }
+    }
+
+    private sealed class ModStatusResult
+    {
+        public string Name { get; }
+        public bool Success { get; }
+        public string Detail { get; }
+
+        public ModStatusResult(string name, bool success, string detail)
+        {
+            Name = name;
+            Success = success;
+            Detail = detail;
         }
     }
 
