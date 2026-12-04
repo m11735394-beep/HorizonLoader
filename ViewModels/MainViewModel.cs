@@ -661,7 +661,19 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private async Task MergeLocalModsAsync()
     {
-        var localMods = await _modService.ScanLocalModsAsync(Config.GamePath, _shutdown.Token);
+        var installedCatalogPaths = Mods
+            .Where(mod => !mod.IsLocalOnly &&
+                          Config.InstalledModsMeta.ContainsKey(mod.Id) &&
+                          !string.IsNullOrWhiteSpace(mod.InstallPath))
+            .Select(mod => mod.InstallPath!)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        var localMods = await _modService.ScanLocalModsAsync(
+            Config.GamePath,
+            _shutdown.Token,
+            installedCatalogPaths);
+
         var localById = new HashSet<string>(
             Mods.Where(m => m.IsLocalOnly).Select(m => m.Id),
             StringComparer.OrdinalIgnoreCase);
@@ -1353,23 +1365,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         try
         {
-            var isAutoLaunchMode = string.Equals(
-                Config.LaunchParametersMode,
-                AppConfig.AutoLaunchParametersMode,
-                StringComparison.OrdinalIgnoreCase);
-
-            var autoProfile = isAutoLaunchMode
-                ? _modService.GetAutoPerformanceProfile()
-                : null;
-
-            var forceAutoLogging = Config.EnableUnityPerformanceMode &&
-                                   autoProfile?.OptimizeBepInExLogging == true;
-
-            _modService.ApplyBepInExLoggingOptimization(
-                Config.GamePath,
-                Config,
-                forceAutoLogging ? true : null);
-
+            _modService.EnsureBepInExConfiguration(Config.GamePath);
             await _modService.SaveConfigAsync(Config);
 
             var backupCreated = await _modService.BackupSavesAsync(_shutdown.Token);
@@ -1743,7 +1739,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             Directory.CreateDirectory(Config.ModsPath);
 
             _modService.RefreshRuntimeStatus(Config);
-            _modService.ApplyBepInExLoggingOptimization(Config.GamePath, Config);
+            _modService.EnsureBepInExConfiguration(Config.GamePath);
 
             if (Config.EnableInGameMenu && _modService.DetectModLoader(Config.GamePath).IsBepInEx)
                 await _modService.InstallCompanionAsync(Config.GamePath, _shutdown.Token);
