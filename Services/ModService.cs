@@ -2365,8 +2365,68 @@ public sealed class ModService
             return removed;
         }, ct);
 
-    public async Task<IReadOnlyList<ModItem>> ScanLocalModsAsync(string gamePath, CancellationToken ct = default)
+    private static HashSet<string> BuildTrackedInstallRoots(
+        string gamePath,
+        IEnumerable<string>? knownInstalledPaths)
     {
+        var roots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (knownInstalledPaths is null)
+            return roots;
+
+        foreach (var path in knownInstalledPaths)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+                continue;
+
+            try
+            {
+                var normalized = path.Replace('/', Path.DirectorySeparatorChar);
+                var fullPath = Path.GetFullPath(
+                    Path.IsPathRooted(normalized)
+                        ? normalized
+                        : Path.Combine(gamePath ?? string.Empty, normalized));
+                roots.Add(fullPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            }
+            catch
+            {
+                // Ignore malformed historical metadata instead of breaking the scan.
+            }
+        }
+
+        return roots;
+    }
+
+    private static bool IsTrackedInstalledPath(
+        string filePath,
+        HashSet<string> trackedInstallRoots)
+    {
+        if (trackedInstallRoots.Count == 0)
+            return false;
+
+        var fullPath = Path.GetFullPath(filePath);
+        var disabledSuffix = ".disabled";
+
+        foreach (var root in trackedInstallRoots)
+        {
+            if (string.Equals(fullPath, root, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(fullPath, root + disabledSuffix, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            var rootPrefix = root + Path.DirectorySeparatorChar;
+            if (fullPath.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
+    }
+
+    public async Task<IReadOnlyList<ModItem>> ScanLocalModsAsync(
+        string gamePath,
+        CancellationToken ct = default,
+        IEnumerable<string>? knownInstalledPaths = null)
+    {
+        var trackedInstallRoots = BuildTrackedInstallRoots(gamePath, knownInstalledPaths);
+
         return await Task.Run(() =>
         {
             var roots = new List<string>();
@@ -2390,8 +2450,20 @@ public sealed class ModService
                 {
                     ct.ThrowIfCancellationRequested();
                     var lower = file.ToLowerInvariant();
-                    if (lower.EndsWith(".dll") || lower.EndsWith(".dll.disabled"))
-                        files.Add(Path.GetFullPath(file));
+                    if (!lower.EndsWith(".dll") && !lower.EndsWith(".dll.disabled"))
+                        continue;
+
+                    var fullPath = Path.GetFullPath(file);
+                    if (IsTrackedInstalledPath(fullPath, trackedInstallRoots) ||
+                        IsBuiltInCompanionFilePath(gamePath,
+                            fullPath.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase)
+                                ? fullPath[..^".disabled".Length]
+                                : fullPath))
+                    {
+                        continue;
+                    }
+
+                    files.Add(fullPath);
                 }
             }
 
