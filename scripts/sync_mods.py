@@ -65,6 +65,7 @@ PRESERVED_RUNTIME_MIRROR_FILES = {
     # Curated legacy SpawnerTLD is an intentionally referenced static payload.
     "mods_mirror/bepinex5/BepInEx_win_x64_5.4.23.2.zip",
     "mods_mirror/m-ultitool-2023-legacy/SpawnerTLD.dll",
+    "mods_mirror/m-ultitool-v3-0-2/M-ultiTool_v4.0.1.zip",
 }
 CURRENT_POPULAR_MOD_NAMES = {
     "multitool",
