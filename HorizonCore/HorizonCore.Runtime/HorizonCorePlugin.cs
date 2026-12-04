@@ -1817,11 +1817,29 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             if (member is PropertyInfo property)
             {
                 var setter = property.GetSetMethod(true);
-                if (setter is null)
-                    return false;
+                if (setter is not null)
+                {
+                    setter.Invoke(setter.IsStatic ? null : owner, new[] { value });
+                    return true;
+                }
 
-                setter.Invoke(setter.IsStatic ? null : owner, new[] { value });
-                return true;
+                var normalizedName = NormalizeLegacyMemberName(name);
+                for (var current = ownerType; current is not null; current = current.BaseType)
+                {
+                    foreach (var backing in current.GetFields(
+                        BindingFlags.Instance | BindingFlags.Static |
+                        BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                    {
+                        var backingName = NormalizeLegacyMemberName(backing.Name)
+                            .Replace("kbackingfield", string.Empty);
+                        if (backingName != normalizedName)
+                            continue;
+                        backing.SetValue(backing.IsStatic ? null : owner, value);
+                        return true;
+                    }
+                }
+
+                return false;
             }
         }
         catch
