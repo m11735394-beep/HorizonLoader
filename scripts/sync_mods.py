@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+
+# Mirror payloads are authoritative only when referenced by catalog.json; orphan files are pruned after each sync.
 import os
 import re
 import shutil
