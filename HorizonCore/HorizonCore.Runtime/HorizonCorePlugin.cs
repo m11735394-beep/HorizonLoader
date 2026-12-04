@@ -24,6 +24,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private GameObject? _host;
     private Type? _legacyLoaderType;
     private object? _legacyLoaderInstance;
+    private GameObject? _legacyLoaderHost;
     private AssetBundle? _legacyCoreAssetBundle;
     private AssetBundle? _legacySettingsAssetBundle;
     private GUISkin? _legacyGuiSkin;
@@ -446,6 +447,10 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
             InitializeLegacySubsystems(loaderAssembly);
             PatchLegacyLoaderMethods(loaderAssembly);
+            if (_legacyLoaderInstance is not null)
+                InvokeExplicitLegacyLoaderInitializer(_legacyLoaderType, _legacyLoaderInstance);
+            if (_legacyLoaderHost is not null && !_legacyLoaderHost.activeSelf)
+                _legacyLoaderHost.SetActive(true);
 
             var legacyScanRoots = new[]
             {
@@ -574,9 +579,10 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 // On a new inactive host, fields are set before Awake/OnEnable.
                 PrepareLegacyLoader(loaderType, modsRoot, component);
                 if (component is Component loaderComponent)
+                {
+                    _legacyLoaderHost = loaderComponent.gameObject;
                     UnityEngine.Object.DontDestroyOnLoad(loaderComponent.gameObject);
-                if (createdHost is not null)
-                    createdHost.SetActive(true);
+                }
             }
 
             return component;
@@ -587,8 +593,6 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             return null;
 
         PrepareLegacyLoader(loaderType, modsRoot, instance);
-        InvokeIfPresent(loaderType, instance, "Init");
-        InvokeIfPresent(loaderType, instance, "Initialize");
         return instance;
     }
 
@@ -1039,6 +1043,27 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             .Where(char.IsLetterOrDigit)
             .Select(char.ToLowerInvariant)
             .ToArray());
+
+    private void InvokeExplicitLegacyLoaderInitializer(Type loaderType, object instance)
+    {
+        foreach (var name in new[] { "Init", "Initialize" })
+        {
+            var method = FindLegacyMethods(loaderType, name, Type.EmptyTypes).FirstOrDefault();
+            if (method is null)
+                continue;
+
+            try
+            {
+                method.Invoke(method.IsStatic ? null : instance, null);
+                Logger.LogInfo("HorizonCore: called TLDLoader." + name + "().");
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning("HorizonCore: TLDLoader." + name + "() failed: " + Unwrap(ex));
+            }
+            return;
+        }
+    }
 
     private void LoadLegacyAssetBundles()
     {
