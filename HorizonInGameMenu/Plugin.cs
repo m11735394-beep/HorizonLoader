@@ -2709,14 +2709,26 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             }
 
             var loadedAssemblies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var processedDlls = 0;
+            var successfulDlls = 0;
+            if (dllPaths.Length > 0)
+                UpdateModProgressToast("Завантаження модів", 0, dllPaths.Length, "Підготовка списку модів...");
 
             foreach (var dllPath in dllPaths)
             {
+                UpdateModProgressToast(
+                    "Завантаження модів",
+                    processedDlls,
+                    dllPaths.Length,
+                    Path.GetFileNameWithoutExtension(dllPath));
                 try
                 {
                     var fullPath = Path.GetFullPath(dllPath);
                     if (!_embeddedLegacyModDlls.Add(fullPath))
+                    {
+                        AdvanceEmbeddedLegacyLoadProgress(ref processedDlls, dllPaths.Length, dllPath);
                         continue;
+                    }
 
                     if (string.Equals(
                         Path.GetFileName(dllPath),
@@ -2724,6 +2736,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                         StringComparison.OrdinalIgnoreCase))
                     {
                         _embeddedLegacyModDlls.Remove(fullPath);
+                        AdvanceEmbeddedLegacyLoadProgress(ref processedDlls, dllPaths.Length, dllPath);
                         continue;
                     }
 
@@ -2761,16 +2774,19 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                             "failed to load classic mod assembly " +
                             Path.GetFileName(dllPath) + ".",
                             realEx);
-                        _pendingPluginToasts.Enqueue(new PluginStatusToast(
-                            "✕ Не запустився / Помилка: " + Path.GetFileNameWithoutExtension(dllPath),
-                            GetLegacyExceptionHeadline(realEx),
-                            false));
+                        QueueModFailure(
+                            Path.GetFileNameWithoutExtension(dllPath),
+                            "Load: " + GetLegacyExceptionHeadline(realEx));
+                        AdvanceEmbeddedLegacyLoadProgress(ref processedDlls, dllPaths.Length, dllPath);
                         continue;
                     }
 
                     var assemblyIdentity = assembly.FullName ?? fullPath;
                     if (!loadedAssemblies.Add(assemblyIdentity))
+                    {
+                        AdvanceEmbeddedLegacyLoadProgress(ref processedDlls, dllPaths.Length, dllPath);
                         continue;
+                    }
 
                     Type[] types;
                     try
@@ -2787,9 +2803,14 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                         foreach (var loaderError in ex.LoaderExceptions ?? Array.Empty<Exception>())
                         {
                             if (loaderError is not null)
+                            {
                                 _logger?.LogWarning(
                                     "HorizonLoader: type load warning from " +
                                     Path.GetFileName(dllPath) + ": " + loaderError.Message);
+                                QueueModFailure(
+                                    Path.GetFileNameWithoutExtension(dllPath),
+                                    "Завантаження типів: " + GetLegacyExceptionHeadline(UnwrapLegacyException(loaderError)));
+                            }
                         }
                     }
 
@@ -2846,10 +2867,6 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                             else
                             {
                                 RemoveLegacyModFromLoader(instance);
-                                _pendingPluginToasts.Enqueue(new PluginStatusToast(
-                                    "✕ Не запустився / Помилка: " + Path.GetFileNameWithoutExtension(dllPath),
-                                    "Ініціалізація OnLoad/Start/Awake завершилася з винятком. Мод ізольовано: Update/OnGUI більше не викликатимуться.",
-                                    false));
                             }
                         }
                         catch (Exception ex)
@@ -2861,33 +2878,33 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                                 "OnLoad",
                                 realEx);
 
-                            _pendingPluginToasts.Enqueue(new PluginStatusToast(
-                                "✕ Не запустився / Помилка: " + Path.GetFileNameWithoutExtension(dllPath),
-                                GetLegacyExceptionHeadline(realEx),
-                                false));
+                            // LogLegacyModError already records the persistent menu status
+                            // and queues the single detailed toast for this mod.
                         }
                     }
 
                     if (successfulTypes > 0)
-                    {
-                        _pendingPluginToasts.Enqueue(new PluginStatusToast(
-                            loadedThroughEmulator
-                                ? "✓ Запрацювало (Емулятор 2023): " + Path.GetFileNameWithoutExtension(dllPath)
-                                : "✓ Запрацювало: " + Path.GetFileNameWithoutExtension(dllPath),
-                            loadedThroughEmulator
-                                ? "Старий TLDLoader DLL перекладено Mono.Cecil та запущено у вбудованому сумісному runtime."
-                                : "TLDLoader.Mod запущено через вбудований HorizonLoader runtime.",
-                            true));
-                    }
+                        successfulDlls++;
                 }
                 catch (Exception ex)
                 {
+                    var realEx = UnwrapLegacyException(ex);
                     _logger?.LogWarning(
                         "HorizonLoader: classic mod scan failed for " +
-                        Path.GetFileName(dllPath) + ": " + ex.Message);
+                        Path.GetFileName(dllPath) + ": " + realEx.Message);
+                    QueueModFailure(
+                        Path.GetFileNameWithoutExtension(dllPath),
+                        "Завантаження: " + GetLegacyExceptionHeadline(realEx));
                 }
+
+                AdvanceEmbeddedLegacyLoadProgress(ref processedDlls, dllPaths.Length, dllPath);
             }
 
+            CompleteModProgressToast(
+                successfulDlls,
+                dllPaths.Length,
+                null,
+                "Вбудований TLDLoader runtime завершив завантаження.");
             InitializeTldLoaderModCollections();
             _logger?.LogInfo(
                 "HorizonLoader: embedded TLDLoader runtime started " +
@@ -2902,9 +2919,21 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         }
         catch (Exception ex)
         {
-            LogLegacyException("embedded TLDLoader initialization failed.", ex);
+            var realEx = UnwrapLegacyException(ex);
+            LogLegacyException("embedded TLDLoader initialization failed.", realEx);
+            QueueModFailure("TLDLoader", "Bootstrap: " + GetLegacyExceptionHeadline(realEx));
             _embeddedLegacyLoaderStarted = true;
         }
+    }
+
+    private void AdvanceEmbeddedLegacyLoadProgress(ref int processed, int total, string dllPath)
+    {
+        processed++;
+        UpdateModProgressToast(
+            "Завантаження модів",
+            processed,
+            total,
+            "Оброблено: " + Path.GetFileNameWithoutExtension(dllPath));
     }
 
     private static MethodInfo? GetLegacyModMethod(Type type, string methodName) =>
