@@ -220,6 +220,12 @@ internal sealed class LegacyHarmonyAssemblyResolver : IDisposable
         if (candidate is null || !IsHarmonyName(candidate.Name))
             return false;
 
+        // ResolveEventArgs binds by assembly identity, not by the on-disk
+        // filename. A file named 0Harmony12.dll must not be returned for a
+        // request whose simple name is 0Harmony.
+        if (!string.Equals(requested.Name, candidate.Name, StringComparison.OrdinalIgnoreCase))
+            return false;
+
         var requiredMajor = GetRequestedMajor(requested);
         if (requiredMajor > 0 && candidate.Version is not null &&
             candidate.Version.Major != requiredMajor)
