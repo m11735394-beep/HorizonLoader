@@ -3370,7 +3370,12 @@ public sealed class ModService
                     mod.DownloadStatus = mod.Language == "EN" ? "Extracting archive..." : "Розпакування архіву...";
                     mod.HasKnownDownloadSize = false;
                     var archiveReferences = GetArchiveAssemblyReferences(temp);
-                    if (IsCatalogForcedLegacyMod(mod) || archiveReferences.TldLoader)
+                    var legacyTldTarget =
+                        AppConfig.IsLegacyGameVersion(installedBranch) ||
+                        AppConfig.IsLegacyGameVersion(targetGameVersion) ||
+                        IsCatalogForcedLegacyMod(mod) ||
+                        archiveReferences.TldLoader;
+                    if (legacyTldTarget)
                         mod.InstallMode = "ModsFolder";
                     else
                         mod.InstallMode = "GameRoot";
@@ -3386,12 +3391,26 @@ public sealed class ModService
                     var archiveRoot = GetArchiveRoot(mod, gamePath, modsPath, targetGameVersion, temp);
                     Directory.CreateDirectory(archiveRoot);
                     await InstallArchiveAsync(temp, archiveRoot, mod, ct);
+                    if (legacyTldTarget)
+                    {
+                        mod.DownloadStatus = mod.Language == "EN"
+                            ? "Preparing legacy mod assets..."
+                            : "Підготовка ресурсів класичного мода...";
+                        await EnsureLegacyAssetLayoutAsync(archiveRoot, mod, ct);
+                    }
                     mod.InstallPath = Path.GetFullPath(archiveRoot);
                 }
                 else
                 {
                     mod.DownloadStatus = mod.Language == "EN" ? "Installing DLL..." : "Встановлення DLL...";
                     await InstallDllForDetectedLoaderAsync(temp, mod, gamePath, modsPath, targetGameVersion, ct);
+                    if (AppConfig.IsLegacyGameVersion(installedBranch) ||
+                        AppConfig.IsLegacyGameVersion(targetGameVersion) ||
+                        IsCatalogForcedLegacyMod(mod) ||
+                        ReferencesTldLoaderAssembly(temp))
+                    {
+                        EnsureLegacyAssetDirectories(mod);
+                    }
                 }
                 mod.IsInstalled = true;
                 mod.IsEnabled = true;
@@ -3407,6 +3426,185 @@ public sealed class ModService
             throw;
         }
         finally { mod.IsDownloading = false; }
+    }
+
+    private static void EnsureLegacyAssetDirectories(ModItem mod)
+    {
+        var aliases = GetLegacyAssetFolderAliases(mod);
+        var root = Path.Combine(AppConfig.DocumentsModsPath, "Assets");
+        Directory.CreateDirectory(root);
+        foreach (var alias in aliases)
+            Directory.CreateDirectory(Path.Combine(root, alias));
+    }
+
+    private static async Task EnsureLegacyAssetLayoutAsync(
+        string packageRoot,
+        ModItem mod,
+        CancellationToken ct)
+    {
+        await Task.Run(() =>
+        {
+            ct.ThrowIfCancellationRequested();
+            var aliases = GetLegacyAssetFolderAliases(mod);
+            var modsAssetsRoot = Path.Combine(AppConfig.DocumentsModsPath, "Assets");
+            Directory.CreateDirectory(modsAssetsRoot);
+            var destinations = aliases
+                .Select(alias => Path.Combine(modsAssetsRoot, alias))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            foreach (var destination in destinations)
+                Directory.CreateDirectory(destination);
+
+            var aliasSet = new HashSet<string>(aliases, StringComparer.OrdinalIgnoreCase);
+            var assetDirectories = Directory.Exists(packageRoot)
+                ? Directory.EnumerateDirectories(packageRoot, "*", SearchOption.AllDirectories)
+                    .Where(directory =>
+                    {
+                        var name = Path.GetFileName(directory);
+                        return name.Equals("Assets", StringComparison.OrdinalIgnoreCase) ||
+                               name.Equals("AssetBundles", StringComparison.OrdinalIgnoreCase) ||
+                               name.Equals("Bundles", StringComparison.OrdinalIgnoreCase) ||
+                               name.Equals("Resources", StringComparison.OrdinalIgnoreCase);
+                    })
+                    .Prepend(packageRoot)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToArray()
+                : Array.Empty<string>();
+
+            const long maxSingleFileBytes = 1024L * 1024L * 1024L;
+            long copiedBytes = 0;
+            foreach (var assetDirectory in assetDirectories)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (!Directory.Exists(assetDirectory))
+                    continue;
+
+                var isPackageRoot = string.Equals(
+                    Path.GetFullPath(assetDirectory).TrimEnd(Path.DirectorySeparatorChar),
+                    Path.GetFullPath(packageRoot).TrimEnd(Path.DirectorySeparatorChar),
+                    StringComparison.OrdinalIgnoreCase);
+
+                foreach (var source in Directory.EnumerateFiles(assetDirectory, "*", SearchOption.AllDirectories))
+                {
+                    ct.ThrowIfCancellationRequested();
+                    if (isPackageRoot && !IsLegacyAssetBundleFile(source))
+                        continue;
+
+                    var info = new FileInfo(source);
+                    if (!info.Exists || info.Length < 0 || info.Length > maxSingleFileBytes ||
+                        copiedBytes + info.Length > 2L * 1024L * 1024L * 1024L)
+                        continue;
+
+                    var fullRoot = Path.GetFullPath(assetDirectory).TrimEnd(
+                        Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                    var fullSource = Path.GetFullPath(source);
+                    if (!fullSource.StartsWith(fullRoot, StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    var relative = fullSource.Substring(fullRoot.Length);
+                    var components = relative.Split(
+                        new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar },
+                        StringSplitOptions.RemoveEmptyEntries);
+                    if (components.Length == 0)
+                        continue;
+
+                    // Archives often ship Assets/<ModID>/<bundle>. Strip that first
+                    // directory because the target already is Assets/<ModID>.
+                    if (components.Length > 1 && aliasSet.Contains(components[0]))
+                        relative = Path.Combine(components.Skip(1).ToArray());
+
+                    foreach (var destination in destinations)
+                    {
+                        var target = Path.GetFullPath(Path.Combine(destination, relative));
+                        var safePrefix = destination.TrimEnd(
+                            Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) +
+                            Path.DirectorySeparatorChar;
+                        if (!target.StartsWith(safePrefix, StringComparison.OrdinalIgnoreCase))
+                            continue;
+
+                        if (!string.Equals(fullSource, target, StringComparison.OrdinalIgnoreCase))
+                        {
+                            var targetDirectory = Path.GetDirectoryName(target);
+                            if (string.IsNullOrWhiteSpace(targetDirectory))
+                                continue;
+                            Directory.CreateDirectory(targetDirectory);
+                            File.Copy(fullSource, target, true);
+                        }
+
+                        // LoadBundle(mod, "name") expects the named bundle directly
+                        // in Assets/<ModID>; preserve the original tree above and also
+                        // provide a basename lookup for nested or extensionless bundles.
+                        if (IsLegacyAssetBundleFile(fullSource))
+                        {
+                            var directTarget = Path.Combine(destination, Path.GetFileName(fullSource));
+                            if (!string.Equals(fullSource, directTarget, StringComparison.OrdinalIgnoreCase))
+                                File.Copy(fullSource, directTarget, true);
+                        }
+                    }
+
+                    copiedBytes += info.Length;
+                }
+            }
+
+            // A surprising number of 2020-2023 archives put .unity3d or raw
+            // UnityFS bundles beside the DLL or in the archive root, not under Assets.
+            LoggerForLegacyAssetCopy(mod, copiedBytes, destinations);
+        }, ct).ConfigureAwait(false);
+    }
+
+    private static void LoggerForLegacyAssetCopy(
+        ModItem mod,
+        long copiedBytes,
+        IReadOnlyCollection<string> destinations)
+    {
+        // Kept local to ModService so install does not depend on the game runtime.
+        System.Diagnostics.Debug.WriteLine(
+            "HorizonLoader: prepared legacy assets for " + mod.Name +
+            "; bytes mirrored=" + copiedBytes.ToString(CultureInfo.InvariantCulture) +
+            "; aliases=" + string.Join(", ", destinations.Select(Path.GetFileName)));
+    }
+
+    private static string[] GetLegacyAssetFolderAliases(ModItem mod)
+    {
+        var candidates = new[]
+        {
+            mod.Id,
+            mod.Name,
+            GetArchivePackageFolderName(mod),
+            Path.GetFileNameWithoutExtension(mod.FileName ?? string.Empty)
+        };
+
+        return candidates
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Select(value => SanitizeFileName(value.Trim()).Trim().TrimEnd('.', ' '))
+            .Where(value => !string.IsNullOrWhiteSpace(value) && value != "." && value != "..")
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+
+    private static bool IsLegacyAssetBundleFile(string path)
+    {
+        var extension = Path.GetExtension(path);
+        if (extension.Equals(".unity3d", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".bundle", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".assetbundle", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        try
+        {
+            using var stream = File.OpenRead(path);
+            var signature = new byte[16];
+            var read = stream.Read(signature, 0, signature.Length);
+            var header = Encoding.ASCII.GetString(signature, 0, read);
+            return header.StartsWith("UnityFS", StringComparison.Ordinal) ||
+                   header.StartsWith("UnityRaw", StringComparison.Ordinal) ||
+                   header.StartsWith("UnityWeb", StringComparison.Ordinal) ||
+                   header.StartsWith("UnityArchive", StringComparison.Ordinal);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private static bool IsArchivePackage(ModItem mod) =>
@@ -3703,7 +3901,9 @@ public sealed class ModService
         // HARD RULE: legacy catalog metadata / ModsFolder or a TLDLoader reference
         // always installs into Documents\TheLongDrive\Mods, even when BepInEx
         // is installed or the selected target mode points at BepInEx.
-        if (IsCatalogForcedLegacyMod(mod) || references.TldLoader)
+        if (IsCatalogForcedLegacyMod(mod) ||
+            references.TldLoader ||
+            AppConfig.IsLegacyGameVersion(DetectInstalledGameBranch(fullGamePath)))
             return Path.Combine(AppConfig.DocumentsModsPath, packageFolder);
 
         if (IsBepInExInstallTarget(fullGamePath, modsPath, targetGameVersion) ||
