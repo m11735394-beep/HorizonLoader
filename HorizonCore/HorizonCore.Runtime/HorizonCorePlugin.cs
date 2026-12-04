@@ -17,7 +17,7 @@ namespace HorizonCore;
 [BepInPlugin("m11735394-beep.horizonloader.core", "HorizonCore Runtime", EngineVersion)]
 public sealed class HorizonCorePlugin : BaseUnityPlugin
 {
-    private const string EngineVersion = "1.1.0";
+    private const string EngineVersion = "1.2.0";
     private readonly List<LegacyModRuntime> _legacyMods = new List<LegacyModRuntime>();
     private readonly HashSet<string> _loadedHorizonPluginGuids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -27,12 +27,9 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private AssetBundle? _legacyCoreAssetBundle;
     private AssetBundle? _legacySettingsAssetBundle;
     private GUISkin? _legacyGuiSkin;
-    private GameObject? _legacyLoaderHost;
     private GameObject? _legacySubsystemHost;
-    private Assembly? _legacyLoaderAssembly;
     private object? _legacyHarmony;
     private bool _legacyStarted;
-    private bool _legacyMenuSeen;
     private bool _legacyWorldStarted;
     private int _lastLegacySaveFrame = -1;
     private readonly HashSet<string> _legacyGuiErrorKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -129,9 +126,6 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         var sceneName = scene.name ?? string.Empty;
         var isMenu = scene.buildIndex == 0 ||
                      sceneName.IndexOf("menu", StringComparison.OrdinalIgnoreCase) >= 0;
-        if (isMenu)
-            _legacyMenuSeen = true;
-
         for (var i = 0; i < _legacyMods.Count; i++)
         {
             var mod = _legacyMods[i];
@@ -368,7 +362,6 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             }
 
             var loaderAssembly = LoadAssembly(loaderPath);
-            _legacyLoaderAssembly = loaderAssembly;
             var modType = loaderAssembly.GetType("TLDLoader.Mod", false);
             _legacyLoaderType = loaderAssembly.GetType("TLDLoader.ModLoader", false);
 
@@ -511,11 +504,11 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             {
                 // On a new inactive host, fields are set before Awake/OnEnable.
                 PrepareLegacyLoader(loaderType, modsRoot, component);
+                UnityEngine.Object.DontDestroyOnLoad(component.gameObject);
                 if (createdHost is not null)
                     createdHost.SetActive(true);
             }
 
-            _legacyLoaderHost = component.gameObject;
             return component;
         }
 
@@ -679,14 +672,22 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             }
         }
 
-        if (instance is not null)
+        foreach (var name in new[] { "Init", "Initialize", "Setup" })
         {
-            foreach (var name in new[] { "Init", "Initialize", "Setup" })
+            var methods = subsystemType.GetMethods(
+                BindingFlags.Static | BindingFlags.Instance |
+                BindingFlags.Public | BindingFlags.NonPublic);
+            foreach (var method in methods.Where(method =>
+                         string.Equals(method.Name, name, StringComparison.Ordinal) &&
+                         method.GetParameters().Length == 0 &&
+                         method.ReturnType == typeof(void)))
             {
+                if (!method.IsStatic && instance is null)
+                    continue;
+
                 try
                 {
-                    var method = FindLegacyMethods(subsystemType, name, Type.EmptyTypes).FirstOrDefault();
-                    method?.Invoke(method.IsStatic ? null : instance, null);
+                    method.Invoke(method.IsStatic ? null : instance, null);
                 }
                 catch (Exception ex)
                 {
@@ -1174,7 +1175,6 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                     continue;
 
                 PrepareLegacyMod(type, instance, dllPath);
-                AddLegacyModToLoader(instance);
 
                 var runtime = new LegacyModRuntime(
                     Path.GetFileNameWithoutExtension(dllPath),
@@ -1193,10 +1193,13 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 AddLegacyModToLoader(instance);
 
                 // TLDLoader.Mod is not a MonoBehaviour. Invoke its conventional hooks explicitly.
-                var startupSucceeded = true;
-                startupSucceeded &= InvokeLegacyStartupMethods(runtime, "OnLoad");
-                startupSucceeded &= InvokeLegacyStartupMethods(runtime, "Start");
-                startupSucceeded &= InvokeLegacyStartupMethods(runtime, "Awake");
+                // Stop at the first failing stage so a partially initialized mod is never registered.
+                AddLegacyModToLoader(instance);
+                var startupSucceeded = InvokeLegacyStartupMethods(runtime, "OnLoad");
+                if (startupSucceeded)
+                    startupSucceeded = InvokeLegacyStartupMethods(runtime, "Start");
+                if (startupSucceeded)
+                    startupSucceeded = InvokeLegacyStartupMethods(runtime, "Awake");
 
                 if (startupSucceeded)
                     _legacyMods.Add(runtime);
@@ -1321,6 +1324,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 succeeded = false;
                 var real = Unwrap(ex);
                 Logger.LogError("HorizonCore: " + mod.TypeName + " threw from " + methodName + ": " + real);
+                return false;
             }
         }
         return succeeded;
