@@ -1320,13 +1320,13 @@ def mirror_entry(candidate, filename, fallback, data, repository="", version="",
                     if suffix not in {".obj", ".glb", ".fbx"}:
                         continue
                     # Prevent archive traversal and ignore nested model references with unsafe names.
-                    basename = safe_name(Path(info.filename.replace("\\\\", "/")).name)
+                    basename = safe_name(Path(info.filename.replace("\\", "/")).name)
                     if not basename or basename in {".", ".."}:
                         continue
                     model_data = archive.read(info)
                     if not model_data or len(model_data) != info.file_size:
                         continue
-                    if suffix == ".obj" and not (b"\\nv " in model_data or model_data.lstrip().startswith(b"v ")):
+                    if suffix == ".obj" and not (b"\nv " in model_data or model_data.lstrip().startswith(b"v ")):
                         continue
                     if suffix == ".glb" and not model_data.startswith(b"glTF"):
                         continue
@@ -1346,7 +1346,7 @@ def mirror_entry(candidate, filename, fallback, data, repository="", version="",
                     if extracted >= 3:
                         break
         except (zipfile.BadZipFile, OSError, RuntimeError) as error:
-            log(f"Model preview extraction skipped for {name}: {error}")
+            log(f"Model preview extraction skipped for {candidate.get('name', 'unknown')}: {error}")
     name = candidate.get("name") or Path(filename).stem
     compatibility = str(candidate.get("compatibility") or candidate.get("supportedGameVersion") or "")
     legacy = bool(candidate.get("legacy")) or (
@@ -1596,7 +1596,7 @@ def validate_catalog_entries(entries):
         for model_url in entry.get("modelUrls", []) if isinstance(entry.get("modelUrls"), list) else []:
             if not isinstance(model_url, str) or not model_url.startswith(RAW.rstrip("/") + "/"):
                 continue
-            model_relative = unquote(model_url[len(RAW.rstrip("/") + "/"):]).replace("\\\\", "/").lstrip("/")
+            model_relative = unquote(model_url[len(RAW.rstrip("/") + "/"):]).replace("\\", "/").lstrip("/")
             model_path = ROOT / model_relative
             if not model_path.is_file() or model_path.stat().st_size <= 0:
                 raise ValueError(f"Catalog model preview points to a missing/empty file: {name} ({model_relative})")
