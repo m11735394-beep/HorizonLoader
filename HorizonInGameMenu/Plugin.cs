@@ -596,13 +596,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
         foreach (var path in files)
         {
-            var fullPath = string.Empty;
-            try { fullPath = Path.GetFullPath(path); } catch { }
-
-            var isEmbeddedMod = !string.IsNullOrWhiteSpace(fullPath) &&
-                                _embeddedLegacyModDlls.Contains(fullPath);
-
             var name = Path.GetFileNameWithoutExtension(path);
+            var isEmbeddedMod = _embeddedLegacyMods.Any(mod =>
+                string.Equals(mod.AssemblyName, name, StringComparison.OrdinalIgnoreCase));
             if (string.IsNullOrWhiteSpace(name) || !seenNames.Add(name))
                 continue;
 
@@ -2904,11 +2900,12 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 AdvanceEmbeddedLegacyLoadProgress(ref processedDlls, dllPaths.Length, dllPath);
             }
 
-            CompleteModProgressToast(
-                successfulDlls,
-                dllPaths.Length,
-                null,
-                "Вбудований TLDLoader runtime завершив завантаження.");
+            if (dllPaths.Length > 0)
+                UpdateModProgressToast(
+                    "Завантаження модів",
+                    processedDlls,
+                    dllPaths.Length,
+                    "Завантаження завершено; формування зведення...");
             InitializeTldLoaderModCollections();
             _logger?.LogInfo(
                 "HorizonLoader: embedded TLDLoader runtime started " +
