@@ -149,7 +149,7 @@ internal static class LegacyTldDatabaseBridge
     public static string EnsureKuriAttachEverythingComponents(Type modType)
     {
         if (!string.Equals(
-            modType?.FullName,
+            modType.FullName,
             "MountAnythingEverywhere.MountAnythingEverywhere",
             StringComparison.Ordinal))
             return string.Empty;
