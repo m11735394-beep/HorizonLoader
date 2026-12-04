@@ -34,6 +34,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private int _lastLegacySaveFrame = -1;
     private readonly HashSet<string> _legacyGuiErrorKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _legacyBundlePathCache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<int> _legacySceneHandlesDispatched = new HashSet<int>();
     private readonly object _legacyBundleCacheLock = new object();
     private static HorizonCorePlugin? _activeRuntime;
     private float _legacyGuiReadyAt;
@@ -126,6 +127,11 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         var sceneName = scene.name ?? string.Empty;
         var isMenu = scene.buildIndex == 0 ||
                      sceneName.IndexOf("menu", StringComparison.OrdinalIgnoreCase) >= 0;
+        if (!_legacySceneHandlesDispatched.Add(scene.handle))
+            return;
+        if (isMenu)
+            _legacyWorldStarted = false;
+
         for (var i = 0; i < _legacyMods.Count; i++)
         {
             var mod = _legacyMods[i];
@@ -402,6 +408,12 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             foreach (var dll in dlls)
                 StartLegacyAssembly(dll, modType);
 
+            // The current scene may have loaded before the BepInEx post-chain
+            // bootstrap finished. Dispatch its callbacks once to newly loaded mods.
+            var currentScene = SceneManager.GetActiveScene();
+            if (currentScene.IsValid() && currentScene.isLoaded)
+                OnLegacySceneLoaded(currentScene, LoadSceneMode.Single);
+
             WriteEngineStatus(
                 "TLDLoader",
                 true,
@@ -582,6 +594,13 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
         for (var current = subsystemType; current is not null; current = current.BaseType)
         {
+            try { System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(current.TypeHandle); }
+            catch (Exception ex)
+            {
+                Logger.LogDebug("HorizonCore: TLDLoader static initializer failed for " +
+                                current.FullName + ": " + Unwrap(ex).Message);
+            }
+
             const BindingFlags flags = BindingFlags.Static | BindingFlags.Instance |
                                        BindingFlags.Public | BindingFlags.NonPublic |
                                        BindingFlags.DeclaredOnly;
@@ -1130,8 +1149,17 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             memberType.IsInstanceOfType(loaderInstance))
             return loaderInstance;
 
-        if (normalized == "mods" || normalized.EndsWith("mods", StringComparison.Ordinal))
+        if (normalized == "mods" || normalized == "loadedmods" ||
+            normalized.EndsWith("mods", StringComparison.Ordinal))
             return CreateLegacyCollectionValue(memberType);
+
+        if (memberType == typeof(string) &&
+            (normalized.Contains("assetsfolder") || normalized.Contains("assetsdirectory")))
+            return Path.Combine(modsRoot, "Assets");
+
+        if (memberType == typeof(string) &&
+            (normalized.Contains("configfolder") || normalized.Contains("configdirectory")))
+            return Path.Combine(modsRoot, "Config");
 
         if (memberType == typeof(string) &&
             (normalized.Contains("modsfolder") ||
@@ -1194,7 +1222,6 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
                 // TLDLoader.Mod is not a MonoBehaviour. Invoke its conventional hooks explicitly.
                 // Stop at the first failing stage so a partially initialized mod is never registered.
-                AddLegacyModToLoader(instance);
                 var startupSucceeded = InvokeLegacyStartupMethods(runtime, "OnLoad");
                 if (startupSucceeded)
                     startupSucceeded = InvokeLegacyStartupMethods(runtime, "Start");
