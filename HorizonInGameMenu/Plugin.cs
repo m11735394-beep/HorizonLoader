@@ -3087,6 +3087,10 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 "HorizonLoader: invoking TLDLoader dbLoad() for " +
                 mod.TypeName + " from " + mod.AssemblyName + ".");
             InvokeLegacyActions(mod, mod.DbLoadActions, "dbLoad");
+            var compatibilityReport = LegacyTldDatabaseBridge.EnsureKuriAttachEverythingComponents(
+                mod.Instance.GetType());
+            if (!string.IsNullOrWhiteSpace(compatibilityReport))
+                _logger?.LogInfo("HorizonLoader: " + compatibilityReport);
         }
     }
 
