@@ -139,6 +139,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private int _legacyStartupProbeFrame = -1;
     private bool _legacyStartupProbeReady;
     private float _nextLegacyStartupProbeLogAt;
+    private float _nextEmbeddedLegacyDatabaseWaitLogAt;
     private int _lastEmbeddedLegacySaveFrame = -1;
     private bool _compatibilityEmulatorEnabled = true;
     private bool _horizonCoreRuntimeDetected;
@@ -2774,6 +2775,11 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                                 Path.GetFileNameWithoutExtension(dllPath),
                                 type.FullName ?? type.Name,
                                 instance,
+                                CreateLegacyActions(
+                                    GetLegacyModMethods(type, "dbLoad", Type.EmptyTypes)
+                                        .Concat(GetLegacyModMethods(type, "DbLoad", Type.EmptyTypes))
+                                        .Concat(GetLegacyModMethods(type, "DBLoad", Type.EmptyTypes)),
+                                    instance),
                                 CreateLegacyActions(GetLegacyModMethods(type, "OnLoad", Type.EmptyTypes), instance),
                                 CreateLegacyActions(GetLegacyModMethods(type, "Update", Type.EmptyTypes), instance),
                                 CreateLegacyActions(GetLegacyModMethods(type, "OnUpdate", Type.EmptyTypes), instance),
@@ -2932,7 +2938,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private bool InvokeLegacyStartupHooks(Type type, object instance, string assemblyName)
     {
         var succeeded = true;
-        foreach (var methodName in new[] { "Start", "Awake" })
+        foreach (var methodName in new[] { "SetupSettings", "Start", "Awake" })
         {
             foreach (var method in GetLegacyModMethods(type, methodName, Type.EmptyTypes))
             {
@@ -3042,8 +3048,51 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         }
     }
 
+    private void DispatchEmbeddedLegacyDatabaseLoadCallbacks()
+    {
+        var pending = _embeddedLegacyMods
+            .Where(mod => !mod.DatabaseLoadInvoked && mod.DbLoadActions.Length > 0)
+            .ToArray();
+        if (pending.Length == 0)
+            return;
+
+        if (!LegacyTldDatabaseBridge.IsDatabaseReady(out var waitReason))
+        {
+            if (Time.unscaledTime >= _nextEmbeddedLegacyDatabaseWaitLogAt)
+            {
+                _logger?.LogDebug(
+                    "HorizonLoader: waiting to dispatch TLDLoader dbLoad() callbacks: " + waitReason);
+                _nextEmbeddedLegacyDatabaseWaitLogAt = Time.unscaledTime + 10f;
+            }
+            return;
+        }
+
+        foreach (var mod in pending)
+        {
+            // A database callback is a one-shot lifecycle stage. Do not retry a
+            // partially executed callback every frame after a mod exception.
+            mod.DatabaseLoadInvoked = true;
+            if (!LegacyTldDatabaseBridge.ShouldLoadInDatabase(
+                mod.Instance.GetType(),
+                mod.Instance,
+                out var reason))
+            {
+                _logger?.LogDebug(
+                    "HorizonLoader: skipped " + mod.TypeName +
+                    " database callback because LoadInDB is disabled or unavailable: " + reason);
+                continue;
+            }
+
+            _logger?.LogInfo(
+                "HorizonLoader: invoking TLDLoader dbLoad() for " +
+                mod.TypeName + " from " + mod.AssemblyName + ".");
+            InvokeLegacyActions(mod, mod.DbLoadActions, "dbLoad");
+        }
+    }
+
     private void UpdateEmbeddedLegacyMods()
     {
+        DispatchEmbeddedLegacyDatabaseLoadCallbacks();
         for (var i = 0; i < _embeddedLegacyMods.Count; i++)
         {
             var mod = _embeddedLegacyMods[i];
@@ -5251,6 +5300,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         public string AssemblyName { get; }
         public string TypeName { get; }
         public object Instance { get; }
+        public Action[] DbLoadActions { get; }
+        public bool DatabaseLoadInvoked { get; set; }
         public Action[] OnLoadActions { get; }
         public Action[] UpdateActions { get; }
         public Action[] OnUpdateActions { get; }
@@ -5266,6 +5317,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             string assemblyName,
             string typeName,
             object instance,
+            Action[] dbLoadActions,
             Action[] onLoadActions,
             Action[] updateActions,
             Action[] onUpdateActions,
@@ -5280,6 +5332,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             AssemblyName = assemblyName;
             TypeName = typeName;
             Instance = instance;
+            DbLoadActions = dbLoadActions;
             OnLoadActions = onLoadActions;
             UpdateActions = updateActions;
             OnUpdateActions = onUpdateActions;

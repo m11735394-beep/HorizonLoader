@@ -14,6 +14,7 @@
   <ItemGroup>
     <Compile Include="..\HorizonCore\HorizonCore.Runtime\HorizonOptimizer.cs" Link="HorizonOptimizer.cs" />
     <Compile Include="..\HorizonCore\HorizonCore.Runtime\LegacyHarmonyAssemblyResolver.cs" Link="LegacyHarmonyAssemblyResolver.cs" />
+    <Compile Include="..\HorizonCore\HorizonCore.Runtime\LegacyTldDatabaseBridge.cs" Link="LegacyTldDatabaseBridge.cs" />
     <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" IncludeAssets="compile" PrivateAssets="all" />
     <PackageReference Include="BepInEx.Core" Version="5.4.21" IncludeAssets="compile" PrivateAssets="all" />
     <PackageReference Include="Mono.Cecil" Version="0.11.5" IncludeAssets="none" PrivateAssets="all" />

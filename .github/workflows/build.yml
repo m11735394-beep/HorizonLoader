@@ -689,6 +689,7 @@ jobs:
           $horizonCorePreloaderCode = Get-Content -Raw "HorizonCore/HorizonCore.Preloader/Entrypoint.cs"
           $horizonCoreRuntimeCode = Get-Content -Raw "HorizonCore/HorizonCore.Runtime/HorizonCorePlugin.cs"
           $horizonCoreLegacyCode = Get-Content -Raw "HorizonCore/HorizonCore.Runtime/LegacyCompatibility.cs"
+          $legacyDatabaseBridge = Get-Content -Raw "HorizonCore/HorizonCore.Runtime/LegacyTldDatabaseBridge.cs"
 
           if ($horizonCorePreloaderProject -notmatch '<TargetFramework>netstandard2.0</TargetFramework>' -or
               $horizonCoreRuntimeProject -notmatch '<TargetFramework>netstandard2.0</TargetFramework>' -or
@@ -708,6 +709,21 @@ jobs:
               $service -notmatch 'HorizonCore\\HorizonCore.Preloader.dll' -or
               $service -notmatch 'HorizonMods.*plugins') {
             throw "HorizonCore preloader/runtime deployment, BepInEx compatibility or legacy bridge is incomplete."
+          }
+
+          if ($horizonCoreRuntimeCode -notmatch 'SetupSettings' -or
+              $horizonCoreRuntimeCode -notmatch 'DbLoadActions' -or
+              $horizonCoreRuntimeCode -notmatch 'DispatchLegacyDatabaseLoadCallbacks' -or
+              $horizonCoreRuntimeCode -notmatch 'dbLoad' -or
+              $plugin -notmatch 'SetupSettings' -or
+              $plugin -notmatch 'DbLoadActions' -or
+              $plugin -notmatch 'DispatchEmbeddedLegacyDatabaseLoadCallbacks' -or
+              $legacyDatabaseBridge -notmatch 'Assembly-CSharp' -or
+              $legacyDatabaseBridge -notmatch 'itemdatabase' -or
+              $legacyDatabaseBridge -notmatch 'graklap' -or
+              $legacyDatabaseBridge -notmatch 'attachablescript' -or
+              $overlayProject -notmatch 'LegacyTldDatabaseBridge.cs') {
+            throw "Classic TLDLoader SetupSettings/dbLoad lifecycle bridge or itemdatabase readiness gate is incomplete."
           }
 
           if ($modService -notmatch 'GetActiveLegacyTldLoaderEntryPoint' -or

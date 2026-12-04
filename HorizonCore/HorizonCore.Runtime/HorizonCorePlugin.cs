@@ -44,6 +44,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private LegacyHarmonyAssemblyResolver? _legacyHarmonyResolver;
     private float _legacyGuiReadyAt;
     private float _nextStartupReadyLogAt;
+    private float _nextLegacyDatabaseWaitLogAt;
     private bool _legacyMenuHarmonyInstalled;
     private bool _legacyMenuInitialized;
     private bool _legacyLoaderInitializerInvoked;
@@ -161,12 +162,54 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private void Update()
     {
         _optimizer?.Tick();
+        DispatchLegacyDatabaseLoadCallbacks();
 
         for (var i = 0; i < _legacyMods.Count; i++)
         {
             var mod = _legacyMods[i];
             InvokeLegacyActions(mod.UpdateActions, mod, "Update");
             InvokeLegacyActions(mod.OnUpdateActions, mod, "OnUpdate");
+        }
+    }
+
+    private void DispatchLegacyDatabaseLoadCallbacks()
+    {
+        var pending = _legacyMods
+            .Where(mod => !mod.DatabaseLoadInvoked && mod.DbLoadActions.Length > 0)
+            .ToArray();
+        if (pending.Length == 0)
+            return;
+
+        if (!LegacyTldDatabaseBridge.IsDatabaseReady(out var waitReason))
+        {
+            if (Time.unscaledTime >= _nextLegacyDatabaseWaitLogAt)
+            {
+                Logger.LogDebug("HorizonCore: waiting to dispatch TLDLoader dbLoad() callbacks: " + waitReason);
+                _nextLegacyDatabaseWaitLogAt = Time.unscaledTime + 10f;
+            }
+            return;
+        }
+
+        foreach (var mod in pending)
+        {
+            // Mark before invocation: a failing mod must not execute a partial database
+            // augmentation repeatedly on every Unity frame.
+            mod.DatabaseLoadInvoked = true;
+            if (!LegacyTldDatabaseBridge.ShouldLoadInDatabase(
+                mod.Instance.GetType(),
+                mod.Instance,
+                out var reason))
+            {
+                Logger.LogDebug(
+                    "HorizonCore: skipped " + mod.TypeName +
+                    " database callback because LoadInDB is disabled or unavailable: " + reason);
+                continue;
+            }
+
+            Logger.LogInfo(
+                "HorizonCore: invoking TLDLoader dbLoad() for " +
+                mod.TypeName + " from " + mod.AssemblyName + ".");
+            InvokeLegacyActions(mod.DbLoadActions, mod, "dbLoad");
         }
     }
 
@@ -1849,6 +1892,11 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                     Path.GetFileNameWithoutExtension(dllPath),
                     type.FullName ?? type.Name,
                     instance,
+                    CreateLegacyActions(
+                        FindLegacyMethods(type, "dbLoad", Type.EmptyTypes)
+                            .Concat(FindLegacyMethods(type, "DbLoad", Type.EmptyTypes))
+                            .Concat(FindLegacyMethods(type, "DBLoad", Type.EmptyTypes)),
+                        instance),
                     CreateLegacyActions(FindLegacyMethods(type, "OnLoad", Type.EmptyTypes), instance),
                     CreateLegacyActions(FindLegacyMethods(type, "Update", Type.EmptyTypes), instance),
                     CreateLegacyActions(FindLegacyMethods(type, "OnUpdate", Type.EmptyTypes), instance),
@@ -1864,7 +1912,9 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
                 // TLDLoader.Mod is not a MonoBehaviour. Invoke its conventional hooks explicitly.
                 // Stop at the first failing stage so a partially initialized mod is never registered.
-                var startupSucceeded = InvokeLegacyStartupMethods(runtime, "Start");
+                var startupSucceeded = InvokeLegacyStartupMethods(runtime, "SetupSettings");
+                if (startupSucceeded)
+                    startupSucceeded = InvokeLegacyStartupMethods(runtime, "Start");
                 if (startupSucceeded)
                     startupSucceeded = InvokeLegacyStartupMethods(runtime, "Awake");
 
@@ -2727,6 +2777,8 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         public string AssemblyName { get; }
         public string TypeName { get; }
         public object Instance { get; }
+        public Action[] DbLoadActions { get; }
+        public bool DatabaseLoadInvoked { get; set; }
         public Action[] OnLoadActions { get; }
         public Action[] UpdateActions { get; }
         public Action[] OnUpdateActions { get; }
@@ -2742,6 +2794,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             string assemblyName,
             string typeName,
             object instance,
+            Action[] dbLoadActions,
             Action[] onLoadActions,
             Action[] updateActions,
             Action[] onUpdateActions,
@@ -2756,6 +2809,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             AssemblyName = assemblyName;
             TypeName = typeName;
             Instance = instance;
+            DbLoadActions = dbLoadActions;
             OnLoadActions = onLoadActions;
             UpdateActions = updateActions;
             OnUpdateActions = onUpdateActions;
