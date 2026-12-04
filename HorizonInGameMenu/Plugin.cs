@@ -1038,7 +1038,17 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         if (string.IsNullOrWhiteSpace(id))
             id = assemblyName.Name ?? fileId;
 
-        var assetsFolder = ResolveLegacyModAssetsFolder(modType, instance, id!);
+        var modsRoot = GetLegacyTldModsDirectory();
+        var assetsFolder = Path.Combine(modsRoot, "Assets", SanitizeLegacyAssetFolderName(id!));
+        var configFolder = Path.Combine(modsRoot, "Config");
+        Directory.CreateDirectory(assetsFolder);
+        Directory.CreateDirectory(configFolder);
+        var resolvedAssetsFolder = ResolveLegacyModAssetsFolder(modType, instance, id!);
+        if (!string.Equals(
+            Path.GetFullPath(resolvedAssetsFolder),
+            Path.GetFullPath(assetsFolder),
+            StringComparison.OrdinalIgnoreCase))
+            CopyLegacyAssetFiles(resolvedAssetsFolder, assetsFolder, false);
         var mirroredAssetCount = MirrorLegacyModAssets(modFolder, fileId, id!, assetsFolder);
         _logger?.LogInfo(
             "HorizonLoader: legacy assets prepared for " + fileId +
@@ -1083,13 +1093,16 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
         foreach (var memberName in new[]
         {
-            "AssetsPath", "AssetsFolder", "AssetsDirectory",
-            "assetsPath", "assetsFolder", "assets"
+            "AssetsFolder", "AssetsPath", "AssetsDirectory",
+            "assetsFolder", "assetsPath", "assetsDirectory", "assets"
         })
             TrySetStringMember(modType, instance, memberName, assetsFolder);
 
-        EnsureLegacyMemberInitialized(modType, instance, "Settings", modFolder);
-        EnsureLegacyMemberInitialized(modType, instance, "Config", modFolder);
+        foreach (var memberName in new[] { "ConfigFolder", "ConfigPath", "configFolder", "configPath" })
+            TrySetStringMember(modType, instance, memberName, configFolder);
+
+        EnsureLegacyMemberInitialized(modType, instance, "Settings", configFolder);
+        EnsureLegacyMemberInitialized(modType, instance, "Config", configFolder);
     }
 
     private string ResolveLegacyModAssetsFolder(Type modType, object instance, string modId)
