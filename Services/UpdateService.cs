@@ -107,52 +107,51 @@ public sealed class UpdateService
         var target = PsQuote(targetDirectory);
         var executable = PsQuote(targetExecutable);
         var log = PsQuote(logPath);
-        var scriptPathExpression = "$PSCommandPath";
 
-        return $"""
-$ErrorActionPreference = 'Stop'
-$SourceDir = {source}
-$TargetDir = {target}
-$TargetExe = {executable}
-$LogPath = {log}
-$ParentPid = {parentProcessId}
-
-New-Item -ItemType Directory -Force -Path $TargetDir | Out-Null
-
-while (Get-Process -Id $ParentPid -ErrorAction SilentlyContinue) {{
-    Start-Sleep -Milliseconds 250
-}}
-
-$robocopy = Join-Path $env:SystemRoot 'System32\robocopy.exe'
-if (-not (Test-Path -LiteralPath $robocopy)) {{
-    throw "robocopy.exe was not found."
-}}
-
-& $robocopy $SourceDir $TargetDir /E /COPY:DAT /DCOPY:DAT /R:60 /W:1 /XJ /NFL /NDL /NJH /NJS /NP "/LOG:$LogPath"
-$robocopyExitCode = $LASTEXITCODE
-
-if ($robocopyExitCode -ge 8) {{
-    Add-Content -LiteralPath $LogPath -Value ("HorizonLoader updater: robocopy failed with exit code " + $robocopyExitCode)
-    throw "Robocopy failed with exit code $robocopyExitCode."
-}}
-
-Start-Sleep -Milliseconds 1000
-
-if (-not (Test-Path -LiteralPath $TargetExe)) {{
-    throw "Updated HorizonLoader.exe was not found in the target directory."
-}}
-
-Start-Process -FilePath $TargetExe -WorkingDirectory $TargetDir
-
-try {{
-    Remove-Item -LiteralPath $SourceDir -Recurse -Force -ErrorAction SilentlyContinue
-}}
-catch {{
-}}
-
-$cleanupCommand = "Start-Sleep -Milliseconds 500; Remove-Item -LiteralPath '" + $scriptPathExpression.Replace("'", "''") + "' -Force -ErrorAction SilentlyContinue"
-Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList @('-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-Command',$cleanupCommand) | Out-Null
-""";
+        var script = new StringBuilder(4096);
+        script.AppendLine("$ErrorActionPreference = 'Stop'");
+        script.AppendLine("$SourceDir = " + source);
+        script.AppendLine("$TargetDir = " + target);
+        script.AppendLine("$TargetExe = " + executable);
+        script.AppendLine("$LogPath = " + log);
+        script.AppendLine("$ParentPid = " + parentProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        script.AppendLine();
+        script.AppendLine("New-Item -ItemType Directory -Force -Path $TargetDir | Out-Null");
+        script.AppendLine();
+        script.AppendLine("while (Get-Process -Id $ParentPid -ErrorAction SilentlyContinue) {");
+        script.AppendLine("    Start-Sleep -Milliseconds 250");
+        script.AppendLine("}");
+        script.AppendLine();
+        script.AppendLine("$robocopy = Join-Path $env:SystemRoot 'System32\\robocopy.exe'");
+        script.AppendLine("if (-not (Test-Path -LiteralPath $robocopy)) {");
+        script.AppendLine("    throw 'robocopy.exe was not found.'");
+        script.AppendLine("}");
+        script.AppendLine();
+        script.AppendLine("& $robocopy $SourceDir $TargetDir /E /COPY:DAT /DCOPY:DAT /R:60 /W:1 /XJ /NFL /NDL /NJH /NJS /NP "/LOG:$LogPath"");
+        script.AppendLine("$robocopyExitCode = $LASTEXITCODE");
+        script.AppendLine();
+        script.AppendLine("if ($robocopyExitCode -ge 8) {");
+        script.AppendLine("    Add-Content -LiteralPath $LogPath -Value ("HorizonLoader updater: robocopy failed with exit code " + $robocopyExitCode)");
+        script.AppendLine("    throw "Robocopy failed with exit code $robocopyExitCode."");
+        script.AppendLine("}");
+        script.AppendLine();
+        script.AppendLine("Start-Sleep -Milliseconds 1000");
+        script.AppendLine();
+        script.AppendLine("if (-not (Test-Path -LiteralPath $TargetExe)) {");
+        script.AppendLine("    throw 'Updated HorizonLoader.exe was not found in the target directory.'");
+        script.AppendLine("}");
+        script.AppendLine();
+        script.AppendLine("Start-Process -FilePath $TargetExe -WorkingDirectory $TargetDir");
+        script.AppendLine();
+        script.AppendLine("try {");
+        script.AppendLine("    Remove-Item -LiteralPath $SourceDir -Recurse -Force -ErrorAction SilentlyContinue");
+        script.AppendLine("}");
+        script.AppendLine("catch {");
+        script.AppendLine("}");
+        script.AppendLine();
+        script.AppendLine("$cleanupCommand = "Start-Sleep -Milliseconds 500; Remove-Item -LiteralPath '" + $PSCommandPath.Replace("'", "''") + "' -Force -ErrorAction SilentlyContinue"");
+        script.AppendLine("Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList @('-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-Command',$cleanupCommand) | Out-Null");
+        return script.ToString();
     }
 
     private static string PsQuote(string value) =>
