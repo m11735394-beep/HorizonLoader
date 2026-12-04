@@ -74,11 +74,58 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     {
         yield return null;
         LoadHorizonPlugins();
+
+        // Classic 2020-2023 mods frequently read mainscript.M/menu/language
+        // during OnLoad. Do not execute their startup hooks until that graph exists.
+        while (!IsLegacyStartupContextReady())
+            yield return null;
+
         LoadLegacyTldLoader();
         WriteEngineStatus(
             "HorizonCore",
             true,
             "HorizonCore Runtime finished plugin and legacy bootstrap.");
+    }
+
+    private bool IsLegacyStartupContextReady()
+    {
+        try
+        {
+            var gameAssembly = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(assembly =>
+                string.Equals(assembly.GetName().Name, "Assembly-CSharp", StringComparison.OrdinalIgnoreCase));
+            var mainType = gameAssembly?.GetType("mainscript", false);
+            if (mainType is null)
+                return false;
+
+            var mainInstance = GetMemberValue(mainType, null, "M");
+            if (mainInstance is null ||
+                (mainInstance is UnityEngine.Object unityMain && unityMain == null))
+                return false;
+
+            var menu = GetMemberValue(mainInstance.GetType(), mainInstance, "menu");
+            if (menu is null ||
+                (menu is UnityEngine.Object unityMenu && unityMenu == null))
+                return false;
+
+            var language = GetMemberValue(menu.GetType(), menu, "language");
+            if (language is null ||
+                (language is UnityEngine.Object unityLanguage && unityLanguage == null))
+                return false;
+
+            var distanceMethod = mainType.GetMethod(
+                "DistanceRead",
+                BindingFlags.Static | BindingFlags.Instance |
+                BindingFlags.Public | BindingFlags.NonPublic);
+            if (distanceMethod is not null)
+                distanceMethod.Invoke(distanceMethod.IsStatic ? null : mainInstance, null);
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogDebug("HorizonCore: legacy startup readiness probe is not ready: " + Unwrap(ex).Message);
+            return false;
+        }
     }
 
     private void Update()
