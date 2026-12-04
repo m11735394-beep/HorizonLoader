@@ -141,6 +141,149 @@ internal static class LegacyTldDatabaseBridge
         }
     }
 
+    /// <summary>
+    /// Kuri's classic Mount Anything Everywhere mod installs a nested MonoBehaviour
+    /// from dbLoad(). Keep that legacy behaviour, but repair missing components
+    /// after the callback and report the exact prefab coverage for diagnostics.
+    /// </summary>
+    public static string EnsureKuriAttachEverythingComponents(Type modType)
+    {
+        if (!string.Equals(
+            modType?.FullName,
+            "MountAnythingEverywhere.MountAnythingEverywhere",
+            StringComparison.Ordinal))
+            return string.Empty;
+
+        var gameAssembly = AppDomain.CurrentDomain.GetAssemblies()
+            .FirstOrDefault(assembly =>
+            {
+                try
+                {
+                    return string.Equals(
+                        assembly.GetName().Name,
+                        "Assembly-CSharp",
+                        StringComparison.OrdinalIgnoreCase);
+                }
+                catch
+                {
+                    return false;
+                }
+            });
+        if (gameAssembly is null)
+            return "Kuri AttachEverything compatibility pass skipped: Assembly-CSharp is not loaded.";
+
+        var databaseType = gameAssembly.GetType("itemdatabase", false);
+        if (databaseType is null)
+            return "Kuri AttachEverything compatibility pass skipped: itemdatabase type is missing.";
+
+        object? database;
+        GameObject[]? items;
+        try
+        {
+            database = ReadMember(databaseType, null, "d");
+            if (!IsUnityObjectAlive(database))
+                return "Kuri AttachEverything compatibility pass skipped: itemdatabase.d is null.";
+
+            items = ReadMember(databaseType, database, "items") as GameObject[];
+        }
+        catch (Exception ex)
+        {
+            return "Kuri AttachEverything compatibility pass failed to read itemdatabase.d.items: " + ex;
+        }
+
+        if (items is null)
+            return "Kuri AttachEverything compatibility pass skipped: itemdatabase.d.items is not a GameObject array.";
+
+        var helperType = modType.GetNestedType(
+            "mountEverythere",
+            BindingFlags.Public | BindingFlags.NonPublic);
+        if (helperType is null || !typeof(MonoBehaviour).IsAssignableFrom(helperType))
+            return "Kuri AttachEverything compatibility pass skipped: nested mountEverythere MonoBehaviour is missing.";
+
+        var saveType = gameAssembly.GetType("tosaveitemscript", false);
+        var pickupType = gameAssembly.GetType("pickupable", false);
+        var eligible = 0;
+        var excluded = 0;
+        var nullEntries = 0;
+        var alreadyPresent = 0;
+        var added = 0;
+        var failed = 0;
+        var withSaveScript = 0;
+        var withPickupable = 0;
+        var firstFailure = string.Empty;
+
+        foreach (var item in items)
+        {
+            if (item == null)
+            {
+                nullEntries++;
+                continue;
+            }
+
+            try
+            {
+                if ((item.name ?? string.Empty).IndexOf(
+                    "utanfuto",
+                    StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    excluded++;
+                    continue;
+                }
+
+                eligible++;
+
+                if (saveType is not null && IsUnityObjectAlive(item.GetComponent(saveType)))
+                    withSaveScript++;
+                if (pickupType is not null && IsUnityObjectAlive(item.GetComponent(pickupType)))
+                    withPickupable++;
+
+                if (IsUnityObjectAlive(item.GetComponent(helperType)))
+                {
+                    alreadyPresent++;
+                    continue;
+                }
+
+                item.AddComponent(helperType);
+                if (IsUnityObjectAlive(item.GetComponent(helperType)))
+                    added++;
+                else
+                {
+                    failed++;
+                    if (firstFailure.Length == 0)
+                        firstFailure = item.name + ": AddComponent returned no live component.";
+                }
+            }
+            catch (Exception ex)
+            {
+                failed++;
+                if (firstFailure.Length == 0)
+                    firstFailure = (item.name ?? "<unnamed>") + ": " + ex.GetType().Name + ": " + ex.Message;
+            }
+        }
+
+        var covered = alreadyPresent + added;
+        var status = failed == 0 && covered == eligible ? "OK" : "PARTIAL";
+        var prerequisites = saveType is null || pickupType is null
+            ? "game type missing"
+            : "eligible prefabs with tosaveitemscript=" +
+              withSaveScript.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" +
+              eligible.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+              ", pickupable=" +
+              withPickupable.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" +
+              eligible.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        return "Kuri AttachEverything compatibility pass [" + status + "]: helper components=" +
+               covered.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" +
+               eligible.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+               " (already present=" + alreadyPresent.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+               ", fallback-added=" + added.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+               ", failed=" + failed.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+               "); skipped utanfuto=" + excluded.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+               ", null entries=" + nullEntries.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+               "; " + prerequisites +
+               (firstFailure.Length == 0 ? "." : "; first failure=" + firstFailure);
+    }
+
     private static bool IsUnityObjectAlive(object? value)
     {
         if (value is null)
