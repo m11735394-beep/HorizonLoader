@@ -66,6 +66,7 @@ PRESERVED_RUNTIME_MIRROR_FILES = {
     "mods_mirror/bepinex5/BepInEx_win_x64_5.4.23.2.zip",
     "mods_mirror/m-ultitool-2023-legacy/SpawnerTLD.dll",
     "mods_mirror/m-ultitool-v3-0-2/M-ultiTool_v4.0.1.zip",
+    # Curated v4.0.1 remains pinned even when upstream removes its release page.
 }
 CURRENT_POPULAR_MOD_NAMES = {
     "multitool",
