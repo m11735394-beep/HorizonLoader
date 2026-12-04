@@ -105,6 +105,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private readonly Dictionary<string, string> _modFailureDetails = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _reportedModFailures = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private PluginStatusToast? _modProgressToast;
+    private string _expandedModErrorKey = string.Empty;
     private float _nextCoreProgressPollAt;
     private float _nextCoreStatusPollAt;
     private string _lastCoreProgressSignature = string.Empty;
@@ -169,7 +170,6 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private readonly HashSet<string> _embeddedLegacyModDlls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _legacyModErrorKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _legacyGuiErrorKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-    private DateTimeOffset _coreStatusPollStartedUtc = DateTimeOffset.UtcNow;
     private const BindingFlags LegacyModMethodBindingFlags =
         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.FlattenHierarchy;
     private const float PluginToastLifetime = 7.2f;
@@ -2710,7 +2710,6 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
             var loadedAssemblies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var processedDlls = 0;
-            var successfulDlls = 0;
             if (dllPaths.Length > 0)
                 UpdateModProgressToast("Завантаження модів", 0, dllPaths.Length, "Підготовка списку модів...");
 
@@ -2814,7 +2813,6 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                         }
                     }
 
-                    var successfulTypes = 0;
                     foreach (var type in types
                         .Where(type =>
                             type is not null &&
@@ -2859,7 +2857,6 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                             if (startupSucceeded)
                             {
                                 _embeddedLegacyMods.Add(runtime);
-                                successfulTypes++;
                                 _logger?.LogInfo(
                                     "HorizonLoader: started TLDLoader.Mod " +
                                     type.FullName + " from " + Path.GetFileName(dllPath));
@@ -2883,8 +2880,6 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                         }
                     }
 
-                    if (successfulTypes > 0)
-                        successfulDlls++;
                 }
                 catch (Exception ex)
                 {
@@ -4589,7 +4584,12 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         }
 
         var contentWidth = Mathf.Max(10f, listRect.width - 20f);
-        var totalRowsHeight = filtered.Sum(mod => (mod.HasFailure ? 106f : 60f) + 7f);
+        var totalRowsHeight = filtered.Sum(mod =>
+        {
+            var expanded = mod.HasFailure &&
+                           string.Equals(_expandedModErrorKey, GetModStatusKey(mod.Name), StringComparison.OrdinalIgnoreCase);
+            return (mod.HasFailure ? (expanded ? 194f : 108f) : 60f) + 7f;
+        });
         var totalHeight = Mathf.Max(scrollHeight, totalRowsHeight + (filtered.Count == 0 ? 70f : 0f));
 
         _scrollPos = GUI.BeginScrollView(
@@ -4604,7 +4604,10 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         var y = 0f;
         foreach (var mod in filtered)
         {
-            var cardHeight = mod.HasFailure ? 106f : 60f;
+            var modKey = GetModStatusKey(mod.Name);
+            var expanded = mod.HasFailure &&
+                           string.Equals(_expandedModErrorKey, modKey, StringComparison.OrdinalIgnoreCase);
+            var cardHeight = mod.HasFailure ? (expanded ? 194f : 108f) : 60f;
             var cardRect = new Rect(0f, y, contentWidth, cardHeight);
             GUI.DrawTexture(cardRect, _cardTexture!, ScaleMode.StretchToFill, false);
 
@@ -4640,9 +4643,9 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                 mod.HasFailure ? _bodyStyle! : (mod.Enabled ? _fpsStyle! : _mutedStyle!));
             GUI.color = previousColor;
 
-            var buttonRect = new Rect(contentWidth - buttonWidth, y + 11f, buttonWidth, 32f);
+            var enableButtonRect = new Rect(contentWidth - buttonWidth, y + 11f, buttonWidth, 32f);
             if (GUI.Button(
-                    buttonRect,
+                    enableButtonRect,
                     mod.Enabled ? "Вимкнути" : "Увімкнути",
                     mod.Enabled ? _dangerButtonStyle! : _accentButtonStyle!))
             {
@@ -4657,10 +4660,31 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                     clipping = TextClipping.Clip
                 };
                 errorStyle.normal.textColor = RedColor;
-                GUI.Label(
-                    new Rect(12f, y + 46f, Mathf.Max(40f, contentWidth - 24f), 55f),
-                    mod.FailureDetail,
-                    errorStyle);
+
+                if (expanded)
+                {
+                    GUI.Label(
+                        new Rect(12f, y + 47f, Mathf.Max(40f, contentWidth - 24f), 101f),
+                        mod.FailureDetail,
+                        errorStyle);
+                    if (GUI.Button(
+                        new Rect(contentWidth - 126f, y + 157f, 114f, 26f),
+                        "Згорнути",
+                        _buttonStyle!))
+                        _expandedModErrorKey = string.Empty;
+                }
+                else
+                {
+                    GUI.Label(
+                        new Rect(12f, y + 47f, Mathf.Max(40f, contentWidth - 142f), 52f),
+                        FitToastDetail(mod.FailureDetail),
+                        errorStyle);
+                    if (GUI.Button(
+                        new Rect(contentWidth - 126f, y + 61f, 114f, 26f),
+                        "Детальніше",
+                        _buttonStyle!))
+                        _expandedModErrorKey = modKey;
+                }
             }
 
             GUI.color = previousColor;
