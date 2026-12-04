@@ -63,6 +63,7 @@ HIDDEN_SYSTEM_CATALOG_IDS = {"bepinex5"}
 HIDDEN_SYSTEM_CATALOG_NAMES = {"bepinex 5 base loader"}
 PRESERVED_RUNTIME_MIRROR_FILES = {
     "mods_mirror/bepinex5/BepInEx_win_x64_5.4.23.2.zip",
+    "mods_mirror/m-ultitool-2023-legacy/SpawnerTLD.dll",
 }
 CURRENT_POPULAR_MOD_NAMES = {
     "multitool",
