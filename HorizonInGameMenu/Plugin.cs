@@ -130,6 +130,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private bool _embeddedLegacyLoaderBootstrapComplete;
     private bool _embeddedLegacySubsystemsInitialized;
     private bool _embeddedLegacyWorldStarted;
+    private int _legacyStartupProbeFrame = -1;
+    private bool _legacyStartupProbeReady;
+    private float _nextLegacyStartupProbeLogAt;
     private int _lastEmbeddedLegacySaveFrame = -1;
     private bool _compatibilityEmulatorEnabled = true;
     private bool _horizonCoreRuntimeDetected;
@@ -2251,6 +2254,11 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         if (_embeddedLegacyLoaderStarted)
             return;
 
+        // TLDLoader mods such as SpawnerTLD access mainscript.M.menu.language
+        // and DistanceRead directly in OnLoad. Wait until that object graph exists.
+        if (!IsLegacyModStartupContextReady())
+            return;
+
         try
         {
             var loaderPath = Path.Combine(
@@ -2457,7 +2465,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                         .Where(type =>
                             type is not null &&
                             !type.IsAbstract &&
-                            type.BaseType?.FullName == "TLDLoader.Mod"))
+                            _tldLoaderModType is not null &&
+                            _tldLoaderModType.IsAssignableFrom(type)))
                     {
                         try
                         {
@@ -2813,6 +2822,72 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         }
         catch
         {
+            return false;
+        }
+    }
+
+    private bool IsLegacyModStartupContextReady()
+    {
+        if (_legacyStartupProbeFrame == Time.frameCount)
+            return _legacyStartupProbeReady;
+
+        _legacyStartupProbeFrame = Time.frameCount;
+        _legacyStartupProbeReady = false;
+
+        try
+        {
+            var gameAssembly = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(assembly =>
+            {
+                try
+                {
+                    return string.Equals(
+                        assembly.GetName().Name,
+                        "Assembly-CSharp",
+                        StringComparison.OrdinalIgnoreCase);
+                }
+                catch
+                {
+                    return false;
+                }
+            });
+            var mainType = gameAssembly?.GetType("mainscript", throwOnError: false);
+            if (mainType is null)
+                return false;
+
+            var mainInstance = GetMemberValue(mainType, null, "M");
+            if (mainInstance is null ||
+                (mainInstance is UnityEngine.Object unityMain && unityMain == null))
+                return false;
+
+            var menu = GetMemberValue(mainInstance.GetType(), mainInstance, "menu");
+            if (menu is null ||
+                (menu is UnityEngine.Object unityMenu && unityMenu == null))
+                return false;
+
+            var language = GetMemberValue(menu.GetType(), menu, "language");
+            if (language is null ||
+                (language is UnityEngine.Object unityLanguage && unityLanguage == null))
+                return false;
+
+            var distanceRead = mainType.GetMethod(
+                "DistanceRead",
+                BindingFlags.Static | BindingFlags.Instance |
+                BindingFlags.Public | BindingFlags.NonPublic);
+            if (distanceRead is not null)
+                distanceRead.Invoke(distanceRead.IsStatic ? null : mainInstance, null);
+
+            _legacyStartupProbeReady = true;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            if (Time.unscaledTime >= _nextLegacyStartupProbeLogAt)
+            {
+                _logger?.LogDebug(
+                    "HorizonLoader: waiting for the legacy game startup context: " +
+                    UnwrapLegacyException(ex).Message);
+                _nextLegacyStartupProbeLogAt = Time.unscaledTime + 10f;
+            }
             return false;
         }
     }
