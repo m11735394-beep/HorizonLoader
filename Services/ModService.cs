@@ -2269,7 +2269,7 @@ public sealed class ModService
     /// globalgamemanagers binary. File timestamps are deliberately ignored:
     /// Steam/archives can rewrite them without changing the actual game build.
     /// </summary>
-    public static string DetectInstalledGameBranch(string gamePath)
+    public string DetectInstalledGameBranch(string gamePath)
     {
         if (string.IsNullOrWhiteSpace(gamePath))
             return string.Empty;
@@ -3913,7 +3913,7 @@ public sealed class ModService
         return folderName.Length > 80 ? folderName.Substring(0, 80) : folderName;
     }
 
-    private static string GetArchiveRoot(
+    private string GetArchiveRoot(
         ModItem mod,
         string gamePath,
         string modsPath,
