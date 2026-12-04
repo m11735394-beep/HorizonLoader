@@ -166,8 +166,839 @@ jobs:
                 [string]::IsNullOrWhiteSpace($catalogItem.name) -or
                 [string]::IsNullOrWhiteSpace($catalogItem.downloadUrl) -or
                 [long]$catalogItem.fileSize -le 0 -or
-                $catalogItem.downloadUrl -notmatch '^https://raw\.githubusercontent\.com/m11735394-beep/HorizonLoader/main/mods_mirror/.+\.(dll|zip)$') {
+                $catalogItem.downloadUrl -notmatch '^https://raw\.githubusercontent\.com/m11735394-beep/HorizonLoader/main/mods_mirror/.+\.(dll|zip)          if ($service -notmatch 'PropertyNameCaseInsensitive\s*=\s*true' -or
+              $service -notmatch 'TryLoadBundledCatalogAsync' -or
+              $service -notmatch 'DeserializeCatalogItems' -or
+              $service -notmatch 'MergeCatalogItems\(catalog, bundledCatalog' -or
+              $project -notmatch '<Content Include="catalog\.json" CopyToOutputDirectory="PreserveNewest"\s*/>' -or
+              $project -notmatch 'CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>' -or
+              $viewModel -notmatch 'RefreshCatalogAsync' -or
+              $main -notmatch 'RefreshCatalogCommand' -or
+              $main -notmatch 'Foreground="#F3F4F6"') {
+            throw "Catalog case-insensitive parsing, offline bundled fallback, publish copy or readable refresh button is missing."
+          }
+
+          if ($service -notmatch 'BepInEx\.Preloader\.dll' -or
+              $service -notmatch 'BepInEx\.dll' -or
+              $service -notmatch 'winhttp\.dll' -or
+              $service -notmatch 'doorstop_config\.ini' -or
+              $service -notmatch 'HasBepInExInstallation\(gamePath\)' -or
+              $service -notmatch 'EnsureBepInExInstallationAsync' -or
+              $service -notmatch 'IsProtectedBepInExCoreArchiveFile' -or
+              $service -notmatch 'IsProtectedBepInExCoreFile' -or
+              $service -notmatch 'HasBepInExInstallation\(fullGamePath\)' -or
+              $service -notmatch 'await EnsureBepInExInstallationAsync\(' -or
+              $service -notmatch 'EnsureBepInExConfiguration' -or
+              $service -notmatch 'HideManagerGameObject.*false' -or
+              $service -notmatch 'Enabled.*true' -or
+              $service -notmatch 'Fatal, Error, Warning, Message, Info' -or
+              $service -notmatch 'HasBepInExInstallation\(gamePath\)\)') {
+            throw "BepInEx core integrity, automatic package repair, protected core cleanup or final logging configuration is incomplete."
+          }
+
+          $bepInExArchivePath = "mods_mirror/bepinex5/BepInEx_win_x64_5.4.23.2.zip"
+          if (-not (Test-Path $bepInExArchivePath)) {
+            throw "The verified BepInEx 5 x64 package is missing from mods_mirror."
+          }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $bepInExArchive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $bepInExArchivePath))
+          try {
+            $bepInExEntries = @($bepInExArchive.Entries | ForEach-Object { $_.FullName.Replace('\\', '/') })
+            $hasBepInExCore = @($bepInExEntries | Where-Object {
+              $_ -match '(^|/)BepInEx/core/(BepInEx\.Preloader|BepInEx)\.dll$'
+            }).Count -gt 0
+            $hasWinHttp = @($bepInExEntries | Where-Object {
+              $_ -match '(^|/)winhttp\.dll$'
+            }).Count -gt 0
+            $hasDoorstopConfig = @($bepInExEntries | Where-Object {
+              $_ -match '(^|/)doorstop_config\.ini$'
+            }).Count -gt 0
+            if (-not $hasBepInExCore -or -not $hasWinHttp -or -not $hasDoorstopConfig) {
+              throw "The BepInEx 5 ZIP must contain BepInEx/core, winhttp.dll and doorstop_config.ini."
+            }
+          }
+          finally {
+            $bepInExArchive.Dispose()
+          }
+
+          if ($windowCode -notmatch 'ContentRendered' -or
+              $windowCode -notmatch '_startupInitializationStarted' -or
+              $windowCode -notmatch 'InitializeBeforeDisplayAsync' -or
+              $windowCode -match 'Loaded\s*\+=\s*async') {
+            throw "Main window must share deferred startup initialization with the splash screen."
+          }
+
+          if ($splashCode -notmatch 'InitializeComponent\(\)' -or
+              $splash -notmatch 'Width="420"' -or
+              $splash -notmatch 'Height="220"' -or
+              $splash -notmatch 'WindowStyle="None"' -or
+              $splash -notmatch 'Background="#0B0E14"' -or
+              $splash -notmatch 'Ініціалізація каталогу та перевірка BepInEx' -or
+              $splash -notmatch 'IsIndeterminate="True"' -or
+              $appCode -notmatch 'TimeSpan\.FromMilliseconds\(1200\)' -or
+              $appCode -notmatch 'TimeSpan\.FromSeconds\(0\.25\)' -or
+              $appCode -notmatch 'InitializeBeforeDisplayAsync') {
+            throw "The 420x220 splash, 1.2 second minimum and 0.25 second main-window fade are incomplete."
+          }
+
+          if ($viewModel -notmatch 'LoadCatalogCacheAsync' -or
+              $viewModel -notmatch 'RefreshCatalogInBackgroundAsync' -or
+              $viewModel -notmatch 'Task\.Run\(' -or
+              $viewModel -notmatch 'RefreshCacheSizeInBackgroundAsync') {
+            throw "Cached first paint and deferred background initialization are missing."
+          }
+
+          foreach ($requiredPublishSetting in @(
+            '<PublishReadyToRun>true</PublishReadyToRun>',
+            '<TieredCompilation>true</TieredCompilation>',
+            '<EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>'
+          )) {
+            if ($project -notmatch [regex]::Escape($requiredPublishSetting)) {
+              throw "Fast startup publish setting is missing: $requiredPublishSetting"
+            }
+          }
+
+          if ($service -notmatch 'ProcessPriorityClass\.High' -or
+              $service -notmatch 'GetAutoPerformanceProfile' -or
+              $service -notmatch 'D3DSCache' -or
+              $service -notmatch 'Unity.*cache') {
+            throw "The game FPS boost and temporary-cache maintenance are incomplete."
+          }
+
+          $obsoleteAppId = '705' + '970'
+          if ($service -notmatch 'steam_appid\.txt' -or
+              $service -notmatch 'File\.WriteAllText\(steamAppIdPath, "1017180"' -or
+              $service -notmatch 'File\.ReadAllText\(steamAppIdPath\)' -or
+              $service -notmatch 'IsSteamLibraryPath\(gamePath\)' -or
+              $service -notmatch 'steam://rungameid/1017180' -or
+              $service -notmatch 'UseShellExecute = true' -or
+              $service.Contains($obsoleteAppId)) {
+            throw "Steam AppID creation, stale-ID repair, or the official Steam launch protocol is incorrect."
+          }
+
+          if ($service -notmatch 'releases/latest' -or
+              $service -notmatch 'CheckForLauncherUpdateAsync' -or
+              $service -notmatch 'HorizonLoader-win-x64\.zip' -or
+              $service -notmatch 'DownloadAndStageLauncherUpdateAsync' -or
+              $service -notmatch 'Environment\.SpecialFolder\.LocalApplicationData' -or
+              $service -notmatch 'UpdateStaging' -or
+              $service -notmatch 'ZipFile\.OpenRead' -or
+              $service -notmatch 'ExtractToFile' -or
+              $service -notmatch 'StartRobocopyLauncherUpdate' -or
+              $service -notmatch 'robocopy\.exe' -or
+              $service -notmatch 'ArgumentList\.Add' -or
+              $service -notmatch 'OpenLauncherUpdateFolderAsync' -or
+              $service -match '\.cmd|\.bat|EscapeBatchValue|ComSpec') {
+            throw "The launcher updater must extract under LocalAppData and copy with Robocopy without scripts."
+          }
+
+          if ($viewModel -notmatch 'CheckForLauncherUpdate' -or
+              $viewModel -notmatch 'UpdateLauncherNow' -or
+              $viewModel -notmatch 'StartRobocopyLauncherUpdate' -or
+              $viewModel -notmatch 'Application\.Current\?\.Shutdown' -or
+              $viewModel -notmatch 'OpenLauncherUpdateFolder' -or
+              $viewModel -notmatch 'HasStagedLauncherUpdate' -or
+              $viewModel -notmatch 'Assembly\.GetExecutingAssembly\(\)\.GetName\(\)\.Version' -or
+              $main -notmatch 'CheckForLauncherUpdateCommand' -or
+              $main -notmatch 'UpdateLauncherNowCommand' -or
+              $main -notmatch 'OpenLauncherUpdateFolderCommand' -or
+              $main -notmatch 'CurrentLauncherVersionText' -or
+              $main -notmatch 'HasStagedLauncherUpdate') {
+            throw "The About card is missing user-triggered checking, staging status, or the open-update-folder action."
+          }
+
+          if ($workflow -notmatch 'softprops/action-gh-release@v2' -or
+              $workflow -notmatch 'contents:\s+write' -or
+              $workflow -notmatch 'make_latest:\s+true' -or
+              $workflow -notmatch 'generate_release_notes:\s+true' -or
+              $workflow -notmatch 'needs\.build\.outputs\.release_tag' -or
+              $workflow -notmatch '\$env:GITHUB_RUN_NUMBER' -or
+              $workflow -notmatch '-p:Version=1\.1\.\$\{\{ github\.run_number \}\}' -or
+              $workflow -notmatch 'git log -n 5') {
+            throw "Automatic 1.1.x run-number releases and publishing are incomplete."
+          }
+
+          $selfSigningCommand = 'New' + '-SelfSignedCertificate'
+          $genericSelfSigningCommand = 'New' + '-SelfSigned'
+          if ($workflow.Contains($selfSigningCommand) -or
+              $workflow.Contains($genericSelfSigningCommand)) {
+            throw "Temporary self-signed certificate generation must not be part of the release workflow."
+          }
+
+          if ($main -notmatch 'Config\.EnableUnityPerformanceMode' -or
+              $main -notmatch 'Повне дискове логування BepInEx' -or
+              $main -notmatch 'ClearGameCacheCommand' -or
+              $main -match 'OptimizeBepInExLogging') {
+            throw "FPS Boost settings card or its commands are missing."
+          }
+
+          if (-not $service.Contains('GetAutoPerformanceProfile') -or
+              -not $service.Contains('Environment.ProcessorCount') -or
+              -not $service.Contains('GC.GetGCMemoryInfo()') -or
+              -not $service.Contains('ProcessPriorityClass.AboveNormal') -or
+              -not $service.Contains('ProcessPriorityClass.High') -or
+              -not $service.Contains('ProcessorAffinity') -or
+              -not $service.Contains('MinWorkingSet') -or
+              -not $service.Contains('Uri.EscapeDataString') -or
+              -not $service.Contains('steam://rungameid/1017180')) {
+            throw "Automatic PC profiling and clean Steam/manual launch parameter handling are incomplete."
+          }
+
+          if (-not $viewModel.Contains('LaunchParametersMode') -or
+              -not $viewModel.Contains('ManualLaunchArguments') -or
+              -not $viewModel.Contains('AutoLaunchProfileText') -or
+              -not $viewModel.Contains('private async Task LaunchGame()') -or
+              -not $main.Contains('Автопідбір під мій ПК') -or
+              -not $main.Contains('Ручні параметри запуску') -or
+              -not $main.Contains('Config.ManualLaunchArguments')) {
+            throw "Automatic/manual launch parameter controls are missing."
+          }
+
+          if ($project -notmatch '<PublishSingleFile>false</PublishSingleFile>' -or
+              $project -match '<PublishSingleFile>true</PublishSingleFile>' -or
+              $project -notmatch '<AssemblyTitle>HorizonLoader</AssemblyTitle>' -or
+              $project -notmatch '<Product>HorizonLoader — Mod Manager for The Long Drive</Product>' -or
+              $project -notmatch '<Company>HorizonLoader Open Source</Company>' -or
+              $project -notmatch '<Copyright>Copyright © 2024-2026 HorizonLoader</Copyright>' -or
+              $project -notmatch '<Description>Open-source mod manager and launcher for The Long Drive</Description>' -or
+              $project -notmatch '<Version>[0-9]+[.][0-9]+[.][0-9]+</Version>' -or
+              $project -notmatch [regex]::Escape('<AssemblyVersion>$(Version).0</AssemblyVersion>') -or
+              $project -notmatch [regex]::Escape('<FileVersion>$(Version).0</FileVersion>') -or
+              $project -notmatch [regex]::Escape('<InformationalVersion>$(Version)</InformationalVersion>')) {
+            throw "Non-single-file publishing or requested assembly metadata is missing."
+          }
+
+          if ($service -match '-p:PublishSingleFile=true' -or
+              $project -match '<PublishSingleFile>true</PublishSingleFile>') {
+            throw "Single-file publishing must remain disabled."
+          }
+          $plugin = Get-Content -Raw "HorizonInGameMenu/Plugin.cs"
+          $loaderProject = Get-Content -Raw "HorizonLoader.csproj"
+          $companionProject = Get-Content -Raw "HorizonInGameMenu/HorizonInGameMenu.csproj"
+          $service = Get-Content -Raw "Services/ModService.cs"
+
+          if ($companionProject -notmatch '<TargetFramework>netstandard2.0</TargetFramework>' -or
+              $loaderProject -notmatch 'netstandard2.0\\HorizonInGameMenu.dll' -or
+              $workflow -notmatch 'netstandard2.0/HorizonInGameMenu.dll') {
+            throw "The in-game companion must target and bundle .NET Standard 2.0."
+          }
+
+          if ($app -match "BannerScale" -or $main -match "BannerScale") {
+            throw "BannerScale reference remains in XAML."
+          }
+
+          $templates = [regex]::Matches($main, "(?s)<DataTemplate\b.*?</DataTemplate>")
+          foreach ($template in $templates) {
+            if ($template.Value -match "Storyboard\.TargetName") {
+              throw "Storyboard.TargetName found inside a DataTemplate."
+            }
+          }
+
+          if ($loaderProject -notmatch 'Compile Remove="HorizonInGameMenu') {
+            throw "HorizonLoader.csproj does not exclude HorizonInGameMenu sources."
+          }
+
+          if ($plugin -match "\binit\s*;") {
+            throw "init-only property detected in netstandard2.0 companion."
+          }
+
+          if ($plugin -notmatch 'WindowWidth = 760f' -or
+              $plugin -notmatch 'WindowHeight = 520f' -or
+              $plugin -notmatch 'OverlayColor' -or
+              $plugin -notmatch 'HORIZON OVERLAY' -or
+              $plugin -notmatch 'Time.unscaledDeltaTime' -or
+              $plugin -notmatch '_wasCursorVisible' -or
+              $plugin -notmatch '_prevLockState' -or
+              $plugin -notmatch 'OverlayTab.MyMods' -or
+              $plugin -notmatch 'OverlayTab.Catalog' -or
+              $plugin -notmatch 'OverlayTab.Notes' -or
+              $plugin -notmatch 'SaveBackups' -or
+              $plugin -notmatch 'DownloadCatalogItemAsync' -or
+              $plugin -notmatch 'ingame_notes.txt' -or
+              $plugin -notmatch 'GUI.TextArea') {
+            throw "The Steam-style in-game overlay feature set is incomplete."
+          }
+
+          if ($companionProject -notmatch 'UnityEngine\.Modules" Version="2021\.3\.33" IncludeAssets="compile"') {
+            throw "UnityEngine.Modules compile-only reference is missing."
+          }
+
+          if ($companionProject -notmatch 'BepInEx\.Core" Version="5\.4\.21" IncludeAssets="compile"') {
+            throw "BepInEx.Core compile-only reference is missing."
+          }
+
+          $emulator = Get-Content -Raw "HorizonInGameMenu/LegacyEmulator.cs"
+          if ($companionProject -notmatch 'Reference Include="Mono\.Cecil"' -or
+              $companionProject -notmatch '<Private>false</Private>' -or
+              $companionProject -notmatch 'BepInExCoreDirectory.*BepInEx\\core' -or
+              $companionProject -notmatch 'mono\.cecil\\0\.11\.5\\lib\\netstandard2\.0\\Mono\.Cecil\.dll' -or
+              $emulator -notmatch 'AssemblyDefinition\.ReadAssembly' -or
+              $emulator -notmatch 'GetMainScriptInstance' -or
+              $emulator -notmatch 'GetMissingFieldValue' -or
+              $plugin -notmatch 'Assembly\.Load\(translatedBytes\)' -or
+              $plugin -notmatch 'PrepareLegacyModInstance' -or
+              $plugin -notmatch 'Емулятор 2023' -or
+              $main -notmatch 'Config\.EnableLegacyCompatibilityEmulator') {
+            throw "Legacy 2023-to-2024 compatibility emulator or Mono.Cecil reference is incomplete."
+          }
+
+          $searchRequests = [regex]::Matches($service, 'api\.github\.com/search/repositories\?').Count
+          if ($searchRequests -ne 4 -or
+              -not $service.Contains('q=%22The+Long+Drive%22&sort=updated&per_page=100') -or
+              -not $service.Contains('q=%22TheLongDrive%22&sort=updated&per_page=100') -or
+              -not $service.Contains('q=topic:the-long-drive&per_page=100') -or
+              -not $service.Contains('q=%22TLD%22+mod+OR+plugin+OR+loader&per_page=100') -or
+              -not $service.Contains('github-mod-discovery-v2.json') -or
+              -not $service.Contains('tldloader-community-json-v2.json') -or
+              -not $service.Contains('catalog_cache_v2.json') -or
+              -not $service.Contains('CommunityTldJsonCacheDuration') -or
+              -not $service.Contains('CatalogCacheDuration')) {
+            throw "Catalog discovery must use the four requested 100-result searches with versioned one-hour caches."
+          }
+
+          if ($service -notmatch 'LegacyTldRegistryUrl' -or
+              $service -notmatch 'WorkshopTLDMods/-/raw/WorkshopDatabase8\.6/Workshop/modlist_3\.json' -or
+              $service -notmatch '2023 Legacy') {
+            throw "The legacy TLDModLoader registry integration is missing."
+          }
+
+          if ($service -notmatch 'ScanLocalModsAsync' -or
+              $service -notmatch 'BuildTrackedInstallRoots' -or
+              $service -notmatch 'IsTrackedInstalledPath' -or
+              $service -notmatch 'BepInEx.*plugins' -or
+              $service -notmatch 'TheLongDrive.*Mods' -or
+              $service -notmatch '\.dll\.disabled' -or
+              $service -notmatch 'GetArchivePackageFolderName\(mod\)' -or
+              $service -notmatch 'TryResolveTrackedInstallPath' -or
+              $service -notmatch 'EnsureBepInExConfiguration') {
+            throw "Automatic local mod scanning, duplicate suppression or BepInEx install routing is incomplete."
+          }
+
+          if ($service -notmatch 'IsNexusModsUrl' -or
+              $service -notmatch 'og:title' -or
+              $service -notmatch 'og:image' -or
+              $service -notmatch 'og:description') {
+            throw "Nexus Mods OpenGraph metadata support is missing."
+          }
+
+          if ($service -notmatch '_githubReleaseCache' -or
+              $service -notmatch 'GetGitHubReleaseAsync') {
+            throw "Lazy, cached release lookup is missing."
+          }
+
+          if ($service -notmatch 'github-mod-discovery-v2\.json' -or
+              $service -notmatch 'TimeSpan\.FromHours\(1\)') {
+            throw "One-hour persistent GitHub search cache is missing."
+          }
+
+          if ($service -notmatch 'HideManagerGameObject.*false' -or
+              $service -notmatch 'Enabled.*true' -or
+              $service -notmatch 'Fatal, Error, Warning, Message, Info') {
+            throw "BepInEx must keep the manager GameObject visible and write full disk logs."
+          }
+
+          if ($plugin -notmatch 'HorizonInGameMenuHost' -or
+              $plugin -notmatch 'HideFlags\.HideAndDontSave' -or
+              $plugin -notmatch 'HorizonOverlayBehaviour') {
+            throw "Persistent in-game overlay host is missing."
+          }
+
+          foreach ($requiredOverlayToken in @(
+            '_wasCursorVisible',
+            '_prevLockState',
+            'Cursor.visible = _wasCursorVisible',
+            'Cursor.lockState = _prevLockState',
+            '(Screen.width - WindowWidth) / 2f',
+            '(Screen.height - WindowHeight) / 2f',
+            'new Color(0.005f, 0.008f, 0.012f, 0.54f)',
+            'WindowWidth = 760f',
+            'WindowHeight = 520f',
+            'HORIZON OVERLAY',
+            'DateTime.Now.ToString',
+            'Time.unscaledDeltaTime',
+            'GUI.DragWindow',
+            'e.Use',
+            'Мої моди',
+            'Каталог (Встановити в грі)',
+            'Нотатки',
+            'Зробити швидкий бекап сейву',
+            'Завантажити в гру',
+            'ingame_notes.txt'
+          )) {
+            if ($plugin -notmatch [regex]::Escape($requiredOverlayToken)) {
+              throw "In-game overlay requirement is missing: $requiredOverlayToken"
+            }
+          }
+
+          if ($main -notmatch 'CatalogRows' -or
+              $main -notmatch 'VirtualizingPanel.IsVirtualizing="True"' -or
+              $main -notmatch 'VirtualizingPanel.VirtualizationMode="Recycling"' -or
+              $main -notmatch 'ScrollViewer.CanContentScroll="True"') {
+            throw "Virtualized catalog rows are missing."
+          }
+
+          if ($main -match 'Width="344"' -or
+              $main -notmatch 'HorizontalAlignment="Stretch"\s+Margin="5"' -or
+              $main -notmatch '<UniformGrid Columns="5"\s*/>' -or
+              $viewModel -notmatch 'i \+= 5' -or
+              $viewModel -notmatch 'var end = Math\.Min\(i \+ 5, filtered\.Count\)' -or
+              $main -notmatch 'Padding="10,6"' -or
+              $main -notmatch 'ModDetailsBannerHost' -or
+              $main -notmatch 'ModDetailsVideoPreview_Click' -or
+              $main -notmatch 'CategoryAccentBrush' -or
+              $main -notmatch 'CategoryIconGeometry' -or
+              $main -notmatch 'ImageCache\.Url' -or
+              $main -notmatch 'CatalogSearchBox') {
+            throw "Five-column catalog, category/banner preview or pinned search UI is missing."
+          }
+
+          if ($main -notmatch 'Height="32"' -or
+              $main -notmatch 'ActiveDownloadName' -or
+              $main -notmatch 'ActiveDownloadProgress' -or
+              $main -notmatch 'ActiveDownloadStatus' -or
+              $main -notmatch 'IsDownloadProgressIndeterminate' -or
+              $viewModel -notmatch 'BeginDownloadTracking' -or
+              $viewModel -notmatch 'EndDownloadTracking' -or
+              $viewModel -notmatch 'PropertyChanged \+= TrackedDownload_PropertyChanged' -or
+              $modService -notmatch 'Extracting archive' -or
+              $modService -notmatch 'onDownloadStarted') {
+            throw "Steam-style module download bar or live download/extraction tracking is missing."
+          }
+
+          if ($plugin -notmatch 'DrawOverlayFooter' -or
+              $plugin -notmatch 'panelRect\.yMax - 28f' -or
+              $plugin -notmatch 'FitStatusMessage' -or
+              $plugin -notmatch 'Пошук модів\.\.\.' -or
+              $plugin -notmatch 'GUI\.GetNameOfFocusedControl' -or
+              $plugin -notmatch 'TextClipping\.Clip') {
+            throw "In-game overlay footer positioning or mod-search placeholder is missing."
+          }
+
+          if ($plugin -notmatch 'private void LateUpdate\(' -or
+              $plugin -notmatch 'Cursor\.visible = true' -or
+              $plugin -notmatch 'Cursor\.lockState = CursorLockMode\.None' -or
+              $plugin -notmatch 'EventType\.ScrollWheel && listRect\.Contains' -or
+              $plugin -notmatch 'Event\.current\.delta\.y \* 28f' -or
+              $plugin -notmatch 'fixedWidth = 14f' -or
+              $plugin -notmatch 'catalogListRect\.Contains') {
+            throw "In-game overlay cursor unlock and scroll-wheel handling are missing."
+          }
+
+          if ($mainWindowCode -notmatch 'DashboardTile_MouseDown' -or
+              $mainWindowCode -notmatch 'MinimumHorizontalDragDistance' -or
+              $mainWindowCode -notmatch 'MinimumVerticalDragDistance' -or
+              $viewModel -notmatch 'Config\.AutoCheckForUpdates' -or
+              $viewModel -notmatch 'No local saves found' -or
+              $modService -notmatch 'using System\.Globalization;' -or
+              $modService -notmatch 'Task<bool> BackupSavesAsync' -or
+              $modService -notmatch 'steam_appid\.txt' -or
+              $modService -notmatch 'steam://rungameid/1017180' -or
+              $modService -notmatch 'InstallCompanionAsync' -or
+              $modService -notmatch 'BackupDisabledPath' -or
+              $modService -notmatch 'maxExpandedArchiveBytes' -or
+              $modService -notmatch 'maxModDownloadBytes' -or
+              $modService -notmatch 'libraryfolders\.vdf' -or
+              $modService -notmatch 'Registry\.GetValue' -or
+              $modService -notmatch '_companionInstallGate' -or
+              $modService -notmatch 'HorizonInGameMenu\.dll\." \+ Guid\.NewGuid' -or
+              $viewModel -notmatch 'RebuildDashboardTiles\(\)' -or
+              $windowCode -notmatch 'nexusmods\.com' -or
+              $windowCode -notmatch 'youtu\.be') {
+            throw "Functional safety audit failed for dashboard drag/localization, Steam paths, companion deployment, external links or archive install."
+          }
+
+          $appConfig = Get-Content -Raw "Models/AppConfig.cs"
+          $imageCache = Get-Content -Raw "Services/ImageCacheService.cs"
+
+          if ($modService -notmatch 'GetActiveLegacyTldLoaderEntryPoint' -or
+              $modService -notmatch 'File\.Exists\(nativeEntryPoint\)' -or
+              $modService -notmatch 'ReferencesAssembly\(assemblyCSharp, "TLDLoader", exactName: true\)' -or
+              $modService -notmatch 'BepInEx 5 detected' -or
+              $modService -match 'var hasTldLoader = HasLegacyTldModLoader\(gamePath\)') {
+            throw "TLDLoader status must require a real version.dll or patched Assembly-CSharp entry point."
+          }
+
+          if ($modService -notmatch 'pluginAssemblies = manifest\.Files' -or
+              $modService -notmatch 'Path\.GetExtension\(file\.RelativePath\)\.Equals\("\.dll"' -or
+              $modService -notmatch 'File\.Move\(path\.Active, path\.Disabled\)' -or
+              $modService -notmatch 'File\.Move\(path\.Disabled, path\.Active\)' -or
+              $modService -notmatch 'GetArchivePackageFolderName' -or
+              $modService -notmatch 'TryResolveTrackedInstallPath' -or
+              $modService -notmatch 'ExtractToFile\(target, true\)') {
+            throw "Archive extraction must preserve all files while toggling plugin DLLs only."
+          }
+
+          if ($viewModel -notmatch 'InstallPath = mod\.InstallPath' -or
+              $viewModel -notmatch 'IsEnabled = mod\.IsEnabled' -or
+              $viewModel -notmatch 'RememberInstalledMod\(mod\)' -or
+              $appConfig -notmatch 'public string InstallPath' -or
+              $appConfig -notmatch 'public bool IsEnabled') {
+            throw "Installed mod path and enable-state metadata must be persisted in config.json."
+          }
+
+          if ($windowCode -notmatch 'mod\.IsEnabled = true' -or
+              $windowCode -notmatch 'mod\.IsEnabled = false' -or
+              $windowCode -notmatch 'ToggleModCommand\.Execute\(mod\)' -or
+              $plugin -notmatch 'File\.Move\(enabledPath, disabledPath\)' -or
+              $plugin -notmatch 'File\.Move\(disabledPath, enabledPath\)' -or
+              $plugin -notmatch 'Зміни набудуть чинності після перезапуску гри') {
+            throw "WPF and in-game mod toggles must rename files and refresh the visible state."
+          }
+
+          if ($plugin -notmatch 'Chainloader\.DependencyErrors' -or
+              $plugin -notmatch '\[Error' -or
+              $plugin -notmatch 'LogOutput\.log') {
+            throw "BepInEx dependency/load failures must be inspected for startup notifications."
+          }
+
+          if ($appCode -match 'Interlocked\.Exchange\(ref _crashDialogShown, 1\)' -or
+              $appCode -notmatch 'ShowEmergencyRecoveryAsync\(ex\)' -or
+              $imageCache -notmatch 'MaxCachedImageBytes' -or
+              $imageCache -notmatch 'Guid\.NewGuid\(\).*tmp' -or
+              $windowCode -notmatch '_detailsCts\?\.Cancel\(\)') {
+            throw "Crash recovery, bounded image caching or window cancellation regression detected."
+          }
+
+          if ($workflow -notmatch 'dotnet build HorizonInGameMenu/HorizonInGameMenu\.csproj --configuration Release --no-restore -warnaserror' -or
+              $workflow -notmatch 'dotnet build HorizonLoader\.csproj --configuration Release --no-restore -warnaserror') {
+            throw "Both projects must compile with compiler warnings treated as errors."
+          }
+
+          Write-Host "Static audit passed."
+
+      - name: WPF CheckBox XAML runtime smoke test
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          Add-Type -AssemblyName PresentationFramework
+          Add-Type -AssemblyName PresentationCore
+          Add-Type -AssemblyName WindowsBase
+
+          $xamlNamespace = "http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+          $xamlXNamespace = "http://schemas.microsoft.com/winfx/2006/xaml"
+
+          function Test-CheckBoxStyle([string]$filePath) {
+            $content = Get-Content -Raw $filePath
+            $matches = [regex]::Matches(
+              $content,
+              '(?s)<Style\b[^>]*TargetType="(?:\{x:Type CheckBox\}|CheckBox)"[^>]*>.*?</Style>'
+            )
+
+            foreach ($match in $matches) {
+              $styleText = $match.Value
+              if ($styleText -match '(?s)<Trigger\b.*?<BeginStoryboard>') {
+                throw "$filePath contains a BeginStoryboard directly inside a Trigger; use Trigger.EnterActions/ExitActions or VisualStateManager."
+              }
+
+              $prefix = if ($styleText -match '\{StaticResource\s+Text\}') {
+                '<SolidColorBrush x:Key="Text" Color="#F3F4F6"/>'
+              } else {
+                ''
+              }
+              $dictionaryXaml = "<ResourceDictionary xmlns=""$xamlNamespace"" xmlns:x=""$xamlXNamespace"">$prefix$styleText</ResourceDictionary>"
+              $stringReader = New-Object System.IO.StringReader($dictionaryXaml)
+              $xmlReader = [System.Xml.XmlReader]::Create($stringReader)
+
+              try {
+                $dictionary = [System.Windows.Markup.XamlReader]::Load($xmlReader)
+                $style = $dictionary.Values | Where-Object { $_ -is [System.Windows.Style] } | Select-Object -First 1
+                if ($null -eq $style) {
+                  throw "No WPF Style object was produced from $filePath."
+                }
+
+                $checkBox = New-Object System.Windows.Controls.CheckBox
+                $checkBox.Style = $style
+                $checkBox.IsChecked = $false
+                [void]$checkBox.ApplyTemplate()
+                $checkBox.IsChecked = $true
+                [void]$checkBox.ApplyTemplate()
+                $checkBox.IsChecked = $false
+                [void]$checkBox.ApplyTemplate()
+              }
+              finally {
+                $xmlReader.Dispose()
+                $stringReader.Dispose()
+              }
+            }
+
+            if ($matches.Count -eq 0) {
+              throw "No CheckBox Style was found in $filePath."
+            }
+          }
+
+          Test-CheckBoxStyle "MainWindow.xaml"
+          Test-CheckBoxStyle "App.xaml"
+
+          $main = Get-Content -Raw "MainWindow.xaml"
+          $styleBlock = [regex]::Match(
+            $main,
+            '(?s)<Style\s+x:Key="ModernToggleSwitchStyle".*?</Style>'
+          ).Value
+
+          if ($styleBlock -notmatch 'x:Name="TrackBorder"' -or
+              $styleBlock -notmatch 'x:Name="ThumbTranslate"' -or
+              $styleBlock -notmatch 'Storyboard\.TargetName="ThumbTranslate"' -or
+              $styleBlock -notmatch 'TargetName="TrackBorder"') {
+            throw "ModernToggleSwitchStyle target names are inconsistent."
+          }
+
+          if ($styleBlock -match '<ColorAnimation\b') {
+            throw "ModernToggleSwitchStyle must not use ColorAnimation; use setter-based colors for WPF runtime compatibility."
+          }
+
+          Write-Host "WPF CheckBox XAML runtime smoke test passed."
+      - name: Restore HorizonInGameMenu
+        run: dotnet restore HorizonInGameMenu/HorizonInGameMenu.csproj --configfile NuGet.Config --verbosity minimal
+
+      - name: Restore HorizonLoader
+        run: dotnet restore HorizonLoader.csproj --configfile NuGet.Config --verbosity minimal
+
+      - name: Build HorizonInGameMenu
+        run: dotnet build HorizonInGameMenu/HorizonInGameMenu.csproj --configuration Release --no-restore -warnaserror
+
+      - name: Build HorizonLoader
+        run: dotnet build HorizonLoader.csproj --configuration Release --no-restore -warnaserror
+
+      - name: Publish HorizonLoader
+        run: >
+          dotnet publish HorizonLoader.csproj
+          --configuration Release
+          --runtime win-x64
+          --self-contained true
+          -p:Version=1.1.${{ github.run_number }}
+          -p:AssemblyVersion=1.1.${{ github.run_number }}.0
+          -p:FileVersion=1.1.${{ github.run_number }}.0
+          -p:InformationalVersion=1.1.${{ github.run_number }}
+          -p:PublishReadyToRun=true
+          -p:PublishSingleFile=false
+          -p:TieredCompilation=true
+          -p:EnableCompressionInSingleFile=false
+          -p:DebugType=None
+          -p:DebugSymbols=false
+          --output publish
+
+      - name: Bundle in-game companion DLL
+        shell: pwsh
+        run: |
+          $source = "HorizonInGameMenu/bin/Release/netstandard2.0/HorizonInGameMenu.dll"
+          $destination = "publish/HorizonInGameMenu.dll"
+
+          if (-not (Test-Path $source)) {
+              throw "Companion DLL was not produced: $source"
+          }
+
+          New-Item -ItemType Directory -Force -Path "publish" | Out-Null
+          Copy-Item -Path $source -Destination $destination -Force
+
+          if (-not (Test-Path $destination)) {
+              throw "Failed to copy HorizonInGameMenu.dll to publish output."
+          }
+
+          Get-Item $destination
+
+      - name: Verify published files
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path "publish" -Filter "HorizonLoader.exe" -File | Select-Object -First 1
+          if (-not $exe) {
+              throw "HorizonLoader.exe was not found in publish output."
+          }
+
+          $companion = Get-Item "publish/HorizonInGameMenu.dll" -ErrorAction SilentlyContinue
+          if (-not $companion) {
+              throw "HorizonInGameMenu.dll was not found in publish output."
+          }
+
+          foreach ($requiredRuntimeFile in @(
+              "publish/HorizonLoader.dll",
+              "publish/HorizonLoader.deps.json",
+              "publish/HorizonLoader.runtimeconfig.json"
+          )) {
+              if (-not (Test-Path $requiredRuntimeFile)) {
+                  throw "Expected framework/runtime sidecar is missing: $requiredRuntimeFile"
+              }
+          }
+
+          if (-not (Test-Path "publish/HorizonLoader.exe")) {
+              throw "The regular HorizonLoader.exe application host is missing."
+          }
+
+          $publishedCatalogPath = "publish/catalog.json"
+          if (-not (Test-Path $publishedCatalogPath)) {
+              throw "catalog.json was not copied beside HorizonLoader.exe into publish output."
+          }
+          $publishedCatalogItems = @(Get-Content -Raw $publishedCatalogPath | ConvertFrom-Json)
+          if ($publishedCatalogItems.Count -lt 112) {
+              throw "Published catalog.json contains fewer than 112 mod records."
+          }
+
+          foreach ($requiredLegacyLoaderAsset in @(
+              "publish/tools/tldmodloader/TLDLoader.dll",
+              "publish/tools/tldmodloader/TLDLoader_Core/core.unity3d",
+              "publish/tools/tldmodloader/TLDLoader_Settings/settingsui.unity3d"
+          )) {
+              if (-not (Test-Path $requiredLegacyLoaderAsset)) {
+                  throw "Official TLDModLoader asset was not copied into publish output: $requiredLegacyLoaderAsset"
+              }
+              if ((Get-Item $requiredLegacyLoaderAsset).Length -le 0) {
+                  throw "Official TLDModLoader asset is empty: $requiredLegacyLoaderAsset"
+              }
+          }
+
+          Write-Host "Verified bundled TLDLoader.dll and Unity resources."
+          Write-Host "Executable: $($exe.FullName)"
+          Write-Host "Companion:  $($companion.FullName)"
+          Write-Host "Publish directory:"
+          Get-ChildItem -Path "publish" -File | Select-Object Name, Length
+
+      - name: Create release ZIP
+        shell: pwsh
+        run: |
+          $archive = "HorizonLoader-win-x64.zip"
+          if (Test-Path $archive) { Remove-Item $archive -Force }
+          Compress-Archive -Path "publish\*" -DestinationPath $archive -CompressionLevel Optimal
+          if (-not (Test-Path $archive)) { throw "Release ZIP was not created." }
+          $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  HorizonLoader-win-x64.zip" | Set-Content "HorizonLoader-win-x64.zip.sha256" -Encoding ascii
+          Get-Content "HorizonLoader-win-x64.zip.sha256"
+
+      - name: Check whether the current project release already exists
+        id: release-check
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.version.outputs.release_tag }}
+        run: |
+          $headers = @{
+            Authorization = "Bearer $env:GITHUB_TOKEN"
+            Accept = "application/vnd.github+json"
+            "X-GitHub-Api-Version" = "2022-11-28"
+          }
+          $uri = "https://api.github.com/repos/${{ github.repository }}/releases/tags/$env:RELEASE_TAG"
+          $response = Invoke-WebRequest -Uri $uri -Headers $headers -Method Get -SkipHttpErrorCheck
+          if ($response.StatusCode -eq 404) {
+            "create_release=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            Write-Host "Release $env:RELEASE_TAG does not exist yet; it will be created."
+          }
+          elseif ($response.StatusCode -eq 200) {
+            "create_release=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            Write-Host "Release $env:RELEASE_TAG exists; its ZIP and SHA-256 asset will be refreshed."
+          }
+          else {
+            throw "Could not check the current project release. GitHub API returned HTTP $($response.StatusCode)."
+          }
+
+      - name: Upload release ZIP
+        if: steps.release-check.outputs.create_release == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: HorizonLoader-release-zip
+          path: |
+            HorizonLoader-win-x64.zip
+            HorizonLoader-win-x64.zip.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HorizonLoader-win-x64
+          path: publish
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: needs.build.outputs.create_release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download release ZIP
+        uses: actions/download-artifact@v4
+        with:
+          name: HorizonLoader-release-zip
+          path: release
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.build.outputs.release_tag }}
+          target_commitish: main
+          name: HorizonLoader ${{ needs.build.outputs.release_tag }}
+          body: |
+            ## HorizonLoader ${{ needs.build.outputs.release_tag }}
+
+            ### Останні зміни
+            ${{ needs.build.outputs.release_changelog }}
+
+            Self-contained Windows x64 release. Extract the ZIP to a folder and run HorizonLoader.exe from that folder; keep the adjacent runtime files and HorizonInGameMenu.dll together.
+
+            This release is not Authenticode-signed. Verify the SHA-256 checksum published with the release before redistributing the archive.
+          files: |
+            release/HorizonLoader-win-x64.zip
+            release/HorizonLoader-win-x64.zip.sha256
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          draft: false
+          prerelease: false
+          make_latest: true
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}) {
               throw "catalog.json contains an incomplete or unverified first-party mod record: $($catalogItem.id)"
+            }
+          }
+
+          $expectedMirrorFiles = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+          foreach ($catalogItem in $catalogItems) {
+            try {
+              $uri = [Uri]$catalogItem.downloadUrl
+              $relative = [Uri]::UnescapeDataString($uri.AbsolutePath).TrimStart('/').Replace('/', '/')
+              $mirrorRelative = $relative.Substring($relative.IndexOf("mods_mirror/", [StringComparison]::OrdinalIgnoreCase))
+              $mirrorName = Split-Path $mirrorRelative -Leaf
+
+              if (-not [string]::Equals($mirrorName, [string]$catalogItem.fileName, [StringComparison]::OrdinalIgnoreCase)) {
+                throw "catalog.json fileName does not match its mirror URL: $($catalogItem.id)"
+              }
+
+              if (-not $expectedMirrorFiles.Add($mirrorRelative.Replace('\', '/'))) {
+                throw "catalog.json contains a duplicate mirror payload: $mirrorRelative"
+              }
+
+              $mirrorPath = Join-Path (Get-Location) $mirrorRelative
+              if (-not (Test-Path -LiteralPath $mirrorPath -PathType Leaf)) {
+                throw "catalog.json references a missing mirror file: $mirrorRelative"
+              }
+
+              $actualSize = (Get-Item -LiteralPath $mirrorPath).Length
+              if ([long]$catalogItem.fileSize -ne [long]$actualSize) {
+                throw "catalog.json fileSize is stale for $($catalogItem.id): $($catalogItem.fileSize) != $actualSize"
+              }
+            }
+            catch {
+              if ($_.Exception.Message -like "catalog.json*") { throw }
+              throw "Invalid catalog mirror mapping for $($catalogItem.id): $($_.Exception.Message)"
+            }
+          }
+
+          $actualMirrorFiles = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+          foreach ($mirrorFile in @(Get-ChildItem -Path "mods_mirror" -Recurse -File)) {
+            $relative = $mirrorFile.FullName.Substring((Resolve-Path ".").Path.Length + 1).Replace('\', '/')
+            $actualMirrorFiles.Add($relative) | Out-Null
+          }
+
+          foreach ($expected in $expectedMirrorFiles) {
+            if (-not $actualMirrorFiles.Contains($expected)) {
+              throw "Expected catalog mirror file is absent from mods_mirror: $expected"
+            }
+          }
+
+          foreach ($actual in $actualMirrorFiles) {
+            if (-not $expectedMirrorFiles.Contains($actual)) {
+              throw "Orphaned mods_mirror payload is not referenced by catalog.json: $actual"
             }
           }
 
