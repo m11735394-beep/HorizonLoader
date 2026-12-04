@@ -3566,6 +3566,20 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                         GUIContent.none,
                         _windowStyle!);
 
+                    var e = Event.current;
+                    if (e != null)
+                    {
+                        if (e.type != EventType.Used &&
+                            (e.type == EventType.MouseDown ||
+                             e.type == EventType.MouseUp ||
+                             e.type == EventType.MouseDrag ||
+                             e.type == EventType.ScrollWheel))
+                            e.Use();
+
+                        if (e.type == EventType.KeyDown || e.type == EventType.KeyUp)
+                            e.Use();
+                    }
+
                     overlayDrawnAtFront = true;
                 }
                 finally
