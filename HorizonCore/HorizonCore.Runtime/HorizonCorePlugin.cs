@@ -127,7 +127,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         var sceneName = scene.name ?? string.Empty;
         var isMenu = scene.buildIndex == 0 ||
                      sceneName.IndexOf("menu", StringComparison.OrdinalIgnoreCase) >= 0;
-        if (!_legacySceneHandlesDispatched.Add(scene.handle))
+        if (_legacyMods.Count == 0 || !_legacySceneHandlesDispatched.Add(scene.handle))
             return;
         if (isMenu)
             _legacyWorldStarted = false;
