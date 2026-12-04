@@ -67,6 +67,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     private bool _performanceDisablePostProcessing;
     private bool _performanceDisablePhysicsAutoSync;
     private bool _performanceHighProcessPriority;
+    private int _renderScalePercent = 100;
     private string _launchParametersMode = AutoLaunchParametersMode;
     private string _manualLaunchArguments = string.Empty;
     private string _accentColor = "#F59E0B";
@@ -133,6 +134,12 @@ public sealed class AppConfig : INotifyPropertyChanged
     public bool PerformanceDisablePostProcessing { get => _performanceDisablePostProcessing; set => Set(ref _performanceDisablePostProcessing, value); }
     public bool PerformanceDisablePhysicsAutoSync { get => _performanceDisablePhysicsAutoSync; set => Set(ref _performanceDisablePhysicsAutoSync, value); }
     public bool PerformanceHighProcessPriority { get => _performanceHighProcessPriority; set => Set(ref _performanceHighProcessPriority, value); }
+
+    public int RenderScalePercent
+    {
+        get => _renderScalePercent;
+        set => Set(ref _renderScalePercent, Math.Clamp(value, 50, 100));
+    }
 
     public string LaunchParametersMode
     {
