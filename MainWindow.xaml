@@ -973,9 +973,10 @@
                     Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,8"
                     Visibility="{Binding IsManualLaunchParameters,Converter={StaticResource BoolToVis}}"/>
 
-         <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.OptimizeBepInExLogging}"
-                   Content="Зменшити дискове логування BepInEx до Error"/>
-         <TextBlock Text="Попереднє значення Logging.Disk зберігається та відновлюється після вимкнення опції."
+          <TextBlock Text="Повне дискове логування BepInEx"
+                     Foreground="#5EEA9A" FontSize="11" FontWeight="SemiBold"/>
+          <TextBlock Text="У BepInEx.cfg автоматично підтримуються Enabled = true та LogLevels = Fatal, Error, Warning, Message, Info."
+                     Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,10"/>
                     Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,10"/>
          <Button Content="Очистити кеш DirectX / Unity та логи гри"
                  HorizontalAlignment="Left" Padding="13,8"
