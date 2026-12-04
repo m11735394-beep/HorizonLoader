@@ -61,9 +61,6 @@ public sealed class AppConfig : INotifyPropertyChanged
     private bool _enableUnityPerformanceMode;
     private string _launchParametersMode = AutoLaunchParametersMode;
     private string _manualLaunchArguments = string.Empty;
-    private bool _optimizeBepInExLogging;
-    private bool _hasOriginalBepInExDiskLogLevels;
-    private string _originalBepInExDiskLogLevels = string.Empty;
     private string _accentColor = "#F59E0B";
     private double _accentHue = 38.4d;
     private bool _tileDashboardMode;
@@ -114,9 +111,6 @@ public sealed class AppConfig : INotifyPropertyChanged
         set => Set(ref _manualLaunchArguments, value ?? string.Empty);
     }
 
-    public bool OptimizeBepInExLogging { get => _optimizeBepInExLogging; set => Set(ref _optimizeBepInExLogging, value); }
-    public bool HasOriginalBepInExDiskLogLevels { get => _hasOriginalBepInExDiskLogLevels; set => Set(ref _hasOriginalBepInExDiskLogLevels, value); }
-    public string OriginalBepInExDiskLogLevels { get => _originalBepInExDiskLogLevels; set => Set(ref _originalBepInExDiskLogLevels, value ?? string.Empty); }
     public string AccentColor
     {
         get => _accentColor;
