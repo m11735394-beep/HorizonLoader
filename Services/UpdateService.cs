@@ -75,9 +75,10 @@ public sealed class UpdateService
             startInfo.ArgumentList.Add("-File");
             startInfo.ArgumentList.Add(updaterScript);
 
-            Process.Start(startInfo)
+            var updaterProcess = Process.Start(startInfo)
                 ?? throw new InvalidOperationException("The launcher updater process could not be started.");
 
+            updaterProcess.Dispose();
             Thread.Sleep(ScriptLaunchGrace);
             return logPath;
         }
