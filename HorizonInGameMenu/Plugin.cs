@@ -1599,6 +1599,442 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         return null;
     }
 
+    private void InitializeEmbeddedTldLoaderSubsystems(Assembly loaderAssembly)
+    {
+        var subsystemNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "ModSettings", "Keybind", "ModConsole", "LoadAssets", "SaveLoad"
+        };
+        var subsystemHost = new GameObject("TLDLoaderSubsystemHost")
+        {
+            hideFlags = HideFlags.HideAndDontSave
+        };
+        subsystemHost.SetActive(false);
+        UnityEngine.Object.DontDestroyOnLoad(subsystemHost);
+        _tldLoaderSubsystemHost = subsystemHost;
+
+        Type[] subsystemTypes;
+        try
+        {
+            subsystemTypes = loaderAssembly.GetTypes()
+                .Where(type => subsystemNames.Contains(type.Name))
+                .ToArray();
+        }
+        catch (ReflectionTypeLoadException ex)
+        {
+            subsystemTypes = ex.Types
+                .Where(type => type is not null)
+                .Cast<Type>()
+                .Where(type => subsystemNames.Contains(type.Name))
+                .ToArray();
+        }
+
+        foreach (var type in subsystemTypes)
+            InitializeEmbeddedTldLoaderSubsystemType(type);
+
+        subsystemHost.SetActive(true);
+        _logger?.LogInfo(
+            "HorizonLoader: initialized legacy TLDLoader subsystems: " +
+            string.Join(", ", subsystemTypes.Select(type => type.FullName ?? type.Name)) + ".");
+    }
+
+    private void InitializeEmbeddedTldLoaderSubsystemType(Type subsystemType)
+    {
+        object? instance = null;
+        try
+        {
+            if (typeof(MonoBehaviour).IsAssignableFrom(subsystemType))
+            {
+                if (_tldLoaderSubsystemHost is null)
+                    return;
+
+                instance = _tldLoaderSubsystemHost.GetComponent(subsystemType) ??
+                           _tldLoaderSubsystemHost.AddComponent(subsystemType);
+            }
+            else if (!subsystemType.IsAbstract &&
+                     !subsystemType.IsInterface &&
+                     subsystemType.GetConstructor(
+                         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
+                         null, Type.EmptyTypes, null) is not null)
+            {
+                instance = Activator.CreateInstance(subsystemType, true);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogDebug(
+                "HorizonLoader: could not create TLDLoader subsystem " +
+                subsystemType.FullName + ": " + UnwrapLegacyException(ex).Message);
+        }
+
+        for (var current = subsystemType; current is not null; current = current.BaseType)
+        {
+            try { System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(current.TypeHandle); }
+            catch (Exception ex)
+            {
+                _logger?.LogDebug(
+                    "HorizonLoader: TLDLoader static initializer failed for " +
+                    current.FullName + ": " + UnwrapLegacyException(ex).Message);
+            }
+
+            const BindingFlags flags = BindingFlags.Static | BindingFlags.Instance |
+                                       BindingFlags.Public | BindingFlags.NonPublic |
+                                       BindingFlags.DeclaredOnly;
+            foreach (var field in current.GetFields(flags))
+            {
+                try
+                {
+                    var target = field.IsStatic ? null : instance;
+                    if (field.GetValue(target) is not null)
+                        continue;
+
+                    var normalized = NormalizeLegacyFieldName(field.Name);
+                    object? value = CreateCollectionForMember(field.FieldType);
+                    if (value is null && normalized.Contains("skin") &&
+                        _tldLoaderGuiSkin is not null &&
+                        field.FieldType.IsAssignableFrom(_tldLoaderGuiSkin.GetType()))
+                        value = _tldLoaderGuiSkin;
+                    if (value is null && field.FieldType == typeof(GameObject) &&
+                        (normalized.Contains("host") || normalized.Contains("gameobject") || normalized.Contains("instance")))
+                        value = _tldLoaderSubsystemHost;
+                    if (value is null && typeof(Component).IsAssignableFrom(field.FieldType) &&
+                        _tldLoaderSubsystemHost is not null &&
+                        (normalized.Contains("host") || normalized.Contains("instance")))
+                    {
+                        value = _tldLoaderSubsystemHost.GetComponent(field.FieldType) ??
+                                _tldLoaderSubsystemHost.AddComponent(field.FieldType);
+                    }
+                    if (value is null && typeof(ScriptableObject).IsAssignableFrom(field.FieldType))
+                    {
+                        try { value = ScriptableObject.CreateInstance(field.FieldType); }
+                        catch { }
+                    }
+                    if (value is null && normalized.Contains("instance") &&
+                        field.FieldType.IsAssignableFrom(subsystemType))
+                        value = instance;
+
+                    if (value is not null && field.FieldType.IsInstanceOfType(value))
+                        field.SetValue(target, value);
+                }
+                catch (Exception ex)
+                {
+                    _logger?.LogDebug(
+                        "HorizonLoader: TLDLoader subsystem field " +
+                        subsystemType.Name + "." + field.Name + " skipped: " +
+                        UnwrapLegacyException(ex).Message);
+                }
+            }
+
+            foreach (var property in current.GetProperties(flags))
+            {
+                try
+                {
+                    var getter = property.GetGetMethod(true);
+                    var setter = property.GetSetMethod(true);
+                    if (getter is null || setter is null || getter.IsStatic != setter.IsStatic)
+                        continue;
+                    var target = getter.IsStatic ? null : instance;
+                    if (getter.Invoke(target, null) is not null)
+                        continue;
+
+                    var normalized = NormalizeLegacyFieldName(property.Name);
+                    object? value = CreateCollectionForMember(property.PropertyType);
+                    if (value is null && normalized.Contains("skin") &&
+                        _tldLoaderGuiSkin is not null &&
+                        property.PropertyType.IsAssignableFrom(_tldLoaderGuiSkin.GetType()))
+                        value = _tldLoaderGuiSkin;
+                    if (value is null && property.PropertyType == typeof(GameObject) &&
+                        (normalized.Contains("host") || normalized.Contains("gameobject")))
+                        value = _tldLoaderSubsystemHost;
+
+                    if (value is not null && property.PropertyType.IsInstanceOfType(value))
+                        setter.Invoke(target, new[] { value });
+                }
+                catch (Exception ex)
+                {
+                    _logger?.LogDebug(
+                        "HorizonLoader: TLDLoader subsystem property " +
+                        subsystemType.Name + "." + property.Name + " skipped: " +
+                        UnwrapLegacyException(ex).Message);
+                }
+            }
+        }
+
+        foreach (var name in new[] { "Init", "Initialize", "Setup" })
+        {
+            foreach (var method in subsystemType.GetMethods(
+                BindingFlags.Static | BindingFlags.Instance |
+                BindingFlags.Public | BindingFlags.NonPublic)
+                .Where(method => method.Name == name &&
+                                 method.ReturnType == typeof(void) &&
+                                 method.GetParameters().Length == 0))
+            {
+                if (!method.IsStatic && instance is null)
+                    continue;
+                try { method.Invoke(method.IsStatic ? null : instance, null); }
+                catch (Exception ex)
+                {
+                    _logger?.LogWarning(
+                        "HorizonLoader: TLDLoader " + subsystemType.Name + "." + name +
+                        "() failed: " + UnwrapLegacyException(ex));
+                }
+            }
+        }
+    }
+
+    private void PatchEmbeddedTldLoaderMethods(Assembly loaderAssembly)
+    {
+        var harmonyType = AppDomain.CurrentDomain.GetAssemblies()
+            .Select(assembly => assembly.GetType("HarmonyLib.Harmony", false))
+            .FirstOrDefault(type => type is not null);
+        var harmonyMethodType = AppDomain.CurrentDomain.GetAssemblies()
+            .Select(assembly => assembly.GetType("HarmonyLib.HarmonyMethod", false))
+            .FirstOrDefault(type => type is not null);
+
+        if (harmonyType is null || harmonyMethodType is null)
+        {
+            _logger?.LogDebug("HorizonLoader: HarmonyX is not available for fallback LoadAssets interception.");
+            return;
+        }
+
+        try
+        {
+            _tldLoaderHarmony = Activator.CreateInstance(
+                harmonyType,
+                "m11735394-beep.horizonloader.tldloader-compat");
+            var prefix = GetType().GetMethod(
+                nameof(EmbeddedLoadBundlePrefix),
+                BindingFlags.Static | BindingFlags.NonPublic);
+            var postfix = GetType().GetMethod(
+                nameof(EmbeddedSaveLoadPostfix),
+                BindingFlags.Static | BindingFlags.NonPublic);
+            if (_tldLoaderHarmony is null || prefix is null || postfix is null)
+                return;
+
+            foreach (var type in GetLoadableTypesForLegacyAssembly(loaderAssembly)
+                .Where(type => type.Name.Equals("LoadAssets", StringComparison.OrdinalIgnoreCase)))
+            {
+                foreach (var method in type.GetMethods(
+                    BindingFlags.Public | BindingFlags.NonPublic |
+                    BindingFlags.Static | BindingFlags.Instance))
+                {
+                    if (method.Name != "LoadBundle" ||
+                        method.ReturnType != typeof(AssetBundle) ||
+                        !method.GetParameters().Any(parameter => parameter.ParameterType == typeof(string)))
+                        continue;
+                    ApplyEmbeddedHarmonyPatch(harmonyType, harmonyMethodType, method, prefix, null);
+                }
+            }
+
+            foreach (var type in GetLoadableTypesForLegacyAssembly(loaderAssembly)
+                .Where(type => type.Name.Equals("SaveLoad", StringComparison.OrdinalIgnoreCase)))
+            {
+                foreach (var method in type.GetMethods(
+                    BindingFlags.Public | BindingFlags.NonPublic |
+                    BindingFlags.Static | BindingFlags.Instance))
+                {
+                    if (method.IsAbstract || method.IsGenericMethodDefinition || method.IsSpecialName ||
+                        method.Name.IndexOf("save", StringComparison.OrdinalIgnoreCase) < 0 ||
+                        (method.ReturnType != typeof(void) && method.ReturnType != typeof(bool)))
+                        continue;
+                    ApplyEmbeddedHarmonyPatch(harmonyType, harmonyMethodType, method, null, postfix);
+                }
+            }
+
+            _logger?.LogInfo("HorizonLoader: fallback Harmony hooks installed for TLDLoader LoadAssets and SaveLoad.");
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning("HorizonLoader: fallback TLDLoader Harmony setup failed: " + UnwrapLegacyException(ex));
+        }
+    }
+
+    private static Type[] GetLoadableTypesForLegacyAssembly(Assembly assembly)
+    {
+        try { return assembly.GetTypes(); }
+        catch (ReflectionTypeLoadException ex)
+        {
+            return ex.Types.Where(type => type is not null).Cast<Type>().ToArray();
+        }
+    }
+
+    private void ApplyEmbeddedHarmonyPatch(
+        Type harmonyType,
+        Type harmonyMethodType,
+        MethodBase original,
+        MethodInfo? prefix,
+        MethodInfo? postfix)
+    {
+        try
+        {
+            var patch = harmonyType.GetMethods(BindingFlags.Instance | BindingFlags.Public)
+                .FirstOrDefault(method =>
+                {
+                    if (method.Name != "Patch")
+                        return false;
+                    var parameters = method.GetParameters();
+                    return parameters.Length >= 3 &&
+                           typeof(MethodBase).IsAssignableFrom(parameters[0].ParameterType) &&
+                           parameters[1].ParameterType == harmonyMethodType &&
+                           parameters[2].ParameterType == harmonyMethodType;
+                });
+            if (patch is null || _tldLoaderHarmony is null)
+                return;
+
+            object? CreateHarmonyMethod(MethodInfo? method) =>
+                method is null ? null : Activator.CreateInstance(harmonyMethodType, method);
+
+            var args = new object?[patch.GetParameters().Length];
+            args[0] = original;
+            args[1] = CreateHarmonyMethod(prefix);
+            args[2] = CreateHarmonyMethod(postfix);
+            patch.Invoke(_tldLoaderHarmony, args);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogDebug(
+                "HorizonLoader: TLDLoader Harmony patch skipped for " +
+                original.DeclaringType?.FullName + "." + original.Name + ": " +
+                UnwrapLegacyException(ex).Message);
+        }
+    }
+
+    private static bool EmbeddedLoadBundlePrefix(object[] __args, ref AssetBundle __result)
+    {
+        try
+        {
+            var overlay = _activeLegacyOverlay;
+            if (overlay is null)
+                return true;
+
+            var bundleName = __args.OfType<string>().FirstOrDefault();
+            if (string.IsNullOrWhiteSpace(bundleName))
+                return true;
+
+            var mod = __args.FirstOrDefault(argument =>
+                argument is not null && IsLegacyTldModType(argument.GetType()));
+            var modId = mod is null
+                ? string.Empty
+                : GetMemberValue(mod.GetType(), mod, "ID")?.ToString() ?? string.Empty;
+
+            var path = overlay.FindEmbeddedLegacyBundlePath(modId, bundleName);
+            if (string.IsNullOrWhiteSpace(path))
+                return true;
+
+            var bundle = AssetBundle.LoadFromFile(path);
+            if (bundle is null)
+                return true;
+
+            __result = bundle;
+            overlay._logger?.LogInfo(
+                "HorizonLoader: resolved LoadAssets.LoadBundle('" + bundleName + "') to " + path);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            _activeLegacyOverlay?._logger?.LogDebug(
+                "HorizonLoader: fallback LoadBundle resolver failed: " + UnwrapLegacyException(ex).Message);
+            return true;
+        }
+    }
+
+    private string? FindEmbeddedLegacyBundlePath(string modId, string bundleName)
+    {
+        var cacheKey = (modId ?? string.Empty) + "|" + bundleName;
+        lock (_embeddedLegacyBundleCacheLock)
+        {
+            if (_embeddedLegacyBundlePathCache.TryGetValue(cacheKey, out var cached) && File.Exists(cached))
+                return cached;
+        }
+
+        var modsRoot = GetLegacyTldModsDirectory();
+        var roots = new[]
+        {
+            Path.Combine(modsRoot, "Assets", SanitizeLegacyAssetFolderName(
+                string.IsNullOrWhiteSpace(modId) ? "UnknownMod" : modId)),
+            Path.Combine(modsRoot, "Assets"),
+            modsRoot,
+            Path.Combine(Directory.GetParent(Paths.PluginPath)?.Parent?.FullName ?? string.Empty, "BepInEx", "plugins")
+        };
+        var normalized = bundleName.Trim().Replace('/', Path.DirectorySeparatorChar)
+            .Replace('\\', Path.DirectorySeparatorChar);
+        var fileName = Path.GetFileName(normalized);
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            fileName,
+            Path.GetFileNameWithoutExtension(fileName)
+        };
+
+        foreach (var root in roots.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!Directory.Exists(root))
+                continue;
+
+            foreach (var candidate in new[]
+            {
+                Path.Combine(root, normalized),
+                Path.Combine(root, fileName),
+                Path.Combine(root, fileName + ".unity3d"),
+                Path.Combine(root, fileName + ".bundle"),
+                Path.Combine(root, fileName + ".assetbundle")
+            }.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if (!File.Exists(candidate))
+                    continue;
+                lock (_embeddedLegacyBundleCacheLock)
+                    _embeddedLegacyBundlePathCache[cacheKey] = candidate;
+                return candidate;
+            }
+
+            try
+            {
+                foreach (var file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+                {
+                    var name = Path.GetFileName(file);
+                    if (!names.Contains(name) &&
+                        !names.Contains(Path.GetFileNameWithoutExtension(name)))
+                        continue;
+                    lock (_embeddedLegacyBundleCacheLock)
+                        _embeddedLegacyBundlePathCache[cacheKey] = file;
+                    return file;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogDebug("HorizonLoader: fallback AssetBundle scan skipped " + root + ": " + ex.Message);
+            }
+        }
+
+        return null;
+    }
+
+    private static void EmbeddedSaveLoadPostfix() =>
+        _activeLegacyOverlay?.DispatchEmbeddedLegacySaveCallbacks();
+
+    private void DispatchEmbeddedLegacySaveCallbacks()
+    {
+        if (_lastEmbeddedLegacySaveFrame == Time.frameCount)
+            return;
+        _lastEmbeddedLegacySaveFrame = Time.frameCount;
+        for (var i = 0; i < _embeddedLegacyMods.Count; i++)
+            InvokeLegacyActions(_embeddedLegacyMods[i], _embeddedLegacyMods[i].OnSaveActions, "OnSave");
+    }
+
+    private static bool IsLegacyTldModType(Type type)
+    {
+        for (var current = type; current is not null; current = current.BaseType)
+            if (current.FullName == "TLDLoader.Mod")
+                return true;
+        return false;
+    }
+
+    private static string NormalizeLegacyFieldName(string value) =>
+        new string((value ?? string.Empty)
+            .Where(char.IsLetterOrDigit)
+            .Select(char.ToLowerInvariant)
+            .ToArray())
+        .Replace("kbackingfield", string.Empty);
+
     private void LoadTldLoaderAssetBundles()
     {
         var corePath = Path.Combine(
