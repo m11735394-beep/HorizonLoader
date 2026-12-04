@@ -1054,7 +1054,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                      "Unknown";
 
         foreach (var memberName in new[] { "ID", "Id", "id", "GUID", "Guid", "guid", "Identifier", "identifier" })
-            TrySetLegacyMetadataValue(modType, instance, memberName, id);
+            TrySetLegacyMetadataValue(modType, instance, memberName, id!);
         foreach (var memberName in new[] { "Name", "name", "ModName", "modName" })
             TrySetLegacyMetadataValue(modType, instance, memberName, name);
         foreach (var memberName in new[] { "Version", "version", "ModVersion", "modVersion" })
