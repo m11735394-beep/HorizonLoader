@@ -1108,46 +1108,12 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
     private string ResolveLegacyModAssetsFolder(Type modType, object instance, string modId)
     {
-        var modsRoot = GetLegacyTldModsDirectory();
-        if (_tldLoaderLoaderType is not null)
-        {
-            for (Type? current = _tldLoaderLoaderType; current is not null; current = current.BaseType)
-            {
-                foreach (var method in current.GetMethods(
-                    LegacyModMethodBindingFlags | BindingFlags.Static | BindingFlags.DeclaredOnly))
-                {
-                    if (!string.Equals(method.Name, "GetModAssetsFolder", StringComparison.Ordinal) ||
-                        method.ReturnType != typeof(string))
-                        continue;
-
-                    var parameters = method.GetParameters();
-                    if (parameters.Length != 1 || !parameters[0].ParameterType.IsInstanceOfType(instance))
-                        continue;
-
-                    try
-                    {
-                        var value = method.Invoke(method.IsStatic ? null : _tldLoaderLoaderInstance, new[] { instance }) as string;
-                        if (string.IsNullOrWhiteSpace(value))
-                            continue;
-
-                        var path = Path.IsPathRooted(value)
-                            ? value
-                            : Path.Combine(modsRoot, value);
-                        Directory.CreateDirectory(path);
-                        return Path.GetFullPath(path);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger?.LogDebug("HorizonLoader: TLDLoader.GetModAssetsFolder failed for " +
-                                          modId + ": " + UnwrapLegacyException(ex).Message);
-                    }
-                }
-            }
-        }
-
-        var fallback = Path.Combine(modsRoot, "Assets", SanitizeLegacyAssetFolderName(modId));
-        Directory.CreateDirectory(fallback);
-        return Path.GetFullPath(fallback);
+        var folder = Path.Combine(
+            GetLegacyTldModsDirectory(),
+            "Assets",
+            SanitizeLegacyAssetFolderName(modId));
+        Directory.CreateDirectory(folder);
+        return Path.GetFullPath(folder);
     }
 
     private int MirrorLegacyModAssets(string modFolder, string dllName, string modId, string destination)
@@ -1591,8 +1557,17 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             memberType.IsInstanceOfType(loaderInstance))
             return loaderInstance;
 
-        if (normalized == "mods" || normalized.EndsWith("mods", StringComparison.Ordinal))
+        if (normalized == "mods" || normalized == "loadedmods" ||
+            normalized.EndsWith("mods", StringComparison.Ordinal))
             return CreateCollectionForMember(memberType);
+
+        if (memberType == typeof(string) &&
+            (normalized.Contains("assetsfolder") || normalized.Contains("assetsdirectory")))
+            return Path.Combine(modsRoot, "Assets");
+
+        if (memberType == typeof(string) &&
+            (normalized.Contains("configfolder") || normalized.Contains("configdirectory")))
+            return Path.Combine(modsRoot, "Config");
 
         if (memberType == typeof(string) &&
             (normalized.Contains("modsfolder") ||
