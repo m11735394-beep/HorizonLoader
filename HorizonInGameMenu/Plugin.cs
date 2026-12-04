@@ -1450,14 +1450,14 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
         foreach (var memberName in new[] { "AssetsFolder", "AssetsDirectory", "assetsFolder", "assetsDirectory" })
         {
-            TrySetStringMember(loaderType, null, memberName, assetsRoot);
+            TrySetMember(loaderType, null, memberName, assetsRoot);
             if (loaderInstance is not null)
                 TrySetStringMember(loaderType, loaderInstance, memberName, assetsRoot);
         }
 
         foreach (var memberName in new[] { "ConfigFolder", "ConfigDirectory", "configFolder", "configDirectory" })
         {
-            TrySetStringMember(loaderType, null, memberName, configRoot);
+            TrySetMember(loaderType, null, memberName, configRoot);
             if (loaderInstance is not null)
                 TrySetStringMember(loaderType, loaderInstance, memberName, configRoot);
         }
@@ -2019,7 +2019,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         var roots = new[]
         {
             Path.Combine(modsRoot, "Assets", SanitizeLegacyAssetFolderName(
-                string.IsNullOrWhiteSpace(modId) ? "UnknownMod" : modId)),
+                string.IsNullOrWhiteSpace(modId) ? "UnknownMod" : (modId ?? "UnknownMod"))),
             Path.Combine(modsRoot, "Assets"),
             modsRoot,
             Path.Combine(Directory.GetParent(Paths.PluginPath)?.Parent?.FullName ?? string.Empty, "BepInEx", "plugins")
