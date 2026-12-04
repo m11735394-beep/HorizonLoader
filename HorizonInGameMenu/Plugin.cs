@@ -1218,6 +1218,13 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             File.Copy(sourceFile, targetFile, true);
             copiedBytes += info.Length;
             copiedFiles++;
+
+            if (IsLegacyAssetBundleFile(sourceFile))
+            {
+                var directTarget = Path.Combine(destinationRoot, Path.GetFileName(sourceFile));
+                if (!string.Equals(Path.GetFullPath(sourceFile), Path.GetFullPath(directTarget), StringComparison.OrdinalIgnoreCase))
+                    File.Copy(sourceFile, directTarget, true);
+            }
         }
 
         return copiedFiles;
@@ -1235,6 +1242,31 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             ".wav", ".ogg", ".mp3", ".bank", ".json", ".xml", ".txt",
             ".dat", ".bin", ".ttf", ".otf", ".prefab"
         }.Contains(extension, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static bool IsLegacyAssetBundleFile(string path)
+    {
+        var extension = Path.GetExtension(path);
+        if (extension.Equals(".unity3d", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".bundle", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".assetbundle", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        try
+        {
+            using var stream = File.OpenRead(path);
+            var signature = new byte[16];
+            var read = stream.Read(signature, 0, signature.Length);
+            var header = Encoding.ASCII.GetString(signature, 0, read);
+            return header.StartsWith("UnityFS", StringComparison.Ordinal) ||
+                   header.StartsWith("UnityRaw", StringComparison.Ordinal) ||
+                   header.StartsWith("UnityWeb", StringComparison.Ordinal) ||
+                   header.StartsWith("UnityArchive", StringComparison.Ordinal);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private static string SanitizeLegacyAssetFolderName(string value)
