@@ -1307,6 +1307,46 @@ def mirror_entry(candidate, filename, fallback, data, repository="", version="",
         temporary.replace(destination)
 
     is_zip = filename.lower().endswith(".zip")
+    model_urls = [url for url in candidate.get("modelUrls", []) if isinstance(url, str) and url]
+    if is_zip:
+        try:
+            with zipfile.ZipFile(io.BytesIO(data), "r") as archive:
+                extracted = 0
+                total_model_bytes = 0
+                for info in archive.infolist():
+                    if info.is_dir() or info.file_size <= 0 or info.file_size > 8 * 1024 * 1024:
+                        continue
+                    suffix = Path(info.filename).suffix.lower()
+                    if suffix not in {".obj", ".glb", ".fbx"}:
+                        continue
+                    # Prevent archive traversal and ignore nested model references with unsafe names.
+                    basename = safe_name(Path(info.filename.replace("\\\\", "/")).name)
+                    if not basename or basename in {".", ".."}:
+                        continue
+                    model_data = archive.read(info)
+                    if not model_data or len(model_data) != info.file_size:
+                        continue
+                    if suffix == ".obj" and not (b"\\nv " in model_data or model_data.lstrip().startswith(b"v ")):
+                        continue
+                    if suffix == ".glb" and not model_data.startswith(b"glTF"):
+                        continue
+                    if suffix == ".fbx" and b"FBX" not in model_data[:64]:
+                        continue
+                    if total_model_bytes + len(model_data) > 12 * 1024 * 1024:
+                        break
+                    model_name = f"{extracted + 1}-{basename}"
+                    model_relative = f"mods_mirror/{mod_id}/models/{model_name}"
+                    model_destination = ROOT / model_relative
+                    model_destination.parent.mkdir(parents=True, exist_ok=True)
+                    if not model_destination.exists() or model_destination.stat().st_size != len(model_data):
+                        model_destination.write_bytes(model_data)
+                    model_urls.append(f"{RAW}/{model_relative}")
+                    extracted += 1
+                    total_model_bytes += len(model_data)
+                    if extracted >= 3:
+                        break
+        except (zipfile.BadZipFile, OSError, RuntimeError) as error:
+            log(f"Model preview extraction skipped for {name}: {error}")
     name = candidate.get("name") or Path(filename).stem
     compatibility = str(candidate.get("compatibility") or candidate.get("supportedGameVersion") or "")
     legacy = bool(candidate.get("legacy")) or (
@@ -1356,7 +1396,7 @@ def mirror_entry(candidate, filename, fallback, data, repository="", version="",
             "imageUrl": candidate.get("imageUrl") or "",
         }],
         "screenshots": candidate.get("screenshots") if isinstance(candidate.get("screenshots"), list) else [],
-        "modelUrls": candidate.get("modelUrls") if isinstance(candidate.get("modelUrls"), list) else [],
+        "modelUrls": list(dict.fromkeys(model_urls)),
     }
 
 
@@ -1553,6 +1593,14 @@ def validate_catalog_entries(entries):
             if not any(str(tag).casefold() == "2023 legacy" for tag in tags):
                 raise ValueError(f"Legacy mod is missing the 2023 Legacy tag: {name}")
 
+        for model_url in entry.get("modelUrls", []) if isinstance(entry.get("modelUrls"), list) else []:
+            if not isinstance(model_url, str) or not model_url.startswith(RAW.rstrip("/") + "/"):
+                continue
+            model_relative = unquote(model_url[len(RAW.rstrip("/") + "/"):]).replace("\\\\", "/").lstrip("/")
+            model_path = ROOT / model_relative
+            if not model_path.is_file() or model_path.stat().st_size <= 0:
+                raise ValueError(f"Catalog model preview points to a missing/empty file: {name} ({model_relative})")
+
         mirror_name = safe_name(Path(urlparse(download).path).name)
         if mirror_name.lower() != filename.lower():
             raise ValueError(
@@ -1595,6 +1643,10 @@ def prune_orphan_mirror_files(entries):
             continue
         relative = unquote(download[len(mirror_prefix):]).replace("\\", "/").lstrip("/")
         expected.add(relative)
+        for model_url in entry.get("modelUrls", []) if isinstance(entry.get("modelUrls"), list) else []:
+            if isinstance(model_url, str) and model_url.startswith(mirror_prefix):
+                model_relative = unquote(model_url[len(mirror_prefix):]).replace("\\\\", "/").lstrip("/")
+                expected.add(model_relative)
 
     removed = 0
     for path in sorted(MIRROR_DIR.rglob("*"), reverse=True):
