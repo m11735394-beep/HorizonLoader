@@ -135,6 +135,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private object? _tldLoaderLoaderInstance;
     private AssetBundle? _tldLoaderCoreAssetBundle;
     private AssetBundle? _tldLoaderSettingsAssetBundle;
+    private GUISkin? _tldLoaderGuiSkin;
     private Assembly? _tldLoaderAssembly;
     private Type? _tldLoaderModType;
     private readonly List<LegacyTldModRuntime> _embeddedLegacyMods = new List<LegacyTldModRuntime>();
@@ -530,55 +531,74 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             var fullPath = string.Empty;
             try { fullPath = Path.GetFullPath(path); } catch { }
 
-            if (!string.IsNullOrWhiteSpace(fullPath) && _embeddedLegacyModDlls.Contains(fullPath))
-                continue;
+            var isEmbeddedMod = !string.IsNullOrWhiteSpace(fullPath) &&
+                                _embeddedLegacyModDlls.Contains(fullPath);
 
             var name = Path.GetFileNameWithoutExtension(path);
             if (string.IsNullOrWhiteSpace(name) || !seenNames.Add(name)) continue;
 
             string? latestStatusLine = null;
+            var latestStatusLineIndex = -1;
             var latestStatusSucceeded = false;
-            foreach (var line in lines)
+            for (var lineIndex = 0; lineIndex < lines.Count; lineIndex++)
             {
+                var line = lines[lineIndex];
                 if (line.IndexOf(name, StringComparison.OrdinalIgnoreCase) < 0)
                     continue;
 
-                // BepInEx emits the positive startup record as
-                // [Info : ...] ... started TLDLoader.Mod SpawnerTLD.Spawner ...
                 if (IsBepInExInfoLine(line))
                 {
                     if (IsLegacyModStartedInfoLine(line) ||
                         ContainsAny(line, "loaded", "loading complete", "initialized", "initialised", "registered", "success"))
                     {
                         latestStatusLine = line;
+                        latestStatusLineIndex = lineIndex;
                         latestStatusSucceeded = true;
                     }
 
-                    // An [Info] line can never be classified as a red error.
                     continue;
                 }
 
                 if (IsLegacyModFailureLine(line))
                 {
                     latestStatusLine = line;
+                    latestStatusLineIndex = lineIndex;
                     latestStatusSucceeded = false;
                 }
                 else if (ContainsAny(line, "loaded", "loading complete", "initialized", "initialised", "registered", "success"))
                 {
                     latestStatusLine = line;
+                    latestStatusLineIndex = lineIndex;
                     latestStatusSucceeded = true;
                 }
             }
 
+            // Embedded mods already have a startup toast; surface only a later
+            // runtime failure from the log, not a duplicate success.
+            if (isEmbeddedMod && (latestStatusLine is null || latestStatusSucceeded))
+                continue;
+
             if (latestStatusLine is not null && latestStatusSucceeded)
-                _pendingPluginToasts.Enqueue(new PluginStatusToast("✓ Запрацювало: " + name, FitToastDetail(latestStatusLine), true));
+            {
+                _pendingPluginToasts.Enqueue(new PluginStatusToast(
+                    "✓ Запрацювало: " + name,
+                    FitToastDetail(latestStatusLine),
+                    true));
+            }
             else if (latestStatusLine is not null)
-                _pendingPluginToasts.Enqueue(new PluginStatusToast("✕ Не запустився / Помилка: " + name, FitToastDetail(latestStatusLine), false));
+            {
+                _pendingPluginToasts.Enqueue(new PluginStatusToast(
+                    "✕ Помилка: " + name,
+                    FormatLegacyModFailureDetail(lines, latestStatusLineIndex),
+                    false));
+            }
             else
+            {
                 _pendingPluginToasts.Enqueue(new PluginStatusToast(
                     "⚠ Не підтверджено: " + name,
                     "Мод знайдений у Documents\\TheLongDrive\\Mods, але журнали не містять однозначного запису про його запуск.",
                     false, true));
+            }
         }
     }
 
@@ -949,27 +969,106 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     {
         var modFolder = Path.GetDirectoryName(dllPath) ?? GetLegacyTldModsDirectory();
         var assetsFolder = Path.Combine(modFolder, "Assets");
+        var assemblyName = modType.Assembly.GetName();
+        var fileId = Path.GetFileNameWithoutExtension(dllPath);
+
+        try { Directory.CreateDirectory(assetsFolder); }
+        catch (Exception ex)
+        {
+            _logger?.LogDebug("HorizonLoader: could not create legacy Assets folder: " + ex.Message);
+        }
+
+        var id = GetLegacyModMetadataValue(modType, "ID", "Id", "Guid", "GUID", "Identifier") ??
+                 assemblyName.Name ??
+                 fileId;
+        var name = GetLegacyModMetadataValue(modType, "Name", "ModName") ??
+                   modType.Assembly.GetCustomAttributes(typeof(AssemblyTitleAttribute), false)
+                       .OfType<AssemblyTitleAttribute>()
+                       .Select(attribute => attribute.Title)
+                       .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)) ??
+                   fileId;
+        var version = GetLegacyModMetadataValue(modType, "Version", "ModVersion") ??
+                      modType.Assembly.GetCustomAttributes(typeof(AssemblyInformationalVersionAttribute), false)
+                          .OfType<AssemblyInformationalVersionAttribute>()
+                          .Select(attribute => attribute.InformationalVersion)
+                          .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)) ??
+                      assemblyName.Version?.ToString() ??
+                      "1.0.0";
+        var author = GetLegacyModMetadataValue(modType, "Author", "Creator") ??
+                     modType.Assembly.GetCustomAttributes(typeof(AssemblyCompanyAttribute), false)
+                         .OfType<AssemblyCompanyAttribute>()
+                         .Select(attribute => attribute.Company)
+                         .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)) ??
+                     "Unknown";
+
+        foreach (var memberName in new[] { "ID", "Id", "id", "GUID", "Guid", "guid", "Identifier", "identifier" })
+            TrySetLegacyMetadataValue(modType, instance, memberName, id);
+        foreach (var memberName in new[] { "Name", "name", "ModName", "modName" })
+            TrySetLegacyMetadataValue(modType, instance, memberName, name);
+        foreach (var memberName in new[] { "Version", "version", "ModVersion", "modVersion" })
+            TrySetLegacyMetadataValue(modType, instance, memberName, version);
+        foreach (var memberName in new[] { "Author", "author", "Creator", "creator" })
+            TrySetLegacyMetadataValue(modType, instance, memberName, author);
 
         foreach (var memberName in new[]
         {
             "ModFolder", "ModPath", "ModDirectory", "Folder", "Path",
             "modFolder", "modPath", "modfolder", "modpath", "folder", "path"
         })
-        {
             TrySetStringMember(modType, instance, memberName, modFolder);
-        }
 
         foreach (var memberName in new[]
         {
             "AssetsPath", "AssetsFolder", "AssetsDirectory",
             "assetsPath", "assetsFolder", "assets"
         })
-        {
             TrySetStringMember(modType, instance, memberName, assetsFolder);
-        }
 
         EnsureLegacyMemberInitialized(modType, instance, "Settings", modFolder);
         EnsureLegacyMemberInitialized(modType, instance, "Config", modFolder);
+    }
+
+    private static string? GetLegacyModMetadataValue(Type modType, params string[] memberNames)
+    {
+        try
+        {
+            var attributes = modType.GetCustomAttributes(false)
+                .Cast<object>()
+                .Concat(modType.Assembly.GetCustomAttributes(false).Cast<object>());
+
+            foreach (var attribute in attributes)
+            {
+                foreach (var memberName in memberNames)
+                {
+                    var value = GetMemberValue(attribute.GetType(), attribute, memberName)?.ToString();
+                    if (!string.IsNullOrWhiteSpace(value))
+                        return value;
+                }
+            }
+        }
+        catch
+        {
+            // Type/assembly metadata is optional; use file and assembly names as fallbacks.
+        }
+
+        return null;
+    }
+
+    private static void TrySetLegacyMetadataValue(Type ownerType, object owner, string memberName, string value)
+    {
+        var memberType = GetMemberType(ownerType, memberName);
+        if (memberType == typeof(string))
+        {
+            TrySetMember(ownerType, owner, memberName, value);
+        }
+        else if (memberType == typeof(Version) && Version.TryParse(value, out var parsedVersion))
+        {
+            TrySetMember(ownerType, owner, memberName, parsedVersion);
+        }
+        else if (memberType == typeof(Guid) && Guid.TryParse(value, out var parsedGuid))
+        {
+            TrySetMember(ownerType, owner, memberName, parsedGuid);
+        }
     }
 
     private void AddLegacyModToLoader(object instance)
@@ -1032,18 +1131,57 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private void PrepareLegacyLoaderConfiguration(
         Type loaderType,
         string modsRoot,
-        string coreAssetBundlePath)
+        string coreAssetBundlePath,
+        object? loaderInstance = null)
     {
-        var modsFolderSet = TrySetMember(loaderType, null, "ModsFolder", modsRoot);
+        var modsFolderSet = false;
+        foreach (var memberName in new[]
+        {
+            "ModsFolder", "ModsDirectory", "ModFolder", "modsFolder", "modsDirectory"
+        })
+        {
+            if (GetMemberType(loaderType, memberName) == typeof(string))
+                modsFolderSet |= TrySetMember(loaderType, null, memberName, modsRoot);
+
+            if (loaderInstance is not null && GetMemberType(loaderType, memberName) == typeof(string))
+                TrySetMember(loaderType, loaderInstance, memberName, modsRoot);
+        }
+
         var modsCollection = EnsureModsCollection(loaderType, null);
         var settingsReady = EnsureLegacyMemberInitialized(loaderType, null, "Settings", modsRoot);
         var configReady = EnsureLegacyMemberInitialized(loaderType, null, "Config", modsRoot);
 
-        if (!modsFolderSet)
+        if (loaderInstance is not null)
+        {
+            EnsureModsCollection(loaderType, loaderInstance);
+            EnsureLegacyMemberInitialized(loaderType, loaderInstance, "Settings", modsRoot);
+            EnsureLegacyMemberInitialized(loaderType, loaderInstance, "Config", modsRoot);
+            TrySetMember(loaderType, null, "Instance", loaderInstance);
+            TrySetMember(loaderType, loaderInstance, "Instance", loaderInstance);
+        }
+
+        var skin = ResolveTldLoaderGuiSkin();
+        if (skin is not null)
+        {
+            foreach (var memberName in new[] { "Skin", "GUISkin", "GuiSkin", "skin", "guiSkin" })
+            {
+                var memberType = GetMemberType(loaderType, memberName);
+                if (memberType is null || !memberType.IsAssignableFrom(skin.GetType()))
+                    continue;
+
+                if (GetMemberValue(loaderType, null, memberName) is null)
+                    TrySetMember(loaderType, null, memberName, skin);
+                if (loaderInstance is not null && GetMemberValue(loaderType, loaderInstance, memberName) is null)
+                    TrySetMember(loaderType, loaderInstance, memberName, skin);
+            }
+        }
+
+        InitializeTldLoaderStaticFields(loaderType, modsRoot, loaderInstance, skin);
+
+        if (!modsFolderSet && loaderInstance is null)
         {
             _logger?.LogWarning(
-                "HorizonLoader: TLDLoader.ModLoader.ModsFolder was not writable as a static member; " +
-                "the instance will be populated after the host component is created.");
+                "HorizonLoader: TLDLoader.ModLoader.ModsFolder will be filled on its created loader instance.");
         }
 
         if (modsCollection is null)
@@ -1055,11 +1193,151 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         _logger?.LogInfo(
             "HorizonLoader: TLDLoader bootstrap configuration prepared. " +
             "ModsFolder=" + modsRoot +
-            "; Mods=" +
-            (modsCollection is null ? "null" : "initialized") +
+            "; Mods=" + (modsCollection is null ? "null" : "initialized") +
+            "; Skin=" + (skin is null ? "GUI skin unavailable" : skin.name) +
+            "; Instance=" + (loaderInstance is null ? "pending host" : "set") +
             "; Settings=" + (settingsReady ? "initialized" : "not exposed") +
             "; Config=" + (configReady ? "initialized" : "not exposed") +
             "; core=" + (File.Exists(coreAssetBundlePath) ? coreAssetBundlePath : "missing"));
+    }
+
+    private GUISkin? ResolveTldLoaderGuiSkin()
+    {
+        if (_tldLoaderGuiSkin is not null)
+            return _tldLoaderGuiSkin;
+
+        foreach (var bundle in new[] { _tldLoaderCoreAssetBundle, _tldLoaderSettingsAssetBundle })
+        {
+            if (bundle is null)
+                continue;
+
+            try
+            {
+                var skins = bundle.LoadAllAssets().OfType<GUISkin>().ToArray();
+                _tldLoaderGuiSkin = skins.FirstOrDefault(skin =>
+                                        skin.name.IndexOf("tld", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                        skin.name.IndexOf("loader", StringComparison.OrdinalIgnoreCase) >= 0) ??
+                                    skins.FirstOrDefault();
+                if (_tldLoaderGuiSkin is not null)
+                    return _tldLoaderGuiSkin;
+            }
+            catch
+            {
+                // Some legacy bundles contain no GUISkin asset.
+            }
+        }
+
+        try { _tldLoaderGuiSkin = GUI.skin; }
+        catch { }
+
+        return _tldLoaderGuiSkin;
+    }
+
+    private static void InitializeTldLoaderStaticFields(
+        Type loaderType,
+        string modsRoot,
+        object? loaderInstance,
+        GUISkin? skin)
+    {
+        const BindingFlags flags = BindingFlags.Static | BindingFlags.Public |
+                                   BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+
+        for (var current = loaderType; current is not null; current = current.BaseType)
+        {
+            foreach (var field in current.GetFields(flags))
+            {
+                if (field.IsLiteral || field.IsInitOnly)
+                    continue;
+
+                try
+                {
+                    if (field.GetValue(null) is not null)
+                        continue;
+
+                    var value = CreateTldLoaderStaticMemberValue(
+                        field.Name, field.FieldType, modsRoot, loaderInstance, skin);
+                    if (value is not null && field.FieldType.IsInstanceOfType(value))
+                        field.SetValue(null, value);
+                }
+                catch
+                {
+                    // Private TLDLoader fields vary across legacy versions.
+                }
+            }
+
+            foreach (var property in current.GetProperties(flags))
+            {
+                var getter = property.GetGetMethod(true);
+                var setter = property.GetSetMethod(true);
+                if (getter?.IsStatic != true || setter?.IsStatic != true)
+                    continue;
+
+                try
+                {
+                    if (getter.Invoke(null, null) is not null)
+                        continue;
+
+                    var value = CreateTldLoaderStaticMemberValue(
+                        property.Name, property.PropertyType, modsRoot, loaderInstance, skin);
+                    if (value is not null && property.PropertyType.IsInstanceOfType(value))
+                        setter.Invoke(null, new[] { value });
+                }
+                catch
+                {
+                    // A version-specific or read-only property is optional.
+                }
+            }
+        }
+    }
+
+    private static object? CreateTldLoaderStaticMemberValue(
+        string memberName,
+        Type memberType,
+        string modsRoot,
+        object? loaderInstance,
+        GUISkin? skin)
+    {
+        var normalized = memberName.TrimStart('_').Trim('<', '>').ToLowerInvariant();
+
+        if (normalized.Contains("skin") &&
+            skin is not null &&
+            memberType.IsAssignableFrom(skin.GetType()))
+            return skin;
+
+        if (normalized.Contains("instance") &&
+            loaderInstance is not null &&
+            memberType.IsInstanceOfType(loaderInstance))
+            return loaderInstance;
+
+        if (normalized == "mods" || normalized.EndsWith("mods", StringComparison.Ordinal))
+            return CreateCollectionForMember(memberType);
+
+        if (memberType == typeof(string) &&
+            (normalized.Contains("modsfolder") ||
+             normalized.Contains("moddirectory") ||
+             normalized == "modfolder"))
+            return modsRoot;
+
+        if (normalized.Contains("settings") || normalized.Contains("config"))
+        {
+            var collection = CreateCollectionForMember(memberType);
+            if (collection is not null)
+                return collection;
+
+            if (typeof(ScriptableObject).IsAssignableFrom(memberType))
+            {
+                try { return ScriptableObject.CreateInstance(memberType); }
+                catch { return null; }
+            }
+
+            if (!memberType.IsAbstract && !memberType.IsInterface)
+            {
+                try { return Activator.CreateInstance(memberType, true); }
+                catch { }
+            }
+        }
+
+        return null;
     }
 
     private void LoadTldLoaderAssetBundles()
@@ -1146,13 +1424,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             if (component is null)
                 return null;
 
-            // Awake may already have run, so also populate instance members.
-            TrySetMember(loaderType, component, "ModsFolder", modsRoot);
-            EnsureModsCollection(loaderType, component);
-            EnsureLegacyMemberInitialized(loaderType, component, "Settings", modsRoot);
-            EnsureLegacyMemberInitialized(loaderType, component, "Config", modsRoot);
-            TrySetMember(loaderType, null, "Instance", component);
-            TrySetMember(loaderType, component, "Instance", component);
+            // Populate state while the new host is inactive, before SetActive
+            // dispatches Unity's Awake/OnEnable callbacks.
+            PrepareLegacyLoaderConfiguration(loaderType, modsRoot, coreAssetBundlePath, component);
             _tldLoaderLoaderType = loaderType;
             _tldLoaderLoaderInstance = component;
             if (existingHost is not null && !existingHost.activeSelf)
@@ -1174,11 +1448,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         try
         {
             var instance = Activator.CreateInstance(loaderType);
-            TrySetMember(loaderType, instance, "ModsFolder", modsRoot);
-            EnsureModsCollection(loaderType, instance);
-            EnsureLegacyMemberInitialized(loaderType, instance, "Settings", modsRoot);
-            EnsureLegacyMemberInitialized(loaderType, instance, "Config", modsRoot);
-            TrySetMember(loaderType, null, "Instance", instance);
+            if (instance is not null)
+                PrepareLegacyLoaderConfiguration(loaderType, modsRoot, coreAssetBundlePath, instance);
             _tldLoaderLoaderType = loaderType;
             _tldLoaderLoaderInstance = instance;
             InvokeExplicitLoaderInitializer(loaderType, instance);
@@ -1286,10 +1557,10 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
                 try
                 {
-                    // Static state must be ready BEFORE AddComponent triggers
-                    // TLDLoader.ModLoader.Awake().
-                    PrepareLegacyLoaderConfiguration(loaderType, modsRoot, coreAssetBundlePath);
+                    // Load the core bundle (including any GUI skin) before
+                    // preparing static fields and adding the TLDLoader host.
                     LoadTldLoaderAssetBundles();
+                    PrepareLegacyLoaderConfiguration(loaderType, modsRoot, coreAssetBundlePath);
 
                     var loaderInstance = CreateLegacyLoaderHost(loaderType, modsRoot, coreAssetBundlePath);
                     if (loaderInstance is null)
@@ -1826,6 +2097,118 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         return normalized.Length <= 110 ? normalized : normalized.Substring(0, 107) + "...";
     }
 
+    private static string FormatLegacyModFailureDetail(List<string> lines, int lineIndex)
+    {
+        if (lineIndex < 0 || lineIndex >= lines.Count)
+            return "Мод викинув виняток. Перевір LogOutput.log.";
+
+        var header = lines[lineIndex] ?? string.Empty;
+        var threwAt = header.IndexOf("threw from ", StringComparison.OrdinalIgnoreCase);
+        if (threwAt < 0)
+            return FitToastDetail(header);
+
+        var methodStart = threwAt + "threw from ".Length;
+        var methodEnd = header.Length;
+        for (var i = methodStart; i < header.Length; i++)
+        {
+            if (header[i] == '.' || header[i] == ':')
+            {
+                methodEnd = i;
+                break;
+            }
+        }
+
+        var methodName = header.Substring(methodStart, Math.Max(0, methodEnd - methodStart)).Trim();
+        if (string.IsNullOrWhiteSpace(methodName))
+            methodName = "Lifecycle";
+
+        var exceptionLine = methodEnd < header.Length
+            ? header.Substring(methodEnd + 1).Trim()
+            : string.Empty;
+        string? firstStackFrame = null;
+        string? firstAnyStackFrame = null;
+
+        var end = Math.Min(lines.Count, lineIndex + 12);
+        for (var i = lineIndex + 1; i < end; i++)
+        {
+            var candidate = (lines[i] ?? string.Empty).Trim();
+            if (candidate.Length == 0)
+                continue;
+
+            if (candidate.IndexOf("[Error", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                candidate.IndexOf("[Fatal", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                candidate.IndexOf("[Info", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                candidate.IndexOf("[Warning", StringComparison.OrdinalIgnoreCase) >= 0)
+                break;
+
+            if (exceptionLine.IndexOf("Exception", StringComparison.OrdinalIgnoreCase) < 0 &&
+                candidate.IndexOf("Exception", StringComparison.OrdinalIgnoreCase) >= 0)
+                exceptionLine = candidate;
+
+            var frame = ExtractLegacyStackFrame(candidate);
+            if (frame is null)
+                continue;
+
+            if (firstAnyStackFrame is null)
+                firstAnyStackFrame = frame;
+
+            if (frame.IndexOf("HorizonLoader", StringComparison.OrdinalIgnoreCase) < 0 &&
+                frame.IndexOf("HorizonCore", StringComparison.OrdinalIgnoreCase) < 0 &&
+                frame.IndexOf("TLDLoader", StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                firstStackFrame = frame;
+                break;
+            }
+        }
+
+        var exceptionType = ExtractLegacyExceptionType(exceptionLine);
+        var stackLocation = firstStackFrame ?? firstAnyStackFrame;
+        if (!string.IsNullOrWhiteSpace(stackLocation))
+            return FitToastDetail(methodName + ": " + exceptionType + " у " + stackLocation);
+
+        var messageStart = exceptionLine.IndexOf(':');
+        var exceptionMessage = messageStart >= 0
+            ? exceptionLine.Substring(messageStart + 1).Trim()
+            : string.Empty;
+        if (exceptionMessage.Length > 0)
+            return FitToastDetail(methodName + ": " + exceptionType + " — " + exceptionMessage);
+
+        return FitToastDetail(methodName + ": " + exceptionType);
+    }
+
+    private static string ExtractLegacyExceptionType(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return "Exception";
+
+        var trimmed = value.Trim();
+        var separator = trimmed.IndexOfAny(new[] { ':', ' ', '\t' });
+        var token = separator >= 0 ? trimmed.Substring(0, separator) : trimmed;
+        var lastDot = token.LastIndexOf('.');
+        var shortName = lastDot >= 0 ? token.Substring(lastDot + 1) : token;
+        return shortName.IndexOf("Exception", StringComparison.OrdinalIgnoreCase) >= 0
+            ? shortName
+            : "Exception";
+    }
+
+    private static string? ExtractLegacyStackFrame(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+
+        var at = value.IndexOf("at ", StringComparison.Ordinal);
+        if (at < 0)
+            return null;
+
+        var frame = value.Substring(at + 3).Trim();
+        var parenthesis = frame.IndexOf('(');
+        if (parenthesis >= 0)
+            frame = frame.Substring(0, parenthesis);
+
+        frame = frame.Trim().TrimEnd(',', ';');
+        return frame.Length == 0 ? null : frame;
+    }
+
     private void UpdatePluginToastQueue()
     {
         for (var i = _activePluginToasts.Count - 1; i >= 0; i--)
@@ -2048,7 +2431,22 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     private void OnGUI()
     {
         if (!_horizonCoreRuntimeDetected)
+        {
+            // GUI.skin can become available only once Unity enters OnGUI.
+            // Retry setup before the first legacy mod OnGUI callback.
+            if (_tldLoaderLoaderType is not null && _tldLoaderGuiSkin is null)
+            {
+                var modsRoot = GetLegacyTldModsDirectory();
+                var corePath = Path.Combine(Application.dataPath, "Managed", "TLDLoader_Core", "core.unity3d");
+                PrepareLegacyLoaderConfiguration(
+                    _tldLoaderLoaderType,
+                    modsRoot,
+                    corePath,
+                    _tldLoaderLoaderInstance);
+            }
+
             OnGUIEmbeddedLegacyMods();
+        }
 
         if (!_isOpen && _activePluginToasts.Count == 0)
             return;
