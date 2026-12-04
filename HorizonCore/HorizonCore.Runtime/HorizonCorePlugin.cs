@@ -28,6 +28,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private AssetBundle? _legacySettingsAssetBundle;
     private GUISkin? _legacyGuiSkin;
     private bool _legacyStarted;
+    private float _legacyGuiReadyAt;
 
     private string GameRoot =>
         Directory.GetParent(Application.dataPath)?.FullName ?? AppDomain.CurrentDomain.BaseDirectory;
@@ -105,7 +106,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             var mod = _legacyMods[i];
             InvokeLegacyIntActions(mod.OnLevelWasLoadedActions, mod, scene.buildIndex, "OnLevelWasLoaded");
             InvokeLegacyActions(mod.OnSceneLoadedActions, mod, "OnSceneLoaded");
-            if (scene.buildIndex == 0 || (scene.name ?? string.Empty).Contains("Menu", StringComparison.OrdinalIgnoreCase))
+            if (scene.buildIndex == 0 || (scene.name ?? string.Empty).IndexOf("Menu", StringComparison.OrdinalIgnoreCase) >= 0)
                 InvokeLegacyActions(mod.OnMenuLoadActions, mod, "OnMenuLoad");
         }
     }
