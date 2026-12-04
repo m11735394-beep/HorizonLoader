@@ -1367,7 +1367,7 @@ def normalize_mod_key(value):
         value = value[:-9]
     if Path(value).suffix.lower() in (EXTENSIONS | {".exe", ".7z", ".rar"}):
         value = Path(value).stem
-    value = re.sub(r"\s*[\(\[]\s*(?:20\d{2}\s*(?:legacy)?|legacy)\s*[\)\]]\s*$", "", value, flags=re.I)
+    value = re.sub(r"\s*[\(\[]\s*(?:20\d{2}\s*(?:legacy|test|beta)?|legacy|test|beta)\s*[\)\]]\s*$", "", value, flags=re.I)
     value = re.sub(r"\s*[\(\[]\s*v?(?:version[\s_-]*)?\d+(?:[._-]\d+){1,4}(?:[-+][a-z0-9.-]+)?\s*[\)\]]\s*$", "", value, flags=re.I)
     value = re.sub(r"(?:[\s_-]+)v?(?:version[\s_-]*)?\d+(?:[._-]\d+){1,4}(?:[-+][a-z0-9.-]+)?$", "", value, flags=re.I)
     return re.sub(r"[^a-z0-9]+", "", value.casefold())
@@ -1511,6 +1511,16 @@ def attach_release_history(entries):
         if releases:
             releases.sort(key=lambda r: (r.get("releaseDate") or "", r.get("version") or ""), reverse=True)
             primary["releases"] = releases
+        # Preserve all distinct media/model references from the version records.
+        primary["modelUrls"] = list(dict.fromkeys(
+            url for item in group for url in (item.get("modelUrls") if isinstance(item.get("modelUrls"), list) else [])
+            if isinstance(url, str) and url
+        ))
+        primary["screenshots"] = list(dict.fromkeys(
+            url for item in group for url in (item.get("screenshots") if isinstance(item.get("screenshots"), list) else [])
+            if isinstance(url, str) and url
+        ))
+        if releases:
             primary["version"] = releases[0].get("version") or primary.get("version") or "latest"
             primary["downloadUrl"] = releases[0].get("downloadUrl") or primary.get("downloadUrl")
             primary["fallbackUrl"] = releases[0].get("fallbackUrl") or primary.get("fallbackUrl")
