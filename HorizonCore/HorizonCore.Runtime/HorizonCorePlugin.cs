@@ -164,7 +164,6 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         if (Time.unscaledTime < _legacyGuiReadyAt ||
             !activeScene.IsValid() ||
             !activeScene.isLoaded ||
-            Camera.main is null ||
             Event.current is null)
             return;
 
@@ -180,7 +179,42 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         }
 
         for (var i = 0; i < _legacyMods.Count; i++)
-            InvokeLegacyActions(_legacyMods[i].OnGUIActions, _legacyMods[i], "OnGUI");
+        {
+            var mod = _legacyMods[i];
+            var previousDepth = GUI.depth;
+            var previousMatrix = GUI.matrix;
+            var previousColor = GUI.color;
+            var previousBackground = GUI.backgroundColor;
+            var previousContent = GUI.contentColor;
+            var previousSkin = GUI.skin;
+
+            try
+            {
+                GUI.depth = 0;
+                GUI.matrix = Matrix4x4.identity;
+
+                if (HasUsableLegacyGuiSkin(_legacyGuiSkin))
+                    GUI.skin = _legacyGuiSkin!;
+
+                InvokeLegacyActions(mod.OnGUIActions, mod, "OnGUI");
+            }
+            catch (Exception ex)
+            {
+                // Keep the per-mod isolation even if state capture/rendering itself fails.
+                Logger.LogDebug(
+                    "HorizonCore: isolated legacy OnGUI state handling failed for " +
+                    mod.TypeName + ": " + Unwrap(ex).Message);
+            }
+            finally
+            {
+                try { GUI.skin = previousSkin; } catch { }
+                GUI.depth = previousDepth;
+                GUI.matrix = previousMatrix;
+                GUI.color = previousColor;
+                GUI.backgroundColor = previousBackground;
+                GUI.contentColor = previousContent;
+            }
+        }
     }
 
     private void OnLegacySceneLoaded(Scene scene, LoadSceneMode mode)
@@ -1391,6 +1425,20 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             InvokeLegacyActions(_legacyMods[i].OnSaveActions, _legacyMods[i], "OnSave");
     }
 
+    private static bool HasUsableLegacyGuiSkin(GUISkin? skin)
+    {
+        try
+        {
+            return skin != null &&
+                   skin.verticalScrollbar != null &&
+                   skin.verticalScrollbarThumb != null;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     private static bool IsLegacyModType(Type type)
     {
         for (var current = type; current is not null; current = current.BaseType)
@@ -2242,10 +2290,6 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
     private void InvokeLegacyActions(IEnumerable<Action> actions, LegacyModRuntime mod, string name)
     {
-        if (string.Equals(name, "OnGUI", StringComparison.OrdinalIgnoreCase) &&
-            _legacyGuiErrorKeys.Contains(mod.AssemblyName + "|" + mod.TypeName + "|OnGUI"))
-            return;
-
         foreach (var action in actions)
             InvokeLegacyAction(mod, action, name);
     }
