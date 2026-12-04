@@ -30,6 +30,7 @@ MAX_BYTES = 25 * 1024 * 1024
 MAX_JSON = 20 * 1024 * 1024
 MAX_REPOS = 140
 MAX_MIRRORS = 400
+MAX_ASSETS_PER_REPOSITORY = 20
 RETRIES = 2
 HTTP_TIMEOUT_SECONDS = 15
 FILE_TIMEOUT_SECONDS = 15
@@ -1808,6 +1809,10 @@ def commit_changes():
         log("No changes to commit.")
         return
     subprocess.run(["git", "commit", "-m", "chore: sync first-party mods mirror"], cwd=ROOT, check=True)
+    # Code commits can land while the mirror job is downloading assets. Rebase
+    # the generated catalog onto the newest main before publishing it.
+    subprocess.run(["git", "fetch", "origin", "main"], cwd=ROOT, check=True)
+    subprocess.run(["git", "rebase", "origin/main"], cwd=ROOT, check=True)
     subprocess.run(["git", "push", "origin", "HEAD:main"], cwd=ROOT, check=True)
     log("Pushed catalog.json and mods_mirror/ to main.")
 
