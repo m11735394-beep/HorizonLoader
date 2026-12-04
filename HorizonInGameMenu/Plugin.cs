@@ -744,11 +744,29 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             if (string.IsNullOrWhiteSpace(name))
                 return null;
 
-            foreach (var directory in _legacyModAssemblyDirectories)
+            var searchRoots = _legacyModAssemblyDirectories
+                .Concat(new[]
+                {
+                    GetLegacyTldModsDirectory(),
+                    Path.Combine(Directory.GetParent(Paths.PluginPath)?.Parent?.FullName ?? string.Empty, "BepInEx", "plugins"),
+                    Path.Combine(Application.dataPath, "Managed")
+                })
+                .Where(Directory.Exists)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            foreach (var directory in searchRoots)
             {
                 var candidate = Path.Combine(directory, name + ".dll");
                 if (File.Exists(candidate))
                     return Assembly.LoadFrom(candidate);
+
+                var recursive = Directory.EnumerateFiles(
+                    directory,
+                    name + ".dll",
+                    SearchOption.AllDirectories).FirstOrDefault();
+                if (!string.IsNullOrWhiteSpace(recursive))
+                    return Assembly.LoadFrom(recursive);
             }
         }
         catch (Exception ex)
@@ -2371,11 +2389,11 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     Assembly assembly;
                     var loadedThroughEmulator = ShouldUseLegacyCompatibilityEmulator();
                     var rewrittenReferenceCount = 0;
+                    RegisterLegacyModDependencyDirectory(fullPath);
                     try
                     {
                         if (loadedThroughEmulator)
                         {
-                            RegisterLegacyModDependencyDirectory(fullPath);
                             var sourceBytes = File.ReadAllBytes(fullPath);
                             var translatedBytes = LegacyEmulator.RewriteAssembly(
                                 sourceBytes,
