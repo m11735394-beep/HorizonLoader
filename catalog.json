@@ -4986,15 +4986,15 @@
   {
     "id": "m-ultitool-v4-0-0",
     "name": "M-ultiTool",
-    "version": "v4.0.0",
+    "version": "v4.0.1",
     "author": "M-",
     "description": "Vehicle/item spawner, gameplay customisation and mod development tools\n\nOpen using F1 by default, this can be rebound via the pause menu or mod settings (top left of UI)\n\nFormerly SpawnerTLD - Same great mod, just with a new name and some fresh features",
     "category": "Cheats",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M-ultiTool.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-ultitool-v4-0-0/M-ultiTool_v4.0.0.zip",
-    "fallbackUrl": "https://github.com/OfficiallyM/M-ultiTool/releases/download/v4.0.0/M-ultiTool_v4.0.0.zip",
+    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-ultitool-v4-0-0/M-ultiTool_v4.0.1.zip",
+    "fallbackUrl": "https://github.com/OfficiallyM/M-ultiTool/releases/download/v4.0.1/M-ultiTool_v4.0.1.zip",
     "sourceUrl": "https://github.com/OfficiallyM/M-ultiTool",
-    "fileName": "M-ultiTool_v4.0.0.zip",
+    "fileName": "M-ultiTool_v4.0.1.zip",
     "installPath": "",
     "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
@@ -5002,52 +5002,36 @@
     "tags": [
       "2023 Legacy"
     ],
-    "fileSize": 597291,
+    "fileSize": 597844,
     "isVerifiedCompatibility": true,
     "isLiveDiscovery": true,
     "releases": [
+      {
+        "version": "v4.0.1",
+        "releaseDate": "2025-04-08T22:00:22Z",
+        "fileSize": 597844,
+        "supportedGameVersion": "2023 Legacy",
+        "compatibility": "2023 Legacy",
+        "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-ultitool-v4-0-0/M-ultiTool_v4.0.1.zip",
+        "fallbackUrl": "https://github.com/OfficiallyM/M-ultiTool/releases/download/v4.0.1/M-ultiTool_v4.0.1.zip",
+        "fileName": "M-ultiTool_v4.0.1.zip",
+        "installMode": "ModsFolder",
+        "sourceUrl": "https://github.com/OfficiallyM/M-ultiTool",
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M-ultiTool.png"
+      },
       {
         "version": "v4.0.0",
         "releaseDate": "2025-04-07T19:23:56Z",
         "fileSize": 597291,
         "supportedGameVersion": "2023 Legacy",
         "compatibility": "2023 Legacy",
-        "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-ultitool-v4-0-0/M-ultiTool_v4.0.0.zip",
+        "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-ultitool-v4-0-0-5e4edbe5/M-ultiTool_v4.0.0.zip",
         "fallbackUrl": "https://github.com/OfficiallyM/M-ultiTool/releases/download/v4.0.0/M-ultiTool_v4.0.0.zip",
         "fileName": "M-ultiTool_v4.0.0.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://github.com/OfficiallyM/M-ultiTool",
         "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M-ultiTool.png"
-      }
-    ],
-    "screenshots": [],
-    "modelUrls": []
-  },
-  {
-    "id": "m-ultitool-2023-legacy",
-    "name": "M-ultiTool (2023 Legacy)",
-    "version": "SpawnerTLD 2.5.0",
-    "author": "M-",
-    "description": "Класичний M-/SpawnerTLD для TLDLoader 2023: відкриває меню спавну автомобілів і предметів. За замовчуванням меню відкривається клавішею F1; прив'язку можна змінити в меню паузи.",
-    "category": "LEGACY",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/spawneresc.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-ultitool-2023-legacy/SpawnerTLD.dll",
-    "fallbackUrl": "",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/WorkshopDatabase8.6/Workshop",
-    "fileName": "SpawnerTLD.dll",
-    "installPath": "",
-    "installMode": "ModsFolder",
-    "supportedGameVersion": "2023 Legacy",
-    "compatibility": "2023 Legacy",
-    "tags": [
-      "2023 Legacy",
-      "Спавнер",
-      "Утиліти"
-    ],
-    "fileSize": 39424,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": false,
-    "releases": [
+      },
       {
         "version": "SpawnerTLD 2.5.0",
         "releaseDate": null,
@@ -5061,42 +5045,9 @@
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/WorkshopDatabase8.6/Workshop",
         "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/spawneresc.png"
       }
-    ]
-  },
-  {
-    "id": "m-ultitool-2024-test",
-    "name": "M-ultiTool (2024 Test)",
-    "version": "v4.0.1",
-    "author": "M-",
-    "description": "Current M-ultiTool v4 test asset retained as an explicit curated release because the upstream repository no longer exposes the historical release tree used by the mirror.",
-    "category": "Cheats",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M-ultiTool.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-ultitool-v3-0-2/M-ultiTool_v4.0.1.zip",
-    "fallbackUrl": "https://github.com/OfficiallyM/M-ultiTool/releases/download/v4.0.1/M-ultiTool_v4.0.1.zip",
-    "sourceUrl": "https://github.com/OfficiallyM/M-ultiTool",
-    "fileName": "M-ultiTool_v4.0.1.zip",
-    "installPath": "",
-    "installMode": "GameRoot",
-    "supportedGameVersion": "V2024.11.26b_test",
-    "fileSize": 597844,
-    "isVerifiedCompatibility": true,
-    "isLiveDiscovery": false,
-    "releases": [
-      {
-        "version": "v4.0.1",
-        "releaseDate": null,
-        "fileSize": 597844,
-        "supportedGameVersion": "V2024.11.26b_test",
-        "compatibility": "",
-        "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-ultitool-v3-0-2/M-ultiTool_v4.0.1.zip",
-        "fallbackUrl": "https://github.com/OfficiallyM/M-ultiTool/releases/download/v4.0.1/M-ultiTool_v4.0.1.zip",
-        "fileName": "M-ultiTool_v4.0.1.zip",
-        "installMode": "GameRoot",
-        "sourceUrl": "https://github.com/OfficiallyM/M-ultiTool",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M-ultiTool.png"
-      }
     ],
-    "compatibility": null
+    "screenshots": [],
+    "modelUrls": []
   },
   {
     "id": "runden-bucketvisiblefluid",
