@@ -310,10 +310,17 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             LoadLegacyAssetBundles();
             _legacyLoaderInstance = CreateLegacyLoaderHost(_legacyLoaderType, LegacyModsRoot);
 
-            var dlls = Directory.EnumerateFiles(
+            var legacyScanRoots = new[]
+            {
                 LegacyModsRoot,
-                "*.dll",
-                SearchOption.AllDirectories)
+                Path.Combine(GameRoot, "BepInEx", "plugins"),
+                HorizonPluginsRoot
+            };
+
+            var dlls = legacyScanRoots
+                .Where(Directory.Exists)
+                .SelectMany(root => Directory.EnumerateFiles(root, "*.dll", SearchOption.AllDirectories))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Where(path => !Path.GetFileName(path).Equals("TLDLoader.dll", StringComparison.OrdinalIgnoreCase))
                 .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
                 .ToArray();

@@ -305,7 +305,7 @@ internal sealed class EmergencyRecoveryWindow : Window
 
             _status.Text = $"Завантажую {update.LatestVersion}...";
             var staging = await service.DownloadAndStageLauncherUpdateAsync(update);
-            service.StartRobocopyLauncherUpdate(staging);
+            service.StartLauncherUpdate(staging);
             _status.Text = "Файли скопійовано. HorizonLoader автоматично перезапускається з оновленої папки.";
             _completion.TrySetResult(true);
             await Task.Delay(500);

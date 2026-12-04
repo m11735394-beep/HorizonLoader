@@ -3097,6 +3097,9 @@ public sealed class ModService
             preferCurrentRelease);
         mod.DownloadUrl = downloadUrl;
 
+        if (IsCatalogForcedLegacyMod(mod))
+            mod.InstallMode = "ModsFolder";
+
         if (AppConfig.IsLegacyGameVersion(mod.SupportedGameVersion) && !allowLegacy)
             throw new InvalidOperationException($"The mod \"{mod.Name}\" is marked {AppConfig.LegacyBuild} and is not safe for {AppConfig.CurrentTestBuild}.");
 
@@ -3167,10 +3170,11 @@ public sealed class ModService
                 {
                     mod.DownloadStatus = mod.Language == "EN" ? "Extracting archive..." : "Розпакування архіву...";
                     mod.HasKnownDownloadSize = false;
-                    if (!IsEmbeddedTldLoaderMod(mod))
-                        mod.InstallMode = "GameRoot";
-                    else
+                    var archiveReferences = GetArchiveAssemblyReferences(temp);
+                    if (IsCatalogForcedLegacyMod(mod) || archiveReferences.TldLoader)
                         mod.InstallMode = "ModsFolder";
+                    else
+                        mod.InstallMode = "GameRoot";
                     mod.InstallPath = string.Empty;
                     if (!mod.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
                     {
@@ -3497,19 +3501,16 @@ public sealed class ModService
         var references = GetArchiveAssemblyReferences(archivePath);
         var packageFolder = GetArchivePackageFolderName(mod);
 
-        // The current BepInEx target and an explicit plugins path always win.
+        // HARD RULE: legacy catalog metadata / ModsFolder or a TLDLoader reference
+        // always installs into Documents\TheLongDrive\Mods, even when BepInEx
+        // is installed or the selected target mode points at BepInEx.
+        if (IsCatalogForcedLegacyMod(mod) || references.TldLoader)
+            return Path.Combine(AppConfig.DocumentsModsPath, packageFolder);
+
         if (IsBepInExInstallTarget(fullGamePath, modsPath, targetGameVersion) ||
             references.BepInEx)
         {
             return Path.Combine(fullGamePath, "BepInEx", "plugins", packageFolder);
-        }
-
-        // Documents is reserved for actual TLDLoader assemblies in Legacy mode.
-        if (AppConfig.IsLegacyGameVersion(targetGameVersion) &&
-            references.TldLoader &&
-            !references.BepInEx)
-        {
-            return Path.Combine(AppConfig.DocumentsModsPath, packageFolder);
         }
 
         // Preserve intentional game-root installers; other mod ZIPs get a
@@ -4416,23 +4417,21 @@ public sealed class ModService
 
         var referencesBepInEx = ReferencesBepInExAssembly(source);
         var referencesTldLoader = ReferencesTldLoaderAssembly(source);
-        var useBepInEx = IsBepInExInstallTarget(gamePath, modsPath, targetGameVersion) ||
-            referencesBepInEx;
 
         string targetRoot;
-        if (useBepInEx)
+        // HARD RULE: TLDLoader bytes or legacy catalog metadata always win.
+        if (IsCatalogForcedLegacyMod(mod) || referencesTldLoader)
+        {
+            targetRoot = Path.GetFullPath(AppConfig.DocumentsModsPath);
+        }
+        else if (IsBepInExInstallTarget(gamePath, modsPath, targetGameVersion) ||
+                 referencesBepInEx)
         {
             targetRoot = Path.Combine(
                 Path.GetFullPath(gamePath),
                 "BepInEx",
                 "plugins",
                 GetArchivePackageFolderName(mod));
-        }
-        else if (AppConfig.IsLegacyGameVersion(targetGameVersion) &&
-                 referencesTldLoader &&
-                 !referencesBepInEx)
-        {
-            targetRoot = Path.GetFullPath(AppConfig.DocumentsModsPath);
         }
         else
         {
@@ -5506,6 +5505,13 @@ public sealed class ModService
 
     public enum DllLoaderType { Unknown, BepInEx, TldModLoader, Hybrid }
 
+    private static bool IsCatalogForcedLegacyMod(ModItem mod)
+    {
+        return string.Equals(mod.Compatibility, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(mod.InstallMode, "ModsFolder", StringComparison.OrdinalIgnoreCase) ||
+               AppConfig.IsLegacyGameVersion(mod.SupportedGameVersion);
+    }
+
     public static DllLoaderType DetectDllLoaderType(string dllPath)
     {
         if (string.IsNullOrWhiteSpace(dllPath) || !File.Exists(dllPath))
@@ -5580,6 +5586,9 @@ public sealed class ModService
         if (mod.IsCoreLoader)
             return fullGamePath;
 
+        if (IsCatalogForcedLegacyMod(mod))
+            return Path.GetFullPath(AppConfig.DocumentsModsPath);
+
         if (IsBepInExInstallTarget(fullGamePath, modsPath, targetGameVersion))
             return Path.Combine(fullGamePath, "BepInEx", "plugins");
 
@@ -5587,16 +5596,7 @@ public sealed class ModService
             return fullGamePath;
 
         if (string.Equals(mod.InstallMode, "ModsFolder", StringComparison.OrdinalIgnoreCase))
-        {
-            var legacyDll = Path.Combine(AppConfig.DocumentsModsPath, mod.FileName);
-            if (AppConfig.IsLegacyGameVersion(targetGameVersion) &&
-                File.Exists(legacyDll) &&
-                ReferencesTldLoaderAssembly(legacyDll) &&
-                !ReferencesBepInExAssembly(legacyDll))
-            {
-                return Path.GetFullPath(AppConfig.DocumentsModsPath);
-            }
-        }
+            return Path.GetFullPath(AppConfig.DocumentsModsPath);
 
         return ResolveFallbackModRoot(fullGamePath, modsPath, targetGameVersion);
     }
@@ -5633,6 +5633,9 @@ public sealed class ModService
                 GetArchivePackageFolderName(mod),
                 fileName);
             var legacyPath = Path.Combine(AppConfig.DocumentsModsPath, fileName);
+
+            if (IsCatalogForcedLegacyMod(mod))
+                return legacyPath;
 
             if (IsBepInExInstallTarget(gamePath, modsPath, targetGameVersion))
                 return pluginPath;

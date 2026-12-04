@@ -2412,6 +2412,18 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             _logger?.LogWarning("HorizonLoader: legacy Mods path unavailable: " + ex.Message);
         }
 
+        try
+        {
+            directories.Add(Path.Combine(
+                Paths.GameRootPath,
+                "HorizonMods",
+                "plugins"));
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning("HorizonLoader: HorizonMods plugin path unavailable: " + ex.Message);
+        }
+
         var seenPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var directory in directories.Distinct(StringComparer.OrdinalIgnoreCase))
         {

@@ -23,6 +23,7 @@ public partial class ModItem : ObservableObject
     [ObservableProperty] private long fileSize;
     [ObservableProperty] private string sourceUrl = string.Empty;
     [ObservableProperty] private string installMode = "Plugin";
+    [ObservableProperty] private string compatibility = string.Empty;
     [ObservableProperty] private bool isLiveDiscovery;
     [ObservableProperty] private bool isVerifiedCompatibility;
     [ObservableProperty] private bool isInstalled;
