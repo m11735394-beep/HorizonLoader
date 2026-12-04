@@ -236,6 +236,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         if (!_horizonCoreRuntimeDetected &&
             scene.IsValid() &&
             scene.isLoaded &&
+            _embeddedLegacyMods.Count > 0 &&
             _embeddedLegacySceneHandles.Add(scene.handle))
             InvokeEmbeddedLegacySceneCallbacks(scene.buildIndex, scene.name);
 
@@ -2821,14 +2822,24 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
     private void InvokeEmbeddedLegacySceneCallbacks(int buildIndex, string sceneName)
     {
+        var isMenu = buildIndex == 0 ||
+                     (sceneName ?? string.Empty).IndexOf("menu", StringComparison.OrdinalIgnoreCase) >= 0;
+        if (isMenu)
+            _embeddedLegacyWorldStarted = false;
+
         for (var i = 0; i < _embeddedLegacyMods.Count; i++)
         {
             var mod = _embeddedLegacyMods[i];
             InvokeLegacyIntActions(mod, mod.OnLevelWasLoadedActions, buildIndex, "OnLevelWasLoaded");
             InvokeLegacyActions(mod, mod.OnSceneLoadedActions, "OnSceneLoaded");
-            if (buildIndex == 0 || (sceneName ?? string.Empty).IndexOf("Menu", StringComparison.OrdinalIgnoreCase) >= 0)
+            if (isMenu)
                 InvokeLegacyActions(mod, mod.OnMenuLoadActions, "OnMenuLoad");
+            else if (!_embeddedLegacyWorldStarted)
+                InvokeLegacyActions(mod, mod.OnNewGameActions, "OnNewGame");
         }
+
+        if (!isMenu)
+            _embeddedLegacyWorldStarted = true;
     }
 
     private List<string> ReadLegacyLoaderLogLines()
