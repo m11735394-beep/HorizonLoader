@@ -210,6 +210,10 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 "HorizonCore: invoking TLDLoader dbLoad() for " +
                 mod.TypeName + " from " + mod.AssemblyName + ".");
             InvokeLegacyActions(mod.DbLoadActions, mod, "dbLoad");
+            var compatibilityReport = LegacyTldDatabaseBridge.EnsureKuriAttachEverythingComponents(
+                mod.Instance.GetType());
+            if (!string.IsNullOrWhiteSpace(compatibilityReport))
+                Logger.LogInfo("HorizonCore: " + compatibilityReport);
         }
     }
 
