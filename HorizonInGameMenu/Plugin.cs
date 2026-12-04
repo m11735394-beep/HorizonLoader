@@ -2436,6 +2436,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                                 CreateLegacyActions(GetLegacyModMethods(type, "OnGUI", Type.EmptyTypes), instance),
                                 CreateLegacyActions(GetLegacyModMethods(type, "OnSceneLoaded", Type.EmptyTypes), instance),
                                 CreateLegacyActions(GetLegacyModMethods(type, "OnMenuLoad", Type.EmptyTypes), instance),
+                                CreateLegacyActions(GetLegacyModMethods(type, "OnNewGame", Type.EmptyTypes), instance),
+                                CreateLegacyActions(GetLegacyModMethods(type, "OnSave", Type.EmptyTypes), instance),
                                 CreateLegacyIntActions(GetLegacyModMethods(type, "OnLevelWasLoaded", typeof(int)), instance));
 
                             var startupSucceeded = InvokeLegacyStartupHooks(
@@ -4628,6 +4630,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         public Action[] OnGUIActions { get; }
         public Action[] OnSceneLoadedActions { get; }
         public Action[] OnMenuLoadActions { get; }
+        public Action[] OnNewGameActions { get; }
+        public Action[] OnSaveActions { get; }
         public Action<int>[] OnLevelWasLoadedActions { get; }
 
         public LegacyTldModRuntime(
@@ -4640,6 +4644,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             Action[] onGuiActions,
             Action[] onSceneLoadedActions,
             Action[] onMenuLoadActions,
+            Action[] onNewGameActions,
+            Action[] onSaveActions,
             Action<int>[] onLevelWasLoadedActions)
         {
             AssemblyName = assemblyName;
@@ -4651,6 +4657,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             OnGUIActions = onGuiActions;
             OnSceneLoadedActions = onSceneLoadedActions;
             OnMenuLoadActions = onMenuLoadActions;
+            OnNewGameActions = onNewGameActions;
+            OnSaveActions = onSaveActions;
             OnLevelWasLoadedActions = onLevelWasLoadedActions;
         }
     }
