@@ -1,5 +1,7 @@
 name: Build HorizonLoader
 
+# Final audited-main build trigger: mirror sync is complete.
+
 on:
   push:
     branches: ["main"]
