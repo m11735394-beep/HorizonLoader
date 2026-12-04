@@ -92,6 +92,16 @@ jobs:
 
           $app = Get-Content -Raw "App.xaml"
           $main = Get-Content -Raw "MainWindow.xaml"
+          $checkBoxTags = [regex]::Matches($main, '<CheckBox\b[^>]*>')
+          if ($checkBoxTags.Count -lt 1) {
+            throw "No launcher CheckBox controls were found."
+          }
+          foreach ($checkBoxTag in $checkBoxTags) {
+            if ($checkBoxTag.Value -notmatch 'Style="{StaticResource ModernToggleSwitchStyle}"') {
+              throw "Every launcher CheckBox must use ModernToggleSwitchStyle."
+            }
+          }
+
           $splash = Get-Content -Raw "SplashWindow.xaml"
           $splashCode = Get-Content -Raw "SplashWindow.xaml.cs"
           $appCode = Get-Content -Raw "App.xaml.cs"
