@@ -246,6 +246,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         _legacyDependencyResolverRegistered = true;
         _compatibilityEmulatorEnabled = LoadCompatibilityEmulatorSetting();
         _horizonCoreRuntimeDetected = IsHorizonCoreRuntimeLoaded();
+        _coreStatusPollStartedUtc = DateTimeOffset.UtcNow;
         _optimizer = new HorizonOptimizer(
             message => _logger?.LogInfo("HorizonLoader optimizer: " + message),
             applySettings: !_horizonCoreRuntimeDetected);
@@ -3076,6 +3077,10 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         var realEx = UnwrapLegacyException(ex);
         if (string.Equals(methodName, "OnGUI", StringComparison.OrdinalIgnoreCase))
             _legacyGuiErrorKeys.Add(key);
+        _legacyModErrorKeys.Add(key);
+        QueueModFailure(
+            assemblyName,
+            methodName + ": " + GetLegacyExceptionHeadline(realEx));
         if (_legacyModErrorKeys.Add(key))
         {
             _logger?.LogError(
@@ -3971,6 +3976,18 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     private void Update()
     {
         _optimizer?.Tick();
+
+        if (!_horizonCoreRuntimeDetected && IsHorizonCoreRuntimeLoaded())
+        {
+            _horizonCoreRuntimeDetected = true;
+            _embeddedLegacyLoaderStarted = true;
+        }
+
+        if (_horizonCoreRuntimeDetected)
+        {
+            PollHorizonCoreProgress();
+            PollHorizonCoreStatusFailures();
+        }
 
         if (!_horizonCoreRuntimeDetected && !_embeddedLegacyLoaderStarted)
             LoadEmbeddedLegacyMods();
