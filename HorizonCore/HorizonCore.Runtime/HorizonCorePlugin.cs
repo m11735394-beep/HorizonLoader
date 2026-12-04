@@ -38,6 +38,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private readonly object _legacyBundleCacheLock = new object();
     private static HorizonCorePlugin? _activeRuntime;
     private float _legacyGuiReadyAt;
+    private float _nextStartupReadyLogAt;
 
     private string GameRoot =>
         Directory.GetParent(Application.dataPath)?.FullName ?? AppDomain.CurrentDomain.BaseDirectory;
@@ -75,10 +76,14 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         yield return null;
         LoadHorizonPlugins();
 
-        // Classic 2020-2023 mods frequently read mainscript.M/menu/language
-        // during OnLoad. Do not execute their startup hooks until that graph exists.
-        while (!IsLegacyStartupContextReady())
-            yield return null;
+        // Only wait for the game object graph when the classic loader is present.
+        // Modern-only installs must not be held up by legacy startup readiness.
+        var legacyLoaderPath = Path.Combine(Application.dataPath, "Managed", "TLDLoader.dll");
+        if (File.Exists(legacyLoaderPath))
+        {
+            while (!IsLegacyStartupContextReady())
+                yield return null;
+        }
 
         LoadLegacyTldLoader();
         WriteEngineStatus(
@@ -123,7 +128,11 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         }
         catch (Exception ex)
         {
-            Logger.LogDebug("HorizonCore: legacy startup readiness probe is not ready: " + Unwrap(ex).Message);
+            if (Time.unscaledTime >= _nextStartupReadyLogAt)
+            {
+                Logger.LogDebug("HorizonCore: legacy startup readiness probe is not ready: " + Unwrap(ex).Message);
+                _nextStartupReadyLogAt = Time.unscaledTime + 10f;
+            }
             return false;
         }
     }
