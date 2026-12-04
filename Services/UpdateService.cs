@@ -127,12 +127,12 @@ public sealed class UpdateService
         script.AppendLine("    throw 'robocopy.exe was not found.'");
         script.AppendLine("}");
         script.AppendLine();
-        script.AppendLine("& $robocopy $SourceDir $TargetDir /E /COPY:DAT /DCOPY:DAT /R:60 /W:1 /XJ /NFL /NDL /NJH /NJS /NP "/LOG:$LogPath"");
+        script.AppendLine("& $robocopy $SourceDir $TargetDir /E /COPY:DAT /DCOPY:DAT /R:60 /W:1 /XJ /NFL /NDL /NJH /NJS /NP \"/LOG:$LogPath\"");
         script.AppendLine("$robocopyExitCode = $LASTEXITCODE");
         script.AppendLine();
         script.AppendLine("if ($robocopyExitCode -ge 8) {");
-        script.AppendLine("    Add-Content -LiteralPath $LogPath -Value ("HorizonLoader updater: robocopy failed with exit code " + $robocopyExitCode)");
-        script.AppendLine("    throw "Robocopy failed with exit code $robocopyExitCode."");
+        script.AppendLine("    Add-Content -LiteralPath $LogPath -Value (\"HorizonLoader updater: robocopy failed with exit code \" + $robocopyExitCode)");
+        script.AppendLine("    throw \"Robocopy failed with exit code $robocopyExitCode.\"");
         script.AppendLine("}");
         script.AppendLine();
         script.AppendLine("Start-Sleep -Milliseconds 1000");
@@ -149,7 +149,7 @@ public sealed class UpdateService
         script.AppendLine("catch {");
         script.AppendLine("}");
         script.AppendLine();
-        script.AppendLine("$cleanupCommand = "Start-Sleep -Milliseconds 500; Remove-Item -LiteralPath '" + $PSCommandPath.Replace("'", "''") + "' -Force -ErrorAction SilentlyContinue"");
+        script.AppendLine("$cleanupCommand = 'Start-Sleep -Milliseconds 500; Remove-Item -LiteralPath \"' + $PSCommandPath + '\" -Force -ErrorAction SilentlyContinue'");
         script.AppendLine("Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList @('-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-Command',$cleanupCommand) | Out-Null");
         return script.ToString();
     }
