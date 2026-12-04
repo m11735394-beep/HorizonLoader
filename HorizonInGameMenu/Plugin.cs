@@ -3913,7 +3913,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.BeginHorizontal(_cardStyle, GUILayout.ExpandWidth(true));
         if (DrawTab("Мої моди", OverlayTab.MyMods, tabWidth))
             _tab = OverlayTab.MyMods;
-        if (DrawTab("Каталог", OverlayTab.Catalog, tabWidth))
+        if (DrawTab("Каталог (Встановити в грі)", OverlayTab.Catalog, tabWidth))
         {
             _tab = OverlayTab.Catalog;
             _ = LoadCatalogInBackground(false);
