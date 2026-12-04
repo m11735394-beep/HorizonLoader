@@ -28,6 +28,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private AssetBundle? _legacySettingsAssetBundle;
     private GUISkin? _legacyGuiSkin;
     private bool _legacyStarted;
+    private readonly HashSet<string> _legacyGuiErrorKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private float _legacyGuiReadyAt;
 
     private string GameRoot =>
@@ -949,6 +950,10 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
     private void InvokeLegacyActions(IEnumerable<Action> actions, LegacyModRuntime mod, string name)
     {
+        if (string.Equals(name, "OnGUI", StringComparison.OrdinalIgnoreCase) &&
+            _legacyGuiErrorKeys.Contains(mod.AssemblyName + "|" + mod.TypeName + "|OnGUI"))
+            return;
+
         foreach (var action in actions)
             InvokeLegacyAction(mod, action, name);
     }
@@ -973,6 +978,12 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         catch (Exception ex)
         {
             var real = Unwrap(ex);
+            if (string.Equals(name, "OnGUI", StringComparison.OrdinalIgnoreCase))
+            {
+                var key = mod.AssemblyName + "|" + mod.TypeName + "|OnGUI";
+                if (!_legacyGuiErrorKeys.Add(key))
+                    return;
+            }
             WriteEngineStatus(mod.AssemblyName, false, name + ": " + real);
             Logger.LogError("HorizonCore: " + mod.TypeName + " threw from " + name + ": " + real);
         }
