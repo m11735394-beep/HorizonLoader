@@ -4174,6 +4174,13 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.Label(
             "Профілі змінюють Unity Quality, дальність рослинності, дзеркала та GC. Стандарт повертає початкові значення.",
             _mutedStyle);
+        if (_optimizer != null)
+        {
+            GUILayout.Space(6f);
+            var enabled = GUILayout.Toggle(_optimizer.Enabled, "Увімкнути FPS Boost та застосовувати профіль");
+            if (enabled != _optimizer.Enabled)
+                _optimizer.SetEnabled(enabled);
+        }
         GUILayout.Space(8f);
 
         var fps = _optimizer?.FramesPerSecond ?? _fps;

@@ -5328,7 +5328,8 @@ public sealed class ModService
         IEnumerable<ModItem>? availableMods = null,
         bool isLegacyGame = false,
         bool enableInGameMenu = true,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string performanceProfile = "Standard")
     {
         LastLoaderPreparationWarning = string.Empty;
         var hasGameDirectory = !string.IsNullOrWhiteSpace(gamePath) && Directory.Exists(gamePath);
@@ -5424,7 +5425,9 @@ public sealed class ModService
             StringComparison.OrdinalIgnoreCase);
         var manualArguments = isManualMode ? manualLaunchArguments?.Trim() ?? string.Empty : string.Empty;
 
-        var autoProfile = enableUnityPerformanceMode && !isManualMode
+        var performanceModeActive = enableUnityPerformanceMode &&
+            !string.Equals(performanceProfile, "Standard", StringComparison.OrdinalIgnoreCase);
+        var autoProfile = performanceModeActive && !isManualMode
             ? GetAutoPerformanceProfile()
             : null;
 
@@ -5455,7 +5458,7 @@ public sealed class ModService
         {
             LaunchThroughSteam(manualArguments);
 
-            if (enableUnityPerformanceMode)
+            if (performanceModeActive)
             {
                 if (autoProfile is not null)
                     _ = Task.Run(() => ApplyAutoPerformanceProfileToSteamLaunchedGameAsync(autoProfile));
@@ -5484,7 +5487,7 @@ public sealed class ModService
                 startInfo.Arguments = manualArguments;
 
             var process = Process.Start(startInfo);
-            if (process is not null && enableUnityPerformanceMode)
+            if (process is not null && performanceModeActive)
             {
                 try
                 {

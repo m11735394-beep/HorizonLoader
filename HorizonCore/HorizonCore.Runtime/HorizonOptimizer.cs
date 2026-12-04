@@ -12,6 +12,7 @@ namespace HorizonPerformance;
 
 public sealed class HorizonPerformanceOptions
 {
+    public bool Enabled { get; set; }
     public string Profile { get; set; } = "Standard";
     public string TargetFrameRate { get; set; } = "Unlimited";
     public bool OptimizeVegetation { get; set; } = true;
@@ -25,6 +26,7 @@ public sealed class HorizonPerformanceOptions
     {
         return new HorizonPerformanceOptions
         {
+            Enabled = Enabled,
             Profile = Profile,
             TargetFrameRate = TargetFrameRate,
             OptimizeVegetation = OptimizeVegetation,
@@ -39,6 +41,7 @@ public sealed class HorizonPerformanceOptions
     public string Fingerprint()
     {
         return string.Join("|",
+            Enabled,
             Profile,
             TargetFrameRate,
             OptimizeVegetation,
@@ -66,6 +69,7 @@ internal static class HorizonPerformanceConfigStore
                 return options;
 
             var json = File.ReadAllText(ConfigPath);
+            options.Enabled = ReadBoolean(json, "EnableUnityPerformanceMode", options.Enabled);
             options.Profile = NormalizeProfile(ReadString(json, "PerformanceProfile", options.Profile));
             options.TargetFrameRate = NormalizeFrameRate(ReadString(json, "PerformanceTargetFrameRate", options.TargetFrameRate));
             options.OptimizeVegetation = ReadBoolean(json, "PerformanceOptimizeVegetation", options.OptimizeVegetation);
@@ -92,6 +96,7 @@ internal static class HorizonPerformanceConfigStore
                 Directory.CreateDirectory(directory);
 
             var json = File.Exists(ConfigPath) ? File.ReadAllText(ConfigPath) : "{}";
+            json = SetProperty(json, "EnableUnityPerformanceMode", options.Enabled ? "true" : "false");
             json = SetProperty(json, "PerformanceProfile", EscapeJson(NormalizeProfile(options.Profile)));
             json = SetProperty(json, "PerformanceTargetFrameRate", EscapeJson(NormalizeFrameRate(options.TargetFrameRate)));
             json = SetProperty(json, "PerformanceOptimizeVegetation", options.OptimizeVegetation ? "true" : "false");
@@ -281,13 +286,15 @@ public sealed class HorizonOptimizer : IDisposable
     private bool _originalAutoSyncTransforms;
     private bool _gcBaselineCaptured;
     private MemberInfo? _gcIncrementalMember;
-    private bool _originalIncrementalGc;
+    private MemberInfo? _gcIncrementalTimeSliceMember;
+    private object? _originalIncrementalTimeSlice;
     private bool _priorityBaselineCaptured;
     private ProcessPriorityClass _originalPriority;
     private bool _priorityWarningLogged;
     private bool _pauseCleanupStarted;
     private AsyncOperation? _pauseCleanupOperation;
     private bool _incrementalGcWarningLogged;
+    private bool _incrementalGcStatusLogged;
     private float _fps = 60f;
     private float _frameTimeMs = 16.7f;
     private float _ramMegabytes;
@@ -309,6 +316,7 @@ public sealed class HorizonOptimizer : IDisposable
         _nextWorldScanAt = 0f;
     }
 
+    public bool Enabled => _options.Enabled;
     public string Profile => _options.Profile;
     public string TargetFrameRate => _options.TargetFrameRate;
     public bool OptimizeVegetation => _options.OptimizeVegetation;
@@ -362,6 +370,12 @@ public sealed class HorizonOptimizer : IDisposable
 
         UpdateMirrorCameraCadence();
         UpdatePausedAssetCleanup();
+    }
+
+    public void SetEnabled(bool enabled)
+    {
+        _options.Enabled = enabled;
+        SaveAndApply();
     }
 
     public void SetProfile(string? profile)
@@ -449,9 +463,11 @@ public sealed class HorizonOptimizer : IDisposable
             CaptureBaseline();
             RestoreOriginalValues();
 
-            if (_options.Profile == "Standard")
+            if (!_options.Enabled || _options.Profile == "Standard")
             {
-                _log?.Invoke("Standard profile selected; original Unity values restored.");
+                _log?.Invoke(_options.Enabled
+                    ? "Standard profile selected; original Unity values restored."
+                    : "FPS optimizer disabled; original Unity values restored.");
                 return;
             }
 
@@ -524,7 +540,7 @@ public sealed class HorizonOptimizer : IDisposable
 
     private void RefreshWorldObjects()
     {
-        var active = _options.Profile != "Standard";
+        var active = _options.Enabled && _options.Profile != "Standard";
         if (!active)
         {
             RestoreTerrainStates();
@@ -683,7 +699,7 @@ public sealed class HorizonOptimizer : IDisposable
 
     private void UpdateMirrorCameraCadence()
     {
-        if (_options.Profile == "Standard" || !_options.OptimizeMirrors)
+        if (!_options.Enabled || _options.Profile == "Standard" || !_options.OptimizeMirrors)
             return;
 
         var cadence = _options.Profile == "MaxFps" ? 3 : 2;
@@ -785,12 +801,14 @@ public sealed class HorizonOptimizer : IDisposable
 
             if (gcType != null)
             {
+                const BindingFlags flags = BindingFlags.Public | BindingFlags.Static;
                 _gcIncrementalMember =
-                    (MemberInfo?)gcType.GetProperty("isIncremental", BindingFlags.Public | BindingFlags.Static) ??
-                    gcType.GetField("isIncremental", BindingFlags.Public | BindingFlags.Static);
-                var value = ReadStaticMember(_gcIncrementalMember);
-                if (value is bool enabled)
-                    _originalIncrementalGc = enabled;
+                    (MemberInfo?)gcType.GetProperty("isIncremental", flags) ??
+                    gcType.GetField("isIncremental", flags);
+                _gcIncrementalTimeSliceMember =
+                    (MemberInfo?)gcType.GetProperty("incrementalTimeSliceNanoseconds", flags) ??
+                    gcType.GetField("incrementalTimeSliceNanoseconds", flags);
+                _originalIncrementalTimeSlice = ReadStaticMember(_gcIncrementalTimeSliceMember);
             }
         }
         catch { }
@@ -801,22 +819,48 @@ public sealed class HorizonOptimizer : IDisposable
     private void TryEnableIncrementalGc()
     {
         CaptureIncrementalGcBaseline();
-        var current = ReadStaticMember(_gcIncrementalMember);
-        if (current is bool enabled && enabled)
-            return;
 
-        if (!WriteStaticMember(_gcIncrementalMember, true) && !_incrementalGcWarningLogged)
+        // Unity 2021.3 exposes isIncremental as a read-only status flag. It is
+        // controlled by the game's PlayerSettings/platform, not by GCMode.
+        // Do not switch GCMode to Manual: CollectIncremental is a no-op unless
+        // incremental GC was enabled when the game was built.
+        if (ReadStaticMember(_gcIncrementalMember) is not bool enabled || !enabled)
         {
-            _incrementalGcWarningLogged = true;
-            _log?.Invoke("This Unity runtime does not expose a writable incremental-GC switch; automatic GC remains enabled and no blocking manual collection is scheduled while driving.");
+            if (!_incrementalGcWarningLogged)
+            {
+                _incrementalGcWarningLogged = true;
+                _log?.Invoke("Incremental GC is disabled by the game build or unsupported on this platform; it cannot be enabled safely at runtime. Automatic GC remains unchanged.");
+            }
+            return;
+        }
+
+        var targetBudget = _options.Profile == "MaxFps"
+            ? 750_000UL
+            : 1_000_000UL;
+        if (_gcIncrementalTimeSliceMember != null)
+        {
+            if (WriteStaticMember(_gcIncrementalTimeSliceMember, targetBudget))
+            {
+                if (!_incrementalGcStatusLogged)
+                {
+                    _incrementalGcStatusLogged = true;
+                    _log?.Invoke("Incremental GC is enabled by the game build; its frame slice budget is tuned to " +
+                        (targetBudget / 1_000_000f).ToString("0.00", CultureInfo.InvariantCulture) + " ms.");
+                }
+            }
+            else if (!_incrementalGcWarningLogged)
+            {
+                _incrementalGcWarningLogged = true;
+                _log?.Invoke("Incremental GC is enabled by the game build, but its time-slice setting is not writable; the game's default budget is preserved.");
+            }
         }
     }
 
     private void RestoreIncrementalGc()
     {
-        if (!_gcBaselineCaptured)
+        if (!_gcBaselineCaptured || _originalIncrementalTimeSlice == null)
             return;
-        WriteStaticMember(_gcIncrementalMember, _originalIncrementalGc);
+        WriteStaticMember(_gcIncrementalTimeSliceMember, _originalIncrementalTimeSlice);
     }
 
     private static object? ReadStaticMember(MemberInfo? member)
@@ -893,7 +937,7 @@ public sealed class HorizonOptimizer : IDisposable
 
     private void UpdatePausedAssetCleanup()
     {
-        if (_options.Profile == "Standard" || Time.timeScale > 0.001f)
+        if (!_options.Enabled || _options.Profile == "Standard" || Time.timeScale > 0.001f)
         {
             _pauseCleanupStarted = false;
             _pauseCleanupOperation = null;

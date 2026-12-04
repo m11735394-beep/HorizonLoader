@@ -1487,7 +1487,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 Mods,
                 AppConfig.IsLegacyGameVersion(Config.TargetGameVersion),
                 Config.EnableInGameMenu,
-                _shutdown.Token);
+                ct: _shutdown.Token,
+                performanceProfile: Config.PerformanceProfile);
 
             var launchStatus = backupCreated
                 ? (Language == "EN" ? "Save backup created • launching game" : "Бекап сейвів створено • запускаю гру")

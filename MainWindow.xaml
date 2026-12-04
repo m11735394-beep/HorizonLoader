@@ -949,7 +949,7 @@
         <StackPanel>
          <TextBlock Text="Оптимізація The Long Drive (FPS Boost)"
                     Foreground="White" FontSize="15" FontWeight="Bold"/>
-         <TextBlock Text="Налаштування застосовуються до наступного запуску гри."
+         <TextBlock Text="Головний перемикач вмикає оптимізатор у грі; профіль і додаткові параметри синхронізуються з оверлеєм M."
                     Foreground="#7F8A9D" FontSize="11" Margin="0,3,0,10"/>
          <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.EnableUnityPerformanceMode}"
                    Content="Увімкнути FPS Boost та системну оптимізацію"/>
