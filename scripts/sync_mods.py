@@ -1333,7 +1333,8 @@ def catalog_quality_score(entry):
     url = str(entry.get("downloadUrl") or "")
     direct = Path(urlparse(url).path).suffix.lower() in EXTENSIONS
     verified = is_own_mirror_url(url) and direct and int(entry.get("fileSize") or 0) > 0
-    score = 1_000_000 if verified else 0
+    is_curated_legacy_spawner = str(entry.get("id") or "").casefold() == LEGACY_M_ULTITOOL_ID.casefold()
+    score = (2_000_000 if is_curated_legacy_spawner else 0) + (1_000_000 if verified else 0)
     score += 10_000 if is_own_mirror_url(url) else 0
     score += 500 if direct else 0
     score += min(len(str(entry.get("description") or "").strip()), 5_000)
