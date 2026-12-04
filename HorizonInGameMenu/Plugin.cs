@@ -1448,8 +1448,10 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         try
         {
             var instance = Activator.CreateInstance(loaderType);
-            if (instance is not null)
-                PrepareLegacyLoaderConfiguration(loaderType, modsRoot, coreAssetBundlePath, instance);
+            if (instance is null)
+                return null;
+
+            PrepareLegacyLoaderConfiguration(loaderType, modsRoot, coreAssetBundlePath, instance);
             _tldLoaderLoaderType = loaderType;
             _tldLoaderLoaderInstance = instance;
             InvokeExplicitLoaderInitializer(loaderType, instance);
