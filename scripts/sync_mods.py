@@ -1276,7 +1276,7 @@ def apply_curated_legacy_metadata(candidates, workshop_root):
     return candidates
 
 
-def mirror_entry(candidate, filename, fallback, data, repository="", version="", used=None):
+def mirror_entry(candidate, filename, fallback, data, repository="", version="", used=None, release_date=None):
     used = used if used is not None else set()
     filename = safe_name(filename)
     if not filename:
@@ -1324,6 +1324,7 @@ def mirror_entry(candidate, filename, fallback, data, repository="", version="",
         "id": mod_id,
         "name": name,
         "version": version or candidate.get("version") or "latest",
+        "releaseDate": release_date,
         "author": candidate.get("author") or (repository.split("/")[0] if repository else "Community"),
         "description": candidate.get("description") or f"Community mod mirrored by HorizonLoader. Upstream: {fallback}",
         "category": candidate.get("category") or category_for(name, candidate.get("description", "")),
@@ -1340,6 +1341,21 @@ def mirror_entry(candidate, filename, fallback, data, repository="", version="",
         "fileSize": len(data),
         "isVerifiedCompatibility": bool(candidate.get("verified", False)),
         "isLiveDiscovery": True,
+        "releases": [{
+            "version": version or candidate.get("version") or "latest",
+            "releaseDate": release_date,
+            "fileSize": len(data),
+            "supportedGameVersion": "2023 Legacy" if legacy else candidate.get("supportedGameVersion", "Unverified"),
+            "compatibility": "2023 Legacy" if legacy else candidate.get("compatibility", ""),
+            "downloadUrl": f"{RAW}/{relative}",
+            "fallbackUrl": fallback,
+            "fileName": filename,
+            "installMode": install_mode,
+            "sourceUrl": source,
+            "imageUrl": candidate.get("imageUrl") or "",
+        }],
+        "screenshots": candidate.get("screenshots") if isinstance(candidate.get("screenshots"), list) else [],
+        "modelUrls": candidate.get("modelUrls") if isinstance(candidate.get("modelUrls"), list) else [],
     }
 
 
@@ -1414,7 +1430,7 @@ def deduplicate_catalog_entries(entries):
     for index, entry in enumerate(items):
         name = normalize_mod_key(entry.get("name"))
         if name:
-            link("name:" + name + "|compat:" + catalog_compatibility_key(entry), index)
+            link("name:" + name + "|compat:" + catalog_compatibility_key(entry) + "|version:" + str(entry.get("version") or "").casefold(), index)
         filename = catalog_file_key(entry.get("fileName"))
         if filename:
             link("file:" + filename, index)
@@ -1449,6 +1465,62 @@ def deduplicate_catalog_entries(entries):
     if removed:
         log(f"Removed {removed} duplicate catalogue record(s) by normalized identity.")
     return [entry for _, entry in selected]
+
+
+def attach_release_history(entries):
+    """Collapse version-specific mirror records into one mod with a complete Releases list."""
+    groups = {}
+    for entry in entries:
+        key = normalized_mod_name(entry.get("name", "")) or str(entry.get("id", "")).casefold()
+        groups.setdefault(key, []).append(entry)
+
+    result = []
+    for group in groups.values():
+        group.sort(key=lambda item: (
+            item.get("releaseDate") or item.get("lastUpdated") or "",
+            item.get("version") or "",
+        ), reverse=True)
+        primary = dict(group[0])
+        releases = []
+        seen = set()
+        for item in group:
+            release = item.get("releases")
+            if isinstance(release, list) and release:
+                release = release[0]
+            else:
+                release = {
+                    "version": item.get("version") or "latest",
+                    "releaseDate": item.get("releaseDate"),
+                    "fileSize": item.get("fileSize", 0),
+                    "supportedGameVersion": item.get("supportedGameVersion") or "Unverified",
+                    "compatibility": item.get("compatibility") or "",
+                    "downloadUrl": item.get("downloadUrl") or "",
+                    "fallbackUrl": item.get("fallbackUrl") or "",
+                    "fileName": item.get("fileName") or "",
+                    "installMode": item.get("installMode") or "Plugin",
+                    "sourceUrl": item.get("sourceUrl") or "",
+                    "imageUrl": item.get("imageUrl") or "",
+                }
+            identity = (str(release.get("version") or "").casefold(), str(release.get("downloadUrl") or "").casefold())
+            if identity in seen or not release.get("downloadUrl"):
+                continue
+            seen.add(identity)
+            releases.append(release)
+
+        if releases:
+            releases.sort(key=lambda r: (r.get("releaseDate") or "", r.get("version") or ""), reverse=True)
+            primary["releases"] = releases
+            primary["version"] = releases[0].get("version") or primary.get("version") or "latest"
+            primary["downloadUrl"] = releases[0].get("downloadUrl") or primary.get("downloadUrl")
+            primary["fallbackUrl"] = releases[0].get("fallbackUrl") or primary.get("fallbackUrl")
+            primary["fileName"] = releases[0].get("fileName") or primary.get("fileName")
+            primary["fileSize"] = releases[0].get("fileSize") or primary.get("fileSize")
+            primary["supportedGameVersion"] = releases[0].get("supportedGameVersion") or primary.get("supportedGameVersion")
+            primary["compatibility"] = releases[0].get("compatibility") or primary.get("compatibility")
+            primary["installMode"] = releases[0].get("installMode") or primary.get("installMode")
+        primary.pop("releaseDate", None)
+        result.append(primary)
+    return result
 
 
 def validate_catalog_entries(entries):
@@ -1626,27 +1698,38 @@ def try_candidate(candidate, used_ids, processed_urls):
                 assets.append((release, asset))
 
     if assets:
+        # Keep one verified downloadable asset for every valid upstream release.
+        # The catalog groups these records into ModItem.Releases, while each
+        # payload remains separately mirrored so an older build can be installed.
+        release_pairs = {}
+        for release, asset in assets:
+            if release.get("draft"):
+                continue
+            tag = str(release.get("tag_name") or release.get("name") or "").strip()
+            if not tag:
+                continue
+            current = release_pairs.get(tag)
+            if current is None or asset_score(asset, candidate, repository) > asset_score(current[1], candidate, repository):
+                release_pairs[tag] = (release, asset)
+
         if candidate.get("_preferCurrentRelease"):
-            selected_release = select_current_release(releases)
-            if selected_release is None:
-                log(f"No current-compatible GitHub release found for {candidate.get('name')} ({repository})")
-                selected = []
+            current_release = select_current_release(releases)
+            if current_release is not None:
+                tag = str(current_release.get("tag_name") or "").strip()
+                selected = [release_pairs[tag]] if tag in release_pairs else []
+                # Keep the complete release history as well; the current build is
+                # only preferred for the top-level metadata, not as a filter.
+                selected.extend(pair for key, pair in release_pairs.items() if key != tag)
             else:
-                selected_assets = [
-                    (release, asset) for release, asset in assets
-                    if release.get("tag_name", "") == selected_release.get("tag_name", "")
-                ]
-                selected_assets.sort(
-                    key=lambda pair: asset_score(pair[1], candidate, repository),
-                    reverse=True,
-                )
-                selected = selected_assets[:1]
-        elif candidate.get("repoSearch") and not fallback:
-            tag = assets[0][0].get("tag_name", "")
-            selected = [(release, asset) for release, asset in assets if release.get("tag_name", "") == tag][:MAX_ASSETS_PER_REPOSITORY]
+                selected = list(release_pairs.values())
         else:
-            assets.sort(key=lambda pair: asset_score(pair[1], candidate, repository), reverse=True)
-            selected = assets[:1]
+            selected = list(release_pairs.values())
+
+        selected.sort(key=lambda pair: (
+            pair[0].get("published_at") or pair[0].get("created_at") or "",
+            pair[0].get("tag_name") or "",
+        ), reverse=True)
+        selected = selected[:MAX_ASSETS_PER_REPOSITORY * 20]
 
         for release, asset in selected:
             url = asset.get("browser_download_url", "")
@@ -1665,7 +1748,7 @@ def try_candidate(candidate, used_ids, processed_urls):
                 if candidate.get("repoSearch") and not fallback:
                     item["name"] = Path(filename).stem
                     item["id"] = ""
-                entry = mirror_entry(item, filename, url, data, repository, release.get("tag_name", ""), used_ids)
+                entry = mirror_entry(item, filename, url, data, repository, release.get("tag_name", ""), used_ids, release.get("published_at") or release.get("created_at"))
                 if entry:
                     results.append(entry)
             except Exception as error:
@@ -1853,6 +1936,7 @@ def main():
             item["tags"] = tags
 
     final_catalog = deduplicate_catalog_entries(final_catalog)
+    final_catalog = attach_release_history(final_catalog)
     final_catalog = sorted(final_catalog, key=lambda item: item["name"].casefold())
     prune_orphan_mirror_files(final_catalog)
     validate_catalog_entries(final_catalog)
