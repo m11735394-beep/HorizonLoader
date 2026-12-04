@@ -21,7 +21,6 @@ public sealed class HorizonRenderScaler : MonoBehaviour
     private static readonly int[] Presets = { 100, 85, 77, 67, 59 };
     private static HorizonRenderScaler? _instance;
 
-    private readonly object _sync = new object();
     private RenderTexture? _renderTexture;
     private Camera? _camera;
     private RenderScaleCameraHook? _cameraHook;
