@@ -529,6 +529,439 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         return instance;
     }
 
+    private void InitializeLegacySubsystems(Assembly loaderAssembly)
+    {
+        var subsystemNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "ModSettings", "Keybind", "ModConsole", "LoadAssets", "SaveLoad"
+        };
+
+        _legacySubsystemHost = new GameObject("TLDLoaderSubsystemHost")
+        {
+            hideFlags = HideFlags.HideAndDontSave
+        };
+        _legacySubsystemHost.SetActive(false);
+        DontDestroyOnLoad(_legacySubsystemHost);
+
+        var subsystemTypes = GetLoadableTypes(loaderAssembly)
+            .Where(type => subsystemNames.Contains(type.Name))
+            .ToArray();
+
+        foreach (var type in subsystemTypes)
+            InitializeLegacySubsystemType(type);
+
+        _legacySubsystemHost.SetActive(true);
+
+        Logger.LogInfo(
+            "HorizonCore: initialized legacy TLDLoader subsystems: " +
+            string.Join(", ", subsystemTypes.Select(type => type.FullName ?? type.Name)) + ".");
+    }
+
+    private void InitializeLegacySubsystemType(Type subsystemType)
+    {
+        object? instance = null;
+        try
+        {
+            if (typeof(MonoBehaviour).IsAssignableFrom(subsystemType))
+            {
+                if (_legacySubsystemHost is null)
+                    return;
+
+                instance = _legacySubsystemHost.GetComponent(subsystemType);
+                if (instance is null)
+                    instance = _legacySubsystemHost.AddComponent(subsystemType);
+            }
+            else if (!subsystemType.IsAbstract &&
+                     !subsystemType.IsInterface &&
+                     subsystemType.GetConstructor(
+                         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
+                         null, Type.EmptyTypes, null) is not null)
+            {
+                instance = Activator.CreateInstance(subsystemType, true);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogDebug(
+                "HorizonCore: could not create TLDLoader subsystem " +
+                subsystemType.FullName + ": " + Unwrap(ex).Message);
+        }
+
+        for (var current = subsystemType; current is not null; current = current.BaseType)
+        {
+            const BindingFlags flags = BindingFlags.Static | BindingFlags.Instance |
+                                       BindingFlags.Public | BindingFlags.NonPublic |
+                                       BindingFlags.DeclaredOnly;
+
+            foreach (var field in current.GetFields(flags))
+            {
+                try
+                {
+                    var target = field.IsStatic ? null : instance;
+                    if (field.GetValue(target) is not null)
+                        continue;
+
+                    var normalized = NormalizeLegacyMemberName(field.Name);
+                    object? value = CreateLegacyCollectionValue(field.FieldType);
+
+                    if (value is null && normalized.Contains("skin") &&
+                        _legacyGuiSkin is not null &&
+                        field.FieldType.IsAssignableFrom(_legacyGuiSkin.GetType()))
+                        value = _legacyGuiSkin;
+
+                    if (value is null && field.FieldType == typeof(GameObject) &&
+                        (normalized.Contains("host") || normalized.Contains("gameobject") ||
+                         normalized.Contains("instance")))
+                        value = _legacySubsystemHost;
+
+                    if (value is null && typeof(Component).IsAssignableFrom(field.FieldType) &&
+                        typeof(MonoBehaviour).IsAssignableFrom(field.FieldType) &&
+                        (normalized.Contains("host") || normalized.Contains("instance")) &&
+                        _legacySubsystemHost is not null)
+                        value = _legacySubsystemHost.GetComponent(field.FieldType) ??
+                                _legacySubsystemHost.AddComponent(field.FieldType);
+
+                    if (value is null && typeof(ScriptableObject).IsAssignableFrom(field.FieldType))
+                    {
+                        try { value = ScriptableObject.CreateInstance(field.FieldType); }
+                        catch { }
+                    }
+
+                    if (value is null && normalized.Contains("instance") &&
+                        field.FieldType.IsAssignableFrom(subsystemType))
+                        value = instance;
+
+                    if (value is not null && field.FieldType.IsInstanceOfType(value))
+                        field.SetValue(target, value);
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogDebug(
+                        "HorizonCore: TLDLoader subsystem field " +
+                        subsystemType.Name + "." + field.Name + " initialization skipped: " +
+                        Unwrap(ex).Message);
+                }
+            }
+
+            foreach (var property in current.GetProperties(flags))
+            {
+                try
+                {
+                    var getter = property.GetGetMethod(true);
+                    var setter = property.GetSetMethod(true);
+                    if (getter is null || setter is null || getter.IsStatic != setter.IsStatic)
+                        continue;
+
+                    var target = getter.IsStatic ? null : instance;
+                    if (getter.Invoke(target, null) is not null)
+                        continue;
+
+                    var normalized = NormalizeLegacyMemberName(property.Name);
+                    object? value = CreateLegacyCollectionValue(property.PropertyType);
+                    if (value is null && normalized.Contains("skin") &&
+                        _legacyGuiSkin is not null &&
+                        property.PropertyType.IsAssignableFrom(_legacyGuiSkin.GetType()))
+                        value = _legacyGuiSkin;
+                    if (value is null && property.PropertyType == typeof(GameObject) &&
+                        (normalized.Contains("host") || normalized.Contains("gameobject")))
+                        value = _legacySubsystemHost;
+
+                    if (value is not null && property.PropertyType.IsInstanceOfType(value))
+                        setter.Invoke(target, new[] { value });
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogDebug(
+                        "HorizonCore: TLDLoader subsystem property " +
+                        subsystemType.Name + "." + property.Name + " initialization skipped: " +
+                        Unwrap(ex).Message);
+                }
+            }
+        }
+
+        if (instance is not null)
+        {
+            foreach (var name in new[] { "Init", "Initialize", "Setup" })
+            {
+                try
+                {
+                    var method = FindLegacyMethods(subsystemType, name, Type.EmptyTypes).FirstOrDefault();
+                    method?.Invoke(method.IsStatic ? null : instance, null);
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogWarning(
+                        "HorizonCore: TLDLoader " + subsystemType.Name + "." + name +
+                        "() failed: " + Unwrap(ex));
+                }
+            }
+        }
+    }
+
+    private void PatchLegacyLoaderMethods(Assembly loaderAssembly)
+    {
+        var harmonyType = AppDomain.CurrentDomain.GetAssemblies()
+            .Select(assembly => assembly.GetType("HarmonyLib.Harmony", false))
+            .FirstOrDefault(type => type is not null);
+        var harmonyMethodType = AppDomain.CurrentDomain.GetAssemblies()
+            .Select(assembly => assembly.GetType("HarmonyLib.HarmonyMethod", false))
+            .FirstOrDefault(type => type is not null);
+
+        if (harmonyType is null || harmonyMethodType is null)
+        {
+            Logger.LogWarning("HorizonCore: HarmonyX is not loaded; recursive AssetBundle lookup remains active through the runtime fallback.");
+            return;
+        }
+
+        try
+        {
+            _legacyHarmony = Activator.CreateInstance(
+                harmonyType,
+                "m11735394-beep.horizoncore.legacycompat");
+            if (_legacyHarmony is null)
+                return;
+
+            var prefix = GetType().GetMethod(
+                nameof(LoadBundlePrefix),
+                BindingFlags.Static | BindingFlags.NonPublic);
+            var postfix = GetType().GetMethod(
+                nameof(SaveLoadPostfix),
+                BindingFlags.Static | BindingFlags.NonPublic);
+            if (prefix is null || postfix is null)
+                return;
+
+            var loadAssetsTypes = GetLoadableTypes(loaderAssembly)
+                .Where(type => type.Name.Equals("LoadAssets", StringComparison.OrdinalIgnoreCase) ||
+                               (type.FullName ?? string.Empty).EndsWith(".LoadAssets", StringComparison.OrdinalIgnoreCase));
+            foreach (var type in loadAssetsTypes)
+            {
+                foreach (var method in type.GetMethods(
+                    BindingFlags.Public | BindingFlags.NonPublic |
+                    BindingFlags.Static | BindingFlags.Instance))
+                {
+                    if (!method.Name.Equals("LoadBundle", StringComparison.OrdinalIgnoreCase) ||
+                        method.ReturnType != typeof(AssetBundle) ||
+                        !method.GetParameters().Any(parameter => parameter.ParameterType == typeof(string)))
+                        continue;
+
+                    ApplyLegacyHarmonyPatch(harmonyType, harmonyMethodType, method, prefix, null);
+                    Logger.LogInfo("HorizonCore: Harmony prefix installed for " + type.FullName + ".LoadBundle.");
+                }
+            }
+
+            var saveLoadTypes = GetLoadableTypes(loaderAssembly)
+                .Where(type => type.Name.Equals("SaveLoad", StringComparison.OrdinalIgnoreCase) ||
+                               (type.FullName ?? string.Empty).EndsWith(".SaveLoad", StringComparison.OrdinalIgnoreCase));
+            foreach (var type in saveLoadTypes)
+            {
+                foreach (var method in type.GetMethods(
+                    BindingFlags.Public | BindingFlags.NonPublic |
+                    BindingFlags.Static | BindingFlags.Instance))
+                {
+                    if (method.IsAbstract || method.IsGenericMethodDefinition ||
+                        method.IsSpecialName ||
+                        method.Name.IndexOf("save", StringComparison.OrdinalIgnoreCase) < 0 ||
+                        (method.ReturnType != typeof(void) && method.ReturnType != typeof(bool)))
+                        continue;
+
+                    ApplyLegacyHarmonyPatch(harmonyType, harmonyMethodType, method, null, postfix);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning("HorizonCore: Harmony legacy patch setup failed: " + Unwrap(ex));
+        }
+    }
+
+    private void ApplyLegacyHarmonyPatch(
+        Type harmonyType,
+        Type harmonyMethodType,
+        MethodBase original,
+        MethodInfo? prefix,
+        MethodInfo? postfix)
+    {
+        try
+        {
+            var patch = harmonyType.GetMethods(BindingFlags.Instance | BindingFlags.Public)
+                .FirstOrDefault(method =>
+                {
+                    if (method.Name != "Patch")
+                        return false;
+                    var parameters = method.GetParameters();
+                    return parameters.Length >= 3 &&
+                           typeof(MethodBase).IsAssignableFrom(parameters[0].ParameterType) &&
+                           parameters[1].ParameterType == harmonyMethodType &&
+                           parameters[2].ParameterType == harmonyMethodType;
+                });
+            if (patch is null || _legacyHarmony is null)
+                return;
+
+            object? CreateHarmonyMethod(MethodInfo? method) =>
+                method is null ? null : Activator.CreateInstance(harmonyMethodType, method);
+
+            var args = new object?[patch.GetParameters().Length];
+            args[0] = original;
+            args[1] = CreateHarmonyMethod(prefix);
+            args[2] = CreateHarmonyMethod(postfix);
+            patch.Invoke(_legacyHarmony, args);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogDebug(
+                "HorizonCore: Harmony patch skipped for " +
+                original.DeclaringType?.FullName + "." + original.Name + ": " + Unwrap(ex).Message);
+        }
+    }
+
+    private static bool LoadBundlePrefix(object[] __args, ref AssetBundle __result)
+    {
+        try
+        {
+            var runtime = _activeRuntime;
+            if (runtime is null)
+                return true;
+
+            var bundleName = __args.OfType<string>().FirstOrDefault();
+            if (string.IsNullOrWhiteSpace(bundleName))
+                return true;
+
+            var mod = __args.FirstOrDefault(argument =>
+                argument is not null && IsLegacyModType(argument.GetType()));
+            var modId = mod is null
+                ? string.Empty
+                : GetMemberValue(mod.GetType(), mod, "ID")?.ToString() ?? string.Empty;
+
+            var path = runtime.FindLegacyBundlePath(modId, bundleName);
+            if (string.IsNullOrWhiteSpace(path))
+                return true;
+
+            var bundle = AssetBundle.LoadFromFile(path);
+            if (bundle is null)
+            {
+                runtime.Logger.LogWarning("HorizonCore: located legacy bundle but Unity could not load it: " + path);
+                return true;
+            }
+
+            __result = bundle;
+            runtime.Logger.LogInfo(
+                "HorizonCore: resolved TLDLoader.LoadAssets.LoadBundle('" +
+                bundleName + "') to " + path);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            _activeRuntime?.Logger.LogDebug(
+                "HorizonCore: LoadBundle fallback failed: " + Unwrap(ex).Message);
+            return true;
+        }
+    }
+
+    private string? FindLegacyBundlePath(string modId, string bundleName)
+    {
+        var cacheKey = (modId ?? string.Empty) + "|" + bundleName;
+        lock (_legacyBundleCacheLock)
+        {
+            if (_legacyBundlePathCache.TryGetValue(cacheKey, out var cached) && File.Exists(cached))
+                return cached;
+        }
+
+        var roots = new[]
+        {
+            Path.Combine(LegacyModsRoot, "Assets", SanitizeName(string.IsNullOrWhiteSpace(modId) ? "UnknownMod" : modId)),
+            Path.Combine(LegacyModsRoot, "Assets"),
+            LegacyModsRoot,
+            Path.Combine(GameRoot, "BepInEx", "plugins")
+        };
+
+        var normalizedName = bundleName.Trim().Replace('/', Path.DirectorySeparatorChar)
+            .Replace('\\', Path.DirectorySeparatorChar);
+        var fileName = Path.GetFileName(normalizedName);
+        var candidates = new List<string>();
+        foreach (var root in roots.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!Directory.Exists(root))
+                continue;
+
+            candidates.Add(Path.Combine(root, normalizedName));
+            candidates.Add(Path.Combine(root, fileName));
+            if (string.IsNullOrEmpty(Path.GetExtension(fileName)))
+            {
+                candidates.Add(Path.Combine(root, fileName + ".unity3d"));
+                candidates.Add(Path.Combine(root, fileName + ".bundle"));
+                candidates.Add(Path.Combine(root, fileName + ".assetbundle"));
+            }
+        }
+
+        foreach (var candidate in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!File.Exists(candidate))
+                continue;
+
+            lock (_legacyBundleCacheLock)
+                _legacyBundlePathCache[cacheKey] = candidate;
+            return candidate;
+        }
+
+        var namesToMatch = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            fileName,
+            Path.GetFileNameWithoutExtension(fileName)
+        };
+        foreach (var root in roots.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!Directory.Exists(root))
+                continue;
+
+            try
+            {
+                foreach (var file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+                {
+                    var name = Path.GetFileName(file);
+                    if (!namesToMatch.Contains(name) &&
+                        !namesToMatch.Contains(Path.GetFileNameWithoutExtension(name)))
+                        continue;
+
+                    lock (_legacyBundleCacheLock)
+                        _legacyBundlePathCache[cacheKey] = file;
+                    return file;
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.LogDebug("HorizonCore: bundle scan skipped " + root + ": " + ex.Message);
+            }
+        }
+
+        return null;
+    }
+
+    private static void SaveLoadPostfix() => _activeRuntime?.DispatchLegacySaveCallbacks();
+
+    private void DispatchLegacySaveCallbacks()
+    {
+        if (_lastLegacySaveFrame == Time.frameCount)
+            return;
+        _lastLegacySaveFrame = Time.frameCount;
+
+        for (var i = 0; i < _legacyMods.Count; i++)
+            InvokeLegacyActions(_legacyMods[i].OnSaveActions, _legacyMods[i], "OnSave");
+    }
+
+    private static bool IsLegacyModType(Type type)
+    {
+        for (var current = type; current is not null; current = current.BaseType)
+            if (current.FullName == "TLDLoader.Mod")
+                return true;
+        return false;
+    }
+
+    private static string NormalizeLegacyMemberName(string name) =>
+        new string((name ?? string.Empty)
+            .Where(char.IsLetterOrDigit)
+            .Select(char.ToLowerInvariant)
+            .ToArray());
+
     private void LoadLegacyAssetBundles()
     {
         var corePath = Path.Combine(Application.dataPath, "Managed", "TLDLoader_Core", "core.unity3d");
