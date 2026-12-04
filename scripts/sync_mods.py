@@ -1344,7 +1344,7 @@ def catalog_compatibility_key(entry):
 
 def catalog_file_key(value):
     """Normalize a filename while retaining its payload type (.dll vs .zip)."""
-    filename = unquote(str(value or "")).replace("\\\\", "/").split("/")[-1].strip()
+    filename = unquote(str(value or "")).replace("\\", "/").split("/")[-1].strip()
     extension = ".dll" if filename.casefold().endswith(".dll.disabled") else Path(filename).suffix.lower()
     normalized = normalize_mod_key(filename)
     return f"{normalized}|{extension}" if normalized and extension else normalized
