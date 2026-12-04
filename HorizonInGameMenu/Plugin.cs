@@ -140,6 +140,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private readonly HashSet<string> _legacyModAssemblyDirectories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private Type? _tldLoaderLoaderType;
     private object? _tldLoaderLoaderInstance;
+    private GameObject? _tldLoaderLoaderHost;
     private GameObject? _tldLoaderSubsystemHost;
     private object? _tldLoaderHarmony;
     private static HorizonOverlayBehaviour? _activeLegacyOverlay;
@@ -2191,8 +2192,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             PrepareLegacyLoaderConfiguration(loaderType, modsRoot, coreAssetBundlePath, component);
             _tldLoaderLoaderType = loaderType;
             _tldLoaderLoaderInstance = component;
-            if (existingHost is not null && !existingHost.activeSelf)
-                existingHost.SetActive(true);
+            _tldLoaderLoaderHost = component.gameObject;
+            UnityEngine.Object.DontDestroyOnLoad(component.gameObject);
 
             _logger?.LogInfo(
                 "HorizonLoader: TLDLoader.Instance=" +
@@ -2203,7 +2204,6 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             // Do not invoke Awake/Start manually on a MonoBehaviour: Unity's
             // lifecycle owns those calls. Prefer an explicit Init/Initialize
             // method when the loader exposes one.
-            InvokeExplicitLoaderInitializer(loaderType, component);
             return component;
         }
 
@@ -2216,7 +2216,6 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             PrepareLegacyLoaderConfiguration(loaderType, modsRoot, coreAssetBundlePath, instance);
             _tldLoaderLoaderType = loaderType;
             _tldLoaderLoaderInstance = instance;
-            InvokeExplicitLoaderInitializer(loaderType, instance);
             return instance;
         }
         catch (Exception ex)
@@ -2359,7 +2358,16 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             {
                 InitializeEmbeddedTldLoaderSubsystems(_tldLoaderAssembly);
                 PatchEmbeddedTldLoaderMethods(_tldLoaderAssembly);
+
+                if (_tldLoaderLoaderType is not null && _tldLoaderLoaderInstance is not null)
+                    InvokeExplicitLoaderInitializer(_tldLoaderLoaderType, _tldLoaderLoaderInstance);
+                if (_tldLoaderLoaderHost is not null && !_tldLoaderLoaderHost.activeSelf)
+                    _tldLoaderLoaderHost.SetActive(true);
+
                 _embeddedLegacySubsystemsInitialized = true;
+                // Give the now-active loader one Unity frame to run Start before
+                // any legacy mod observes its collections and settings.
+                return;
             }
 
             string[] dllPaths;
