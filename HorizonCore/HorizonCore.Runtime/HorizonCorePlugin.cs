@@ -285,29 +285,38 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
     private void OnLegacySceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (!scene.IsValid() || !scene.isLoaded)
+        if (!scene.IsValid() || !scene.isLoaded || _legacyMods.Count == 0 ||
+            !_legacySceneHandlesDispatched.Add(scene.handle))
             return;
 
         var sceneName = scene.name ?? string.Empty;
         var isMenu = scene.buildIndex == 0 ||
                      sceneName.IndexOf("menu", StringComparison.OrdinalIgnoreCase) >= 0;
-        if (_legacyMods.Count == 0 || !_legacySceneHandlesDispatched.Add(scene.handle))
-            return;
         var enteringGameWorld = !isMenu && !_legacyWorldStarted;
         if (isMenu)
             _legacyWorldStarted = false;
+        else
+            _legacyWorldStarted = true;
 
+        StartCoroutine(DispatchLegacySceneCallbacks(scene, isMenu, enteringGameWorld));
+    }
+
+    private IEnumerator DispatchLegacySceneCallbacks(
+        Scene scene,
+        bool isMenu,
+        bool enteringGameWorld)
+    {
         var total = _legacyMods.Count;
         var phase = isMenu
             ? "Ініціалізація модів у меню"
             : "Ініціалізація модів у світі";
         var successful = 0;
-        WriteEngineProgress(phase, 0, total, "Підготовка callback-ів...", 0, 0, false);
+        if (total > 0)
+            WriteEngineProgress(phase, 0, total, "Підготовка callback-ів...", 0, 0, false);
 
         for (var i = 0; i < total; i++)
         {
             var mod = _legacyMods[i];
-            var errorsBefore = _legacyModErrorKeys.Count;
             if (isMenu)
                 InvokeLegacyActions(mod.OnMenuLoadActions, mod, "OnMenuLoad");
             else if (enteringGameWorld)
@@ -318,7 +327,10 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             if (enteringGameWorld)
                 InvokeLegacyActions(mod.OnNewGameActions, mod, "OnNewGame");
 
-            if (_legacyModErrorKeys.Count == errorsBefore)
+            var errorPrefix = mod.AssemblyName + "|" + mod.TypeName + "|";
+            var modFailed = _legacyModErrorKeys.Any(key =>
+                key.StartsWith(errorPrefix, StringComparison.OrdinalIgnoreCase));
+            if (!modFailed)
                 successful++;
 
             WriteEngineProgress(
@@ -329,19 +341,23 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 successful,
                 (i + 1) - successful,
                 false);
+
+            // Yield after each mod so the in-game overlay can redraw its
+            // shared lifecycle progress toast between legacy callbacks.
+            yield return null;
         }
 
-        WriteEngineProgress(
-            phase,
-            total,
-            total,
-            "Готово",
-            successful,
-            total - successful,
-            true);
-
-        if (!isMenu)
-            _legacyWorldStarted = true;
+        if (total > 0)
+        {
+            WriteEngineProgress(
+                phase,
+                total,
+                total,
+                "Готово",
+                successful,
+                total - successful,
+                true);
+        }
     }
 
     private void OnDestroy()
