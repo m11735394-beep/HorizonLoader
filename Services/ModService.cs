@@ -2255,11 +2255,12 @@ public sealed class ModService
                 true);
         }
 
-        if (hasActiveTldLoader)
-            return new(true, "HorizonCore Engine ready • legacy compatibility backend", activeLegacyEntryPoint!, false);
-
-        if (Directory.Exists(tldLoaderFolder))
-            return new(true, "TLDModLoader detected • legacy loader", tldLoaderFolder, false);
+        if (hasActiveTldLoader || Directory.Exists(tldLoaderFolder))
+            return new(
+                true,
+                "HorizonCore Engine ready • legacy compatibility backend",
+                Path.Combine(gamePath, "HorizonCore"),
+                false);
 
         return new(false, "HorizonCore Engine not installed", string.Empty, false);
     }
