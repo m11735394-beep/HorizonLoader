@@ -102,6 +102,12 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private readonly List<PluginStatusToast> _activePluginToasts = new List<PluginStatusToast>();
     private readonly List<string> _capturedPluginErrors = new List<string>();
     private readonly object _pluginErrorLock = new object();
+    private readonly Dictionary<string, string> _modFailureDetails = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _reportedModFailures = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private PluginStatusToast? _modProgressToast;
+    private float _nextCoreProgressPollAt;
+    private float _nextCoreStatusPollAt;
+    private string _lastCoreProgressSignature = string.Empty;
 
     private ManualLogSource? _logger;
     private HorizonOptimizer? _optimizer;
@@ -163,6 +169,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private readonly HashSet<string> _embeddedLegacyModDlls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _legacyModErrorKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _legacyGuiErrorKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private DateTimeOffset _coreStatusPollStartedUtc = DateTimeOffset.UtcNow;
     private const BindingFlags LegacyModMethodBindingFlags =
         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.FlattenHierarchy;
     private const float PluginToastLifetime = 7.2f;
@@ -431,6 +438,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             .ToList();
 
         var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var statuses = new Dictionary<string, ModStatusResult>(StringComparer.OrdinalIgnoreCase);
         try
         {
             foreach (var info in Chainloader.PluginInfos.Values)
@@ -445,14 +453,12 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
                 var failure = FindPluginFailure(info, errors);
                 var success = string.IsNullOrWhiteSpace(failure);
-                var title = success
-                    ? "✓ Запрацювало: " + name
-                    : "✕ Не запустився / Помилка: " + name;
-                var detail = success
-                    ? "BepInEx ініціалізував плагін без зафіксованих винятків."
-                    : FitToastDetail(failure!);
-
-                _pendingPluginToasts.Enqueue(new PluginStatusToast(title, detail, success));
+                statuses[name] = new ModStatusResult(
+                    name,
+                    success,
+                    success
+                        ? "BepInEx ініціалізував плагін без зафіксованих винятків."
+                        : FitToastDetail(failure!));
             }
         }
         catch (Exception ex)
@@ -460,12 +466,11 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             _logger?.LogWarning("HorizonLoader: plugin status scan failed: " + ex.Message);
         }
 
-        // Read the explicit legacy [Info] startup records before the generic
-        // installed-DLL scan marks those filenames as already handled.
-        QueueLegacyModStatuses(seenNames);
+        // Read explicit TLDLoader startup records before the generic installed-DLL scan.
+        QueueLegacyModStatuses(seenNames, statuses);
 
-        // Also surface initialization errors for installed DLLs that BepInEx
-        // rejected before adding a PluginInfo entry.
+        // Also surface initialization errors for installed DLLs rejected before
+        // BepInEx can create a PluginInfo entry.
         foreach (var mod in _mods)
         {
             if (!mod.Enabled)
@@ -486,14 +491,17 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             }
 
             if (!string.IsNullOrWhiteSpace(matchingError))
-            {
-                _pendingPluginToasts.Enqueue(new PluginStatusToast(
-                    "✕ Не запустився / Помилка: " + name,
-                    FitToastDetail(matchingError!),
-                    false));
-            }
+                statuses[name] = new ModStatusResult(name, false, FitToastDetail(matchingError!));
         }
-        QueueHorizonCoreStatuses(seenNames);
+
+        QueueHorizonCoreStatuses(seenNames, statuses);
+        if (statuses.Count > 0)
+        {
+            var ordered = statuses.Values
+                .OrderBy(status => status.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            StartCoroutine(ShowModStatusSummary(ordered));
+        }
     }
 
     private bool IsHorizonCoreRuntimeLoaded()
@@ -521,7 +529,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         }
     }
 
-    private void QueueHorizonCoreStatuses(HashSet<string> seenNames)
+    private void QueueHorizonCoreStatuses(
+        HashSet<string> seenNames,
+        Dictionary<string, ModStatusResult> statuses)
     {
         var gameRoot = Directory.GetParent(Application.dataPath)?.FullName;
         if (string.IsNullOrWhiteSpace(gameRoot))
@@ -533,7 +543,11 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
         try
         {
-            using var stream = File.OpenRead(statusPath);
+            using var stream = new FileStream(
+                statusPath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
             var serializer = new DataContractJsonSerializer(typeof(List<HorizonCoreStatusEntry>));
             var entries = serializer.ReadObject(stream) as List<HorizonCoreStatusEntry>;
             if (entries is null)
@@ -545,12 +559,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 if (!seenNames.Add(name))
                     continue;
 
-                _pendingPluginToasts.Enqueue(new PluginStatusToast(
-                    entry.Success
-                        ? "✓ Запрацювало: " + name
-                        : "✕ Не запустився / Помилка: " + name,
-                    FitToastDetail(entry.Message),
-                    entry.Success));
+                statuses[name] = new ModStatusResult(name, entry.Success, FitToastDetail(entry.Message));
             }
         }
         catch (Exception ex)
@@ -559,10 +568,13 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         }
     }
 
-    private void QueueLegacyModStatuses(HashSet<string> seenNames)
+    private void QueueLegacyModStatuses(
+        HashSet<string> seenNames,
+        Dictionary<string, ModStatusResult> statuses)
     {
         var root = GetLegacyTldModsDirectory();
-        if (!Directory.Exists(root)) return;
+        if (!Directory.Exists(root))
+            return;
 
         var lines = ReadLegacyLoaderLogLines();
         IEnumerable<string> files;
@@ -572,7 +584,10 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
                                path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
         }
-        catch { return; }
+        catch
+        {
+            return;
+        }
 
         foreach (var path in files)
         {
@@ -583,7 +598,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                                 _embeddedLegacyModDlls.Contains(fullPath);
 
             var name = Path.GetFileNameWithoutExtension(path);
-            if (string.IsNullOrWhiteSpace(name) || !seenNames.Add(name)) continue;
+            if (string.IsNullOrWhiteSpace(name) || !seenNames.Add(name))
+                continue;
 
             string? latestStatusLine = null;
             var latestStatusLineIndex = -1;
@@ -621,33 +637,55 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 }
             }
 
-            // Embedded mods already have a startup toast; surface only a later
-            // runtime failure from the log, not a duplicate success.
-            if (isEmbeddedMod && (latestStatusLine is null || latestStatusSucceeded))
-                continue;
-
-            if (latestStatusLine is not null && latestStatusSucceeded)
+            if (latestStatusLine is not null)
             {
-                _pendingPluginToasts.Enqueue(new PluginStatusToast(
-                    "✓ Запрацювало: " + name,
-                    FitToastDetail(latestStatusLine),
-                    true));
+                statuses[name] = new ModStatusResult(
+                    name,
+                    latestStatusSucceeded,
+                    latestStatusSucceeded
+                        ? FitToastDetail(latestStatusLine)
+                        : FormatLegacyModFailureDetail(lines, latestStatusLineIndex));
             }
-            else if (latestStatusLine is not null)
+            else if (isEmbeddedMod)
             {
-                _pendingPluginToasts.Enqueue(new PluginStatusToast(
-                    "✕ Помилка: " + name,
-                    FormatLegacyModFailureDetail(lines, latestStatusLineIndex),
-                    false));
+                statuses[name] = new ModStatusResult(
+                    name,
+                    true,
+                    "Класичний TLDLoader.Mod запущено вбудованим runtime.");
+            }
+            // Unknown status is not a warning or an error; omit it from the summary.
+        }
+    }
+
+    private IEnumerator ShowModStatusSummary(List<ModStatusResult> statuses)
+    {
+        if (statuses.Count == 0)
+            yield break;
+
+        var successfulNames = new List<string>();
+        var total = statuses.Count;
+        var succeeded = 0;
+        UpdateModProgressToast("Перевірка модів", 0, total, "Підрахунок результатів...");
+
+        for (var i = 0; i < total; i++)
+        {
+            var status = statuses[i];
+            UpdateModProgressToast("Перевірка модів", i + 1, total, status.Name);
+            if (status.Success)
+            {
+                succeeded++;
+                successfulNames.Add(status.Name);
             }
             else
             {
-                _pendingPluginToasts.Enqueue(new PluginStatusToast(
-                    "⚠ Не підтверджено: " + name,
-                    "Мод знайдений у Documents\\TheLongDrive\\Mods, але журнали не містять однозначного запису про його запуск.",
-                    false, true));
+                QueueModFailure(status.Name, status.Detail);
             }
+
+            yield return new WaitForSecondsRealtime(0.06f);
         }
+
+        CompleteModProgressToast(succeeded, total, successfulNames,
+            succeeded == total ? "Перевірка завершена без помилок." : "Помилки винесено в окремі сповіщення та список модів у меню (M).");
     }
 
     private static string GetLegacyTldModsDirectory()
