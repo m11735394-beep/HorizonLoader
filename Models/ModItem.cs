@@ -188,8 +188,21 @@ public sealed class ModRelease
     [JsonPropertyName("installMode")] public string InstallMode { get; set; } = "Plugin";
     [JsonPropertyName("sourceUrl")] public string SourceUrl { get; set; } = string.Empty;
     [JsonPropertyName("imageUrl")] public string ImageUrl { get; set; } = string.Empty;
-    [JsonIgnore] public string DisplayVersion => string.IsNullOrWhiteSpace(Version) ? "latest" : Version;
-    [JsonIgnore] public string DisplayCompatibility => SupportedGameVersion.Contains("2023", StringComparison.OrdinalIgnoreCase) || SupportedGameVersion.Contains("Legacy", StringComparison.OrdinalIgnoreCase) ? "2023 Legacy" : SupportedGameVersion;
+    [JsonIgnore] public string DisplayVersion
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(Version)) return "latest";
+            var match = System.Text.RegularExpressions.Regex.Match(Version, @"v?\\d+(?:\\.\\d+){1,4}(?:[-+][a-z0-9.-]+)?", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            return match.Success ? "v" + match.Value.TrimStart('v', 'V') : Version;
+        }
+    }
+    [JsonIgnore] public string DisplayCompatibility =>
+        SupportedGameVersion.Contains("2023", StringComparison.OrdinalIgnoreCase) || SupportedGameVersion.Contains("Legacy", StringComparison.OrdinalIgnoreCase)
+            ? "2023 Legacy"
+            : SupportedGameVersion.Contains("2024", StringComparison.OrdinalIgnoreCase) || SupportedGameVersion.Contains("Test", StringComparison.OrdinalIgnoreCase)
+                ? "2024 Test"
+                : SupportedGameVersion;
     [JsonIgnore] public string DisplayDate => ReleaseDate.HasValue ? ReleaseDate.Value.LocalDateTime.ToString("dd.MM.yyyy") : "—";
     [JsonIgnore] public string FileSizeText => FileSize <= 0 ? "—" : FileSize < 1024 * 1024 ? $"{FileSize / 1024d:0.0} KB" : $"{FileSize / 1024d / 1024d:0.0} MB";
 }
