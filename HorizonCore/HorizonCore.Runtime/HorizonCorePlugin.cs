@@ -617,6 +617,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 .ToArray();
 
             var initialLegacyModCount = _legacyMods.Count;
+            var initialLegacyErrorCount = _legacyModErrorKeys.Count;
             if (dlls.Length > 0)
                 WriteEngineProgress("Завантаження модів", 0, dlls.Length, "Підготовка DLL...", 0, 0, false);
 
@@ -624,40 +625,36 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             {
                 var dll = dlls[i];
                 var currentName = Path.GetFileNameWithoutExtension(dll);
-                var loadedBefore = _legacyMods.Count;
                 WriteEngineProgress(
                     "Завантаження модів",
                     i,
                     dlls.Length,
                     currentName,
                     _legacyMods.Count - initialLegacyModCount,
-                    0,
+                    _legacyModErrorKeys.Count - initialLegacyErrorCount,
                     false);
 
                 StartLegacyAssembly(dll, modType);
 
-                var successful = _legacyMods.Count - initialLegacyModCount;
-                var justLoaded = _legacyMods.Count > loadedBefore;
                 WriteEngineProgress(
                     "Завантаження модів",
                     i + 1,
                     dlls.Length,
                     currentName,
-                    successful,
-                    Math.Max(0, i + 1 - successful - (justLoaded ? 0 : 0)),
+                    _legacyMods.Count - initialLegacyModCount,
+                    _legacyModErrorKeys.Count - initialLegacyErrorCount,
                     false);
             }
 
             if (dlls.Length > 0)
             {
-                var successful = _legacyMods.Count - initialLegacyModCount;
                 WriteEngineProgress(
                     "Завантаження модів",
                     dlls.Length,
                     dlls.Length,
                     "Готово",
-                    successful,
-                    Math.Max(0, dlls.Length - successful),
+                    _legacyMods.Count - initialLegacyModCount,
+                    _legacyModErrorKeys.Count - initialLegacyErrorCount,
                     true);
             }
 
@@ -2018,6 +2015,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         catch (Exception ex)
         {
             var real = Unwrap(ex);
+            _legacyModErrorKeys.Add(Path.GetFileNameWithoutExtension(dllPath) + "|AssemblyLoad");
             WriteEngineStatus(
                 Path.GetFileNameWithoutExtension(dllPath),
                 false,
@@ -2116,6 +2114,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             {
                 succeeded = false;
                 var real = Unwrap(ex);
+                _legacyModErrorKeys.Add(mod.AssemblyName + "|" + mod.TypeName + "|" + methodName);
                 Logger.LogError(
                     "HorizonCore: TLDLoader.Mod " + mod.TypeName +
                     " from " + mod.AssemblyName + " threw from " + methodName + ".\n" +
