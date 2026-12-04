@@ -56,8 +56,12 @@ CURRENT_GAME_VERSION = "V2024.11.26b_test"
 LEGACY_M_ULTITOOL_ID = "m-ultitool-2023-legacy"
 CURRENT_M_ULTITOOL_ID = "m-ultitool-2024-test"
 CURRENT_VERIFIED_2024_IDS = {
-    "bepinex5",
     CURRENT_M_ULTITOOL_ID,
+}
+HIDDEN_SYSTEM_CATALOG_IDS = {"bepinex5"}
+HIDDEN_SYSTEM_CATALOG_NAMES = {"bepinex 5 base loader"}
+PRESERVED_RUNTIME_MIRROR_FILES = {
+    "bepinex5/BepInEx_win_x64_5.4.23.2.zip",
 }
 CURRENT_POPULAR_MOD_NAMES = {
     "multitool",
@@ -1192,6 +1196,8 @@ def prune_orphan_mirror_files(entries):
     for path in sorted(MIRROR_DIR.rglob("*"), reverse=True):
         if path.is_file():
             relative = path.relative_to(ROOT).as_posix()
+            if relative in PRESERVED_RUNTIME_MIRROR_FILES:
+                continue
             if relative not in expected:
                 path.unlink()
                 removed += 1
@@ -1499,7 +1505,12 @@ def main():
         or normalized_mod_name(item.get("name", "")) not in current_names
         or item.get("supportedGameVersion") == CURRENT_GAME_VERSION
     }
-    final_catalog = sorted(filtered.values(), key=lambda item: item["name"].casefold())
+    final_catalog = [
+        item for item in filtered.values()
+        if str(item.get("id", "")).strip().lower() not in HIDDEN_SYSTEM_CATALOG_IDS
+        and normalized_mod_name(item.get("name", "")) not in HIDDEN_SYSTEM_CATALOG_NAMES
+    ]
+    final_catalog = sorted(final_catalog, key=lambda item: item["name"].casefold())
     prune_orphan_mirror_files(final_catalog)
     validate_catalog_entries(final_catalog)
     CATALOG_FILE.write_text(json.dumps(final_catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

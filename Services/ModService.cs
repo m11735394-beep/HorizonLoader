@@ -27,6 +27,8 @@ public sealed class ModService
     private static readonly SemaphoreSlim _companionInstallGate = new(1, 1);
     private readonly UpdateService _updateService = new();
     private static readonly SemaphoreSlim _bepInExInstallGate = new(1, 1);
+    private const string HorizonCoreBackendArchiveName = "BepInEx.Backend.zip";
+    private const string HorizonCoreBackendVersion = "5.4.23.2";
     private static readonly SemaphoreSlim _horizonCoreInstallGate = new(1, 1);
     private static readonly object _legacyLoaderRetrySync = new();
     private static readonly Dictionary<string, DateTimeOffset> _legacyLoaderRetryAfter = new(StringComparer.OrdinalIgnoreCase);
@@ -370,6 +372,10 @@ public sealed class ModService
         return items;
     }
 
+    private static bool IsHiddenSystemCatalogItem(ModItem item) =>
+        string.Equals(item.Id, "bepinex5", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(item.Name, "BepInEx 5 Base Loader", StringComparison.OrdinalIgnoreCase);
+
     private static void MergeCatalogItems(
         List<ModItem> destination,
         IEnumerable<ModItem>? source,
@@ -386,7 +392,9 @@ public sealed class ModService
 
         foreach (var item in source)
         {
-            if (item is null || (requireVerifiedMirror && !IsVerifiedMirrorCatalogItem(item)))
+            if (item is null ||
+                IsHiddenSystemCatalogItem(item) ||
+                (requireVerifiedMirror && !IsVerifiedMirrorCatalogItem(item)))
                 continue;
 
             var key = !string.IsNullOrWhiteSpace(item.Id)
@@ -514,9 +522,10 @@ public sealed class ModService
                         // downloaded, validated and published to mods_mirror/.
                         // Optional custom catalogs must at least provide a direct
                         // DLL/ZIP URL and cannot add repository-only placeholders.
-                        if (isFirstPartyCatalog
+                        if (IsHiddenSystemCatalogItem(item) ||
+                            (isFirstPartyCatalog
                                 ? !IsVerifiedMirrorCatalogItem(item)
-                                : !HasDirectCatalogDownload(item))
+                                : !HasDirectCatalogDownload(item)))
                             continue;
 
                         var key = !string.IsNullOrWhiteSpace(item.Id) ? item.Id : item.DownloadUrl;
@@ -2232,19 +2241,27 @@ public sealed class ModService
         // that contains an exact AssemblyRef to TLDLoader before reporting it.
         if (HasBepInExInstallation(gamePath))
         {
-            var status = hasActiveTldLoader
-                ? "BepInEx 5 + TLDLoader detected • dual loader"
-                : "BepInEx 5 detected";
-            return new(true, status, activeLegacyEntryPoint ?? winHttp, true);
+            var horizonCorePath = Path.Combine(
+                gamePath,
+                "HorizonCore",
+                "HorizonCore.Preloader.dll");
+
+            var status = File.Exists(horizonCorePath)
+                ? "HorizonCore Engine active"
+                : "HorizonCore Engine ready • auto-deploy on launch";
+
+            return new(true, status,
+                File.Exists(horizonCorePath) ? horizonCorePath : (activeLegacyEntryPoint ?? winHttp),
+                true);
         }
 
         if (hasActiveTldLoader)
-            return new(true, "TLDLoader detected • active game entry point", activeLegacyEntryPoint!, false);
+            return new(true, "HorizonCore Engine ready • legacy compatibility backend", activeLegacyEntryPoint!, false);
 
         if (Directory.Exists(tldLoaderFolder))
             return new(true, "TLDModLoader detected • legacy loader", tldLoaderFolder, false);
 
-        return new(false, "No compatible mod loader detected", string.Empty, false);
+        return new(false, "HorizonCore Engine not installed", string.Empty, false);
     }
 
     public void RefreshRuntimeStatus(AppConfig config)
@@ -3103,7 +3120,7 @@ public sealed class ModService
             !HasLegacyTldModLoader(gamePath))
         {
             throw new InvalidOperationException(
-                "Для DLL потрібен активний BepInEx 5 (winhttp.dll) або Legacy TLDLoader у TheLongDrive_Data\\Managed.");
+                "Для цього DLL потрібен активний HorizonCore Engine у The Long Drive.");
         }
 
         mod.IsDownloading = true;
@@ -3942,50 +3959,44 @@ public sealed class ModService
                 return;
             }
 
-            var candidates = availableMods?.ToList() ?? new List<ModItem>();
-            var bepinex = candidates.FirstOrDefault(mod =>
-                string.Equals(mod.Id, "bepinex5", StringComparison.OrdinalIgnoreCase) &&
-                !string.IsNullOrWhiteSpace(mod.DownloadUrl));
+            var backendArchive = Path.Combine(
+                AppContext.BaseDirectory,
+                "HorizonCore",
+                HorizonCoreBackendArchiveName);
 
-            if (bepinex is null)
+            var backend = CreateHorizonCoreBackendPackage();
+            if (File.Exists(backendArchive))
             {
-                var bundledCatalog = await LoadCatalogCacheAsync(ct);
-                bepinex = bundledCatalog.FirstOrDefault(mod =>
-                    string.Equals(mod.Id, "bepinex5", StringComparison.OrdinalIgnoreCase) &&
-                    !string.IsNullOrWhiteSpace(mod.DownloadUrl));
+                await InstallArchiveAsync(
+                    backendArchive,
+                    fullGamePath,
+                    backend,
+                    ct);
             }
-
-            bepinex ??= candidates.FirstOrDefault(mod =>
-                mod.IsCoreLoader &&
-                mod.Name.IndexOf("BepInEx", StringComparison.OrdinalIgnoreCase) >= 0 &&
-                !string.IsNullOrWhiteSpace(mod.DownloadUrl));
-
-            if (bepinex is null)
-                throw new InvalidOperationException("The bundled catalog does not contain the BepInEx 5 x64 Base Loader package.");
-
-            // Force the verified Base Loader package to install at the game root,
-            // where its archive contains BepInEx/core, winhttp.dll and doorstop_config.ini.
-            bepinex.Category = "Core Loader";
-            bepinex.InstallMode = "GameRoot";
-
-            await DownloadModAsync(
-                bepinex,
-                AppConfig.DocumentsModsPath,
-                fullGamePath,
-                ct,
-                allowLegacy: true,
-                ensureLegacyLoaders: false,
-                targetGameVersion: targetGameVersion);
+            else
+            {
+                // Development/source builds may not contain the bundled backend yet.
+                // Fall back to the verified first-party archive without exposing it
+                // as a separate catalog/library item.
+                await DownloadModAsync(
+                    backend,
+                    AppConfig.DocumentsModsPath,
+                    fullGamePath,
+                    ct,
+                    allowLegacy: true,
+                    ensureLegacyLoaders: false,
+                    targetGameVersion: targetGameVersion);
+            }
 
             if (!HasBepInExInstallation(fullGamePath))
             {
                 throw new InvalidDataException(
-                    "BepInEx 5 package extraction did not produce BepInEx/core/BepInEx.Preloader.dll (or BepInEx.dll), winhttp.dll and doorstop_config.ini.");
+                    "HorizonCore Engine backend installation did not produce the required runtime files.");
             }
 
             Directory.CreateDirectory(Path.Combine(fullGamePath, "BepInEx", "plugins"));
             EnsureBepInExConfiguration(fullGamePath);
-            Trace.TraceInformation("HorizonLoader: repaired the complete BepInEx 5 installation from the bundled Base Loader package.");
+            Trace.TraceInformation("HorizonLoader: repaired the HorizonCore Engine backend runtime.");
         }
         finally
         {
@@ -4034,7 +4045,7 @@ public sealed class ModService
                 if (retryAt > DateTimeOffset.UtcNow)
                 {
                     LastLoaderPreparationWarning =
-                        "Підготовку мод-завантажувачів тимчасово відкладено після попередньої помилки. " +
+                        "Підготовку системного рушія тимчасово відкладено після попередньої помилки. " +
                         "Гру буде запущено без повторної спроби протягом 10 хвилин.";
                     return;
                 }
@@ -4061,7 +4072,7 @@ public sealed class ModService
                 !File.Exists(coreBundle))
             {
                 throw new InvalidDataException(
-                    "Не вдалося встановити повний BepInEx 5 (core, winhttp.dll, doorstop_config.ini) або TLDLoader.dll/TLDLoader_Core у TheLongDrive_Data\\Managed.");
+                    "Не вдалося встановити HorizonCore Engine та необхідні сумісні runtime-компоненти.");
             }
 
             Directory.CreateDirectory(Path.Combine(fullGamePath, "BepInEx", "plugins"));
@@ -4935,8 +4946,8 @@ public sealed class ModService
             {
                 // Keep game launch available, but report that mods cannot load until repaired.
                 LastLoaderPreparationWarning =
-                    "Не вдалося відновити повний BepInEx 5 (core, winhttp.dll, doorstop_config.ini): " + ex.Message;
-                Trace.TraceWarning("HorizonLoader: BepInEx repair failed; continuing game launch without a complete mod loader. " + ex);
+                    "Не вдалося відновити HorizonCore Engine: " + ex.Message;
+                Trace.TraceWarning("HorizonLoader: HorizonCore backend repair failed; continuing game launch without the system engine. " + ex);
             }
         }
 
@@ -4955,7 +4966,7 @@ public sealed class ModService
                 LastLoaderPreparationWarning = string.IsNullOrWhiteSpace(LastLoaderPreparationWarning)
                     ? coreWarning
                     : LastLoaderPreparationWarning + " " + coreWarning;
-                Trace.TraceWarning("HorizonLoader: HorizonCore deployment failed; continuing launch with the existing BepInEx/TLDLoader path. " + ex);
+                Trace.TraceWarning("HorizonLoader: HorizonCore deployment failed; continuing launch with the existing compatible runtime path. " + ex);
             }
         }
 
@@ -5340,6 +5351,25 @@ public sealed class ModService
 
         return Path.Combine(fullGamePath, "Mods");
     }
+
+    private static ModItem CreateHorizonCoreBackendPackage() =>
+        new()
+        {
+            Id = "system:horizoncore-backend",
+            Name = "HorizonCore Engine",
+            Version = HorizonCoreBackendVersion,
+            Author = "HorizonLoader",
+            Description = "Internal runtime backend used by HorizonCore Engine.",
+            Category = "Core Loader",
+            DownloadUrl = "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/bepinex5/BepInEx_win_x64_5.4.23.2.zip",
+            SourceUrl = "https://github.com/m11735394-beep/HorizonLoader",
+            FileName = HorizonCoreBackendArchiveName,
+            InstallPath = string.Empty,
+            InstallMode = "GameRoot",
+            SupportedGameVersion = AppConfig.CurrentTestBuild,
+            IsVerifiedCompatibility = true,
+            CanInstall = true
+        };
 
     public static bool HasBepInExInstallation(string gamePath)
     {
@@ -6102,6 +6132,27 @@ public sealed class ModService
         return fileName;
     }
 
+    public async Task InstallHorizonCoreEngineAsync(
+        string gamePath,
+        string? targetGameVersion = null,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(gamePath))
+            throw new InvalidOperationException("Set the The Long Drive game directory first.");
+
+        var version = string.IsNullOrWhiteSpace(targetGameVersion)
+            ? AppConfig.CurrentTestBuild
+            : targetGameVersion;
+
+        await EnsureBepInExInstallationAsync(
+            gamePath,
+            availableMods: null,
+            version,
+            ct);
+        await DeployHorizonCoreAsync(gamePath, ct);
+        EnsureBepInExConfiguration(gamePath);
+    }
+
     public async Task DeployHorizonCoreAsync(string gamePath, CancellationToken ct = default)
     {
         await _horizonCoreInstallGate.WaitAsync(ct);
@@ -6585,23 +6636,6 @@ public sealed class ModService
     private sealed class GitHubAsset { [JsonPropertyName("name")] public string Name { get; set; } = string.Empty; [JsonPropertyName("browser_download_url")] public string? BrowserDownloadUrl { get; set; } }
     private const string FallbackCatalog = """
 [
-  {
-    "id": "bepinex5",
-    "name": "BepInEx 5 Base Loader",
-    "version": "5.4.23.2",
-    "author": "BepInEx",
-    "description": "BepInEx 5 LTS base loader. Install this before BepInEx plugins for the 2024 test branch.",
-    "category": "Core Loader",
-    "imageUrl": "",
-    "downloadUrl": "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.2/BepInEx_win_x64_5.4.23.2.zip",
-    "sourceUrl": "https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.2",
-    "fileName": "BepInEx_win_x64_5.4.23.2.zip",
-    "installPath": "",
-    "installMode": "GameRoot",
-    "supportedGameVersion": "V2024.11.26b_test",
-    "fileSize": 0,
-    "isVerifiedCompatibility": true
-  },
   {
     "id": "busgut",
     "name": "BusGut",

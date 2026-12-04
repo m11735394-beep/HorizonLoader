@@ -433,10 +433,10 @@
                 Command="{Binding LaunchGameCommand}"/>
        </Grid>
 
-       <Button Style="{StaticResource AccentButton}" Content="{Binding BepInExInstallText}"
-               Command="{Binding InstallBepInExCommand}" Margin="0,0,0,14" Padding="16,11"
+       <Button Style="{StaticResource AccentButton}" Content="{Binding HorizonCoreInstallText}"
+               Command="{Binding InstallHorizonCoreEngineCommand}" Margin="0,0,0,14" Padding="16,11"
                Visibility="{Binding Config.ModLoaderDetected,Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
-       <TextBlock Text="{Binding BepInExInstallDescription}" Foreground="{StaticResource Muted}" FontSize="10"
+       <TextBlock Text="{Binding HorizonCoreInstallDescription}" Foreground="{StaticResource Muted}" FontSize="10"
                   TextWrapping="Wrap" Margin="0,0,0,14"
                   Visibility="{Binding Config.ModLoaderDetected,Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
 
@@ -854,7 +854,7 @@
                     SelectedIndex="0"
                     SelectedValue="{Binding Config.TargetGameVersion,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                     SelectedValuePath="Tag" Height="38" Margin="0,4,0,0">
-           <ComboBoxItem Tag="V2024.11.26b_test" Content="V2024.11.26b_test (BepInEx 5)"/>
+           <ComboBoxItem Tag="V2024.11.26b_test" Content="V2024.11.26b_test (HorizonCore Engine)"/>
            <ComboBoxItem Tag="2023 Legacy" Content="2023 Legacy (Стабільна гілка Steam)"/>
           </ComboBox>
           <Button Style="{StaticResource AccentButton}" Content="{Binding AutoDetectText}"
@@ -949,7 +949,7 @@
                     Foreground="#7F8A9D" FontSize="11" Margin="0,3,0,10"/>
          <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.EnableUnityPerformanceMode}"
                    Content="Увімкнути FPS Boost та системну оптимізацію"/>
-         <TextBlock Text="У режимі Автопідбір лаунчер визначає CPU/RAM, підбирає пріоритет процесу, affinity та BepInEx-логування."
+         <TextBlock Text="У режимі Автопідбір лаунчер визначає CPU/RAM, підбирає пріоритет процесу, affinity та системне runtime-логування."
                     Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,8"/>
 
          <TextBlock Text="Режим параметрів запуску" Foreground="#AEB7C7" FontSize="10" Margin="0,4,0,0"/>
@@ -976,9 +976,9 @@
                     Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,8"
                     Visibility="{Binding IsManualLaunchParameters,Converter={StaticResource BoolToVis}}"/>
 
-          <TextBlock Text="Повне дискове логування BepInEx"
+          <TextBlock Text="Повне дискове логування HorizonCore Engine"
                      Foreground="#5EEA9A" FontSize="11" FontWeight="SemiBold"/>
-          <TextBlock Text="У BepInEx.cfg автоматично підтримуються Enabled = true та LogLevels = Fatal, Error, Warning, Message, Info."
+          <TextBlock Text="У системній конфігурації автоматично підтримуються повні рівні логування: Fatal, Error, Warning, Message, Info."
                     Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,10"/>
          <Button Content="Очистити кеш DirectX / Unity та логи гри"
                  HorizontalAlignment="Left" Padding="13,8"

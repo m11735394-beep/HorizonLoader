@@ -194,7 +194,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string UseOnlineCatalogText => Language == "EN" ? "Use online catalog" : "Використовувати онлайн-каталог";
     public string UpdatesText => Language == "EN" ? "Check installed mod updates after catalog refresh" : "Перевіряти оновлення модів після оновлення каталогу";
     public string CompanionText => Language == "EN" ? "Install in-game M companion menu" : "Встановити внутрішньоігрове меню M";
-    public string CompanionDescText => Language == "EN" ? "When enabled, HorizonLoader copies HorizonInGameMenu.dll into BepInEx/plugins at startup." : "Якщо ввімкнено, HorizonLoader копіює HorizonInGameMenu.dll у BepInEx/plugins під час запуску.";
+    public string CompanionDescText => Language == "EN" ? "When enabled, HorizonLoader deploys HorizonInGameMenu.dll into the HorizonCore runtime at startup." : "Якщо ввімкнено, HorizonLoader розгортає HorizonInGameMenu.dll у runtime HorizonCore під час запуску.";
     public string CatalogUrlText => Language == "EN" ? "Catalog URL" : "URL каталогу";
     public string RefreshCatalogText => Language == "EN" ? "Refresh" : "Оновити";
     public bool IsCatalogRefreshEnabled => !IsCatalogRefreshing;
@@ -219,8 +219,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string CurrentTargetText => Language == "EN" ? "Current target" : "Поточна ціль";
     public string LegacyWarningText => Language == "EN" ? "Legacy mods are intentionally separated. Installing a 2023 mod on the 2024 test branch can cause a startup crash." : "Моди Legacy навмисно відокремлені. Встановлення мода 2023 року на тестову гілку 2024 може спричинити збій під час запуску.";
     public string LanguageText => Language == "EN" ? "Language" : "Мова";
-    public string BepInExInstallText => Language == "EN" ? "Install BepInEx 5 (x64)" : "Встановити BepInEx 5 (x64)";
-    public string BepInExInstallDescription => Language == "EN" ? "Install the first compatible Core Loader from the catalog in one click." : "Встанови перший сумісний Core Loader з каталогу в один клік.";
+    public string HorizonCoreInstallText => Language == "EN" ? "Install HorizonCore Engine" : "Встановити HorizonCore Engine";
+    public string HorizonCoreInstallDescription => Language == "EN" ? "Install the system engine automatically. Runtime compatibility files are deployed silently in the HorizonCore folder." : "Автоматично встановлює системний рушій. Сумісні runtime-файли тихо розгортаються у папці HorizonCore.";
 
     public MainViewModel()
     {
@@ -387,7 +387,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private void RefreshLocalizedProperties()
     {
-        foreach (var name in new[] { nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(RefreshCatalogText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(CurrentLauncherVersionText), nameof(CheckLauncherUpdateText), nameof(UpdateLauncherNowText), nameof(OpenLauncherUpdateFolderText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(BepInExInstallText), nameof(BepInExInstallDescription), nameof(DetailsButtonText), nameof(SteamPlayersText), nameof(InstalledGameBranchText) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(RefreshCatalogText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(CurrentLauncherVersionText), nameof(CheckLauncherUpdateText), nameof(UpdateLauncherNowText), nameof(OpenLauncherUpdateFolderText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(HorizonCoreInstallText), nameof(HorizonCoreInstallDescription), nameof(DetailsButtonText), nameof(SteamPlayersText), nameof(InstalledGameBranchText) }) OnPropertyChanged(name);
     }
 
     private static bool IsBuiltInCompanionEntry(ModItem mod)
@@ -739,13 +739,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 Language == "EN" ? "Recommended mods" : "Рекомендовані", "RecommendedMods",
                 false, GetDashboardTileWidth("Catalog")),
 
-            ["BepInEx"] = new DashboardTile(
-                "BepInEx", "BepInEx",
-                Config.ModLoaderDetected ? (Language == "EN" ? "Detected" : "Виявлено") : (Language == "EN" ? "Not detected" : "Не знайдено"),
-                string.IsNullOrWhiteSpace(Config.DetectedLoaderFile) ? "BepInEx/plugins" : Config.DetectedLoaderFile,
+            ["HorizonCore"] = new DashboardTile(
+                "HorizonCore", "HorizonCore Engine",
+                Config.ModLoaderDetected ? (Language == "EN" ? "Ready" : "Готово") : (Language == "EN" ? "Not installed" : "Не встановлено"),
+                string.IsNullOrWhiteSpace(Config.DetectedLoaderFile) ? "HorizonCore" : Config.DetectedLoaderFile,
                 Language == "EN" ? "Installed mods" : "Встановлені моди", "OpenInstalled",
                 Language == "EN" ? "Open settings" : "Налаштування", "OpenSettings",
-                false, GetDashboardTileWidth("BepInEx")),
+                false, GetDashboardTileWidth("HorizonCore")),
 
             ["FpsBoost"] = new DashboardTile(
                 "FpsBoost", "FPS Boost",
@@ -1401,17 +1401,41 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private async Task InstallBepInEx()
+    private async Task InstallHorizonCoreEngine()
     {
-        var loader = Mods.FirstOrDefault(m => m.IsCoreLoader && !m.IsLegacy);
-        if (loader is null)
+        if (string.IsNullOrWhiteSpace(Config.GamePath))
         {
-            StatusText = Language == "EN" ? "No compatible Core Loader is available." : "Сумісний Core Loader у каталозі не знайдено.";
+            StatusText = Language == "EN"
+                ? "Set the The Long Drive game directory first."
+                : "Спочатку вкажи папку The Long Drive.";
             _ = ShowToastAsync(StatusText);
             return;
         }
-        await Download(loader);
-        _modService.RefreshRuntimeStatus(Config);
+
+        try
+        {
+            await _modService.InstallHorizonCoreEngineAsync(
+                Config.GamePath,
+                Config.TargetGameVersion,
+                _shutdown.Token);
+            _modService.RefreshRuntimeStatus(Config);
+            RebuildDashboardTiles();
+
+            StatusText = Language == "EN"
+                ? "HorizonCore Engine installed and ready."
+                : "HorizonCore Engine встановлено та готовий до роботи.";
+            _ = ShowToastAsync(StatusText);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            StatusText = Language == "EN"
+                ? $"HorizonCore Engine installation failed • {ex.Message}"
+                : $"Не вдалося встановити HorizonCore Engine • {ex.Message}";
+            _ = ShowToastAsync(StatusText);
+        }
     }
 
     [RelayCommand]

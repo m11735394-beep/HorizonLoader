@@ -475,25 +475,6 @@
     "isLiveDiscovery": true
   },
   {
-    "id": "bepinex5",
-    "name": "BepInEx 5 Base Loader",
-    "version": "5.4.23.2",
-    "author": "BepInEx",
-    "description": "BepInEx 5 LTS base loader. Install this before BepInEx plugins for the 2024 test branch.",
-    "category": "Core Loader",
-    "imageUrl": "",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/bepinex5/BepInEx_win_x64_5.4.23.2.zip",
-    "fallbackUrl": "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.2/BepInEx_win_x64_5.4.23.2.zip",
-    "sourceUrl": "https://github.com/BepInEx/BepInEx",
-    "fileName": "BepInEx_win_x64_5.4.23.2.zip",
-    "installPath": "",
-    "installMode": "GameRoot",
-    "supportedGameVersion": "V2024.11.26b_test",
-    "fileSize": 637157,
-    "isVerifiedCompatibility": true,
-    "isLiveDiscovery": true
-  },
-  {
     "id": "betteramradio",
     "name": "Better AM Radio",
     "version": "1.2",
