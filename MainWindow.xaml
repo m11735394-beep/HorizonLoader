@@ -1245,6 +1245,28 @@
                    LineHeight="19" TextWrapping="Wrap" Margin="0,8,0,0"/>
         <TextBlock x:Name="ModDetailsLoading" Text="Завантаження README…"
                    Foreground="#FBBF24" FontSize="11" Margin="0,12,0,0" Visibility="Collapsed"/>
+        <TextBlock Text="ВЕРСІЇ МОДА" Foreground="#F59E0B" FontSize="10" FontWeight="Bold" Margin="0,18,0,8"/>
+        <StackPanel x:Name="ModDetailsReleasesPanel" Margin="0,0,0,8"/>
+        <TextBlock x:Name="ModDetailsMediaTitle" Text="ФОТО / ПЕРЕГЛЯД" Foreground="#F59E0B" FontSize="10" FontWeight="Bold" Margin="0,12,0,8" Visibility="Collapsed"/>
+        <WrapPanel x:Name="ModDetailsScreenshotsPanel" Margin="0,0,0,8"/>
+        <Border x:Name="ModDetailsModelPanel" Background="#0B0E14" BorderBrush="#262E3B" BorderThickness="1" CornerRadius="12" Padding="10" Margin="0,8,0,0" Visibility="Collapsed">
+         <StackPanel>
+          <DockPanel Margin="0,0,0,8">
+           <TextBlock Text="3D-ОГЛЯД МОДЕЛІ" Foreground="#F59E0B" FontSize="10" FontWeight="Bold" VerticalAlignment="Center"/>
+           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <Button Content="Спереду" Tag="Front" Click="ModelCamera_Click" Padding="8,4" Margin="4,0,0,0"/><Button Content="Збоку" Tag="Side" Click="ModelCamera_Click" Padding="8,4" Margin="4,0,0,0"/><Button Content="Ззаду" Tag="Back" Click="ModelCamera_Click" Padding="8,4" Margin="4,0,0,0"/><Button Content="Зверху" Tag="Top" Click="ModelCamera_Click" Padding="8,4" Margin="4,0,0,0"/><Button Content="Скинути" Tag="Reset" Click="ModelCamera_Click" Padding="8,4" Margin="4,0,0,0"/>
+           </StackPanel>
+          </DockPanel>
+          <Border Height="330" Background="#080A0F" CornerRadius="8" ClipToBounds="True" MouseLeftButtonDown="ModelViewport_MouseLeftButtonDown" MouseLeftButtonUp="ModelViewport_MouseLeftButtonUp" MouseMove="ModelViewport_MouseMove" MouseRightButtonDown="ModelViewport_MouseRightButtonDown" MouseRightButtonUp="ModelViewport_MouseRightButtonUp" MouseWheel="ModelViewport_MouseWheel">
+           <Viewport3D x:Name="ModDetailsViewport">
+            <Viewport3D.Camera><PerspectiveCamera x:Name="ModDetailsCamera" Position="0,1.8,5" LookDirection="0,-0.2,-5" UpDirection="0,1,0" FieldOfView="45"/></Viewport3D.Camera>
+            <ModelVisual3D x:Name="ModDetailsModelVisual"/>
+            <ModelVisual3D><ModelVisual3D.Content><Model3DGroup><AmbientLight Color="#70757F"/><DirectionalLight Color="#FFFFFF" Direction="-1,-1,-2"/><DirectionalLight Color="#AFC7FF" Direction="1,-0.5,1"/></Model3DGroup></ModelVisual3D.Content></ModelVisual3D>
+           </Viewport3D>
+          </Border>
+          <TextBlock Text="ЛКМ — обертання • ПКМ — переміщення • колесо — масштаб" Foreground="#778397" FontSize="9" Margin="2,7,0,0"/>
+         </StackPanel>
+        </Border>
         <Border x:Name="ModDetailsVideoPanel"
                 Background="#11151E" BorderBrush="#1E2430" BorderThickness="1"
                 CornerRadius="10" Padding="12" Margin="0,16,0,0"
@@ -1293,4 +1315,12 @@
 
   </Grid>
  </Border>
+ <Grid x:Name="ModDetailsLightbox" Visibility="Collapsed" Panel.ZIndex="2000" Background="#F007090E" MouseLeftButtonDown="Lightbox_BackgroundMouseLeftButtonDown">
+  <Border Background="#121722" BorderBrush="#394355" BorderThickness="1" CornerRadius="14" Padding="10" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="1200" MaxHeight="820">
+   <Grid>
+    <Image x:Name="LightboxImage" Stretch="Uniform" MaxWidth="1160" MaxHeight="760" RenderTransformOrigin="0.5,0.5" MouseWheel="LightboxImage_MouseWheel" MouseLeftButtonDown="LightboxImage_MouseLeftButtonDown" MouseLeftButtonUp="LightboxImage_MouseLeftButtonUp" MouseMove="LightboxImage_MouseMove"><Image.RenderTransform><TransformGroup><ScaleTransform x:Name="LightboxScale"/><TranslateTransform x:Name="LightboxTranslate"/></TransformGroup></Image.RenderTransform></Image>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,8"><Button Content="−" Click="LightboxZoomOut_Click" Padding="14,8" Margin="3"/><Button Content="100%" Click="LightboxZoomReset_Click" Padding="14,8" Margin="3"/><Button Content="+" Click="LightboxZoomIn_Click" Padding="14,8" Margin="3"/><Button Content="Закрити" Click="LightboxClose_Click" Padding="14,8" Margin="10,3,3,3"/></StackPanel>
+   </Grid>
+  </Border>
+ </Grid>
 </Window>
