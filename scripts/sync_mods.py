@@ -1472,7 +1472,7 @@ def attach_release_history(entries):
     """Collapse version-specific mirror records into one mod with a complete Releases list."""
     groups = {}
     for entry in entries:
-        key = normalized_mod_name(entry.get("name", "")) or str(entry.get("id", "")).casefold()
+        key = normalize_mod_key(entry.get("name", "")) or str(entry.get("id", "")).casefold()
         groups.setdefault(key, []).append(entry)
 
     result = []
