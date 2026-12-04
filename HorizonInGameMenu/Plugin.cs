@@ -2096,13 +2096,6 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         return false;
     }
 
-    private static string NormalizeLegacyFieldName(string value) =>
-        new string((value ?? string.Empty)
-            .Where(char.IsLetterOrDigit)
-            .Select(char.ToLowerInvariant)
-            .ToArray())
-        .Replace("kbackingfield", string.Empty);
-
     private void LoadTldLoaderAssetBundles()
     {
         var corePath = Path.Combine(
