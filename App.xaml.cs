@@ -7,6 +7,7 @@ using System.Windows.Data;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Markup;
 using System.Windows.Threading;
 using HorizonLoader.Services;
 
@@ -169,9 +170,30 @@ public partial class App : Application
     private static void ReportException(string source, Exception exception)
     {
         var timestamp = DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss.fff zzz");
-        var logEntry = new StringBuilder()
+        var logBuilder = new StringBuilder()
             .AppendLine($"[{timestamp}] {source}")
-            .AppendLine(exception.ToString())
+            .AppendLine("=== FULL EXCEPTION ===")
+            .AppendLine(exception.ToString());
+
+        if (exception is XamlParseException xamlException)
+        {
+            logBuilder
+                .AppendLine("=== XAML LOCATION ===")
+                .AppendLine($"LineNumber: {xamlException.LineNumber}")
+                .AppendLine($"LinePosition: {xamlException.LinePosition}")
+                .AppendLine($"Message: {xamlException.Message}");
+        }
+
+        var innerIndex = 0;
+        for (var inner = exception.InnerException; inner is not null; inner = inner.InnerException)
+        {
+            innerIndex++;
+            logBuilder
+                .AppendLine($"=== INNER EXCEPTION {innerIndex} ===")
+                .AppendLine(inner.ToString());
+        }
+
+        var logEntry = logBuilder
             .AppendLine(new string('-', 80))
             .ToString();
 
