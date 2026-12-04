@@ -326,7 +326,49 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         // Let BepInEx finish the plugin chain and give the game its main-menu
         // initialization window before evaluating Awake/initialization errors.
         yield return new WaitForSecondsRealtime(4.5f);
+
+        // HorizonCore loads legacy DLLs and then runs the menu/world callbacks
+        // across frames. Do not snapshot status.json halfway through that pass.
+        if (_horizonCoreRuntimeDetected)
+        {
+            var deadline = Time.unscaledTime + 30f;
+            while (Time.unscaledTime < deadline && IsHorizonCoreLegacyProgressPending())
+                yield return null;
+        }
+
         QueuePluginStatuses();
+    }
+
+    private bool IsHorizonCoreLegacyProgressPending()
+    {
+        var gameRoot = Directory.GetParent(Application.dataPath)?.FullName;
+        if (string.IsNullOrWhiteSpace(gameRoot))
+            return false;
+
+        var progressPath = Path.Combine(gameRoot, "HorizonCore", "progress.json");
+        if (!File.Exists(progressPath))
+            return false;
+
+        try
+        {
+            using var stream = new FileStream(
+                progressPath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
+            var serializer = new DataContractJsonSerializer(typeof(HorizonCoreProgressEntry));
+            var progress = serializer.ReadObject(stream) as HorizonCoreProgressEntry;
+            return progress is not null &&
+                   progress.Total > 0 &&
+                   !progress.IsComplete &&
+                   progress.TimestampUtc >= _coreStatusPollStartedUtc.AddMinutes(-1) &&
+                   DateTimeOffset.UtcNow - progress.TimestampUtc < TimeSpan.FromMinutes(2);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogDebug("HorizonLoader: could not wait for HorizonCore progress: " + ex.Message);
+            return false;
+        }
     }
 
     private void OnUnityLogMessage(string condition, string stackTrace, LogType type)
