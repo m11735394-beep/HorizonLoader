@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Windows.Media;
 using HorizonLoader.Models;
@@ -24,6 +25,7 @@ public partial class ModItem : ObservableObject
     [ObservableProperty] private string sourceUrl = string.Empty;
     [ObservableProperty] private string installMode = "Plugin";
     [ObservableProperty] private string compatibility = string.Empty;
+    [ObservableProperty] private JsonElement tags = JsonDocument.Parse("[]").RootElement.Clone();
     [ObservableProperty] private bool isLiveDiscovery;
     [ObservableProperty] private bool isVerifiedCompatibility;
     [ObservableProperty] private bool isInstalled;

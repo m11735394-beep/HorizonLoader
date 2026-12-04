@@ -372,6 +372,183 @@ public sealed class ModService
         return items;
     }
 
+    /// <summary>
+    /// Produces a stable comparison key for catalog names and local DLL names.
+    /// It ignores known file extensions and trailing versions such as
+    /// "(v2.5.0)" or "_2.5.0".
+    /// </summary>
+    public static string NormalizeModKey(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return string.Empty;
+
+        var fileName = value.Trim().Replace('\\', '/');
+        var lastSeparator = fileName.LastIndexOf('/');
+        if (lastSeparator >= 0)
+            fileName = fileName.Substring(lastSeparator + 1);
+
+        if (fileName.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase))
+            fileName = fileName.Substring(0, fileName.Length - ".disabled".Length);
+
+        var extension = Path.GetExtension(fileName);
+        if (extension.Equals(".dll", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".zip", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".exe", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".7z", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".rar", StringComparison.OrdinalIgnoreCase))
+        {
+            fileName = Path.GetFileNameWithoutExtension(fileName);
+        }
+
+        fileName = Regex.Replace(
+            fileName,
+            @"\s*[\(\[]\s*(?:20\d{2}\s*(?:legacy)?|legacy)\s*[\)\]]\s*$",
+            string.Empty,
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        fileName = Regex.Replace(
+            fileName,
+            @"\s*[\(\[]\s*v?(?:version[\s_-]*)?\d+(?:[._-]\d+){1,4}(?:[-+][a-z0-9.-]+)?\s*[\)\]]\s*$",
+            string.Empty,
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        fileName = Regex.Replace(
+            fileName,
+            @"(?:[\s_-]+)v?(?:version[\s_-]*)?\d+(?:[._-]\d+){1,4}(?:[-+][a-z0-9.-]+)?$",
+            string.Empty,
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        return new string(fileName
+            .ToLowerInvariant()
+            .Where(char.IsLetterOrDigit)
+            .ToArray());
+    }
+
+    private static string GetCatalogCompatibilityKey(ModItem mod)
+    {
+        var compatibility = !string.IsNullOrWhiteSpace(mod.Compatibility)
+            ? mod.Compatibility
+            : mod.SupportedGameVersion;
+        if (string.IsNullOrWhiteSpace(compatibility))
+            return "unknown";
+
+        return new string(compatibility
+            .Trim()
+            .ToLowerInvariant()
+            .Where(char.IsLetterOrDigit)
+            .ToArray());
+    }
+
+    private static string GetCatalogFileKey(ModItem mod)
+    {
+        var fileName = mod.FileName;
+        if (string.IsNullOrWhiteSpace(fileName) &&
+            Uri.TryCreate(mod.DownloadUrl, UriKind.Absolute, out var downloadUri))
+        {
+            var extension = Path.GetExtension(downloadUri.AbsolutePath);
+            if (extension.Equals(".dll", StringComparison.OrdinalIgnoreCase) ||
+                extension.Equals(".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                fileName = Path.GetFileName(Uri.UnescapeDataString(downloadUri.AbsolutePath));
+            }
+        }
+
+        return NormalizeModKey(fileName);
+    }
+
+    private static string GetCatalogDownloadKey(ModItem mod)
+    {
+        if (!Uri.TryCreate(mod.DownloadUrl?.Trim(), UriKind.Absolute, out var uri))
+            return string.Empty;
+
+        return uri.GetLeftPart(UriPartial.Path).TrimEnd('/').ToLowerInvariant();
+    }
+
+    private static int GetCatalogQualityScore(ModItem mod)
+    {
+        var score = IsVerifiedMirrorCatalogItem(mod) ? 1_000_000 : 0;
+        if (IsHorizonMirrorFileUrl(mod.DownloadUrl))
+            score += 10_000;
+        if (HasDirectCatalogDownload(mod))
+            score += 500;
+
+        score += Math.Min((mod.Description ?? string.Empty).Trim().Length, 5_000);
+        if (!string.IsNullOrWhiteSpace(mod.Author))
+            score += 100;
+        if (mod.FileSize > 0)
+            score += 50;
+        if (mod.IsVerifiedCompatibility)
+            score += 25;
+
+        return score;
+    }
+
+    private static List<ModItem> DeduplicateCatalogItems(IEnumerable<ModItem> source)
+    {
+        var items = source
+            .Where(item => item is not null && !IsHiddenSystemCatalogItem(item))
+            .ToList();
+        if (items.Count < 2)
+            return items;
+
+        var parents = Enumerable.Range(0, items.Count).ToArray();
+
+        int Find(int index)
+        {
+            if (parents[index] != index)
+                parents[index] = Find(parents[index]);
+            return parents[index];
+        }
+
+        void Union(int left, int right)
+        {
+            var leftRoot = Find(left);
+            var rightRoot = Find(right);
+            if (leftRoot != rightRoot)
+                parents[rightRoot] = leftRoot;
+        }
+
+        var firstByIdentity = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        void LinkIdentity(string identity, int index)
+        {
+            if (string.IsNullOrWhiteSpace(identity))
+                return;
+
+            if (firstByIdentity.TryGetValue(identity, out var previous))
+                Union(index, previous);
+            else
+                firstByIdentity.Add(identity, index);
+        }
+
+        for (var index = 0; index < items.Count; index++)
+        {
+            var item = items[index];
+            var normalizedName = NormalizeModKey(item.Name);
+            if (!string.IsNullOrWhiteSpace(normalizedName))
+            {
+                LinkIdentity(
+                    "name:" + normalizedName + "|compat:" + GetCatalogCompatibilityKey(item),
+                    index);
+            }
+
+            var downloadKey = GetCatalogDownloadKey(item);
+            if (!string.IsNullOrWhiteSpace(downloadKey))
+                LinkIdentity("url:" + downloadKey, index);
+
+            var fileKey = GetCatalogFileKey(item);
+            if (!string.IsNullOrWhiteSpace(fileKey))
+                LinkIdentity("file:" + fileKey, index);
+        }
+
+        return Enumerable.Range(0, items.Count)
+            .GroupBy(Find)
+            .Select(group => group
+                .OrderByDescending(index => GetCatalogQualityScore(items[index]))
+                .ThenBy(index => index)
+                .First())
+            .OrderBy(index => index)
+            .Select(index => items[index])
+            .ToList();
+    }
+
     private static bool IsHiddenSystemCatalogItem(ModItem item) =>
         string.Equals(item.Id, "bepinex5", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(item.Name, "BepInEx 5 Base Loader", StringComparison.OrdinalIgnoreCase);
@@ -449,7 +626,7 @@ public sealed class ModService
             MergeCatalogItems(catalog, embeddedFallback, requireVerifiedMirror: false);
         }
 
-        return catalog;
+        return DeduplicateCatalogItems(catalog);
     }
 
     private static async Task SaveCatalogCacheAsync(IReadOnlyList<ModItem> catalog, CancellationToken ct)
@@ -565,6 +742,8 @@ public sealed class ModService
         // The first-party catalog is prevalidated by scripts/sync_mods.py.
         // Do not merge raw legacy/community/GitHub discovery feeds here: they are
         // metadata registries and may contain stale or already deleted download URLs.
+
+        catalog = DeduplicateCatalogItems(catalog);
 
         var nexusMods = catalog.Where(m => IsNexusModsUrl(m.SourceUrl)).ToList();
         if (nexusMods.Count > 0)

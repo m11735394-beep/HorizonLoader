@@ -23,7 +23,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly SemaphoreSlim _downloadOperationGate = new(1, 1);
     private readonly SemaphoreSlim _catalogRefreshGate = new(1, 1);
     private ModItem? _trackedDownloadMod;
-    private CancellationTokenSource? _searchDebounceCts;
     private AppConfig? _observedConfig;
     private readonly HashSet<string> _verifiedPluginKeys = new(StringComparer.OrdinalIgnoreCase);
     private double _lastDashboardUpdatePaint = -1d;
@@ -43,7 +42,21 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string[] GameVersions { get; } =
         ["All versions", InstalledGameVersionFilter, AppConfig.CurrentTestBuild, AppConfig.LegacyBuild, AppConfig.LegacyMultiplayerBuild];
 
-    [ObservableProperty] private string searchText = string.Empty;
+    private string _searchText = string.Empty;
+    public string SearchText
+    {
+        get => _searchText;
+        set
+        {
+            var normalized = value ?? string.Empty;
+            if (string.Equals(_searchText, normalized, StringComparison.Ordinal))
+                return;
+
+            _searchText = normalized;
+            OnPropertyChanged(nameof(SearchText));
+            ApplyCatalogFilter();
+        }
+    }
     [ObservableProperty] private string selectedSection = "Home";
     [ObservableProperty] private AppConfig config = new();
     [ObservableProperty] private bool isLoading;
@@ -337,20 +350,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    partial async void OnSearchTextChanged(string value)
+    private void ApplyCatalogFilter()
     {
-        _searchDebounceCts?.Cancel();
-        _searchDebounceCts?.Dispose();
-        _searchDebounceCts = CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token);
-        var token = _searchDebounceCts.Token;
-
-        try
-        {
-            await Task.Delay(200, token);
-            ModsView.Refresh();
-            RebuildCatalogRows();
-        }
-        catch (OperationCanceledException) { }
+        // Catalog renders grouped CatalogRows, so refresh both the collection
+        // view and its materialized rows immediately on every keystroke.
+        ModsView.Refresh();
+        RebuildCatalogRows();
     }
 
     partial void OnSelectedSectionChanged(string value)
@@ -459,13 +464,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (string.IsNullOrWhiteSpace(SearchText))
             return true;
 
-        var q = SearchText.Trim();
+        var query = SearchText.Trim();
+        var tags = mod.Tags.ValueKind == System.Text.Json.JsonValueKind.Undefined
+            ? string.Empty
+            : mod.Tags.ToString();
 
-        return (mod.Name ?? string.Empty).Contains(q, StringComparison.OrdinalIgnoreCase)
-            || (mod.Author ?? string.Empty).Contains(q, StringComparison.OrdinalIgnoreCase)
-            || (mod.Category ?? string.Empty).Contains(q, StringComparison.OrdinalIgnoreCase)
-            || (mod.Description ?? string.Empty).Contains(q, StringComparison.OrdinalIgnoreCase)
-            || (mod.SupportedGameVersion ?? string.Empty).Contains(q, StringComparison.OrdinalIgnoreCase);
+        return (mod.Name ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase)
+            || (mod.Author ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase)
+            || (mod.Description ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase)
+            || tags.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || (mod.Category ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase)
+            || (mod.Compatibility ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase)
+            || (mod.SupportedGameVersion ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase);
     }
 
     public async Task InitializeAsync()
@@ -661,13 +671,32 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private async Task MergeLocalModsAsync()
     {
-        var installedCatalogPaths = Mods
-            .Where(mod => !mod.IsLocalOnly &&
-                          Config.InstalledModsMeta.ContainsKey(mod.Id) &&
-                          !string.IsNullOrWhiteSpace(mod.InstallPath))
-            .Select(mod => mod.InstallPath!)
+        // Resolve catalog installation state before scanning, otherwise a DLL
+        // already represented by an installed catalog card is added again as "Local".
+        await _modService.RefreshInstallationStateAsync(
+            Mods, Config.ModsPath, Config.GamePath, _shutdown.Token,
+            targetGameVersion: Config.TargetGameVersion);
+
+        var installedCatalogMods = Mods
+            .Where(mod => !mod.IsLocalOnly && mod.IsInstalled)
+            .ToList();
+
+        var installedCatalogPaths = installedCatalogMods
+            .Select(mod => mod.InstallPath)
+            .Concat(Mods
+                .Where(mod => !mod.IsLocalOnly &&
+                              Config.InstalledModsMeta.ContainsKey(mod.Id))
+                .Select(mod => mod.InstallPath))
+            .Where(path => !string.IsNullOrWhiteSpace(path))
             .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(path => path!)
             .ToArray();
+
+        var installedFileKeys = new HashSet<string>(
+            installedCatalogMods
+                .Select(GetNormalizedModFileKey)
+                .Where(key => !string.IsNullOrWhiteSpace(key)),
+            StringComparer.OrdinalIgnoreCase);
 
         var localMods = await _modService.ScanLocalModsAsync(
             Config.GamePath,
@@ -675,14 +704,64 @@ public partial class MainViewModel : ObservableObject, IDisposable
             installedCatalogPaths);
 
         var localById = new HashSet<string>(
-            Mods.Where(m => m.IsLocalOnly).Select(m => m.Id),
+            Mods.Where(mod => mod.IsLocalOnly).Select(mod => mod.Id),
             StringComparer.OrdinalIgnoreCase);
 
         foreach (var mod in localMods)
         {
             mod.Language = Language;
+            var fileKey = GetNormalizedModFileKey(mod);
+            if (!string.IsNullOrWhiteSpace(fileKey) && !installedFileKeys.Add(fileKey))
+                continue;
+
             if (localById.Add(mod.Id))
                 Mods.Add(mod);
+        }
+    }
+
+    private static string GetNormalizedModFileKey(ModItem mod)
+    {
+        var fileName = mod.FileName;
+        if (string.IsNullOrWhiteSpace(fileName) &&
+            Uri.TryCreate(mod.DownloadUrl, UriKind.Absolute, out var downloadUri))
+        {
+            var extension = Path.GetExtension(downloadUri.AbsolutePath);
+            if (extension.Equals(".dll", StringComparison.OrdinalIgnoreCase) ||
+                extension.Equals(".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                fileName = Path.GetFileName(Uri.UnescapeDataString(downloadUri.AbsolutePath));
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(fileName) && !string.IsNullOrWhiteSpace(mod.InstallPath))
+            fileName = Path.GetFileName(mod.InstallPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+
+        if (string.IsNullOrWhiteSpace(fileName))
+            fileName = mod.Name;
+
+        return ModService.NormalizeModKey(fileName);
+    }
+
+    private void RemoveDuplicateLocalMods()
+    {
+        var knownFileKeys = new HashSet<string>(
+            Mods.Where(mod => !mod.IsLocalOnly && mod.IsInstalled)
+                .Select(GetNormalizedModFileKey)
+                .Where(key => !string.IsNullOrWhiteSpace(key)),
+            StringComparer.OrdinalIgnoreCase);
+
+        for (var index = Mods.Count - 1; index >= 0; index--)
+        {
+            var mod = Mods[index];
+            if (!mod.IsLocalOnly)
+                continue;
+
+            var key = GetNormalizedModFileKey(mod);
+            if (string.IsNullOrWhiteSpace(key))
+                continue;
+
+            if (!knownFileKeys.Add(key))
+                Mods.RemoveAt(index);
         }
     }
 
@@ -1073,6 +1152,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private void RebuildDerivedLists()
     {
+        RemoveDuplicateLocalMods();
         InstalledMods.Clear();
 
         foreach (var mod in Mods.Where(m => m.IsInstalled))
@@ -2028,8 +2108,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         // Final synchronous flush before asynchronous work is cancelled.
         PersistConfigChange();
-        _searchDebounceCts?.Cancel();
-        _searchDebounceCts?.Dispose();
         _shutdown.Cancel();
     }
 
