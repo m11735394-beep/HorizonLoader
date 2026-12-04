@@ -52,7 +52,6 @@ public sealed class ModService
         int ProcessorCount,
         long TotalAvailableMemoryBytes,
         ProcessPriorityClass PriorityClass,
-        bool OptimizeBepInExLogging,
         IntPtr ProcessorAffinity,
         long MinimumWorkingSetBytes);
 
@@ -3014,7 +3013,7 @@ public sealed class ModService
             await EnsureLegacySupportAsync(Array.Empty<ModItem>(), gamePath, modsPath, ct);
         }
 
-        if (string.Equals(mod.InstallMode, "Plugin", StringComparison.OrdinalIgnoreCase) &&
+        if (!mod.IsCoreLoader &&
             IsBepInExInstallTarget(gamePath, modsPath, targetGameVersion) &&
             !HasBepInExInstallation(gamePath))
         {
@@ -4337,7 +4336,11 @@ public sealed class ModService
         string targetRoot;
         if (useBepInEx)
         {
-            targetRoot = Path.Combine(Path.GetFullPath(gamePath), "BepInEx", "plugins");
+            targetRoot = Path.Combine(
+                Path.GetFullPath(gamePath),
+                "BepInEx",
+                "plugins",
+                GetArchivePackageFolderName(mod));
         }
         else if (AppConfig.IsLegacyGameVersion(targetGameVersion) &&
                  referencesTldLoader &&
@@ -4949,9 +4952,8 @@ public sealed class ModService
 
         if (hasGameDirectory)
         {
-            // The ViewModel applies the user's persisted logging preference before launch.
-            // In Auto mode, weak/medium PCs additionally force BepInEx disk logs to Error
-            // without changing the user's saved checkbox state.
+            // BepInEx.cfg is kept on the full disk-logging policy before launch.
+            // This preserves all loader/mod events in BepInEx/LogOutput.log.
             ClearGameTemporaryLogs(gamePath);
 
         }
@@ -5064,7 +5066,6 @@ public sealed class ModService
             processorCount,
             totalMemory,
             priority,
-            isWeakOrMedium,
             affinity,
             minimumWorkingSet);
     }
@@ -5463,6 +5464,25 @@ public sealed class ModService
         return DllLoaderType.Unknown;
     }
 
+    private static string? TryResolveTrackedInstallPath(string gamePath, string? installPath)
+    {
+        if (string.IsNullOrWhiteSpace(gamePath) || string.IsNullOrWhiteSpace(installPath))
+            return null;
+
+        try
+        {
+            var normalized = installPath.Replace('/', Path.DirectorySeparatorChar);
+            return Path.GetFullPath(
+                Path.IsPathRooted(normalized)
+                    ? normalized
+                    : Path.Combine(gamePath, normalized));
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     private static string GetInstalledPathForDisplay(string gamePath, string physicalPath)
     {
         try
@@ -5533,7 +5553,20 @@ public sealed class ModService
             var fileName = !string.IsNullOrWhiteSpace(mod.FileName)
                 ? SanitizeFileName(mod.FileName)
                 : SanitizeFileName(Path.GetFileName(new Uri(mod.DownloadUrl).AbsolutePath));
-            var pluginPath = Path.Combine(gamePath, "BepInEx", "plugins", fileName);
+
+            var trackedInstallPath = TryResolveTrackedInstallPath(gamePath, mod.InstallPath);
+            if (trackedInstallPath is not null &&
+                (File.Exists(trackedInstallPath) || File.Exists(trackedInstallPath + ".disabled")))
+            {
+                return trackedInstallPath;
+            }
+
+            var pluginPath = Path.Combine(
+                gamePath,
+                "BepInEx",
+                "plugins",
+                GetArchivePackageFolderName(mod),
+                fileName);
             var legacyPath = Path.Combine(AppConfig.DocumentsModsPath, fileName);
 
             if (IsBepInExInstallTarget(gamePath, modsPath, targetGameVersion))
@@ -6082,30 +6115,14 @@ public sealed class ModService
         }
     }
 
-    public bool ApplyBepInExLoggingOptimization(
-        string gamePath,
-        AppConfig config,
-        bool? forceOptimize = null)
+    public bool EnsureBepInExConfiguration(string gamePath)
     {
         if (string.IsNullOrWhiteSpace(gamePath))
             return false;
 
         try
         {
-            var applied = EnsureBepInExConfiguration(gamePath);
-            if (applied)
-            {
-                // The launcher now keeps complete disk logging enabled permanently so
-                // every mod-loading event remains available in BepInEx/LogOutput.log.
-                // Legacy FPS optimization used "LogLevels = Error"; it is intentionally
-                // retained only as an audit marker and is never written to BepInEx.cfg.
-                // Older releases also used "HideManagerGameObject = true"; the runtime
-                // value is now explicitly false so UI plugins can update safely.
-                config.HasOriginalBepInExDiskLogLevels = false;
-                config.OriginalBepInExDiskLogLevels = string.Empty;
-            }
-
-            return applied;
+            return EnsureBepInExConfigurationFile(gamePath);
         }
         catch (Exception ex)
         {
@@ -6114,7 +6131,7 @@ public sealed class ModService
         }
     }
 
-    private static bool EnsureBepInExConfiguration(string gamePath)
+    private static bool EnsureBepInExConfigurationFile(string gamePath)
     {
         if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath))
             return false;
