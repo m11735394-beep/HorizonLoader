@@ -2269,7 +2269,7 @@ public sealed class ModService
     /// globalgamemanagers binary. File timestamps are deliberately ignored:
     /// Steam/archives can rewrite them without changing the actual game build.
     /// </summary>
-    public string DetectInstalledGameBranch(string gamePath)
+    public static string DetectInstalledGameBranch(string gamePath)
     {
         if (string.IsNullOrWhiteSpace(gamePath))
             return string.Empty;
