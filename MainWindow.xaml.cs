@@ -310,7 +310,7 @@ public partial class MainWindow : Window
         }
         foreach (var release in releases)
         {
-            var row = new Border { Background = new SolidColorBrush(Color.FromRgb(22, 27, 38)), BorderBrush = new SolidColorBrush(Color.FromRgb(48, 56, 73)), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 8), Margin = new Thickness(0, 0, 0, 6) };
+            var row = new Border { Background = new SolidColorBrush(Color.FromRgb(22, 27, 38)), BorderBrush = new SolidColorBrush(Color.FromRgb(48, 56, 73)), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 6) };
             var grid = new Grid();
             grid.ColumnDefinitions.Add(new ColumnDefinition());
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -318,7 +318,7 @@ public partial class MainWindow : Window
             info.Children.Add(new TextBlock { Text = $"{release.DisplayVersion}  •  {release.DisplayCompatibility}", Foreground = Brushes.White, FontSize = 11, FontWeight = FontWeights.SemiBold });
             info.Children.Add(new TextBlock { Text = $"{release.DisplayDate}  •  {release.FileSizeText}  •  {release.InstallMode}", Foreground = new SolidColorBrush(Color.FromRgb(145, 157, 177)), FontSize = 9, Margin = new Thickness(0, 3, 0, 0) });
             grid.Children.Add(info);
-            var button = new Button { Content = "Встановити цю версію", Padding = new Thickness(10, 6), Margin = new Thickness(10, 0, 0, 0), Tag = mod, DataContext = release, IsEnabled = !string.IsNullOrWhiteSpace(release.DownloadUrl) };
+            var button = new Button { Content = "Встановити цю версію", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(10, 0, 0, 0), Tag = mod, DataContext = release, IsEnabled = !string.IsNullOrWhiteSpace(release.DownloadUrl) };
             button.Click += ModReleaseInstall_Click;
             Grid.SetColumn(button, 1);
             grid.Children.Add(button);
@@ -350,7 +350,7 @@ public partial class MainWindow : Window
         if (ModDetailsScreenshotsPanel.Children.Count == 0)
         {
             var fallback = new Border { Width = 120, Height = 76, Background = mod.CategoryAccentBrush, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 8, 8) };
-            fallback.Child = new Path { Data = Geometry.Parse(mod.CategoryIconGeometry), Fill = Brushes.White, Width = 34, Height = 34, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            fallback.Child = new System.Windows.Shapes.Path { Data = Geometry.Parse(mod.CategoryIconGeometry), Fill = Brushes.White, Width = 34, Height = 34, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             ModDetailsScreenshotsPanel.Children.Add(fallback);
         }
         ModDetailsMediaTitle.Visibility = Visibility.Visible;
