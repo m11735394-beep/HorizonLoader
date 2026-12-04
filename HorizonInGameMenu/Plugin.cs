@@ -20,7 +20,7 @@ using UnityEngine.SceneManagement;
 
 namespace HorizonInGameMenu;
 
-[BepInPlugin("m11735394-beep.horizonloader.ingame", "HorizonLoader In-Game Overlay", "1.1.1")]
+[BepInPlugin("m11735394-beep.horizonloader.ingame", "HorizonLoader In-Game Overlay", "1.2.0")]
 public sealed class Plugin : BaseUnityPlugin
 {
     private void Awake()
@@ -128,12 +128,20 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private bool _pluginStatusCheckStarted;
     private bool _embeddedLegacyLoaderStarted;
     private bool _embeddedLegacyLoaderBootstrapComplete;
+    private bool _embeddedLegacyWorldStarted;
+    private int _lastEmbeddedLegacySaveFrame = -1;
     private bool _compatibilityEmulatorEnabled = true;
     private bool _horizonCoreRuntimeDetected;
     private bool _legacyDependencyResolverRegistered;
     private readonly HashSet<string> _legacyModAssemblyDirectories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private Type? _tldLoaderLoaderType;
     private object? _tldLoaderLoaderInstance;
+    private GameObject? _tldLoaderSubsystemHost;
+    private object? _tldLoaderHarmony;
+    private static HorizonOverlayBehaviour? _activeLegacyOverlay;
+    private readonly HashSet<int> _embeddedLegacySceneHandles = new HashSet<int>();
+    private readonly Dictionary<string, string> _embeddedLegacyBundlePathCache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    private readonly object _embeddedLegacyBundleCacheLock = new object();
     private AssetBundle? _tldLoaderCoreAssetBundle;
     private AssetBundle? _tldLoaderSettingsAssetBundle;
     private GUISkin? _tldLoaderGuiSkin;
@@ -200,6 +208,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     internal void Initialize(ManualLogSource logger)
     {
         _logger = logger;
+        _activeLegacyOverlay = this;
         _compatibilityEmulatorEnabled = LoadCompatibilityEmulatorSetting();
         _horizonCoreRuntimeDetected = IsHorizonCoreRuntimeLoaded();
         _window = new Rect((Screen.width - WindowWidth) / 2f, (Screen.height - WindowHeight) / 2f, WindowWidth, WindowHeight);
@@ -223,7 +232,10 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (!_horizonCoreRuntimeDetected)
+        if (!_horizonCoreRuntimeDetected &&
+            scene.IsValid() &&
+            scene.isLoaded &&
+            _embeddedLegacySceneHandles.Add(scene.handle))
             InvokeEmbeddedLegacySceneCallbacks(scene.buildIndex, scene.name);
 
         if (_pluginStatusCheckStarted)
@@ -233,6 +245,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         if (scene.buildIndex == 0 ||
             sceneName.IndexOf("menu", StringComparison.OrdinalIgnoreCase) >= 0)
         {
+            _embeddedLegacyWorldStarted = false;
             StartPluginStatusCheck();
         }
     }
@@ -2791,7 +2804,12 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private void OnGUI()
     {
-        if (Time.unscaledTime < _legacyGuiReadyAt || Camera.main is null)
+        var activeScene = SceneManager.GetActiveScene();
+        if (Time.unscaledTime < _legacyGuiReadyAt ||
+            !activeScene.IsValid() ||
+            !activeScene.isLoaded ||
+            Camera.main is null ||
+            Event.current is null)
             return;
 
         if (!_horizonCoreRuntimeDetected)
@@ -4060,6 +4078,10 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         SetOverlayVisible(false);
         Application.logMessageReceived -= OnUnityLogMessage;
         SceneManager.sceneLoaded -= OnSceneLoaded;
+        if (ReferenceEquals(_activeLegacyOverlay, this))
+            _activeLegacyOverlay = null;
+        if (_tldLoaderSubsystemHost != null)
+            Destroy(_tldLoaderSubsystemHost);
         DestroyTexture(_panelBgTex);
         DestroyTexture(_windowTexture);
         DestroyTexture(_cardTexture);
