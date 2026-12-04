@@ -1551,6 +1551,28 @@ def attach_release_history(entries):
         if releases:
             releases.sort(key=lambda r: (r.get("releaseDate") or "", r.get("version") or ""), reverse=True)
             primary["releases"] = releases
+        # Keep the two curated M-ultiTool compatibility records as separate
+        # top-level cards (the build audit and install routing rely on their IDs),
+        # but publish the complete shared version history on both detail views.
+        if key == "multitool":
+            legacy_record = next((item for item in group if str(item.get("id", "")).casefold() == LEGACY_M_ULTITOOL_ID.casefold()), None)
+            current_record = next((item for item in group if str(item.get("id", "")).casefold() == CURRENT_M_ULTITOOL_ID.casefold()), None)
+            if legacy_record is not None and current_record is not None:
+                shared_models = list(dict.fromkeys(
+                    url for item in group for url in (item.get("modelUrls") if isinstance(item.get("modelUrls"), list) else [])
+                    if isinstance(url, str) and url
+                ))
+                shared_screenshots = list(dict.fromkeys(
+                    url for item in group for url in (item.get("screenshots") if isinstance(item.get("screenshots"), list) else [])
+                    if isinstance(url, str) and url
+                ))
+                for record in (legacy_record, current_record):
+                    record["releases"] = releases
+                    record["modelUrls"] = shared_models
+                    record["screenshots"] = shared_screenshots
+                result.extend([dict(legacy_record), dict(current_record)])
+                continue
+
         # Preserve all distinct media/model references from the version records.
         primary["modelUrls"] = list(dict.fromkeys(
             url for item in group for url in (item.get("modelUrls") if isinstance(item.get("modelUrls"), list) else [])
