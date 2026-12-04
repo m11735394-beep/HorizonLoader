@@ -163,6 +163,7 @@ jobs:
             throw "The obsolete, separately templated CatalogSearch style must not be used."
           }
           $service = Get-Content -Raw "Services/ModService.cs"
+          $updateService = Get-Content -Raw "Services/UpdateService.cs"
           $viewModel = Get-Content -Raw "ViewModels/MainViewModel.cs"
           $windowCode = Get-Content -Raw "MainWindow.xaml.cs"
           $modService = Get-Content -Raw "Services/ModService.cs"
@@ -654,7 +655,6 @@ jobs:
           $horizonCorePreloaderCode = Get-Content -Raw "HorizonCore/HorizonCore.Preloader/Entrypoint.cs"
           $horizonCoreRuntimeCode = Get-Content -Raw "HorizonCore/HorizonCore.Runtime/HorizonCorePlugin.cs"
           $horizonCoreLegacyCode = Get-Content -Raw "HorizonCore/HorizonCore.Runtime/LegacyCompatibility.cs"
-          $updateService = Get-Content -Raw "Services/UpdateService.cs"
 
           if ($horizonCorePreloaderProject -notmatch '<TargetFramework>netstandard2.0</TargetFramework>' -or
               $horizonCoreRuntimeProject -notmatch '<TargetFramework>netstandard2.0</TargetFramework>' -or
