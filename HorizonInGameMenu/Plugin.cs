@@ -109,6 +109,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private float _nextCoreProgressPollAt;
     private float _nextCoreStatusPollAt;
     private string _lastCoreProgressSignature = string.Empty;
+    private DateTimeOffset _coreStatusPollStartedUtc = DateTimeOffset.UtcNow;
 
     private ManualLogSource? _logger;
     private HorizonOptimizer? _optimizer;
@@ -2769,14 +2770,15 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private IEnumerator LoadEmbeddedLegacyAssemblies(string[] dllPaths)
     {
         var loadedAssemblies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var total = dllPaths?.Length ?? 0;
+        var paths = dllPaths ?? Array.Empty<string>();
+        var total = paths.Length;
         var processed = 0;
         if (total > 0)
             UpdateModProgressToast("Завантаження модів", 0, total, "Підготовка списку модів...");
 
         for (var i = 0; i < total; i++)
         {
-            var dllPath = dllPaths[i];
+            var dllPath = paths[i];
             UpdateModProgressToast(
                 "Завантаження модів",
                 processed,
@@ -3408,7 +3410,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         }
     }
 
-    private void InvokeEmbeddedLegacySceneCallbacks(int buildIndex, string sceneName)
+    private void InvokeEmbeddedLegacySceneCallbacks(int buildIndex, string? sceneName)
     {
         var isMenu = buildIndex == 0 ||
                      (sceneName ?? string.Empty).IndexOf("menu", StringComparison.OrdinalIgnoreCase) >= 0;
@@ -3427,7 +3429,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
     private IEnumerator InvokeEmbeddedLegacySceneCallbacksRoutine(
         int buildIndex,
-        string sceneName,
+        string? sceneName,
         bool isMenu,
         bool enteringGameWorld)
     {
@@ -3776,7 +3778,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         if (string.IsNullOrWhiteSpace(value))
             return string.Empty;
 
-        var name = value.Trim();
+        var name = value!.Trim();
         try
         {
             name = Path.GetFileName(name);
@@ -3842,14 +3844,17 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             return;
         }
 
-        if (_modProgressToast is null || !_activePluginToasts.Contains(_modProgressToast))
+        var toast = _modProgressToast;
+        if (toast is null || !_activePluginToasts.Contains(toast))
         {
-            _modProgressToast = new PluginStatusToast(string.Empty, string.Empty, true);
-            _activePluginToasts.Add(_modProgressToast);
+            toast = new PluginStatusToast(string.Empty, string.Empty, true);
+            _modProgressToast = toast;
+            _activePluginToasts.Add(toast);
         }
 
         var safeSuccess = Mathf.Clamp(successfulCount, 0, totalCount);
         var names = (successfulNames ?? Enumerable.Empty<string>())
+            .OfType<string>()
             .Where(name => !string.IsNullOrWhiteSpace(name))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Take(3)
@@ -3865,16 +3870,16 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         if (detailParts.Count == 0)
             detailParts.Add("Детальніше в меню (M).");
 
-        _modProgressToast.Message = "Успішно завантажено: " +
+        toast.Message = "Успішно завантажено: " +
             safeSuccess.ToString(CultureInfo.InvariantCulture) + " з " +
             totalCount.ToString(CultureInfo.InvariantCulture) + " модів";
-        _modProgressToast.Detail = FitToastDetail(string.Join(" • ", detailParts));
-        _modProgressToast.Progress = (float)safeSuccess / totalCount;
-        _modProgressToast.IsProgress = false;
-        _modProgressToast.IsSuccess = safeSuccess == totalCount;
-        _modProgressToast.IsWarning = safeSuccess != totalCount;
-        _modProgressToast.Lifetime = 4.7f;
-        _modProgressToast.StartedAt = Time.unscaledTime;
+        toast.Detail = FitToastDetail(string.Join(" • ", detailParts));
+        toast.Progress = (float)safeSuccess / totalCount;
+        toast.IsProgress = false;
+        toast.IsSuccess = safeSuccess == totalCount;
+        toast.IsWarning = safeSuccess != totalCount;
+        toast.Lifetime = 4.7f;
+        toast.StartedAt = Time.unscaledTime;
     }
 
     private void PollHorizonCoreProgress()
