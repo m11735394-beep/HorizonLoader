@@ -85,39 +85,19 @@ CURATED_LEGACY_M_ULTITOOL = {
     ),
     "category": "LEGACY",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/spawneresc.png",
-    "downloadUrl": RAW + "/mods_mirror/m-ultitool-2023-legacy/SpawnerTLD.dll",
-    "fallbackUrl": "",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/WorkshopDatabase8.6/Workshop",
+    "download": RAW + "/mods_mirror/m-ultitool-2023-legacy/SpawnerTLD.dll",
+    "fallback": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SpawnerTLD.zip",
+    "source": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/WorkshopDatabase8.6/Workshop",
     "fileName": "SpawnerTLD.dll",
-    "installPath": "",
-    "installMode": "ModsFolder",
     "supportedGameVersion": "2023 Legacy",
-    "fileSize": 39424,
-    "isVerifiedCompatibility": False,
-    "isLiveDiscovery": False,
-}
-
-CURATED_CURRENT_M_ULTITOOL = {
-    "id": CURRENT_M_ULTITOOL_ID,
-    "name": "M-ultiTool (2024 Test)",
-    "version": "v4.0.1",
-    "author": "M-",
-    "description": (
-        "Current M-ultiTool v4 test asset retained as an explicit curated release "
-        "because the upstream repository no longer exposes the historical release tree used by the mirror."
-    ),
-    "category": "Cheats",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M-ultiTool.png",
-    "downloadUrl": RAW + "/mods_mirror/m-ultitool-v3-0-2/M-ultiTool_v4.0.1.zip",
-    "fallbackUrl": "https://github.com/OfficiallyM/M-ultiTool/releases/download/v4.0.1/M-ultiTool_v4.0.1.zip",
-    "sourceUrl": "https://github.com/OfficiallyM/M-ultiTool",
-    "fileName": "M-ultiTool_v4.0.1.zip",
+    "installMode": "ModsFolder",
     "installPath": "",
-    "installMode": "GameRoot",
-    "supportedGameVersion": CURRENT_GAME_VERSION,
-    "fileSize": 597844,
-    "isVerifiedCompatibility": True,
-    "isLiveDiscovery": False,
+    "fileSize": 39424,
+    "verified": True,
+    "repository": "",
+    "legacy": True,
+    "repoSearch": False,
+    "defaultBranch": "",
 }
 
 
@@ -1473,7 +1453,6 @@ def main():
 
     # Keep the known historical legacy M-ultiTool asset on every sync run.
     unique[LEGACY_M_ULTITOOL_ID] = dict(CURATED_LEGACY_M_ULTITOOL)
-    unique[CURRENT_M_ULTITOOL_ID] = dict(CURATED_CURRENT_M_ULTITOOL)
 
     # A version filter must never present a modern label without a concrete
     # current-release asset. Only the explicitly verified current set is allowed

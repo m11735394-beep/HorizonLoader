@@ -2603,30 +2603,11 @@
     "isLiveDiscovery": true
   },
   {
-    "id": "m-ultitool-2023-legacy",
-    "name": "M-ultiTool (2023 Legacy)",
-    "version": "SpawnerTLD 2.5.0",
-    "author": "M-",
-    "description": "Classic M-/SpawnerTLD lineage for the 2023-era TLDLoader runtime. This exact DLL is preserved from the verified WorkshopTLDMods legacy mirror.",
-    "category": "LEGACY",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/spawneresc.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-ultitool-2023-legacy/SpawnerTLD.dll",
-    "fallbackUrl": "",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/WorkshopDatabase8.6/Workshop",
-    "fileName": "SpawnerTLD.dll",
-    "installPath": "",
-    "installMode": "ModsFolder",
-    "supportedGameVersion": "2023 Legacy",
-    "fileSize": 39424,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": false
-  },
-  {
     "id": "m-ultitool-2024-test",
     "name": "M-ultiTool (2024 Test)",
     "version": "v4.0.1",
     "author": "M-",
-    "description": "Current M-ultiTool v4 test asset retained as an explicit curated release because the upstream repository no longer exposes the historical release tree used by the mirror.",
+    "description": "Vehicle/item spawner, gameplay customisation and mod development tools\n\nOpen using F1 by default, this can be rebound via the pause menu or mod settings (top left of UI)\n\nFormerly SpawnerTLD - Same great mod, just with a new name and some fresh features",
     "category": "Cheats",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M-ultiTool.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-ultitool-v3-0-2/M-ultiTool_v4.0.1.zip",
@@ -2638,7 +2619,7 @@
     "supportedGameVersion": "V2024.11.26b_test",
     "fileSize": 597844,
     "isVerifiedCompatibility": true,
-    "isLiveDiscovery": false
+    "isLiveDiscovery": true
   },
   {
     "id": "runden-bucketvisiblefluid",
@@ -4748,5 +4729,24 @@
     "fileSize": 12763136,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
+  },
+  {
+    "id": "m-ultitool-2023-legacy",
+    "name": "M-ultiTool (2023 Legacy)",
+    "version": "SpawnerTLD 2.5.0",
+    "author": "M-",
+    "description": "Classic M-/SpawnerTLD lineage for the 2023-era TLDLoader runtime. This exact DLL is preserved from the verified WorkshopTLDMods legacy mirror.",
+    "category": "LEGACY",
+    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/spawneresc.png",
+    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-ultitool-2023-legacy/SpawnerTLD.dll",
+    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SpawnerTLD.zip",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/WorkshopDatabase8.6/Workshop",
+    "fileName": "SpawnerTLD.dll",
+    "installPath": "",
+    "installMode": "ModsFolder",
+    "supportedGameVersion": "2023 Legacy",
+    "fileSize": 39424,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": false
   }
 ]

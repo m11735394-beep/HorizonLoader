@@ -1,6 +1,7 @@
 name: Build HorizonLoader
 
 # Final audited-main build trigger: mirror sync is complete.
+# Final HorizonCore catalog verification trigger
 
 on:
   push:
