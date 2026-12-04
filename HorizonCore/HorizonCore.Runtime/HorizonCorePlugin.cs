@@ -11,6 +11,7 @@ using BepInEx;
 using BepInEx.Bootstrap;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using HorizonPerformance;
 
 namespace HorizonCore;
 
@@ -38,6 +39,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private readonly HashSet<int> _legacySceneHandlesDispatched = new HashSet<int>();
     private readonly object _legacyBundleCacheLock = new object();
     private static HorizonCorePlugin? _activeRuntime;
+    private HorizonOptimizer? _optimizer;
     private float _legacyGuiReadyAt;
     private float _nextStartupReadyLogAt;
     private bool _legacyMenuHarmonyInstalled;
@@ -58,6 +60,9 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private void Awake()
     {
         _activeRuntime = this;
+        _optimizer = new HorizonOptimizer(
+            message => Logger.LogInfo("HorizonCore optimizer: " + message),
+            applySettings: true);
         _host = new GameObject("HorizonCoreHost")
         {
             hideFlags = HideFlags.None
@@ -144,6 +149,8 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
     private void Update()
     {
+        _optimizer?.Tick();
+
         for (var i = 0; i < _legacyMods.Count; i++)
         {
             var mod = _legacyMods[i];
@@ -247,6 +254,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
     private void OnDestroy()
     {
+        _optimizer?.Dispose();
         SceneManager.sceneLoaded -= OnLegacySceneLoaded;
         AppDomain.CurrentDomain.AssemblyResolve -= ResolveAssembly;
         if (ReferenceEquals(_activeRuntime, this))

@@ -955,6 +955,37 @@
                    Content="Увімкнути FPS Boost та системну оптимізацію"/>
          <TextBlock Text="У режимі Автопідбір лаунчер визначає CPU/RAM, підбирає пріоритет процесу, affinity та системне runtime-логування."
                     Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,8"/>
+         <TextBlock Text="Профіль оптимізації гри" Foreground="#AEB7C7" FontSize="10" Margin="0,4,0,0"/>
+         <ComboBox Foreground="#F3F4F6" SelectedValue="{Binding Config.PerformanceProfile,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                   SelectedValuePath="Tag" Width="390" Height="36" Margin="0,6,0,0">
+          <ComboBoxItem Tag="Standard" Content="Стандарт — без змін"/>
+          <ComboBoxItem Tag="Balanced" Content="Збалансований — менше тіней і рослинності"/>
+          <ComboBoxItem Tag="MaxFps" Content="Максимальний FPS — для слабких ПК"/>
+         </ComboBox>
+         <TextBlock Text="Ліміт кадрів" Foreground="#AEB7C7" FontSize="10" Margin="0,8,0,0"/>
+         <ComboBox Foreground="#F3F4F6" SelectedValue="{Binding Config.PerformanceTargetFrameRate,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                   SelectedValuePath="Tag" Width="220" Height="36" Margin="0,6,0,0">
+          <ComboBoxItem Tag="Unlimited" Content="Без обмежень"/>
+          <ComboBoxItem Tag="60" Content="60 FPS"/>
+          <ComboBoxItem Tag="120" Content="120 FPS"/>
+          <ComboBoxItem Tag="144" Content="144 FPS"/>
+         </ComboBox>
+         <TextBlock Text="Додаткові оптимізації (профілі можна змінювати також у грі клавішею M)"
+                    Foreground="#AEB7C7" FontSize="10" Margin="0,10,0,2"/>
+         <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.PerformanceOptimizeVegetation}"
+                   Content="Зменшувати дальність трави, деталей і дерев" Margin="0,6,0,0"/>
+         <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.PerformanceOptimizeMirrors}"
+                   Content="Економний рендер дзеркал авто" Margin="0,6,0,0"/>
+         <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.PerformanceIncrementalGc}"
+                   Content="Використовувати incremental GC, якщо runtime дозволяє" Margin="0,6,0,0"/>
+         <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.PerformanceDisablePostProcessing}"
+                   Content="Вимикати додаткові пост-ефекти" Margin="0,6,0,0"/>
+         <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.PerformanceDisablePhysicsAutoSync}"
+                   Content="Вимикати Physics.autoSyncTransforms (може вплинути на моди)" Margin="0,6,0,0"/>
+         <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.PerformanceHighProcessPriority}"
+                   Content="Підвищувати пріоритет процесу гри" Margin="0,6,0,0"/>
+         <TextBlock Text="Очищення невикористаних асетів запускається лише під час паузи. Далекі колізії не вимикаються, щоб не ламати фізику та моди. Приріст FPS залежить від ПК і сцени."
+                    Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,5,0,8"/>
 
          <TextBlock Text="Режим параметрів запуску" Foreground="#AEB7C7" FontSize="10" Margin="0,4,0,0"/>
          <ComboBox Foreground="#F3F4F6"

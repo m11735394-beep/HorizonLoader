@@ -59,6 +59,14 @@ public sealed class AppConfig : INotifyPropertyChanged
     private string _language = "UA";
     private string _gitHubToken = string.Empty;
     private bool _enableUnityPerformanceMode;
+    private string _performanceProfile = "Standard";
+    private string _performanceTargetFrameRate = "Unlimited";
+    private bool _performanceOptimizeVegetation = true;
+    private bool _performanceOptimizeMirrors = true;
+    private bool _performanceIncrementalGc = true;
+    private bool _performanceDisablePostProcessing;
+    private bool _performanceDisablePhysicsAutoSync;
+    private bool _performanceHighProcessPriority;
     private string _launchParametersMode = AutoLaunchParametersMode;
     private string _manualLaunchArguments = string.Empty;
     private string _accentColor = "#F59E0B";
@@ -94,6 +102,37 @@ public sealed class AppConfig : INotifyPropertyChanged
     public string Language { get => _language; set => Set(ref _language, string.Equals(value, "EN", StringComparison.OrdinalIgnoreCase) ? "EN" : "UA"); }
     public string GitHubToken { get => _gitHubToken; set => Set(ref _gitHubToken, value ?? string.Empty); }
     public bool EnableUnityPerformanceMode { get => _enableUnityPerformanceMode; set => Set(ref _enableUnityPerformanceMode, value); }
+
+    public string PerformanceProfile
+    {
+        get => _performanceProfile;
+        set
+        {
+            var normalized = string.Equals(value, "Balanced", StringComparison.OrdinalIgnoreCase)
+                ? "Balanced"
+                : string.Equals(value, "MaxFps", StringComparison.OrdinalIgnoreCase)
+                    ? "MaxFps"
+                    : "Standard";
+            Set(ref _performanceProfile, normalized);
+        }
+    }
+
+    public string PerformanceTargetFrameRate
+    {
+        get => _performanceTargetFrameRate;
+        set
+        {
+            var normalized = value is "60" or "120" or "144" ? value : "Unlimited";
+            Set(ref _performanceTargetFrameRate, normalized);
+        }
+    }
+
+    public bool PerformanceOptimizeVegetation { get => _performanceOptimizeVegetation; set => Set(ref _performanceOptimizeVegetation, value); }
+    public bool PerformanceOptimizeMirrors { get => _performanceOptimizeMirrors; set => Set(ref _performanceOptimizeMirrors, value); }
+    public bool PerformanceIncrementalGc { get => _performanceIncrementalGc; set => Set(ref _performanceIncrementalGc, value); }
+    public bool PerformanceDisablePostProcessing { get => _performanceDisablePostProcessing; set => Set(ref _performanceDisablePostProcessing, value); }
+    public bool PerformanceDisablePhysicsAutoSync { get => _performanceDisablePhysicsAutoSync; set => Set(ref _performanceDisablePhysicsAutoSync, value); }
+    public bool PerformanceHighProcessPriority { get => _performanceHighProcessPriority; set => Set(ref _performanceHighProcessPriority, value); }
 
     public string LaunchParametersMode
     {

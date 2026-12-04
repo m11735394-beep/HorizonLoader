@@ -17,6 +17,7 @@ using BepInEx.Logging;
 using BepInEx.Bootstrap;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using HorizonPerformance;
 
 namespace HorizonInGameMenu;
 
@@ -102,6 +103,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private readonly object _pluginErrorLock = new object();
 
     private ManualLogSource? _logger;
+    private HorizonOptimizer? _optimizer;
     private bool _isOpen;
     private bool _wasCursorVisible;
     private CursorLockMode _prevLockState;
@@ -207,7 +209,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     {
         MyMods,
         Catalog,
-        Notes
+        Notes,
+        Optimization
     }
 
     internal void Initialize(ManualLogSource logger)
@@ -216,6 +219,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         _activeLegacyOverlay = this;
         _compatibilityEmulatorEnabled = LoadCompatibilityEmulatorSetting();
         _horizonCoreRuntimeDetected = IsHorizonCoreRuntimeLoaded();
+        _optimizer = new HorizonOptimizer(
+            message => _logger?.LogInfo("HorizonLoader optimizer: " + message),
+            applySettings: !_horizonCoreRuntimeDetected);
         _window = new Rect((Screen.width - WindowWidth) / 2f, (Screen.height - WindowHeight) / 2f, WindowWidth, WindowHeight);
         _windowPositionInitialized = true;
         RefreshMods();
@@ -3418,6 +3424,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private void Update()
     {
+        _optimizer?.Tick();
+
         if (!_horizonCoreRuntimeDetected && !_embeddedLegacyLoaderStarted)
             LoadEmbeddedLegacyMods();
 
@@ -3757,6 +3765,11 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                     catch (Exception ex) { GUILayout.Label("Error: " + ex.Message, _statusStyle); }
                     break;
 
+                case OverlayTab.Optimization:
+                    try { DrawPerformance(contentRect.width, contentRect.height); }
+                    catch (Exception ex) { GUILayout.Label("Optimizer error: " + ex.Message, _statusStyle); }
+                    break;
+
                 case OverlayTab.Notes:
                     try { DrawNotes(contentRect.width, contentRect.height); }
                     catch (Exception ex) { GUILayout.Label("Error: " + ex.Message, _statusStyle); }
@@ -3862,9 +3875,21 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
         GUILayout.Label("Сесія " + sessionText, _sessionStyle, GUILayout.Width(92f));
 
+        var currentFps = _optimizer?.FramesPerSecond ?? _fps;
+        var currentFrameTime = _optimizer?.FrameTimeMilliseconds ?? 0f;
+        var currentRamMb = _optimizer?.RamMegabytes ?? 0f;
+        var ramText = currentRamMb >= 1024f
+            ? (currentRamMb / 1024f).ToString("0.0", CultureInfo.InvariantCulture) + " GB"
+            : currentRamMb.ToString("0", CultureInfo.InvariantCulture) + " MB";
         var fpsStyle = new GUIStyle(_fpsStyle!);
-        fpsStyle.normal.textColor = GetFpsColor(Mathf.RoundToInt(_fps));
-        GUILayout.Label("FPS " + Mathf.RoundToInt(_fps).ToString(CultureInfo.InvariantCulture), fpsStyle, GUILayout.Width(78f));
+        fpsStyle.normal.textColor = GetFpsColor(Mathf.RoundToInt(currentFps));
+        var telemetry = string.Format(
+            CultureInfo.InvariantCulture,
+            "FPS {0:0} • {1:0.0} ms • RAM {2}",
+            currentFps,
+            currentFrameTime,
+            ramText);
+        GUILayout.Label(telemetry, fpsStyle, GUILayout.Width(190f));
 
         if (GUILayout.Button("✕", _closeStyle, GUILayout.Width(36f), GUILayout.Height(30f)))
             SetOverlayVisible(false);
@@ -3881,19 +3906,20 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private void DrawTabs()
     {
-        // Account for the card's own padding and leave a small safety margin.
-        // All three fixed-width buttons then fit inside the visible window.
+        // Four tabs share the available width, including the live FPS optimizer.
         var horizontalPadding = _cardStyle!.padding.left + _cardStyle.padding.right;
         var innerWidth = Mathf.Max(1f, _window.width - horizontalPadding - 8f);
-        var tabWidth = innerWidth / 3f;
+        var tabWidth = innerWidth / 4f;
         GUILayout.BeginHorizontal(_cardStyle, GUILayout.ExpandWidth(true));
         if (DrawTab("Мої моди", OverlayTab.MyMods, tabWidth))
             _tab = OverlayTab.MyMods;
-        if (DrawTab("Каталог (Встановити в грі)", OverlayTab.Catalog, tabWidth))
+        if (DrawTab("Каталог", OverlayTab.Catalog, tabWidth))
         {
             _tab = OverlayTab.Catalog;
             _ = LoadCatalogInBackground(false);
         }
+        if (DrawTab("Оптимізація / FPS", OverlayTab.Optimization, tabWidth))
+            _tab = OverlayTab.Optimization;
         if (DrawTab("Нотатки", OverlayTab.Notes, tabWidth))
             _tab = OverlayTab.Notes;
         GUILayout.EndHorizontal();
@@ -4138,6 +4164,92 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         }
 
         GUI.EndScrollView();
+        GUILayout.EndArea();
+    }
+
+    private void DrawPerformance(float width, float height)
+    {
+        GUILayout.BeginArea(new Rect(0f, 0f, width, height));
+        GUILayout.Label("Оптимізація / FPS", _titleStyle);
+        GUILayout.Label(
+            "Профілі змінюють Unity Quality, дальність рослинності, дзеркала та GC. Стандарт повертає початкові значення.",
+            _mutedStyle);
+        GUILayout.Space(8f);
+
+        var fps = _optimizer?.FramesPerSecond ?? _fps;
+        var frameMs = _optimizer?.FrameTimeMilliseconds ?? 0f;
+        var ramMb = _optimizer?.RamMegabytes ?? 0f;
+        var ram = ramMb >= 1024f
+            ? (ramMb / 1024f).ToString("0.00", CultureInfo.InvariantCulture) + " GB"
+            : ramMb.ToString("0", CultureInfo.InvariantCulture) + " MB";
+        GUILayout.BeginHorizontal(_cardStyle!, GUILayout.Height(48f));
+        GUILayout.Label(
+            string.Format(CultureInfo.InvariantCulture, "FPS {0:0}   •   Frame {1:0.0} ms   •   RAM {2}", fps, frameMs, ram),
+            _bodyStyle);
+        GUILayout.EndHorizontal();
+
+        GUILayout.Space(8f);
+        GUILayout.Label("ШВИДКІ ПРОФІЛІ", _mutedStyle);
+        var profile = _optimizer?.Profile ?? "Standard";
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button("Стандарт", profile == "Standard" ? _tabSelectedStyle : _tabStyle, GUILayout.Height(38f)))
+            _optimizer?.SetProfile("Standard");
+        if (GUILayout.Button("Збалансований", profile == "Balanced" ? _tabSelectedStyle : _tabStyle, GUILayout.Height(38f)))
+            _optimizer?.SetProfile("Balanced");
+        if (GUILayout.Button("Максимальний FPS", profile == "MaxFps" ? _tabSelectedStyle : _tabStyle, GUILayout.Height(38f)))
+            _optimizer?.SetProfile("MaxFps");
+        GUILayout.EndHorizontal();
+
+        GUILayout.Space(6f);
+        GUILayout.Label(
+            profile == "MaxFps"
+                ? "Максимальний: реальні тіні вимкнено, LOD і рослинність знижені, дзеркала оновлюються рідше."
+                : profile == "Balanced"
+                    ? "Збалансований: коротша дальність тіней, нижча деталізація на горизонті та incremental GC за підтримки."
+                    : "Стандарт: оптимізатор не змінює графіку, фізику або пріоритет процесу.",
+            _mutedStyle);
+        GUILayout.Space(8f);
+
+        GUILayout.Label("ЛІМІТ КАДРІВ (VSync вимикається в активних профілях)", _mutedStyle);
+        var frameRateOptions = new[] { "Без обмежень", "60 FPS", "120 FPS", "144 FPS" };
+        var frameRateIndex = _optimizer?.TargetFrameRateIndex ?? 0;
+        var newFrameRateIndex = GUILayout.SelectionGrid(frameRateIndex, frameRateOptions, 4, _buttonStyle, GUILayout.Height(32f));
+        if (newFrameRateIndex != frameRateIndex)
+            _optimizer?.SetTargetFrameRateIndex(newFrameRateIndex);
+
+        GUILayout.Space(8f);
+        GUILayout.Label("ДОДАТКОВІ ПЕРЕМИКАЧІ", _mutedStyle);
+        if (_optimizer != null)
+        {
+            var vegetation = GUILayout.Toggle(_optimizer.OptimizeVegetation, "Оптимізація рослинності та каменів");
+            if (vegetation != _optimizer.OptimizeVegetation)
+                _optimizer.SetOptimizeVegetation(vegetation);
+
+            var mirrors = GUILayout.Toggle(_optimizer.OptimizeMirrors, "Економний рендер дзеркал авто");
+            if (mirrors != _optimizer.OptimizeMirrors)
+                _optimizer.SetOptimizeMirrors(mirrors);
+
+            var incrementalGc = GUILayout.Toggle(_optimizer.IncrementalGc, "Incremental GC (якщо Unity runtime дозволяє)");
+            if (incrementalGc != _optimizer.IncrementalGc)
+                _optimizer.SetIncrementalGc(incrementalGc);
+
+            var postEffects = GUILayout.Toggle(_optimizer.DisablePostProcessing, "Вимикати додаткові пост-ефекти");
+            if (postEffects != _optimizer.DisablePostProcessing)
+                _optimizer.SetDisablePostProcessing(postEffects);
+
+            var physics = GUILayout.Toggle(_optimizer.DisablePhysicsAutoSync, "Вимкнути Physics.autoSyncTransforms");
+            if (physics != _optimizer.DisablePhysicsAutoSync)
+                _optimizer.SetDisablePhysicsAutoSync(physics);
+
+            var priority = GUILayout.Toggle(_optimizer.HighProcessPriority, "Підвищений пріоритет процесу гри");
+            if (priority != _optimizer.HighProcessPriority)
+                _optimizer.SetHighProcessPriority(priority);
+        }
+
+        GUILayout.Space(6f);
+        GUILayout.Label(
+            "Невикористані асети очищуються лише під час паузи. Далекі колізії не вимикаються, щоб зберегти фізику та сумісність модів.",
+            _mutedStyle);
         GUILayout.EndArea();
     }
 
@@ -4915,6 +5027,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     private void OnDestroy()
     {
         SetOverlayVisible(false);
+        _optimizer?.Dispose();
         Application.logMessageReceived -= OnUnityLogMessage;
         SceneManager.sceneLoaded -= OnSceneLoaded;
         if (ReferenceEquals(_activeLegacyOverlay, this))
