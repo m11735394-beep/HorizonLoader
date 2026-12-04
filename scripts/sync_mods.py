@@ -1518,7 +1518,7 @@ def deduplicate_catalog_entries(entries):
 def release_sort_key(release):
     """Sort real semantic mod versions ahead of labels and use release date as a tie-breaker."""
     label = str(release.get("version") or "")
-    match = re.search(r"v?(\\d+(?:[._-]\\d+){0,4})", label, re.I)
+    match = re.search(r"v?(\d+(?:[._-]\d+){0,4})", label, re.I)
     numbers = tuple(int(value) for value in re.split(r"[._-]", match.group(1))) if match else ()
     numbers = numbers[:5] + (0,) * (5 - len(numbers))
     return numbers, str(release.get("releaseDate") or ""), label.casefold()
