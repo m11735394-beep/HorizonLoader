@@ -40,6 +40,10 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private static HorizonCorePlugin? _activeRuntime;
     private float _legacyGuiReadyAt;
     private float _nextStartupReadyLogAt;
+    private bool _legacyMenuHarmonyInstalled;
+    private bool _legacyMenuInitialized;
+    private bool _legacyLoaderInitializerInvoked;
+    private int _legacyPauseUiFrame = -1;
 
     private string GameRoot =>
         Directory.GetParent(Application.dataPath)?.FullName ?? AppDomain.CurrentDomain.BaseDirectory;
@@ -452,6 +456,10 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             if (_legacyLoaderHost is not null && !_legacyLoaderHost.activeSelf)
                 _legacyLoaderHost.SetActive(true);
 
+            // mainscript.Start may already have fired before this bootstrap coroutine
+            // installed the Harmony patch, so perform one idempotent catch-up call.
+            EnsureLegacyMenuIntegration("post-bootstrap");
+
             var legacyScanRoots = new[]
             {
                 LegacyModsRoot,
@@ -849,10 +857,352 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                     ApplyLegacyHarmonyPatch(harmonyType, harmonyMethodType, method, null, postfix);
                 }
             }
+
+            InstallLegacyGameMenuHarmonyPatches(harmonyType, harmonyMethodType);
         }
         catch (Exception ex)
         {
             Logger.LogWarning("HorizonCore: Harmony legacy patch setup failed: " + Unwrap(ex));
+        }
+    }
+
+    private void InstallLegacyGameMenuHarmonyPatches(Type harmonyType, Type harmonyMethodType)
+    {
+        if (_legacyMenuHarmonyInstalled)
+            return;
+
+        try
+        {
+            var gameAssembly = AppDomain.CurrentDomain.GetAssemblies()
+                .FirstOrDefault(assembly =>
+                    string.Equals(
+                        assembly.GetName().Name,
+                        "Assembly-CSharp",
+                        StringComparison.OrdinalIgnoreCase));
+
+            if (gameAssembly is null)
+            {
+                Logger.LogDebug("HorizonCore: Assembly-CSharp is not loaded yet; legacy menu Harmony will retry from the pause hook.");
+                return;
+            }
+
+            var mainType = gameAssembly.GetType("mainscript", false);
+            var pauseType = gameAssembly.GetType("pausescript", false);
+            var mainPostfix = GetType().GetMethod(
+                nameof(LegacyMainScriptStartPostfix),
+                BindingFlags.Static | BindingFlags.NonPublic);
+            var pausePrefix = GetType().GetMethod(
+                nameof(LegacyPauseScriptOnGuiPrefix),
+                BindingFlags.Static | BindingFlags.NonPublic);
+            var pausePostfix = GetType().GetMethod(
+                nameof(LegacyPauseScriptOnGuiPostfix),
+                BindingFlags.Static | BindingFlags.NonPublic);
+
+            if (mainType is not null && mainPostfix is not null)
+            {
+                var start = mainType.GetMethods(
+                        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                    .FirstOrDefault(method =>
+                        string.Equals(method.Name, "Start", StringComparison.Ordinal) &&
+                        method.GetParameters().Length == 0);
+
+                if (start is not null)
+                {
+                    ApplyLegacyHarmonyPatch(
+                        harmonyType,
+                        harmonyMethodType,
+                        start,
+                        null,
+                        mainPostfix);
+
+                    Logger.LogInfo("HorizonCore: Harmony postfix installed for mainscript.Start -> TLDLoader menu bootstrap.");
+                }
+            }
+
+            if (pauseType is not null)
+            {
+                var onGui = pauseType.GetMethods(
+                        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                    .FirstOrDefault(method =>
+                        string.Equals(method.Name, "OnGUI", StringComparison.Ordinal) &&
+                        method.GetParameters().Length == 0);
+
+                if (onGui is not null)
+                {
+                    ApplyLegacyHarmonyPatch(
+                        harmonyType,
+                        harmonyMethodType,
+                        onGui,
+                        pausePrefix,
+                        pausePostfix);
+
+                    Logger.LogInfo("HorizonCore: Harmony bridge installed for pausescript.OnGUI -> native TLDLoader ModUI.");
+                }
+
+                // Different 2023 builds initialize their pause object in Start or Awake.
+                foreach (var lifecycleName in new[] { "Start", "Awake" })
+                {
+                    var lifecycle = pauseType.GetMethods(
+                            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                        .FirstOrDefault(method =>
+                            string.Equals(method.Name, lifecycleName, StringComparison.Ordinal) &&
+                            method.GetParameters().Length == 0);
+
+                    if (lifecycle is null)
+                        continue;
+
+                    ApplyLegacyHarmonyPatch(
+                        harmonyType,
+                        harmonyMethodType,
+                        lifecycle,
+                        null,
+                        mainPostfix);
+
+                    Logger.LogInfo(
+                        "HorizonCore: Harmony postfix installed for pausescript." +
+                        lifecycleName + " -> TLDLoader menu bootstrap.");
+                }
+            }
+
+            _legacyMenuHarmonyInstalled = mainType is not null || pauseType is not null;
+            if (!_legacyMenuHarmonyInstalled)
+                Logger.LogWarning("HorizonCore: mainscript/pausescript were not found; native TLDLoader menu bridge will retry on OnGUI.");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning("HorizonCore: TLDLoader game-menu Harmony setup failed: " + Unwrap(ex));
+        }
+    }
+
+    private static void LegacyMainScriptStartPostfix() =>
+        _activeRuntime?.EnsureLegacyMenuIntegration("mainscript.Start");
+
+    private static void LegacyPauseScriptOnGuiPrefix() =>
+        _activeRuntime?.EnsureLegacyMenuIntegration("pausescript.OnGUI");
+
+    private static void LegacyPauseScriptOnGuiPostfix()
+    {
+        var runtime = _activeRuntime;
+        if (runtime is null)
+            return;
+
+        runtime.EnsureLegacyMenuIntegration("pausescript.OnGUI");
+        runtime.DispatchLegacyModUiOnGui();
+    }
+
+    private void EnsureLegacyMenuIntegration(string source)
+    {
+        if (_legacyLoaderType is null)
+            return;
+
+        try
+        {
+            PrepareLegacyLoader(_legacyLoaderType, LegacyModsRoot, _legacyLoaderInstance);
+
+            if (!_legacyMenuInitialized)
+            {
+                var allSucceeded = true;
+
+                // The normal bootstrap invokes TLDLoader.ModLoader.Init/Initialize.
+                // The Harmony path only calls it when that initializer was not seen,
+                // so we never double-initialize the native loader.
+                if (!_legacyLoaderInitializerInvoked)
+                {
+                    allSucceeded &= InvokeLegacyNoArgMethods(
+                        _legacyLoaderType,
+                        _legacyLoaderInstance,
+                        new[] { "Init", "Initialize", "Setup" },
+                        "ModLoader");
+                }
+
+                // TLDLoader 2023 exposes its pause/menu layer as ModUI in some
+                // releases. Initialize it after Settings/Keybind hosts are ready.
+                var modUiType = GetLoadableTypesFromLegacyLoader()
+                    .FirstOrDefault(type =>
+                        string.Equals(type.Name, "ModUI", StringComparison.OrdinalIgnoreCase) ||
+                        (type.FullName ?? string.Empty).EndsWith(".ModUI", StringComparison.OrdinalIgnoreCase));
+
+                if (modUiType is not null)
+                {
+                    var modUiInstance = ResolveLegacySubsystemInstance(modUiType);
+                    allSucceeded &= InvokeLegacyNoArgMethods(
+                        modUiType,
+                        modUiInstance,
+                        new[] { "Init", "Initialize", "Setup" },
+                        "ModUI");
+                }
+
+                if (allSucceeded)
+                {
+                    _legacyMenuInitialized = true;
+                    Logger.LogInfo(
+                        "HorizonCore: native TLDLoader menu/keybind bridge initialized from " +
+                        source + ".");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(
+                "HorizonCore: native TLDLoader menu bootstrap from " +
+                source + " failed: " + Unwrap(ex));
+        }
+    }
+
+    private IEnumerable<Type> GetLoadableTypesFromLegacyLoader()
+    {
+        var assembly = _legacyLoaderType?.Assembly;
+        return assembly is null
+            ? Enumerable.Empty<Type>()
+            : GetLoadableTypes(assembly);
+    }
+
+    private object? ResolveLegacySubsystemInstance(Type subsystemType)
+    {
+        if (typeof(MonoBehaviour).IsAssignableFrom(subsystemType))
+        {
+            try
+            {
+                if (_legacySubsystemHost is null)
+                    return null;
+
+                var component = _legacySubsystemHost.GetComponent(subsystemType);
+                if (component is null)
+                    component = _legacySubsystemHost.AddComponent(subsystemType);
+                return component;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        foreach (var memberName in new[] { "Instance", "instance", "Current", "current" })
+        {
+            var value = GetMemberValue(subsystemType, null, memberName);
+            if (value is not null)
+                return value;
+        }
+
+        try
+        {
+            if (!subsystemType.IsAbstract &&
+                !subsystemType.IsInterface &&
+                subsystemType.GetConstructor(
+                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
+                    null,
+                    Type.EmptyTypes,
+                    null) is not null)
+            {
+                var instance = Activator.CreateInstance(subsystemType, true);
+                if (instance is not null)
+                    TrySetMember(subsystemType, null, "Instance", instance);
+                return instance;
+            }
+        }
+        catch
+        {
+        }
+
+        return null;
+    }
+
+    private static bool InvokeLegacyNoArgMethods(
+        Type type,
+        object? instance,
+        IEnumerable<string> methodNames,
+        string subsystemName)
+    {
+        var names = methodNames.ToArray();
+        var succeeded = true;
+        var methods = type.GetMethods(
+                BindingFlags.Static | BindingFlags.Instance |
+                BindingFlags.Public | BindingFlags.NonPublic)
+            .Where(method =>
+                method.ReturnType == typeof(void) &&
+                method.GetParameters().Length == 0 &&
+                names.Any(name => string.Equals(name, method.Name, StringComparison.Ordinal)))
+            .OrderBy(method => Array.IndexOf(names, method.Name))
+            .ToArray();
+
+        foreach (var method in methods)
+        {
+            if (!method.IsStatic && instance is null)
+            {
+                succeeded = false;
+                _activeRuntime?.Logger.LogWarning(
+                    "HorizonCore: TLDLoader " + subsystemName + "." +
+                    method.Name + "() needs an instance, but none is available.");
+                continue;
+            }
+
+            try
+            {
+                method.Invoke(method.IsStatic ? null : instance, null);
+            }
+            catch (Exception ex)
+            {
+                succeeded = false;
+                _activeRuntime?.Logger.LogWarning(
+                    "HorizonCore: TLDLoader " + subsystemName + "." +
+                    method.Name + "() failed: " + Unwrap(ex));
+            }
+        }
+
+        return succeeded;
+    }
+
+    private void DispatchLegacyModUiOnGui()
+    {
+        if (_legacyPauseUiFrame == Time.frameCount)
+            return;
+
+        _legacyPauseUiFrame = Time.frameCount;
+
+        try
+        {
+            var modUiType = GetLoadableTypesFromLegacyLoader()
+                .FirstOrDefault(type =>
+                    string.Equals(type.Name, "ModUI", StringComparison.OrdinalIgnoreCase) ||
+                    (type.FullName ?? string.Empty).EndsWith(".ModUI", StringComparison.OrdinalIgnoreCase));
+
+            if (modUiType is null)
+                return;
+
+            var instance = ResolveLegacySubsystemInstance(modUiType);
+            var methods = modUiType.GetMethods(
+                    BindingFlags.Static | BindingFlags.Instance |
+                    BindingFlags.Public | BindingFlags.NonPublic)
+                .Where(method =>
+                    method.ReturnType == typeof(void) &&
+                    method.GetParameters().Length == 0 &&
+                    (string.Equals(method.Name, "OnGUI", StringComparison.Ordinal) ||
+                     string.Equals(method.Name, "Draw", StringComparison.Ordinal) ||
+                     string.Equals(method.Name, "Show", StringComparison.Ordinal) ||
+                     string.Equals(method.Name, "Menu", StringComparison.Ordinal) ||
+                     string.Equals(method.Name, "Render", StringComparison.Ordinal)))
+                .ToArray();
+
+            foreach (var method in methods)
+            {
+                if (!method.IsStatic && instance is null)
+                    continue;
+
+                try
+                {
+                    method.Invoke(method.IsStatic ? null : instance, null);
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogWarning(
+                        "HorizonCore: TLDLoader ModUI." + method.Name +
+                        "() during pausescript.OnGUI failed: " + Unwrap(ex));
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogDebug("HorizonCore: native TLDLoader ModUI OnGUI bridge failed: " + Unwrap(ex).Message);
         }
     }
 
@@ -1055,6 +1405,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             try
             {
                 method.Invoke(method.IsStatic ? null : instance, null);
+                _legacyLoaderInitializerInvoked = true;
                 Logger.LogInfo("HorizonCore: called TLDLoader." + name + "().");
             }
             catch (Exception ex)
