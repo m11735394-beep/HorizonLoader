@@ -26,6 +26,7 @@
 
   <ItemGroup>
     <Compile Remove="HorizonInGameMenu\**" />
+    <Compile Remove="tools\**\*.cs" />
     <None Remove="HorizonInGameMenu\**" />
     <Compile Remove="HorizonCore\**" />
     <None Remove="HorizonCore\**" />

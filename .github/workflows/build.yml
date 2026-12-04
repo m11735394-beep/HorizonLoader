@@ -722,7 +722,7 @@ jobs:
               $legacyDatabaseBridge -notmatch 'itemdatabase' -or
               $legacyDatabaseBridge -notmatch 'graklap' -or
               $legacyDatabaseBridge -notmatch 'attachablescript' -or
-              $overlayProject -notmatch 'LegacyTldDatabaseBridge.cs') {
+              $companionProject -notmatch 'LegacyTldDatabaseBridge.cs') {
             throw "Classic TLDLoader SetupSettings/dbLoad lifecycle bridge or itemdatabase readiness gate is incomplete."
           }
 
