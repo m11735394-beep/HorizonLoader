@@ -122,6 +122,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private bool _operationBusy;
     private float _fps = 60f;
     private float _sessionSeconds;
+    private float _legacyGuiReadyAt;
     private float _statusFallbackAt;
     private float _nextPluginToastAt;
     private bool _pluginStatusCheckStarted;
