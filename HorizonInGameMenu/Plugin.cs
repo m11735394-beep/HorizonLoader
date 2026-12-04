@@ -2903,12 +2903,6 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             for (var i = 0; i < _embeddedLegacyMods.Count; i++)
             {
                 var mod = _embeddedLegacyMods[i];
-                var key = mod.AssemblyName + "|" + mod.TypeName + "|OnGUI";
-                if (_legacyGuiErrorKeys.Contains(key))
-                    continue;
-                if (IsSpawnerLegacyMod(mod) && !IsSpawnerLegacyGuiReady())
-                    continue;
-
                 InvokeLegacyActions(mod, mod.OnGUIActions, "OnGUI");
             }
         }
@@ -2919,24 +2913,6 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 try { GUI.skin = previousSkin; }
                 catch { }
             }
-        }
-    }
-
-    private static bool IsSpawnerLegacyMod(LegacyTldModRuntime mod) =>
-        mod.AssemblyName.IndexOf("spawner", StringComparison.OrdinalIgnoreCase) >= 0 ||
-        mod.TypeName.IndexOf("spawner", StringComparison.OrdinalIgnoreCase) >= 0;
-
-    private static bool HasUsableLegacyGuiSkin(GUISkin? skin)
-    {
-        try
-        {
-            return skin != null &&
-                   skin.verticalScrollbar != null &&
-                   skin.verticalScrollbarThumb != null;
-        }
-        catch
-        {
-            return false;
         }
     }
 
@@ -3548,81 +3524,172 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private void OnGUI()
     {
+        var overlayDrawnAtFront = false;
+
+        // The Horizon overlay must never depend on the game camera, scene state,
+        // TLDLoader initialization, or any legacy mod. Draw it first and isolate
+        // Unity IMGUI state so a legacy mod cannot block the M overlay.
+        if (_isOpen)
+        {
+            try
+            {
+                var previousDepth = GUI.depth;
+                var previousMatrix = GUI.matrix;
+                var previousColor = GUI.color;
+                var previousBackground = GUI.backgroundColor;
+                var previousContent = GUI.contentColor;
+                var previousSkin = GUI.skin;
+
+                try
+                {
+                    GUI.depth = -1000;
+                    GUI.matrix = Matrix4x4.identity;
+                    GUI.color = Color.white;
+                    GUI.backgroundColor = Color.white;
+                    GUI.contentColor = Color.white;
+
+                    EnsureStyles();
+                    EnsureWindowPosition();
+                    Cursor.visible = true;
+                    Cursor.lockState = CursorLockMode.None;
+
+                    GUI.color = OverlayColor;
+                    GUI.DrawTexture(
+                        new Rect(0f, 0f, Screen.width, Screen.height),
+                        Texture2D.whiteTexture);
+
+                    GUI.color = Color.white;
+                    _window = GUI.Window(
+                        WindowId,
+                        _window,
+                        DrawWindow,
+                        GUIContent.none,
+                        _windowStyle!);
+
+                    overlayDrawnAtFront = true;
+                }
+                finally
+                {
+                    GUI.skin = previousSkin;
+                    GUI.depth = previousDepth;
+                    GUI.matrix = previousMatrix;
+                    GUI.color = previousColor;
+                    GUI.backgroundColor = previousBackground;
+                    GUI.contentColor = previousContent;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning(
+                    "HorizonLoader: front overlay OnGUI render failed: " +
+                    ex.GetType().Name + ": " + ex.Message);
+            }
+        }
+
+        // Only legacy-mod rendering depends on the game scene. Never let those
+        // checks suppress the already-rendered Horizon M overlay.
         var activeScene = SceneManager.GetActiveScene();
         if (Time.unscaledTime < _legacyGuiReadyAt ||
             !activeScene.IsValid() ||
             !activeScene.isLoaded ||
-            Camera.main is null ||
             Event.current is null)
+        {
+            DrawPluginToasts();
             return;
+        }
 
         if (!_horizonCoreRuntimeDetected)
         {
-            // GUI.skin can become available only once Unity enters OnGUI.
-            // Retry setup before the first legacy mod OnGUI callback.
-            if (_tldLoaderLoaderType is not null && _tldLoaderGuiSkin is null)
+            try
             {
-                var modsRoot = GetLegacyTldModsDirectory();
-                var corePath = Path.Combine(Application.dataPath, "Managed", "TLDLoader_Core", "core.unity3d");
-                PrepareLegacyLoaderConfiguration(
-                    _tldLoaderLoaderType,
-                    modsRoot,
-                    corePath,
-                    _tldLoaderLoaderInstance);
-            }
+                // GUI.skin becomes available during IMGUI. Retry the native
+                // TLDLoader skin before each legacy OnGUI pass.
+                if (_tldLoaderLoaderType is not null)
+                {
+                    var modsRoot = GetLegacyTldModsDirectory();
+                    var corePath = Path.Combine(
+                        Application.dataPath,
+                        "Managed",
+                        "TLDLoader_Core",
+                        "core.unity3d");
 
-            OnGUIEmbeddedLegacyMods();
+                    PrepareLegacyLoaderConfiguration(
+                        _tldLoaderLoaderType,
+                        modsRoot,
+                        corePath,
+                        _tldLoaderLoaderInstance);
+                    EnsureTldLoaderNativeGuiSkin();
+                }
+
+                // When our overlay is modal, do not let embedded legacy IMGUI
+                // execute after it and alter the same event/UI state.
+                if (!_isOpen)
+                    OnGUIEmbeddedLegacyMods();
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning(
+                    "HorizonLoader: embedded legacy OnGUI pass failed: " +
+                    UnwrapLegacyException(ex));
+            }
         }
 
         if (!_isOpen && _activePluginToasts.Count == 0)
             return;
 
-        EnsureStyles();
-
-        if (_isOpen)
+        // A legacy mod can alter GUI.matrix/depth/skin. Re-assert the front
+        // overlay state on the same IMGUI event after legacy rendering as well.
+        // This second pass is only needed when legacy rendering was allowed.
+        if (_isOpen && !overlayDrawnAtFront)
         {
-            Cursor.visible = true;
-            Cursor.lockState = CursorLockMode.None;
-            EnsureWindowPosition();
-
-            var oldDepth = GUI.depth;
-            var oldColor = GUI.color;
-            var oldBackground = GUI.backgroundColor;
-            var oldContent = GUI.contentColor;
-
             try
             {
-                GUI.depth = -1000;
-                GUI.color = OverlayColor;
-                GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+                var previousDepth = GUI.depth;
+                var previousMatrix = GUI.matrix;
+                var previousColor = GUI.color;
+                var previousBackground = GUI.backgroundColor;
+                var previousContent = GUI.contentColor;
+                var previousSkin = GUI.skin;
 
-                GUI.color = Color.white;
-                GUI.backgroundColor = Color.white;
-                GUI.contentColor = Color.white;
-                _window = GUI.Window(WindowId, _window, DrawWindow, GUIContent.none, _windowStyle!);
-
-                var e = Event.current;
-                if (e != null)
+                try
                 {
-                    if (e.type != EventType.Used &&
-                        (e.type == EventType.MouseDown || e.type == EventType.MouseUp ||
-                         e.type == EventType.MouseDrag || e.type == EventType.ScrollWheel))
-                    {
-                        // Consume unhandled clicks inside the panel too, so blank
-                        // overlay space never leaks mouse input into the game.
-                        e.Use();
-                    }
+                    GUI.depth = -1000;
+                    GUI.matrix = Matrix4x4.identity;
+                    GUI.color = Color.white;
+                    GUI.backgroundColor = Color.white;
+                    GUI.contentColor = Color.white;
+                    EnsureStyles();
+                    EnsureWindowPosition();
+                    Cursor.visible = true;
+                    Cursor.lockState = CursorLockMode.None;
 
-                    if (e.type == EventType.KeyDown || e.type == EventType.KeyUp)
-                        e.Use();
+                    GUI.color = OverlayColor;
+                    GUI.DrawTexture(
+                        new Rect(0f, 0f, Screen.width, Screen.height),
+                        Texture2D.whiteTexture);
+                    GUI.color = Color.white;
+                    _window = GUI.Window(
+                        WindowId,
+                        _window,
+                        DrawWindow,
+                        GUIContent.none,
+                        _windowStyle!);
+                }
+                finally
+                {
+                    GUI.skin = previousSkin;
+                    GUI.depth = previousDepth;
+                    GUI.matrix = previousMatrix;
+                    GUI.color = previousColor;
+                    GUI.backgroundColor = previousBackground;
+                    GUI.contentColor = previousContent;
                 }
             }
-            finally
+            catch (Exception ex)
             {
-                GUI.depth = oldDepth;
-                GUI.color = oldColor;
-                GUI.backgroundColor = oldBackground;
-                GUI.contentColor = oldContent;
+                _logger?.LogWarning(
+                    "HorizonLoader: fallback overlay OnGUI render failed: " +
+                    ex.GetType().Name + ": " + ex.Message);
             }
         }
 
