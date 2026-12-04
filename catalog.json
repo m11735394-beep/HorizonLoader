@@ -2873,6 +2873,31 @@
     "isLiveDiscovery": true
   },
   {
+    "id": "m-ultitool-2023-legacy",
+    "name": "M-ultiTool (2023 Legacy)",
+    "version": "SpawnerTLD 2.5.0",
+    "author": "M-",
+    "description": "Класичний M-/SpawnerTLD для TLDLoader 2023: відкриває меню спавну автомобілів і предметів. За замовчуванням меню відкривається клавішею F1; прив'язку можна змінити в меню паузи.",
+    "category": "LEGACY",
+    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/spawneresc.png",
+    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-ultitool-2023-legacy/SpawnerTLD.dll",
+    "fallbackUrl": "",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/WorkshopDatabase8.6/Workshop",
+    "fileName": "SpawnerTLD.dll",
+    "installPath": "",
+    "installMode": "ModsFolder",
+    "supportedGameVersion": "2023 Legacy",
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Спавнер",
+      "Утиліти"
+    ],
+    "fileSize": 39424,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": false
+  },
+  {
     "id": "m-ultitool-2024-test",
     "name": "M-ultiTool (2024 Test)",
     "version": "v4.0.1",
@@ -4135,31 +4160,6 @@
     "fileSize": 2688000,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
-  },
-  {
-    "id": "m-ultitool-2023-legacy",
-    "name": "M-ultiTool (2023 Legacy)",
-    "version": "SpawnerTLD 2.5.0",
-    "author": "M-",
-    "description": "Класичний M-/SpawnerTLD для TLDLoader 2023: відкриває меню спавну автомобілів і предметів. За замовчуванням меню відкривається клавішею F1; прив'язку можна змінити в меню паузи.",
-    "category": "LEGACY",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/spawneresc.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-ultitool-2023-legacy/SpawnerTLD.dll",
-    "fallbackUrl": "",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/WorkshopDatabase8.6/Workshop",
-    "fileName": "SpawnerTLD.dll",
-    "installPath": "",
-    "installMode": "ModsFolder",
-    "supportedGameVersion": "2023 Legacy",
-    "compatibility": "2023 Legacy",
-    "tags": [
-      "2023 Legacy",
-      "Спавнер",
-      "Утиліти"
-    ],
-    "fileSize": 39424,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": false
   },
   {
     "id": "speedorboom",
