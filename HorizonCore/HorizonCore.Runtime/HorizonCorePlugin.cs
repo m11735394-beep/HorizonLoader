@@ -108,7 +108,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 yield return null;
         }
 
-        LoadLegacyTldLoader();
+        yield return StartCoroutine(LoadLegacyTldLoaderRoutine());
         WriteEngineStatus(
             "HorizonCore",
             true,
@@ -554,12 +554,14 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         return existing ?? Assembly.LoadFrom(path);
     }
 
-    private void LoadLegacyTldLoader()
+    private IEnumerator LoadLegacyTldLoaderRoutine()
     {
         if (_legacyStarted)
-            return;
+            yield break;
 
         _legacyStarted = true;
+        Type? modType = null;
+        string[] dlls = Array.Empty<string>();
 
         try
         {
@@ -567,17 +569,17 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             if (!File.Exists(loaderPath))
             {
                 WriteEngineStatus("TLDLoader", true, "No TLDLoader.dll found; legacy bridge is inactive.");
-                return;
+                yield break;
             }
 
             var loaderAssembly = LoadAssembly(loaderPath);
-            var modType = loaderAssembly.GetType("TLDLoader.Mod", false);
+            modType = loaderAssembly.GetType("TLDLoader.Mod", false);
             _legacyLoaderType = loaderAssembly.GetType("TLDLoader.ModLoader", false);
 
             if (modType is null || _legacyLoaderType is null)
             {
                 WriteEngineStatus("TLDLoader", false, "TLDLoader.Mod or TLDLoader.ModLoader is missing.");
-                return;
+                yield break;
             }
 
             Directory.CreateDirectory(LegacyModsRoot);
@@ -608,56 +610,82 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 HorizonPluginsRoot
             };
 
-            var dlls = legacyScanRoots
+            dlls = legacyScanRoots
                 .Where(Directory.Exists)
                 .SelectMany(root => Directory.EnumerateFiles(root, "*.dll", SearchOption.AllDirectories))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Where(path => !Path.GetFileName(path).Equals("TLDLoader.dll", StringComparison.OrdinalIgnoreCase))
                 .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
+        }
+        catch (Exception ex)
+        {
+            WriteEngineStatus("TLDLoader", false, ex.ToString());
+            Logger.LogError("HorizonCore legacy bootstrap failed: " + ex);
+            yield break;
+        }
 
-            var initialLegacyModCount = _legacyMods.Count;
-            var initialLegacyErrorCount = _legacyModErrorKeys.Count;
-            if (dlls.Length > 0)
-                WriteEngineProgress("Завантаження модів", 0, dlls.Length, "Підготовка DLL...", 0, 0, false);
+        if (modType is null)
+            yield break;
 
-            for (var i = 0; i < dlls.Length; i++)
+        var initialLegacyModCount = _legacyMods.Count;
+        var initialLegacyErrorCount = _legacyModErrorKeys.Count;
+        if (dlls.Length > 0)
+            WriteEngineProgress("Завантаження модів", 0, dlls.Length, "Підготовка DLL...", 0, 0, false);
+
+        for (var i = 0; i < dlls.Length; i++)
+        {
+            var dll = dlls[i];
+            var currentName = Path.GetFileNameWithoutExtension(dll);
+            WriteEngineProgress(
+                "Завантаження модів",
+                i,
+                dlls.Length,
+                currentName,
+                _legacyMods.Count - initialLegacyModCount,
+                _legacyModErrorKeys.Count - initialLegacyErrorCount,
+                false);
+
+            try
             {
-                var dll = dlls[i];
-                var currentName = Path.GetFileNameWithoutExtension(dll);
-                WriteEngineProgress(
-                    "Завантаження модів",
-                    i,
-                    dlls.Length,
-                    currentName,
-                    _legacyMods.Count - initialLegacyModCount,
-                    _legacyModErrorKeys.Count - initialLegacyErrorCount,
-                    false);
-
                 StartLegacyAssembly(dll, modType);
-
-                WriteEngineProgress(
-                    "Завантаження модів",
-                    i + 1,
-                    dlls.Length,
-                    currentName,
-                    _legacyMods.Count - initialLegacyModCount,
-                    _legacyModErrorKeys.Count - initialLegacyErrorCount,
-                    false);
             }
-
-            if (dlls.Length > 0)
+            catch (Exception ex)
             {
-                WriteEngineProgress(
-                    "Завантаження модів",
-                    dlls.Length,
-                    dlls.Length,
-                    "Готово",
-                    _legacyMods.Count - initialLegacyModCount,
-                    _legacyModErrorKeys.Count - initialLegacyErrorCount,
-                    true);
+                var real = Unwrap(ex);
+                _legacyModErrorKeys.Add(currentName + "|AssemblyLoad");
+                WriteEngineStatus(currentName, false, real.ToString());
+                Logger.LogError("HorizonCore: classic mod " + Path.GetFileName(dll) + " failed: " + real);
             }
 
+            WriteEngineProgress(
+                "Завантаження модів",
+                i + 1,
+                dlls.Length,
+                currentName,
+                _legacyMods.Count - initialLegacyModCount,
+                _legacyModErrorKeys.Count - initialLegacyErrorCount,
+                false);
+
+            // Return control to Unity so the overlay can repaint the same toast
+            // before the next classic DLL begins initialization.
+            yield return null;
+        }
+
+        if (dlls.Length > 0)
+        {
+            WriteEngineProgress(
+                "Завантаження модів",
+                dlls.Length,
+                dlls.Length,
+                "Завантаження завершено; ініціалізація сцени...",
+                _legacyMods.Count - initialLegacyModCount,
+                _legacyModErrorKeys.Count - initialLegacyErrorCount,
+                false);
+        }
+
+        try
+        {
             // The current scene may have loaded before the BepInEx post-chain
             // bootstrap finished. Dispatch its callbacks once to newly loaded mods.
             var currentScene = SceneManager.GetActiveScene();
@@ -672,7 +700,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         catch (Exception ex)
         {
             WriteEngineStatus("TLDLoader", false, ex.ToString());
-            Logger.LogError("HorizonCore legacy bootstrap failed: " + ex);
+            Logger.LogError("HorizonCore legacy finalization failed: " + ex);
         }
     }
 
