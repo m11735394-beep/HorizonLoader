@@ -3866,7 +3866,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             detailParts.Add("Помилок: " + (totalCount - safeSuccess).ToString(CultureInfo.InvariantCulture) +
                             " • Деталі в меню (M)");
         if (!string.IsNullOrWhiteSpace(note))
-            detailParts.Add(note);
+            detailParts.Add(note!);
         if (detailParts.Count == 0)
             detailParts.Add("Детальніше в меню (M).");
 
