@@ -1326,15 +1326,24 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         if (_tldLoaderLoaderType is null)
             return;
 
-        var collection = EnsureModsCollection(_tldLoaderLoaderType, _tldLoaderLoaderInstance);
-        if (collection is null)
-            return;
+        foreach (var name in new[] { "Mods", "LoadedMods" })
+        {
+            var staticCollection = EnsureLegacyCollectionMember(_tldLoaderLoaderType, null, name);
+            var instanceCollection = EnsureLegacyCollectionMember(_tldLoaderLoaderType, _tldLoaderLoaderInstance, name);
+            if (staticCollection is not null)
+                AddToLegacyCollection(staticCollection, instance, name);
+            if (instanceCollection is not null && !ReferenceEquals(staticCollection, instanceCollection))
+                AddToLegacyCollection(instanceCollection, instance, name);
+        }
+    }
 
+    private void AddToLegacyCollection(object collection, object instance, string name)
+    {
         try
         {
             if (collection is IList list)
             {
-                if (!list.Contains(instance))
+                if (!list.IsReadOnly && !list.Contains(instance))
                     list.Add(instance);
                 return;
             }
@@ -1348,7 +1357,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         }
         catch (Exception ex)
         {
-            _logger?.LogWarning("HorizonLoader: could not add legacy mod to TLDLoader.ModLoader.Mods: " + ex.Message);
+            _logger?.LogWarning("HorizonLoader: could not add legacy mod to TLDLoader.ModLoader." + name + ": " + ex.Message);
         }
     }
 
@@ -2600,10 +2609,20 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         if (_tldLoaderLoaderType is null)
             return;
 
-        var collection = EnsureModsCollection(_tldLoaderLoaderType, _tldLoaderLoaderInstance);
+        foreach (var name in new[] { "Mods", "LoadedMods" })
+        {
+            var staticCollection = GetMemberValue(_tldLoaderLoaderType, null, name);
+            var instanceCollection = GetMemberValue(_tldLoaderLoaderType, _tldLoaderLoaderInstance, name);
+            RemoveFromLegacyCollection(staticCollection, instance);
+            if (instanceCollection is not null && !ReferenceEquals(staticCollection, instanceCollection))
+                RemoveFromLegacyCollection(instanceCollection, instance);
+        }
+    }
+
+    private static void RemoveFromLegacyCollection(object? collection, object instance)
+    {
         if (collection is null)
             return;
-
         try
         {
             if (collection is IList list && !list.IsReadOnly && !list.IsFixedSize)
@@ -2620,10 +2639,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     method.GetParameters()[0].ParameterType.IsInstanceOfType(instance));
             remove?.Invoke(collection, new[] { instance });
         }
-        catch (Exception ex)
-        {
-            _logger?.LogDebug("HorizonLoader: could not unregister failed legacy mod: " + ex.Message);
-        }
+        catch { }
     }
 
     private void InvokeLegacyActions(LegacyTldModRuntime mod, IEnumerable<Action> actions, string methodName)
