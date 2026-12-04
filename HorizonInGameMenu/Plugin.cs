@@ -1020,12 +1020,6 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         var assemblyName = modType.Assembly.GetName();
         var fileId = Path.GetFileNameWithoutExtension(dllPath);
 
-        try { Directory.CreateDirectory(assetsFolder); }
-        catch (Exception ex)
-        {
-            _logger?.LogDebug("HorizonLoader: could not create legacy Assets folder: " + ex.Message);
-        }
-
         var id = GetMemberValue(modType, instance, "ID")?.ToString();
         if (string.IsNullOrWhiteSpace(id))
             id = GetLegacyModMetadataValue(modType, "ID", "Id", "Guid", "GUID", "Identifier");
@@ -1214,7 +1208,12 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             if (!info.Exists || info.Length < 0 || copiedBytes + info.Length > MaxCopiedBytes)
                 continue;
 
-            var relativePath = Path.GetRelativePath(sourceRoot, sourceFile);
+            var sourceRootFull = Path.GetFullPath(sourceRoot).TrimEnd(
+                Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            var sourceFileFull = Path.GetFullPath(sourceFile);
+            if (!sourceFileFull.StartsWith(sourceRootFull, StringComparison.OrdinalIgnoreCase))
+                continue;
+            var relativePath = sourceFileFull.Substring(sourceRootFull.Length);
             var targetFile = Path.GetFullPath(Path.Combine(destinationRoot, relativePath));
             if (string.Equals(Path.GetFullPath(sourceFile), targetFile, StringComparison.OrdinalIgnoreCase))
                 continue;
