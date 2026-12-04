@@ -6,6 +6,10 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.ComponentModel;
+using System.IO;
+using System.Net.Http;
+using System.Windows.Media.Imaging;
+using System.Windows.Media.Media3D;
 using HorizonLoader.Models;
 using HorizonLoader.Services;
 using HorizonLoader.ViewModels;
@@ -22,6 +26,17 @@ public partial class MainWindow : Window
     private Point? _dashboardDragStartPoint;
     private string? _dashboardDragTileId;
     private Storyboard? _liveBackgroundStoryboard;
+    private const string DefaultTldBannerUrl = "https://cdn.akamai.steamstatic.com/steam/apps/1017180/header.jpg";
+    private double _lightboxZoom = 1d;
+    private bool _lightboxDragging;
+    private Point _lightboxLastPoint;
+    private double _modelYaw;
+    private double _modelPitch;
+    private double _modelDistance = 5d;
+    private Vector3D _modelTarget = new(0, 0, 0);
+    private bool _modelOrbiting;
+    private bool _modelPanning;
+    private Point _modelLastPoint;
     public MainWindow() : this(new MainViewModel())
     {
     }
@@ -163,6 +178,14 @@ public partial class MainWindow : Window
         ModDetailsTextHeader.Visibility = Visibility.Visible;
         ModDetailsFallbackTitle.Text = mod.Name;
         ModDetailsVideoPreview.Source = null;
+        ModDetailsReleasesPanel.Children.Clear();
+        ModDetailsScreenshotsPanel.Children.Clear();
+        ModDetailsMediaTitle.Visibility = Visibility.Collapsed;
+        ModDetailsModelPanel.Visibility = Visibility.Collapsed;
+        ModDetailsModelVisual.Content = null;
+        ResetModelCamera();
+        ResetLightbox();
+        PopulateReleaseList(mod);
         ModDetailsVideoPreviewButton.IsEnabled = false;
         ModDetailsVideoPanel.Visibility = Visibility.Collapsed;
         ModDetailsVideoStatus.Text = "Пошук відео в README…";
@@ -200,18 +223,174 @@ public partial class MainWindow : Window
                     : "Для цього репозиторію немає доступного README або короткого опису.";
             }
 
-            System.Windows.Media.Imaging.BitmapSource? bannerImage = null;
+            BitmapSource? bannerImage = null;
             if (!string.IsNullOrWhiteSpace(bannerUrl))
-            {
                 bannerImage = await vm.GetImageAsync(bannerUrl, 960, ct);
-                if (bannerImage is not null)
-                {
-                    ModDetailsBanner.Source = bannerImage;
-                    ModDetailsBannerHost.Visibility = Visibility.Visible;
-                    ModDetailsTextHeader.Visibility = Visibility.Collapsed;
-                    mod.ImageUrl = bannerUrl;
-                }
+            if (bannerImage is null)
+                bannerImage = await vm.GetImageAsync(DefaultTldBannerUrl, 960, ct);
+            if (bannerImage is not null)
+            {
+                ModDetailsBanner.Source = bannerImage;
+                ModDetailsBannerHost.Visibility = Visibility.Visible;
+                ModDetailsTextHeader.Visibility = Visibility.Collapsed;
+                if (string.IsNullOrWhiteSpace(mod.ImageUrl)) mod.ImageUrl = DefaultTldBannerUrl;
             }
+
+            await PopulateDetailsMediaAsync(mod, bannerImage, vm, ct);
+
+    private void PopulateReleaseList(ModItem mod)
+    {
+        var releases = (mod.Releases ?? []).OrderByDescending(r => r.ReleaseDate ?? DateTimeOffset.MinValue).ThenByDescending(r => r.Version, StringComparer.OrdinalIgnoreCase).ToList();
+        if (releases.Count == 0)
+        {
+            releases.Add(new ModRelease { Version = mod.Version, FileSize = mod.FileSize, SupportedGameVersion = mod.SupportedGameVersion, Compatibility = mod.Compatibility, DownloadUrl = mod.DownloadUrl, FallbackUrl = mod.FallbackUrl, FileName = mod.FileName, InstallMode = mod.InstallMode, SourceUrl = mod.SourceUrl });
+        }
+        foreach (var release in releases)
+        {
+            var row = new Border { Background = new SolidColorBrush(Color.FromRgb(22, 27, 38)), BorderBrush = new SolidColorBrush(Color.FromRgb(48, 56, 73)), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 8), Margin = new Thickness(0, 0, 0, 6) };
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition());
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var info = new StackPanel();
+            info.Children.Add(new TextBlock { Text = $"{release.DisplayVersion}  •  {release.DisplayCompatibility}", Foreground = Brushes.White, FontSize = 11, FontWeight = FontWeights.SemiBold });
+            info.Children.Add(new TextBlock { Text = $"{release.DisplayDate}  •  {release.FileSizeText}  •  {release.InstallMode}", Foreground = new SolidColorBrush(Color.FromRgb(145, 157, 177)), FontSize = 9, Margin = new Thickness(0, 3, 0, 0) });
+            grid.Children.Add(info);
+            var button = new Button { Content = "Встановити цю версію", Padding = new Thickness(10, 6), Margin = new Thickness(10, 0, 0, 0), Tag = mod, DataContext = release, IsEnabled = !string.IsNullOrWhiteSpace(release.DownloadUrl) };
+            button.Click += ModReleaseInstall_Click;
+            Grid.SetColumn(button, 1);
+            grid.Children.Add(button);
+            row.Child = grid;
+            ModDetailsReleasesPanel.Children.Add(row);
+        }
+    }
+
+    private async void ModReleaseInstall_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || button.Tag is not ModItem mod || button.DataContext is not ModRelease release || DataContext is not MainViewModel vm)
+            return;
+        await vm.InstallModReleaseAsync(mod, release);
+        ModDetailsInstallButton.Content = mod.IsInstalled ? "Оновити" : "Встановити";
+    }
+
+    private async Task PopulateDetailsMediaAsync(ModItem mod, BitmapSource? fallbackBanner, MainViewModel vm, CancellationToken ct)
+    {
+        var urls = (mod.Screenshots ?? []).Where(x => Uri.TryCreate(x, UriKind.Absolute, out _)).Distinct(StringComparer.OrdinalIgnoreCase).Take(12).ToList();
+        foreach (var url in urls)
+        {
+            var image = await vm.GetImageAsync(url, 720, ct);
+            if (image is null) continue;
+            AddDetailsImage(image);
+        }
+        if (ModDetailsScreenshotsPanel.Children.Count == 0 && fallbackBanner is not null)
+            AddDetailsImage(fallbackBanner);
+
+        if (ModDetailsScreenshotsPanel.Children.Count == 0)
+        {
+            var fallback = new Border { Width = 120, Height = 76, Background = mod.CategoryAccentBrush, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 8, 8) };
+            fallback.Child = new Path { Data = Geometry.Parse(mod.CategoryIconGeometry), Fill = Brushes.White, Width = 34, Height = 34, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            ModDetailsScreenshotsPanel.Children.Add(fallback);
+        }
+        ModDetailsMediaTitle.Visibility = Visibility.Visible;
+
+        var modelUrl = (mod.ModelUrls ?? []).FirstOrDefault(x => x.EndsWith(".obj", StringComparison.OrdinalIgnoreCase) || x.EndsWith(".gltf", StringComparison.OrdinalIgnoreCase) || x.EndsWith(".glb", StringComparison.OrdinalIgnoreCase));
+        if (string.IsNullOrWhiteSpace(modelUrl) && mod.DownloadUrl.EndsWith(".obj", StringComparison.OrdinalIgnoreCase)) modelUrl = mod.DownloadUrl;
+        if (!string.IsNullOrWhiteSpace(modelUrl) && modelUrl.EndsWith(".obj", StringComparison.OrdinalIgnoreCase))
+            await LoadObjModelAsync(modelUrl, ct);
+    }
+
+    private void AddDetailsImage(BitmapSource image)
+    {
+        var button = new Button { Width = 170, Height = 100, Padding = new Thickness(0), Margin = new Thickness(0, 0, 8, 8), Background = new SolidColorBrush(Color.FromRgb(23, 28, 39)), BorderBrush = new SolidColorBrush(Color.FromRgb(48, 56, 73)), BorderThickness = new Thickness(1), Tag = image };
+        button.Content = new Image { Source = image, Stretch = Stretch.UniformToFill };
+        button.Click += DetailsImage_Click;
+        ModDetailsScreenshotsPanel.Children.Add(button);
+    }
+
+    private void DetailsImage_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: BitmapSource image }) OpenLightbox(image);
+    }
+
+    private void OpenLightbox(BitmapSource image)
+    {
+        LightboxImage.Source = image;
+        ResetLightbox();
+        ModDetailsLightbox.Visibility = Visibility.Visible;
+    }
+
+    private void ResetLightbox()
+    {
+        _lightboxZoom = 1d;
+        _lightboxDragging = false;
+        if (LightboxScale is not null) { LightboxScale.ScaleX = 1; LightboxScale.ScaleY = 1; }
+        if (LightboxTranslate is not null) { LightboxTranslate.X = 0; LightboxTranslate.Y = 0; }
+    }
+    private void SetLightboxZoom(double value)
+    {
+        _lightboxZoom = Math.Clamp(value, 0.5, 4d);
+        LightboxScale.ScaleX = _lightboxZoom; LightboxScale.ScaleY = _lightboxZoom;
+    }
+    private void LightboxZoomIn_Click(object sender, RoutedEventArgs e) => SetLightboxZoom(_lightboxZoom + 0.25);
+    private void LightboxZoomOut_Click(object sender, RoutedEventArgs e) => SetLightboxZoom(_lightboxZoom - 0.25);
+    private void LightboxZoomReset_Click(object sender, RoutedEventArgs e) => ResetLightbox();
+    private void LightboxClose_Click(object sender, RoutedEventArgs e) => ModDetailsLightbox.Visibility = Visibility.Collapsed;
+    private void Lightbox_BackgroundMouseLeftButtonDown(object sender, MouseButtonEventArgs e) { if (ReferenceEquals(e.OriginalSource, ModDetailsLightbox)) ModDetailsLightbox.Visibility = Visibility.Collapsed; }
+    private void LightboxImage_MouseWheel(object sender, MouseWheelEventArgs e) { SetLightboxZoom(_lightboxZoom + (e.Delta > 0 ? 0.2 : -0.2)); e.Handled = true; }
+    private void LightboxImage_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) { _lightboxDragging = true; _lightboxLastPoint = e.GetPosition(this); LightboxImage.CaptureMouse(); }
+    private void LightboxImage_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) { _lightboxDragging = false; LightboxImage.ReleaseMouseCapture(); }
+    private void LightboxImage_MouseMove(object sender, MouseEventArgs e) { if (!_lightboxDragging) return; var p=e.GetPosition(this); LightboxTranslate.X += p.X-_lightboxLastPoint.X; LightboxTranslate.Y += p.Y-_lightboxLastPoint.Y; _lightboxLastPoint=p; }
+
+    private async Task LoadObjModelAsync(string url, CancellationToken ct)
+    {
+        try
+        {
+            var text = await ModService.SharedHttpClient.GetStringAsync(url, ct);
+            var model = ParseObj(text);
+            if (model is null) return;
+            ModDetailsModelVisual.Content = model;
+            ModDetailsModelPanel.Visibility = Visibility.Visible;
+            ResetModelCamera();
+        }
+        catch { }
+    }
+
+    private static Model3D? ParseObj(string text)
+    {
+        var vertices = new List<Point3D>();
+        var mesh = new MeshGeometry3D();
+        foreach (var raw in text.Split('\\n'))
+        {
+            var line = raw.Trim();
+            if (line.StartsWith("v ", StringComparison.Ordinal))
+            {
+                var p=line.Split(' ', StringSplitOptions.RemoveEmptyEntries); if(p.Length>=4 && double.TryParse(p[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture,out var x) && double.TryParse(p[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture,out var y) && double.TryParse(p[3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture,out var z)) vertices.Add(new Point3D(x,y,z));
+            }
+            else if(line.StartsWith("f ", StringComparison.Ordinal))
+            {
+                var parts=line.Split(' ', StringSplitOptions.RemoveEmptyEntries); if(parts.Length<4) continue;
+                var ids=new List<int>(); foreach(var part in parts.Skip(1)){ var s=part.Split('/')[0]; if(int.TryParse(s,out var id)){ if(id<0) id=vertices.Count+id+1; if(id>0&&id<=vertices.Count) ids.Add(id-1); } }
+                for(int i=1;i+1<ids.Count;i++){ mesh.Positions.Add(vertices[ids[0]]); mesh.Positions.Add(vertices[ids[i]]); mesh.Positions.Add(vertices[ids[i+1]]); int n=mesh.Positions.Count; mesh.TriangleIndices.Add(n-3); mesh.TriangleIndices.Add(n-2); mesh.TriangleIndices.Add(n-1); }
+            }
+        }
+        if(mesh.Positions.Count==0) return null;
+        var minX=mesh.Positions.Min(p=>p.X); var maxX=mesh.Positions.Max(p=>p.X); var minY=mesh.Positions.Min(p=>p.Y); var maxY=mesh.Positions.Max(p=>p.Y); var minZ=mesh.Positions.Min(p=>p.Z); var maxZ=mesh.Positions.Max(p=>p.Z);
+        var center=new Vector3D((minX+maxX)/2,(minY+maxY)/2,(minZ+maxZ)/2); var span=Math.Max(maxX-minX,Math.Max(maxY-minY,maxZ-minZ)); var scale=span>0?3.0/span:1;
+        for(int i=0;i<mesh.Positions.Count;i++){var p=mesh.Positions[i]; mesh.Positions[i]=new Point3D((p.X-center.X)*scale,(p.Y-center.Y)*scale,(p.Z-center.Z)*scale);}
+        return new GeometryModel3D(mesh,new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(190,198,210))));
+    }
+
+    private void UpdateModelCamera()
+    {
+        var yaw=_modelYaw*Math.PI/180d; var pitch=_modelPitch*Math.PI/180d; var cp=Math.Cos(pitch); var dir=new Vector3D(Math.Sin(yaw)*cp,Math.Sin(pitch),Math.Cos(yaw)*cp); var pos=new Point3D(_modelTarget.X-dir.X*_modelDistance,_modelTarget.Y-dir.Y*_modelDistance,_modelTarget.Z-dir.Z*_modelDistance); ModDetailsCamera.Position=pos; ModDetailsCamera.LookDirection=new Vector3D(dir.X*_modelDistance,dir.Y*_modelDistance,dir.Z*_modelDistance);
+    }
+    private void ResetModelCamera(){_modelYaw=0;_modelPitch=8;_modelDistance=5;_modelTarget=new Vector3D(0,0,0);UpdateModelCamera();}
+    private void ModelCamera_Click(object sender, RoutedEventArgs e){var tag=(sender as Button)?.Tag?.ToString();switch(tag){case "Front":_modelYaw=0;_modelPitch=8;break;case "Side":_modelYaw=90;_modelPitch=8;break;case "Back":_modelYaw=180;_modelPitch=8;break;case "Top":_modelYaw=0;_modelPitch=85;break;default:ResetModelCamera();return;}UpdateModelCamera();}
+    private void ModelViewport_MouseLeftButtonDown(object sender, MouseButtonEventArgs e){_modelOrbiting=true;_modelLastPoint=e.GetPosition((IInputElement)sender);((UIElement)sender).CaptureMouse();}
+    private void ModelViewport_MouseLeftButtonUp(object sender, MouseButtonEventArgs e){_modelOrbiting=false;((UIElement)sender).ReleaseMouseCapture();}
+    private void ModelViewport_MouseRightButtonDown(object sender, MouseButtonEventArgs e){_modelPanning=true;_modelLastPoint=e.GetPosition((IInputElement)sender);((UIElement)sender).CaptureMouse();}
+    private void ModelViewport_MouseRightButtonUp(object sender, MouseButtonEventArgs e){_modelPanning=false;((UIElement)sender).ReleaseMouseCapture();}
+    private void ModelViewport_MouseMove(object sender, MouseEventArgs e){if(!_modelOrbiting&&!_modelPanning)return;var p=e.GetPosition((IInputElement)sender);var dx=p.X-_modelLastPoint.X;var dy=p.Y-_modelLastPoint.Y;_modelLastPoint=p;if(_modelOrbiting){_modelYaw+=dx*0.5;_modelPitch=Math.Clamp(_modelPitch-dy*0.5,-85,85);}else{_modelTarget.X-=dx*0.005*_modelDistance;_modelTarget.Y+=dy*0.005*_modelDistance;}UpdateModelCamera();}
+    private void ModelViewport_MouseWheel(object sender, MouseWheelEventArgs e){_modelDistance=Math.Clamp(_modelDistance*(e.Delta>0?0.9:1.1),1.2,20);UpdateModelCamera();}
 
             if (!string.IsNullOrWhiteSpace(_detailsVideoUrl))
             {
