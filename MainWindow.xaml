@@ -234,6 +234,10 @@
       <TextBlock Text="{Binding InstallPath}" Foreground="#596274" FontSize="10" Margin="0,7,0,0"/>
      </StackPanel>
      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+      <Button Content="{Binding DataContext.DetailsButtonText, RelativeSource={RelativeSource AncestorType=Window}}"
+              Padding="11,6" Margin="0,0,8,0"
+              Command="{Binding DataContext.OpenModDetailsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+              CommandParameter="{Binding}"/>
       <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding IsEnabled}"
                 Checked="Toggle_Checked" Unchecked="Toggle_Unchecked"
                 VerticalAlignment="Center"
