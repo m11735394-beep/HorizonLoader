@@ -26,6 +26,7 @@ public sealed class ModService
     private static readonly SemaphoreSlim _legacyRegistryGate = new(1, 1);
     private static readonly SemaphoreSlim _companionInstallGate = new(1, 1);
     private static readonly SemaphoreSlim _bepInExInstallGate = new(1, 1);
+    private static readonly SemaphoreSlim _horizonCoreInstallGate = new(1, 1);
     private static readonly object _legacyLoaderRetrySync = new();
     private static readonly Dictionary<string, DateTimeOffset> _legacyLoaderRetryAfter = new(StringComparer.OrdinalIgnoreCase);
     private static readonly TimeSpan LegacyLoaderFailureCooldown = TimeSpan.FromMinutes(10);
@@ -4997,6 +4998,25 @@ public sealed class ModService
             }
         }
 
+        // HorizonCore owns the Doorstop entrypoint and then delegates to the BepInEx 5 backend.
+        // It is deployed before the companion overlay so both the custom engine and legacy runner
+        // are ready before Unity finishes scene initialization.
+        if (hasGameDirectory && HasBepInExInstallation(gamePath))
+        {
+            try
+            {
+                await DeployHorizonCoreAsync(gamePath, ct);
+            }
+            catch (Exception ex)
+            {
+                var coreWarning = "Не вдалося розгорнути HorizonCore Engine: " + ex.Message;
+                LastLoaderPreparationWarning = string.IsNullOrWhiteSpace(LastLoaderPreparationWarning)
+                    ? coreWarning
+                    : LastLoaderPreparationWarning + " " + coreWarning;
+                Trace.TraceWarning("HorizonLoader: HorizonCore deployment failed; continuing launch with the existing BepInEx/TLDLoader path. " + ex);
+            }
+        }
+
         // Deploy the in-game menu only when the complete BepInEx runtime is present.
         if (hasGameDirectory && enableInGameMenu &&
             HasBepInExInstallation(gamePath))
@@ -6138,6 +6158,140 @@ public sealed class ModService
     {
         foreach (var invalid in Path.GetInvalidFileNameChars()) fileName = fileName.Replace(invalid, '_');
         return fileName;
+    }
+
+    public async Task DeployHorizonCoreAsync(string gamePath, CancellationToken ct = default)
+    {
+        await _horizonCoreInstallGate.WaitAsync(ct);
+        try
+        {
+            if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath))
+                throw new InvalidOperationException("The game directory is not configured.");
+
+            var sourceRoot = Path.Combine(AppContext.BaseDirectory, "HorizonCore");
+            var preloaderSource = Path.Combine(sourceRoot, "HorizonCore.Preloader", "HorizonCore.Preloader.dll");
+            var runtimeSource = Path.Combine(sourceRoot, "HorizonCore.Runtime", "HorizonCore.Runtime.dll");
+
+            if (!File.Exists(preloaderSource) || !File.Exists(runtimeSource))
+            {
+                var flatPreloader = Path.Combine(AppContext.BaseDirectory, "HorizonCore.Preloader.dll");
+                var flatRuntime = Path.Combine(AppContext.BaseDirectory, "HorizonCore.Runtime.dll");
+                if (File.Exists(flatPreloader) && File.Exists(flatRuntime))
+                {
+                    preloaderSource = flatPreloader;
+                    runtimeSource = flatRuntime;
+                }
+                else
+                {
+                    throw new FileNotFoundException(
+                        "HorizonCore.Preloader.dll and HorizonCore.Runtime.dll were not found next to HorizonLoader.exe.");
+                }
+            }
+
+            var targetRoot = Path.Combine(gamePath, "HorizonCore");
+            Directory.CreateDirectory(targetRoot);
+            Directory.CreateDirectory(Path.Combine(gamePath, "HorizonMods", "plugins"));
+            Directory.CreateDirectory(Path.Combine(gamePath, "HorizonMods", "assets"));
+
+            await CopyFileAtomicallyAsync(
+                preloaderSource,
+                Path.Combine(targetRoot, "HorizonCore.Preloader.dll"),
+                ct);
+            await CopyFileAtomicallyAsync(
+                runtimeSource,
+                Path.Combine(targetRoot, "HorizonCore.Runtime.dll"),
+                ct);
+
+            EnsureHorizonCoreDoorstopConfig(gamePath);
+        }
+        finally
+        {
+            _horizonCoreInstallGate.Release();
+        }
+    }
+
+    private static async Task CopyFileAtomicallyAsync(string source, string destination, CancellationToken ct)
+    {
+        var destinationDirectory = Path.GetDirectoryName(destination);
+        if (string.IsNullOrWhiteSpace(destinationDirectory))
+            throw new InvalidOperationException("Destination directory is invalid.");
+        Directory.CreateDirectory(destinationDirectory);
+
+        var temporary = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            await using (var input = new FileStream(
+                source, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, useAsync: true))
+            await using (var output = new FileStream(
+                temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, useAsync: true))
+            {
+                await input.CopyToAsync(output, 65536, ct);
+                await output.FlushAsync(ct);
+            }
+
+            ct.ThrowIfCancellationRequested();
+            File.Move(temporary, destination, true);
+        }
+        finally
+        {
+            try
+            {
+                if (File.Exists(temporary))
+                    File.Delete(temporary);
+            }
+            catch { }
+        }
+    }
+
+    private static void EnsureHorizonCoreDoorstopConfig(string gamePath)
+    {
+        var path = Path.Combine(gamePath, "doorstop_config.ini");
+        var target = @"HorizonCore\HorizonCore.Preloader.dll";
+        var text = File.Exists(path) ? File.ReadAllText(path, Encoding.UTF8) : string.Empty;
+
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            text =
+                "[UnityDoorstop]" + Environment.NewLine +
+                "enabled=true" + Environment.NewLine +
+                "targetAssembly=" + target + Environment.NewLine +
+                "redirectOutputLog=false" + Environment.NewLine;
+        }
+        else
+        {
+            var targetAssembly = new Regex(@"(?im)^\s*(targetAssembly|target_assembly)\s*=.*$");
+            if (targetAssembly.IsMatch(text))
+            {
+                text = targetAssembly.Replace(
+                    text,
+                    match => match.Groups[1].Value + "=" + target);
+            }
+            else
+            {
+                var section = Regex.Match(text, @"(?im)^\s*\[(UnityDoorstop|General)\]\s*$");
+                if (section.Success)
+                {
+                    var insertAt = section.Index + section.Length;
+                    text = text.Insert(
+                        insertAt,
+                        Environment.NewLine +
+                        "enabled=true" + Environment.NewLine +
+                        "targetAssembly=" + target + Environment.NewLine);
+                }
+                else
+                {
+                    text = "[UnityDoorstop]" + Environment.NewLine +
+                           "enabled=true" + Environment.NewLine +
+                           "targetAssembly=" + target + Environment.NewLine +
+                           Environment.NewLine + text;
+                }
+            }
+
+            if (!Regex.IsMatch(text, @"(?im)^\s*enabled\s*=\s*true\s*$"))
+                text = Regex.Replace(text, @"(?im)^\s*enabled\s*=.*$", "enabled=true");
+        }
+
+        File.WriteAllText(path, text, new UTF8Encoding(false));
     }
 
     public async Task InstallCompanionAsync(string gamePath, CancellationToken ct = default)

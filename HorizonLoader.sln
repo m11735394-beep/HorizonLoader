@@ -6,6 +6,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HorizonLoader", "HorizonLoa
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HorizonInGameMenu", "HorizonInGameMenu\HorizonInGameMenu.csproj", "{E5F1A8C3-7D2B-4A6E-9C10-5B3D7F2E8411}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HorizonCore.Preloader", "HorizonCore\HorizonCore.Preloader\HorizonCore.Preloader.csproj", "{B8D7F4E2-5A91-4C3F-9D20-7E6A1C2F5B84}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HorizonCore.Runtime", "HorizonCore\HorizonCore.Runtime\HorizonCore.Runtime.csproj", "{C4A2E7F9-6B13-4D8E-A5C0-1F729B3D6E58}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -20,5 +24,13 @@ Global
 		{E5F1A8C3-7D2B-4A6E-9C10-5B3D7F2E8411}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{E5F1A8C3-7D2B-4A6E-9C10-5B3D7F2E8411}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{E5F1A8C3-7D2B-4A6E-9C10-5B3D7F2E8411}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B8D7F4E2-5A91-4C3F-9D20-7E6A1C2F5B84}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B8D7F4E2-5A91-4C3F-9D20-7E6A1C2F5B84}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B8D7F4E2-5A91-4C3F-9D20-7E6A1C2F5B84}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B8D7F4E2-5A91-4C3F-9D20-7E6A1C2F5B84}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C4A2E7F9-6B13-4D8E-A5C0-1F729B3D6E58}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C4A2E7F9-6B13-4D8E-A5C0-1F729B3D6E58}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C4A2E7F9-6B13-4D8E-A5C0-1F729B3D6E58}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C4A2E7F9-6B13-4D8E-A5C0-1F729B3D6E58}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

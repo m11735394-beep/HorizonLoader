@@ -735,9 +735,9 @@
     "fileName": "BusGut-0.2.0.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "V2024.11.26b_test",
+    "supportedGameVersion": "Unverified",
     "fileSize": 11683,
-    "isVerifiedCompatibility": true,
+    "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
   },
   {
@@ -2603,8 +2603,8 @@
     "isLiveDiscovery": true
   },
   {
-    "id": "m-ultitool-v3-0-2",
-    "name": "M-ultiTool",
+    "id": "m-ultitool-2024-test",
+    "name": "M-ultiTool (2024 Test)",
     "version": "v4.0.1",
     "author": "M-",
     "description": "Vehicle/item spawner, gameplay customisation and mod development tools\n\nOpen using F1 by default, this can be rebound via the pause menu or mod settings (top left of UI)\n\nFormerly SpawnerTLD - Same great mod, just with a new name and some fresh features",
@@ -2863,9 +2863,9 @@
     "fileName": "MountAnything-0.2.2.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "V2024.11.26b_test",
+    "supportedGameVersion": "Unverified",
     "fileSize": 35753,
-    "isVerifiedCompatibility": true,
+    "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
   },
   {
@@ -3604,9 +3604,9 @@
     "fileName": "TheLongDrive-Roadworthy-v0.3.0-pre1.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "V2024.11.26b_test",
+    "supportedGameVersion": "Unverified",
     "fileSize": 5384992,
-    "isVerifiedCompatibility": true,
+    "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
   },
   {
@@ -3642,9 +3642,9 @@
     "fileName": "CarEditor-0.1.0.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "V2024.11.26b_test",
+    "supportedGameVersion": "Unverified",
     "fileSize": 68535,
-    "isVerifiedCompatibility": true,
+    "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
   },
   {
@@ -4155,9 +4155,9 @@
     "fileName": "TerrainChoice-0.4.1.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "V2024.11.26b_test",
+    "supportedGameVersion": "Unverified",
     "fileSize": 27113,
-    "isVerifiedCompatibility": true,
+    "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
   },
   {
@@ -4288,9 +4288,9 @@
     "fileName": "TLD-RevaMP-0.69.5.zip",
     "installPath": "",
     "installMode": "GameRoot",
-    "supportedGameVersion": "V2024.11.26b_test",
+    "supportedGameVersion": "Unverified",
     "fileSize": 1961889,
-    "isVerifiedCompatibility": true,
+    "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
   },
   {
@@ -4729,5 +4729,24 @@
     "fileSize": 12763136,
     "isVerifiedCompatibility": false,
     "isLiveDiscovery": true
+  },
+  {
+    "id": "m-ultitool-2023-legacy",
+    "name": "M-ultiTool (2023 Legacy)",
+    "version": "SpawnerTLD 2.5.0",
+    "author": "M-",
+    "description": "Classic M-/SpawnerTLD lineage for the 2023-era TLDLoader runtime. This exact DLL is preserved from the verified WorkshopTLDMods legacy mirror.",
+    "category": "LEGACY",
+    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/spawneresc.png",
+    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/m-ultitool-2023-legacy/SpawnerTLD.dll",
+    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SpawnerTLD.zip",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/WorkshopDatabase8.6/Workshop",
+    "fileName": "SpawnerTLD.dll",
+    "installPath": "",
+    "installMode": "ModsFolder",
+    "supportedGameVersion": "2023 Legacy",
+    "fileSize": 39424,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": false
   }
 ]

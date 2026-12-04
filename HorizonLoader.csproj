@@ -27,10 +27,14 @@
   <ItemGroup>
     <Compile Remove="HorizonInGameMenu\**" />
     <None Remove="HorizonInGameMenu\**" />
+    <Compile Remove="HorizonCore\**" />
+    <None Remove="HorizonCore\**" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="HorizonInGameMenu\HorizonInGameMenu.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="HorizonCore\HorizonCore.Preloader\HorizonCore.Preloader.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="HorizonCore\HorizonCore.Runtime\HorizonCore.Runtime.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>

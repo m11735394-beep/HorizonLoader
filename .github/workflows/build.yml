@@ -173,6 +173,36 @@ jobs:
           if ($catalogItems.Count -lt 112) {
             throw "The root catalog.json must contain at least 112 mod records."
           }
+          $legacyMultiTool = $catalogItems | Where-Object { $_.id -eq "m-ultitool-2023-legacy" }
+          if ($null -eq $legacyMultiTool -or
+              $legacyMultiTool.supportedGameVersion -ne "2023 Legacy" -or
+              $legacyMultiTool.fileName -ne "SpawnerTLD.dll" -or
+              [long]$legacyMultiTool.fileSize -ne 39424) {
+            throw "The 2023 Legacy M-ultiTool/SpawnerTLD catalog entry is missing or incorrect."
+          }
+
+          $currentMultiTool = $catalogItems | Where-Object { $_.id -eq "m-ultitool-2024-test" }
+          if ($null -eq $currentMultiTool -or
+              $currentMultiTool.supportedGameVersion -ne "V2024.11.26b_test" -or
+              $currentMultiTool.version -ne "v4.0.1") {
+            throw "The current M-ultiTool 2024 Test record is missing or incorrect."
+          }
+
+          $currentTagged = @($catalogItems | Where-Object {
+            $_.supportedGameVersion -eq "V2024.11.26b_test"
+          })
+          $currentIds = @($currentTagged | ForEach-Object { $_.id })
+          if ($currentTagged.Count -ne 2 -or
+              $currentIds -notcontains "bepinex5" -or
+              $currentIds -notcontains "m-ultitool-2024-test") {
+            throw "V2024.11.26b_test must contain only BepInEx 5 and M-ultiTool 2024 Test."
+          }
+
+          if (-not (Test-Path "mods_mirror/m-ultitool-2023-legacy/SpawnerTLD.dll") -or
+              (Get-Item "mods_mirror/m-ultitool-2023-legacy/SpawnerTLD.dll").Length -ne 39424) {
+            throw "The first-party 2023 Legacy SpawnerTLD DLL mirror is missing or has the wrong size."
+          }
+
           foreach ($catalogItem in $catalogItems) {
             if ([string]::IsNullOrWhiteSpace($catalogItem.id) -or
                 [string]::IsNullOrWhiteSpace($catalogItem.name) -or
@@ -617,6 +647,31 @@ jobs:
 
           $appConfig = Get-Content -Raw "Models/AppConfig.cs"
           $imageCache = Get-Content -Raw "Services/ImageCacheService.cs"
+          $horizonCorePreloaderProject = Get-Content -Raw "HorizonCore/HorizonCore.Preloader/HorizonCore.Preloader.csproj"
+          $horizonCoreRuntimeProject = Get-Content -Raw "HorizonCore/HorizonCore.Runtime/HorizonCore.Runtime.csproj"
+          $horizonCorePreloaderCode = Get-Content -Raw "HorizonCore/HorizonCore.Preloader/Entrypoint.cs"
+          $horizonCoreRuntimeCode = Get-Content -Raw "HorizonCore/HorizonCore.Runtime/HorizonCorePlugin.cs"
+          $horizonCoreLegacyCode = Get-Content -Raw "HorizonCore/HorizonCore.Runtime/LegacyCompatibility.cs"
+
+          if ($horizonCorePreloaderProject -notmatch '<TargetFramework>netstandard2.0</TargetFramework>' -or
+              $horizonCoreRuntimeProject -notmatch '<TargetFramework>netstandard2.0</TargetFramework>' -or
+              $horizonCorePreloaderCode -notmatch 'namespace Doorstop' -or
+              $horizonCorePreloaderCode -notmatch 'static void Start\(\)' -or
+              $horizonCoreRuntimeCode -notmatch 'HorizonCoreHost' -or
+              $horizonCoreRuntimeCode -notmatch 'HideFlags.None' -or
+              $horizonCoreRuntimeCode -notmatch 'DontDestroyOnLoad' -or
+              $horizonCoreRuntimeCode -notmatch 'HorizonMods.*plugins' -or
+              $horizonCoreRuntimeCode -notmatch 'BepInEx.*plugins' -or
+              $horizonCoreRuntimeCode -notmatch 'BaseUnityPlugin' -or
+              $horizonCoreRuntimeCode -notmatch 'BepInDependency' -or
+              $horizonCoreRuntimeCode -notmatch 'TLDLoader.Mod' -or
+              $horizonCoreRuntimeCode -notmatch 'Assembly.Load\(translated\)' -or
+              $horizonCoreLegacyCode -notmatch 'Mono.Cecil' -or
+              $service -notmatch 'DeployHorizonCoreAsync' -or
+              $service -notmatch 'HorizonCore\\HorizonCore.Preloader.dll' -or
+              $service -notmatch 'HorizonMods.*plugins') {
+            throw "HorizonCore preloader/runtime deployment, BepInEx compatibility or legacy bridge is incomplete."
+          }
 
           if ($modService -notmatch 'GetActiveLegacyTldLoaderEntryPoint' -or
               $modService -notmatch 'File\.Exists\(nativeEntryPoint\)' -or
@@ -754,11 +809,23 @@ jobs:
           }
 
           Write-Host "WPF CheckBox XAML runtime smoke test passed."
+      - name: Restore HorizonCore Preloader
+        run: dotnet restore HorizonCore/HorizonCore.Preloader/HorizonCore.Preloader.csproj --configfile NuGet.Config --verbosity minimal
+
+      - name: Restore HorizonCore Runtime
+        run: dotnet restore HorizonCore/HorizonCore.Runtime/HorizonCore.Runtime.csproj --configfile NuGet.Config --verbosity minimal
+
       - name: Restore HorizonInGameMenu
         run: dotnet restore HorizonInGameMenu/HorizonInGameMenu.csproj --configfile NuGet.Config --verbosity minimal
 
       - name: Restore HorizonLoader
         run: dotnet restore HorizonLoader.csproj --configfile NuGet.Config --verbosity minimal
+
+      - name: Build HorizonCore Preloader
+        run: dotnet build HorizonCore/HorizonCore.Preloader/HorizonCore.Preloader.csproj --configuration Release --no-restore -warnaserror
+
+      - name: Build HorizonCore Runtime
+        run: dotnet build HorizonCore/HorizonCore.Runtime/HorizonCore.Runtime.csproj --configuration Release --no-restore -warnaserror
 
       - name: Build HorizonInGameMenu
         run: dotnet build HorizonInGameMenu/HorizonInGameMenu.csproj --configuration Release --no-restore -warnaserror
@@ -783,6 +850,19 @@ jobs:
           -p:DebugType=None
           -p:DebugSymbols=false
           --output publish
+
+      - name: Bundle HorizonCore engine DLLs
+        shell: pwsh
+        run: |
+          $preloader = "HorizonCore/HorizonCore.Preloader/bin/Release/netstandard2.0/HorizonCore.Preloader.dll"
+          $runtime = "HorizonCore/HorizonCore.Runtime/bin/Release/netstandard2.0/HorizonCore.Runtime.dll"
+          if (-not (Test-Path $preloader) -or -not (Test-Path $runtime)) {
+            throw "HorizonCore build outputs are missing."
+          }
+          New-Item -ItemType Directory -Force -Path "publish/HorizonCore" | Out-Null
+          Copy-Item -Path $preloader -Destination "publish/HorizonCore/HorizonCore.Preloader.dll" -Force
+          Copy-Item -Path $runtime -Destination "publish/HorizonCore/HorizonCore.Runtime.dll" -Force
+          Get-Item "publish/HorizonCore/HorizonCore.Preloader.dll","publish/HorizonCore/HorizonCore.Runtime.dll"
 
       - name: Bundle in-game companion DLL
         shell: pwsh
@@ -814,6 +894,18 @@ jobs:
           $companion = Get-Item "publish/HorizonInGameMenu.dll" -ErrorAction SilentlyContinue
           if (-not $companion) {
               throw "HorizonInGameMenu.dll was not found in publish output."
+          }
+
+          foreach ($requiredHorizonCoreFile in @(
+              "publish/HorizonCore/HorizonCore.Preloader.dll",
+              "publish/HorizonCore/HorizonCore.Runtime.dll"
+          )) {
+              if (-not (Test-Path $requiredHorizonCoreFile)) {
+                  throw "HorizonCore release file is missing: $requiredHorizonCoreFile"
+              }
+              if ((Get-Item $requiredHorizonCoreFile).Length -le 0) {
+                  throw "HorizonCore release file is empty: $requiredHorizonCoreFile"
+              }
           }
 
           foreach ($requiredRuntimeFile in @(

@@ -128,6 +128,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private bool _embeddedLegacyLoaderStarted;
     private bool _embeddedLegacyLoaderBootstrapComplete;
     private bool _compatibilityEmulatorEnabled = true;
+    private bool _horizonCoreRuntimeDetected;
     private bool _legacyDependencyResolverRegistered;
     private readonly HashSet<string> _legacyModAssemblyDirectories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private Type? _tldLoaderLoaderType;
@@ -195,6 +196,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     {
         _logger = logger;
         _compatibilityEmulatorEnabled = LoadCompatibilityEmulatorSetting();
+        _horizonCoreRuntimeDetected = IsHorizonCoreRuntimeLoaded();
         _window = new Rect((Screen.width - WindowWidth) / 2f, (Screen.height - WindowHeight) / 2f, WindowWidth, WindowHeight);
         _windowPositionInitialized = true;
         RefreshMods();
@@ -205,9 +207,10 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         SceneManager.sceneLoaded += OnSceneLoaded;
         _statusFallbackAt = Time.unscaledTime + 8f;
 
-        // Give BepInEx/Unity one frame to finish startup, then bootstrap the
-        // classic TLDLoader runtime from the game's Managed directory.
-        StartCoroutine(InitializeEmbeddedLegacyLoader());
+        // HorizonCore owns the unified legacy runtime when it is deployed.
+        // The overlay keeps the old embedded loader only as a compatibility fallback.
+        if (!_horizonCoreRuntimeDetected)
+            StartCoroutine(InitializeEmbeddedLegacyLoader());
 
         _ = LoadCatalogInBackground(false);
     }
@@ -227,6 +230,13 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
     private IEnumerator InitializeEmbeddedLegacyLoader()
     {
+        if (_horizonCoreRuntimeDetected || IsHorizonCoreRuntimeLoaded())
+        {
+            _horizonCoreRuntimeDetected = true;
+            _embeddedLegacyLoaderStarted = true;
+            yield break;
+        }
+
         if (_embeddedLegacyLoaderStarted)
             yield break;
 
@@ -419,7 +429,71 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     false));
             }
         }
+        QueueHorizonCoreStatuses(seenNames);
         QueueLegacyModStatuses(seenNames);
+    }
+
+    private bool IsHorizonCoreRuntimeLoaded()
+    {
+        try
+        {
+            return AppDomain.CurrentDomain.GetAssemblies().Any(assembly =>
+            {
+                try
+                {
+                    return string.Equals(
+                        assembly.GetName().Name,
+                        "HorizonCore.Runtime",
+                        StringComparison.OrdinalIgnoreCase);
+                }
+                catch
+                {
+                    return false;
+                }
+            });
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private void QueueHorizonCoreStatuses(HashSet<string> seenNames)
+    {
+        var gameRoot = Directory.GetParent(Application.dataPath)?.FullName;
+        if (string.IsNullOrWhiteSpace(gameRoot))
+            return;
+
+        var statusPath = Path.Combine(gameRoot, "HorizonCore", "status.json");
+        if (!File.Exists(statusPath))
+            return;
+
+        try
+        {
+            using var stream = File.OpenRead(statusPath);
+            var serializer = new DataContractJsonSerializer(typeof(List<HorizonCoreStatusEntry>));
+            var entries = serializer.ReadObject(stream) as List<HorizonCoreStatusEntry>;
+            if (entries is null)
+                return;
+
+            foreach (var entry in entries.OrderBy(item => item.TimestampUtc))
+            {
+                var name = string.IsNullOrWhiteSpace(entry.Id) ? "HorizonCore" : entry.Id;
+                if (!seenNames.Add(name))
+                    continue;
+
+                _pendingPluginToasts.Enqueue(new PluginStatusToast(
+                    entry.Success
+                        ? "✓ Запрацювало: " + name
+                        : "✕ Не запустився / Помилка: " + name,
+                    FitToastDetail(entry.Message),
+                    entry.Success));
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogDebug("HorizonLoader: HorizonCore status read failed: " + ex.Message);
+        }
     }
 
         private void QueueLegacyModStatuses(HashSet<string> seenNames)
@@ -1665,10 +1739,11 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private void Update()
     {
-        if (!_embeddedLegacyLoaderStarted)
+        if (!_horizonCoreRuntimeDetected && !_embeddedLegacyLoaderStarted)
             LoadEmbeddedLegacyMods();
 
-        UpdateEmbeddedLegacyMods();
+        if (!_horizonCoreRuntimeDetected)
+            UpdateEmbeddedLegacyMods();
 
         var delta = Time.unscaledDeltaTime;
         if (delta > 0.0001f)
@@ -1699,7 +1774,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private void FixedUpdate()
     {
-        FixedUpdateEmbeddedLegacyMods();
+        if (!_horizonCoreRuntimeDetected)
+            FixedUpdateEmbeddedLegacyMods();
     }
 
     private void LateUpdate()
@@ -1773,7 +1849,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private void OnGUI()
     {
-        OnGUIEmbeddedLegacyMods();
+        if (!_horizonCoreRuntimeDetected)
+            OnGUIEmbeddedLegacyMods();
 
         if (!_isOpen && _activePluginToasts.Count == 0)
             return;
@@ -3069,6 +3146,22 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             FixedUpdateMethod = fixedUpdateMethod;
             OnGuiMethod = onGuiMethod;
         }
+    }
+
+    [DataContract]
+    private sealed class HorizonCoreStatusEntry
+    {
+        [DataMember(Name = "id")]
+        public string Id { get; set; } = string.Empty;
+
+        [DataMember(Name = "success")]
+        public bool Success { get; set; }
+
+        [DataMember(Name = "message")]
+        public string Message { get; set; } = string.Empty;
+
+        [DataMember(Name = "timestampUtc")]
+        public DateTimeOffset TimestampUtc { get; set; }
     }
 
     private sealed class PluginStatusToast

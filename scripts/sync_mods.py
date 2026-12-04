@@ -53,6 +53,12 @@ CATALOG_FILE = ROOT / "catalog.json"
 TLD_LOADER_DIR = ROOT / "tools" / "tldmodloader"
 TLD_LOADER_UPSTREAM_BRANCH = "WorkshopDatabase8.6"
 CURRENT_GAME_VERSION = "V2024.11.26b_test"
+LEGACY_M_ULTITOOL_ID = "m-ultitool-2023-legacy"
+CURRENT_M_ULTITOOL_ID = "m-ultitool-2024-test"
+CURRENT_VERIFIED_2024_IDS = {
+    "bepinex5",
+    CURRENT_M_ULTITOOL_ID,
+}
 CURRENT_POPULAR_MOD_NAMES = {
     "multitool",
     "shattered",
@@ -66,6 +72,32 @@ CURRENT_REPOSITORY_OVERRIDES = {
     "tldmp": "TLD-RevaMP/TLD-RevaMP",
     "tldrevamp": "TLD-RevaMP/TLD-RevaMP",
     "tldrevampcore": "TLD-RevaMP/TLD-RevaMP",
+}
+
+CURATED_LEGACY_M_ULTITOOL = {
+    "id": LEGACY_M_ULTITOOL_ID,
+    "name": "M-ultiTool (2023 Legacy)",
+    "version": "SpawnerTLD 2.5.0",
+    "author": "M-",
+    "description": (
+        "Classic M-/SpawnerTLD lineage for the 2023-era TLDLoader runtime. "
+        "This exact DLL is preserved from the verified WorkshopTLDMods legacy mirror."
+    ),
+    "category": "LEGACY",
+    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/spawneresc.png",
+    "download": RAW + "/mods_mirror/m-ultitool-2023-legacy/SpawnerTLD.dll",
+    "fallback": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SpawnerTLD.zip",
+    "source": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/WorkshopDatabase8.6/Workshop",
+    "fileName": "SpawnerTLD.dll",
+    "supportedGameVersion": "2023 Legacy",
+    "installMode": "ModsFolder",
+    "installPath": "",
+    "fileSize": 39424,
+    "verified": True,
+    "repository": "",
+    "legacy": True,
+    "repoSearch": False,
+    "defaultBranch": "",
 }
 
 
@@ -982,8 +1014,12 @@ def promote_current_github_candidate(candidate):
     # client; keep it in Documents/Mods so HorizonInGameMenu's embedded
     # TLDLoader runtime can start it instead of treating it as a BepInEx plugin.
     if name == "m-ultitool":
+        candidate["id"] = CURRENT_M_ULTITOOL_ID
+        candidate["name"] = "M-ultiTool (2024 Test)"
         candidate["installMode"] = "ModsFolder"
         candidate["installPath"] = ""
+        candidate["supportedGameVersion"] = CURRENT_GAME_VERSION
+        candidate["verified"] = True
 
     return True
 
@@ -1415,6 +1451,20 @@ def main():
     for item in catalog:
         unique.setdefault(item["id"].lower(), item)
 
+    # Keep the known historical legacy M-ultiTool asset on every sync run.
+    unique[LEGACY_M_ULTITOOL_ID] = dict(CURATED_LEGACY_M_ULTITOOL)
+
+    # A version filter must never present a modern label without a concrete
+    # current-release asset. Only the explicitly verified current set is allowed
+    # to keep the V2024.11.26b_test tag.
+    for item in unique.values():
+        item_id = str(item.get("id", "")).lower()
+        if item.get("supportedGameVersion") == CURRENT_GAME_VERSION and item_id not in {
+            value.lower() for value in CURRENT_VERIFIED_2024_IDS
+        }:
+            item["supportedGameVersion"] = "Unverified"
+            item["verified"] = False
+
     current_names = {
         normalized_mod_name(item.get("name", ""))
         for item in unique.values()
@@ -1424,7 +1474,8 @@ def main():
     filtered = {
         key: item
         for key, item in unique.items()
-        if normalized_mod_name(item.get("name", "")) not in current_names
+        if key == LEGACY_M_ULTITOOL_ID
+        or normalized_mod_name(item.get("name", "")) not in current_names
         or item.get("supportedGameVersion") == CURRENT_GAME_VERSION
     }
     final_catalog = sorted(filtered.values(), key=lambda item: item["name"].casefold())
