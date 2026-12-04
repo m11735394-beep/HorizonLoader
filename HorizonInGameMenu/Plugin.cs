@@ -141,6 +141,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private readonly List<LegacyTldModRuntime> _embeddedLegacyMods = new List<LegacyTldModRuntime>();
     private readonly HashSet<string> _embeddedLegacyModDlls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _legacyModErrorKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _legacyGuiErrorKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private const BindingFlags LegacyModMethodBindingFlags =
         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.FlattenHierarchy;
     private const float PluginToastLifetime = 7.2f;
@@ -1709,6 +1710,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                                 CreateLegacyActions(GetLegacyModMethods(type, "FixedUpdate", Type.EmptyTypes), instance),
                                 CreateLegacyActions(GetLegacyModMethods(type, "OnGUI", Type.EmptyTypes), instance),
                                 CreateLegacyActions(GetLegacyModMethods(type, "OnSceneLoaded", Type.EmptyTypes), instance),
+                                CreateLegacyActions(GetLegacyModMethods(type, "OnMenuLoad", Type.EmptyTypes), instance),
                                 CreateLegacyIntActions(GetLegacyModMethods(type, "OnLevelWasLoaded", typeof(int)), instance));
 
                             _embeddedLegacyMods.Add(runtime);
@@ -1910,6 +1912,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     {
         var key = assemblyName + "|" + typeName + "|" + methodName;
         var realEx = UnwrapLegacyException(ex);
+        if (string.Equals(methodName, "OnGUI", StringComparison.OrdinalIgnoreCase))
+            _legacyGuiErrorKeys.Add(key);
         if (_legacyModErrorKeys.Add(key))
         {
             _logger?.LogError(
@@ -1943,6 +1947,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         for (var i = 0; i < _embeddedLegacyMods.Count; i++)
         {
             var mod = _embeddedLegacyMods[i];
+            var key = mod.AssemblyName + "|" + mod.TypeName + "|OnGUI";
+            if (_legacyGuiErrorKeys.Contains(key))
+                continue;
             InvokeLegacyActions(mod, mod.OnGUIActions, "OnGUI");
         }
     }
@@ -1954,7 +1961,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             var mod = _embeddedLegacyMods[i];
             InvokeLegacyIntActions(mod, mod.OnLevelWasLoadedActions, buildIndex, "OnLevelWasLoaded");
             InvokeLegacyActions(mod, mod.OnSceneLoadedActions, "OnSceneLoaded");
-            if (buildIndex == 0 || (sceneName ?? string.Empty).Contains("Menu", StringComparison.OrdinalIgnoreCase))
+            if (buildIndex == 0 || (sceneName ?? string.Empty).IndexOf("Menu", StringComparison.OrdinalIgnoreCase) >= 0)
                 InvokeLegacyActions(mod, mod.OnMenuLoadActions, "OnMenuLoad");
         }
     }
