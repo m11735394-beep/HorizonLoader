@@ -128,6 +128,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private bool _pluginStatusCheckStarted;
     private bool _embeddedLegacyLoaderStarted;
     private bool _embeddedLegacyLoaderBootstrapComplete;
+    private bool _embeddedLegacySubsystemsInitialized;
     private bool _embeddedLegacyWorldStarted;
     private int _lastEmbeddedLegacySaveFrame = -1;
     private bool _compatibilityEmulatorEnabled = true;
@@ -1829,6 +1830,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                         return;
                     }
 
+                    if (loaderInstance is Component loaderComponent)
+                        UnityEngine.Object.DontDestroyOnLoad(loaderComponent.gameObject);
+
                     _embeddedLegacyLoaderBootstrapComplete = true;
                     _logger?.LogInfo(
                         "HorizonLoader: TLDLoader host created. Waiting one Unity frame " +
@@ -1841,6 +1845,13 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     _embeddedLegacyLoaderStarted = true;
                     return;
                 }
+            }
+
+            if (!_embeddedLegacySubsystemsInitialized && _tldLoaderAssembly is not null)
+            {
+                InitializeEmbeddedTldLoaderSubsystems(_tldLoaderAssembly);
+                PatchEmbeddedTldLoaderMethods(_tldLoaderAssembly);
+                _embeddedLegacySubsystemsInitialized = true;
             }
 
             string[] dllPaths;
@@ -2032,6 +2043,11 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 _embeddedLegacyMods.Count.ToString(CultureInfo.InvariantCulture) +
                 " classic mod instance(s).");
             _embeddedLegacyLoaderStarted = true;
+
+            var activeScene = SceneManager.GetActiveScene();
+            if (activeScene.IsValid() && activeScene.isLoaded &&
+                _embeddedLegacySceneHandles.Add(activeScene.handle))
+                InvokeEmbeddedLegacySceneCallbacks(activeScene.buildIndex, activeScene.name);
         }
         catch (Exception ex)
         {
