@@ -36,6 +36,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private bool _legacyWorldStarted;
     private int _lastLegacySaveFrame = -1;
     private readonly HashSet<string> _legacyGuiErrorKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _legacyModErrorKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _legacyBundlePathCache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<int> _legacySceneHandlesDispatched = new HashSet<int>();
     private readonly object _legacyBundleCacheLock = new object();
@@ -296,9 +297,17 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         if (isMenu)
             _legacyWorldStarted = false;
 
-        for (var i = 0; i < _legacyMods.Count; i++)
+        var total = _legacyMods.Count;
+        var phase = isMenu
+            ? "Ініціалізація модів у меню"
+            : "Ініціалізація модів у світі";
+        var successful = 0;
+        WriteEngineProgress(phase, 0, total, "Підготовка callback-ів...", 0, 0, false);
+
+        for (var i = 0; i < total; i++)
         {
             var mod = _legacyMods[i];
+            var errorsBefore = _legacyModErrorKeys.Count;
             if (isMenu)
                 InvokeLegacyActions(mod.OnMenuLoadActions, mod, "OnMenuLoad");
             else if (enteringGameWorld)
@@ -308,7 +317,28 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             InvokeLegacyActions(mod.OnSceneLoadedActions, mod, "OnSceneLoaded");
             if (enteringGameWorld)
                 InvokeLegacyActions(mod.OnNewGameActions, mod, "OnNewGame");
+
+            if (_legacyModErrorKeys.Count == errorsBefore)
+                successful++;
+
+            WriteEngineProgress(
+                phase,
+                i + 1,
+                total,
+                mod.AssemblyName,
+                successful,
+                (i + 1) - successful,
+                false);
         }
+
+        WriteEngineProgress(
+            phase,
+            total,
+            total,
+            "Готово",
+            successful,
+            total - successful,
+            true);
 
         if (!isMenu)
             _legacyWorldStarted = true;
@@ -586,8 +616,50 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
 
-            foreach (var dll in dlls)
+            var initialLegacyModCount = _legacyMods.Count;
+            if (dlls.Length > 0)
+                WriteEngineProgress("Завантаження модів", 0, dlls.Length, "Підготовка DLL...", 0, 0, false);
+
+            for (var i = 0; i < dlls.Length; i++)
+            {
+                var dll = dlls[i];
+                var currentName = Path.GetFileNameWithoutExtension(dll);
+                var loadedBefore = _legacyMods.Count;
+                WriteEngineProgress(
+                    "Завантаження модів",
+                    i,
+                    dlls.Length,
+                    currentName,
+                    _legacyMods.Count - initialLegacyModCount,
+                    0,
+                    false);
+
                 StartLegacyAssembly(dll, modType);
+
+                var successful = _legacyMods.Count - initialLegacyModCount;
+                var justLoaded = _legacyMods.Count > loadedBefore;
+                WriteEngineProgress(
+                    "Завантаження модів",
+                    i + 1,
+                    dlls.Length,
+                    currentName,
+                    successful,
+                    Math.Max(0, i + 1 - successful - (justLoaded ? 0 : 0)),
+                    false);
+            }
+
+            if (dlls.Length > 0)
+            {
+                var successful = _legacyMods.Count - initialLegacyModCount;
+                WriteEngineProgress(
+                    "Завантаження модів",
+                    dlls.Length,
+                    dlls.Length,
+                    "Готово",
+                    successful,
+                    Math.Max(0, dlls.Length - successful),
+                    true);
+            }
 
             // The current scene may have loaded before the BepInEx post-chain
             // bootstrap finished. Dispatch its callbacks once to newly loaded mods.
@@ -2386,6 +2458,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             catch (Exception ex)
             {
                 var real = Unwrap(ex);
+                _legacyModErrorKeys.Add(mod.AssemblyName + "|" + mod.TypeName + "|" + name);
                 WriteEngineStatus(mod.AssemblyName, false, name + ": " + real);
                 Logger.LogError(
                     "HorizonCore: TLDLoader.Mod " + mod.TypeName +
@@ -2407,6 +2480,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 if (!_legacyGuiErrorKeys.Add(key))
                     return;
             }
+            _legacyModErrorKeys.Add(mod.AssemblyName + "|" + mod.TypeName + "|" + name);
             WriteEngineStatus(mod.AssemblyName, false, name + ": " + real);
             Logger.LogError(
                 "HorizonCore: TLDLoader.Mod " + mod.TypeName +
@@ -2732,6 +2806,69 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         {
             Logger.LogDebug("HorizonCore: status file write failed: " + ex.Message);
         }
+    }
+
+    private void WriteEngineProgress(
+        string phase,
+        int completed,
+        int total,
+        string current,
+        int successCount,
+        int failureCount,
+        bool isComplete)
+    {
+        try
+        {
+            Directory.CreateDirectory(HorizonRoot);
+            var entry = new EngineProgressEntry
+            {
+                Phase = phase ?? string.Empty,
+                Completed = Math.Max(0, completed),
+                Total = Math.Max(0, total),
+                Current = current ?? string.Empty,
+                SuccessCount = Math.Max(0, successCount),
+                FailureCount = Math.Max(0, failureCount),
+                IsComplete = isComplete,
+                TimestampUtc = DateTimeOffset.UtcNow
+            };
+
+            var progressPath = Path.Combine(HorizonRoot, "progress.json");
+            using var output = File.Create(progressPath);
+            var serializer = new DataContractJsonSerializer(typeof(EngineProgressEntry));
+            serializer.WriteObject(output, entry);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogDebug("HorizonCore: progress file write failed: " + ex.Message);
+        }
+    }
+
+    [DataContract]
+    private sealed class EngineProgressEntry
+    {
+        [DataMember(Name = "phase")]
+        public string Phase { get; set; } = string.Empty;
+
+        [DataMember(Name = "completed")]
+        public int Completed { get; set; }
+
+        [DataMember(Name = "total")]
+        public int Total { get; set; }
+
+        [DataMember(Name = "current")]
+        public string Current { get; set; } = string.Empty;
+
+        [DataMember(Name = "successCount")]
+        public int SuccessCount { get; set; }
+
+        [DataMember(Name = "failureCount")]
+        public int FailureCount { get; set; }
+
+        [DataMember(Name = "isComplete")]
+        public bool IsComplete { get; set; }
+
+        [DataMember(Name = "timestampUtc")]
+        public DateTimeOffset TimestampUtc { get; set; }
     }
 
     [DataContract]
