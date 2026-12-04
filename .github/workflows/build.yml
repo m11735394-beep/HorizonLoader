@@ -92,6 +92,16 @@ jobs:
             }
           }
 
+          $mainXml = [xml](Get-Content -Raw "MainWindow.xaml")
+          $meaningfulTextNodes = @(
+            $mainXml.SelectNodes("//text()[normalize-space(.)]")
+          )
+          if ($meaningfulTextNodes.Count -gt 0) {
+            $examples = $meaningfulTextNodes |
+              Select-Object -First 5 -ExpandProperty Value
+            throw "MainWindow.xaml contains raw text nodes that cannot be added to a WPF UIElementCollection: $($examples -join ' | ')"
+          }
+
           $app = Get-Content -Raw "App.xaml"
           $main = Get-Content -Raw "MainWindow.xaml"
           $splash = Get-Content -Raw "SplashWindow.xaml"
