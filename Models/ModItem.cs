@@ -193,7 +193,7 @@ public sealed class ModRelease
         get
         {
             if (string.IsNullOrWhiteSpace(Version)) return "latest";
-            var match = System.Text.RegularExpressions.Regex.Match(Version, @"v?\\d+(?:\\.\\d+){1,4}(?:[-+][a-z0-9.-]+)?", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            var match = System.Text.RegularExpressions.Regex.Match(Version, @"v?\d+(?:\.\d+){1,4}(?:[-+][a-z0-9.-]+)?", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             return match.Success ? "v" + match.Value.TrimStart('v', 'V') : Version;
         }
     }
