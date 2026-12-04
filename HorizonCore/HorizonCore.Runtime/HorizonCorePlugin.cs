@@ -1186,15 +1186,22 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                     CreateLegacyActions(FindLegacyMethods(type, "OnGUI", Type.EmptyTypes), instance),
                     CreateLegacyActions(FindLegacyMethods(type, "OnSceneLoaded", Type.EmptyTypes), instance),
                     CreateLegacyActions(FindLegacyMethods(type, "OnMenuLoad", Type.EmptyTypes), instance),
+                    CreateLegacyActions(FindLegacyMethods(type, "OnNewGame", Type.EmptyTypes), instance),
+                    CreateLegacyActions(FindLegacyMethods(type, "OnSave", Type.EmptyTypes), instance),
                     CreateLegacyIntActions(FindLegacyMethods(type, "OnLevelWasLoaded", typeof(int)), instance));
 
-                _legacyMods.Add(runtime);
+                AddLegacyModToLoader(instance);
 
                 // TLDLoader.Mod is not a MonoBehaviour. Invoke its conventional hooks explicitly.
                 var startupSucceeded = true;
                 startupSucceeded &= InvokeLegacyStartupMethods(runtime, "OnLoad");
                 startupSucceeded &= InvokeLegacyStartupMethods(runtime, "Start");
                 startupSucceeded &= InvokeLegacyStartupMethods(runtime, "Awake");
+
+                if (startupSucceeded)
+                    _legacyMods.Add(runtime);
+                else
+                    RemoveLegacyModFromLoader(instance);
 
                 WriteEngineStatus(
                     Path.GetFileNameWithoutExtension(dllPath),
@@ -1322,19 +1329,26 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private void PrepareLegacyMod(Type type, object instance, string dllPath)
     {
         var modFolder = Path.GetDirectoryName(dllPath) ?? LegacyModsRoot;
-        var assets = Path.Combine(modFolder, "Assets");
         var assemblyName = type.Assembly.GetName();
         var fileId = Path.GetFileNameWithoutExtension(dllPath);
+        var id = GetMemberValue(type, instance, "ID")?.ToString();
+        if (string.IsNullOrWhiteSpace(id))
+            id = GetLegacyModMetadataValue(type, "ID", "Id", "Guid", "GUID", "Identifier");
+        if (string.IsNullOrWhiteSpace(id))
+            id = assemblyName.Name ?? fileId;
 
-        try { Directory.CreateDirectory(assets); }
+        var assets = Path.Combine(LegacyModsRoot, "Assets", SanitizeName(id!));
+        var configFolder = Path.Combine(LegacyModsRoot, "Config");
+        try
+        {
+            Directory.CreateDirectory(assets);
+            Directory.CreateDirectory(configFolder);
+            CopyLegacyModAssets(modFolder, fileId, id!, assets);
+        }
         catch (Exception ex)
         {
-            Logger.LogDebug("HorizonCore: could not create mod Assets folder: " + ex.Message);
+            Logger.LogDebug("HorizonCore: could not prepare mod assets/config directories: " + ex.Message);
         }
-
-        var id = GetLegacyModMetadataValue(type, "ID", "Id", "Guid", "GUID", "Identifier") ??
-                 assemblyName.Name ??
-                 fileId;
         var name = GetLegacyModMetadataValue(type, "Name", "ModName") ??
                    type.Assembly.GetCustomAttributes(typeof(AssemblyTitleAttribute), false)
                        .OfType<AssemblyTitleAttribute>()
@@ -1373,13 +1387,16 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
         foreach (var member in new[]
         {
-            "AssetsPath", "AssetsFolder", "AssetsDirectory",
-            "assetsPath", "assetsFolder", "assets"
+            "AssetsFolder", "AssetsPath", "AssetsDirectory",
+            "assetsFolder", "assetsPath", "assetsDirectory", "assets"
         })
             TrySetString(type, instance, member, assets);
 
-        EnsureMember(type, instance, "Settings", modFolder);
-        EnsureMember(type, instance, "Config", modFolder);
+        foreach (var member in new[] { "ConfigFolder", "ConfigPath", "configFolder", "configPath" })
+            TrySetString(type, instance, member, configFolder);
+
+        EnsureMember(type, instance, "Settings", configFolder);
+        EnsureMember(type, instance, "Config", configFolder);
     }
 
     private static string? GetLegacyModMetadataValue(Type modType, params string[] memberNames)
@@ -1430,21 +1447,194 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         if (_legacyLoaderType is null)
             return;
 
-        var collection = GetMemberValue(_legacyLoaderType, _legacyLoaderInstance, "Mods");
-        if (collection is IList list)
+        foreach (var name in new[] { "Mods", "LoadedMods" })
         {
-            if (!list.Contains(instance))
-                list.Add(instance);
+            var staticCollection = EnsureLegacyCollectionMember(_legacyLoaderType, null, name);
+            var instanceCollection = EnsureLegacyCollectionMember(_legacyLoaderType, _legacyLoaderInstance, name);
+            if (staticCollection is not null)
+                AddToLegacyCollection(staticCollection, instance, name);
+            if (instanceCollection is not null && !ReferenceEquals(staticCollection, instanceCollection))
+                AddToLegacyCollection(instanceCollection, instance, name);
+        }
+    }
+
+    private void AddToLegacyCollection(object collection, object instance, string name)
+    {
+        try
+        {
+            if (collection is IList list)
+            {
+                if (!list.IsReadOnly && !list.Contains(instance))
+                    list.Add(instance);
+                return;
+            }
+
+            var add = collection.GetType().GetMethods(
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .FirstOrDefault(method =>
+                    method.Name == "Add" &&
+                    method.GetParameters().Length == 1 &&
+                    method.GetParameters()[0].ParameterType.IsInstanceOfType(instance));
+            add?.Invoke(collection, new[] { instance });
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(
+                "HorizonCore: could not add mod to ModLoader." + name + ": " + Unwrap(ex).Message);
+        }
+    }
+
+    private void RemoveLegacyModFromLoader(object instance)
+    {
+        if (_legacyLoaderType is null)
             return;
+
+        foreach (var name in new[] { "Mods", "LoadedMods" })
+        {
+            var staticCollection = GetMemberValue(_legacyLoaderType, null, name);
+            var instanceCollection = GetMemberValue(_legacyLoaderType, _legacyLoaderInstance, name);
+            RemoveFromLegacyCollection(staticCollection, instance);
+            if (instanceCollection is not null && !ReferenceEquals(staticCollection, instanceCollection))
+                RemoveFromLegacyCollection(instanceCollection, instance);
+        }
+    }
+
+    private static void RemoveFromLegacyCollection(object? collection, object instance)
+    {
+        if (collection is null)
+            return;
+
+        try
+        {
+            if (collection is IList list && !list.IsReadOnly && !list.IsFixedSize)
+            {
+                list.Remove(instance);
+                return;
+            }
+
+            var remove = collection.GetType().GetMethods(
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .FirstOrDefault(method =>
+                    method.Name == "Remove" &&
+                    method.GetParameters().Length == 1 &&
+                    method.GetParameters()[0].ParameterType.IsInstanceOfType(instance));
+            remove?.Invoke(collection, new[] { instance });
+        }
+        catch { }
+    }
+
+    private void CopyLegacyModAssets(string modFolder, string dllName, string modId, string destination)
+    {
+        var roots = new[]
+        {
+            Path.Combine(modFolder, "Assets"),
+            Path.Combine(modFolder, "assets"),
+            Path.Combine(modFolder, "AssetBundles"),
+            Path.Combine(modFolder, "assetbundles"),
+            Path.Combine(modFolder, "Bundles"),
+            Path.Combine(modFolder, "bundles"),
+            Path.Combine(modFolder, "Resources"),
+            Path.Combine(LegacyModsRoot, "Assets", SanitizeName(modId)),
+            Path.Combine(LegacyModsRoot, "Assets", SanitizeName(dllName)),
+            Path.Combine(LegacyModsRoot, SanitizeName(modId), "Assets"),
+            Path.Combine(LegacyModsRoot, SanitizeName(dllName), "Assets")
+        };
+
+        foreach (var root in roots.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!Directory.Exists(root))
+                continue;
+
+            var fullRoot = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var fullDestination = Path.GetFullPath(destination).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (string.Equals(fullRoot, fullDestination, StringComparison.OrdinalIgnoreCase) ||
+                fullDestination.StartsWith(fullRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            CopyLegacyAssetDirectory(fullRoot, fullDestination);
         }
 
-        var add = collection?.GetType().GetMethods(
-            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-            .FirstOrDefault(method =>
-                method.Name == "Add" &&
-                method.GetParameters().Length == 1 &&
-                method.GetParameters()[0].ParameterType.IsInstanceOfType(instance));
-        add?.Invoke(collection, new[] { instance });
+        // Some single-DLL packages carry Unity bundles beside the assembly.
+        if (!string.Equals(
+            Path.GetFullPath(modFolder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+            Path.GetFullPath(LegacyModsRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+            StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                foreach (var file in Directory.EnumerateFiles(modFolder, "*", SearchOption.TopDirectoryOnly))
+                {
+                    if (!IsLegacyAssetBundleFile(file))
+                        continue;
+
+                    var target = Path.Combine(destination, Path.GetFileName(file));
+                    if (!string.Equals(Path.GetFullPath(file), Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase))
+                        File.Copy(file, target, true);
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.LogDebug("HorizonCore: sidecar AssetBundle scan failed for " + dllName + ": " + ex.Message);
+            }
+        }
+    }
+
+    private static void CopyLegacyAssetDirectory(string sourceRoot, string destinationRoot)
+    {
+        const long maxCopiedBytes = 1024L * 1024L * 1024L;
+        long copiedBytes = 0;
+        Directory.CreateDirectory(destinationRoot);
+
+        foreach (var source in Directory.EnumerateFiles(sourceRoot, "*", SearchOption.AllDirectories))
+        {
+            var sourceFull = Path.GetFullPath(source);
+            var prefix = sourceRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) +
+                         Path.DirectorySeparatorChar;
+            if (!sourceFull.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var relative = sourceFull.Substring(prefix.Length);
+            var target = Path.GetFullPath(Path.Combine(destinationRoot, relative));
+            if (string.Equals(sourceFull, target, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var info = new FileInfo(sourceFull);
+            if (!info.Exists || info.Length < 0 || copiedBytes + info.Length > maxCopiedBytes)
+                continue;
+
+            var directory = Path.GetDirectoryName(target);
+            if (string.IsNullOrWhiteSpace(directory))
+                continue;
+
+            Directory.CreateDirectory(directory);
+            File.Copy(sourceFull, target, true);
+            copiedBytes += info.Length;
+        }
+    }
+
+    private static bool IsLegacyAssetBundleFile(string path)
+    {
+        var extension = Path.GetExtension(path);
+        if (extension.Equals(".unity3d", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".bundle", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".assetbundle", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        try
+        {
+            using var stream = File.OpenRead(path);
+            var signature = new byte[16];
+            var read = stream.Read(signature, 0, signature.Length);
+            var header = Encoding.ASCII.GetString(signature, 0, read);
+            return header.StartsWith("UnityFS", StringComparison.Ordinal) ||
+                   header.StartsWith("UnityRaw", StringComparison.Ordinal) ||
+                   header.StartsWith("UnityWeb", StringComparison.Ordinal) ||
+                   header.StartsWith("UnityArchive", StringComparison.Ordinal);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private void InvokeLegacyActions(IEnumerable<Action> actions, LegacyModRuntime mod, string name)
@@ -1631,14 +1821,17 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 if (definition == typeof(List<>) ||
                     definition == typeof(IList<>) ||
                     definition == typeof(ICollection<>) ||
-                    definition == typeof(IEnumerable<>))
+                    definition == typeof(IEnumerable<>) ||
+                    definition == typeof(IReadOnlyList<>) ||
+                    definition == typeof(IReadOnlyCollection<>))
                     return Activator.CreateInstance(typeof(List<>).MakeGenericType(arguments));
 
                 if (definition == typeof(ISet<>))
                     return Activator.CreateInstance(typeof(HashSet<>).MakeGenericType(arguments));
 
                 if (definition == typeof(Dictionary<,>) ||
-                    definition == typeof(IDictionary<,>))
+                    definition == typeof(IDictionary<,>) ||
+                    definition == typeof(IReadOnlyDictionary<,>))
                     return Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(arguments));
             }
 
@@ -1679,16 +1872,59 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         return null;
     }
 
-    private static void EnsureCollection(Type ownerType, object? owner, string name)
+    private static object? EnsureLegacyCollectionMember(Type ownerType, object? owner, string name)
     {
+        var current = GetMemberValue(ownerType, owner, name);
+        if (current is not null)
+            return current;
+
         var memberType = GetMemberType(ownerType, name);
-        if (memberType is null || GetMemberValue(ownerType, owner, name) is not null)
-            return;
+        if (memberType is null)
+            return null;
 
         var value = CreateLegacyCollectionValue(memberType);
-        if (value is not null)
-            TrySetMember(ownerType, owner, name, value);
+        if (value is null)
+            return null;
+
+        if (TrySetMember(ownerType, owner, name, value))
+        {
+            current = GetMemberValue(ownerType, owner, name);
+            if (current is not null)
+                return current;
+        }
+
+        var normalizedName = NormalizeLegacyMemberName(name);
+        for (var currentType = ownerType; currentType is not null; currentType = currentType.BaseType)
+        {
+            foreach (var field in currentType.GetFields(
+                BindingFlags.Instance | BindingFlags.Static |
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+            {
+                var fieldName = NormalizeLegacyMemberName(field.Name)
+                    .Replace("kbackingfield", string.Empty);
+                if (field.FieldType != memberType || fieldName != normalizedName)
+                    continue;
+
+                try
+                {
+                    field.SetValue(field.IsStatic ? null : owner, value);
+                    current = GetMemberValue(ownerType, owner, name);
+                    if (current is not null)
+                        return current;
+                    return value;
+                }
+                catch
+                {
+                    // Keep looking for another private backing-field layout.
+                }
+            }
+        }
+
+        return GetMemberValue(ownerType, owner, name);
     }
+
+    private static void EnsureCollection(Type ownerType, object? owner, string name) =>
+        EnsureLegacyCollectionMember(ownerType, owner, name);
 
     private static void EnsureMember(Type ownerType, object? owner, string name, string fallbackPath)
     {
@@ -1796,6 +2032,8 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         public Action[] OnGUIActions { get; }
         public Action[] OnSceneLoadedActions { get; }
         public Action[] OnMenuLoadActions { get; }
+        public Action[] OnNewGameActions { get; }
+        public Action[] OnSaveActions { get; }
         public Action<int>[] OnLevelWasLoadedActions { get; }
 
         public LegacyModRuntime(
@@ -1808,6 +2046,8 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             Action[] onGuiActions,
             Action[] onSceneLoadedActions,
             Action[] onMenuLoadActions,
+            Action[] onNewGameActions,
+            Action[] onSaveActions,
             Action<int>[] onLevelWasLoadedActions)
         {
             AssemblyName = assemblyName;
@@ -1819,6 +2059,8 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             OnGUIActions = onGuiActions;
             OnSceneLoadedActions = onSceneLoadedActions;
             OnMenuLoadActions = onMenuLoadActions;
+            OnNewGameActions = onNewGameActions;
+            OnSaveActions = onSaveActions;
             OnLevelWasLoadedActions = onLevelWasLoadedActions;
         }
     }
