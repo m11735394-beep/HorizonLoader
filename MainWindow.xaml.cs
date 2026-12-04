@@ -297,7 +297,7 @@ public partial class MainWindow : Window
 
     private static Version ParseReleaseVersion(string? label)
     {
-        var match = System.Text.RegularExpressions.Regex.Match(label ?? string.Empty, @"v?(\\d+(?:\\.\\d+){0,3})", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        var match = System.Text.RegularExpressions.Regex.Match(label ?? string.Empty, @"v?(\d+(?:\.\d+){0,3})", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         return Version.TryParse(match.Success ? match.Groups[1].Value : "0.0", out var version) ? version : new Version(0, 0);
     }
 
@@ -440,7 +440,7 @@ public partial class MainWindow : Window
     {
         var vertices = new List<Point3D>();
         var mesh = new MeshGeometry3D();
-        foreach (var raw in text.Split('\\n'))
+        foreach (var raw in text.Split('\n'))
         {
             var line = raw.Trim();
             if (line.StartsWith("v ", StringComparison.Ordinal))
