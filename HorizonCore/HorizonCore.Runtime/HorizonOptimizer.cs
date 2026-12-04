@@ -619,6 +619,35 @@ public sealed class HorizonOptimizer : IDisposable
     private void ApplyMirrorOptimization(bool maximum, Camera[] cameras)
     {
         foreach (var camera in cameras)
+        {
+            if (camera == null || !IsMirrorCamera(camera))
+                continue;
+
+            var id = camera.GetInstanceID();
+            if (!_mirrorStates.TryGetValue(id, out var state))
+            {
+                var texture = camera.targetTexture;
+                state = new MirrorState
+                {
+                    Camera = camera,
+                    Enabled = camera.enabled,
+                    Texture = texture,
+                    Width = texture != null ? texture.width : 0,
+                    Height = texture != null ? texture.height : 0
+                };
+                _mirrorStates[id] = state;
+            }
+
+            if (state.Texture != null && state.Width > 0 && state.Height > 0)
+            {
+                var scale = maximum ? 0.35f : 0.5f;
+                var width = Mathf.Max(128, Mathf.RoundToInt(state.Width * scale));
+                var height = Mathf.Max(128, Mathf.RoundToInt(state.Height * scale));
+                ResizeRenderTexture(state.Texture, width, height);
+            }
+        }
+    }
+
     private static bool IsMirrorCamera(Camera camera)
     {
         var names = (camera.name ?? string.Empty) + " " +
