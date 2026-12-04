@@ -1515,6 +1515,15 @@ def deduplicate_catalog_entries(entries):
     return [entry for _, entry in selected]
 
 
+def release_sort_key(release):
+    """Sort real semantic mod versions ahead of labels and use release date as a tie-breaker."""
+    label = str(release.get("version") or "")
+    match = re.search(r"v?(\\d+(?:[._-]\\d+){0,4})", label, re.I)
+    numbers = tuple(int(value) for value in re.split(r"[._-]", match.group(1))) if match else ()
+    numbers = numbers[:5] + (0,) * (5 - len(numbers))
+    return numbers, str(release.get("releaseDate") or ""), label.casefold()
+
+
 def attach_release_history(entries):
     """Collapse version-specific mirror records into one mod with a complete Releases list."""
     groups = {}
@@ -1556,7 +1565,7 @@ def attach_release_history(entries):
             releases.append(release)
 
         if releases:
-            releases.sort(key=lambda r: (r.get("releaseDate") or "", r.get("version") or ""), reverse=True)
+            releases.sort(key=release_sort_key, reverse=True)
             primary["releases"] = releases
         # Keep the two curated M-ultiTool compatibility records as separate
         # top-level cards (the build audit and install routing rely on their IDs),
