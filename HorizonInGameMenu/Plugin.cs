@@ -4579,8 +4579,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         }
 
         var contentWidth = Mathf.Max(10f, listRect.width - 20f);
-        var cardHeight = 60f;
-        var totalHeight = Mathf.Max(scrollHeight, filtered.Count * (cardHeight + 7f) + (filtered.Count == 0 ? 70f : 0f));
+        var totalRowsHeight = filtered.Sum(mod => (mod.HasFailure ? 106f : 60f) + 7f);
+        var totalHeight = Mathf.Max(scrollHeight, totalRowsHeight + (filtered.Count == 0 ? 70f : 0f));
 
         _scrollPos = GUI.BeginScrollView(
             listRect,
@@ -4594,31 +4594,43 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         var y = 0f;
         foreach (var mod in filtered)
         {
+            var cardHeight = mod.HasFailure ? 106f : 60f;
             var cardRect = new Rect(0f, y, contentWidth, cardHeight);
             GUI.DrawTexture(cardRect, _cardTexture!, ScaleMode.StretchToFill, false);
+
+            var previousColor = GUI.color;
+            if (mod.HasFailure)
+            {
+                GUI.color = new Color(RedColor.r, RedColor.g, RedColor.b, 0.9f);
+                GUI.DrawTexture(new Rect(cardRect.x, cardRect.y, 4f, cardHeight), Texture2D.whiteTexture);
+            }
 
             var buttonWidth = 102f;
             var statusWidth = 92f;
             var nameWidth = Mathf.Clamp(contentWidth * 0.38f, 150f, 330f);
             var centerWidth = Mathf.Max(60f, contentWidth - nameWidth - statusWidth - buttonWidth - 28f);
 
+            GUI.color = mod.HasFailure ? RedColor : previousColor;
             GUI.Label(
-                new Rect(12f, y + 10f, nameWidth, 40f),
+                new Rect(12f, y + 8f, nameWidth, 32f),
                 mod.Name,
                 _bodyStyle!);
 
-            var fileName = string.IsNullOrWhiteSpace(mod.Path) ? string.Empty : System.IO.Path.GetFileName(mod.Path);
+            GUI.color = previousColor;
+            var fileName = string.IsNullOrWhiteSpace(mod.Path) ? string.Empty : Path.GetFileName(mod.Path);
             GUI.Label(
-                new Rect(12f + nameWidth + 8f, y + 10f, centerWidth, 40f),
+                new Rect(12f + nameWidth + 8f, y + 8f, centerWidth, 34f),
                 fileName,
                 _mutedStyle!);
 
+            GUI.color = mod.HasFailure ? RedColor : previousColor;
             GUI.Label(
-                new Rect(contentWidth - buttonWidth - statusWidth - 10f, y + 10f, statusWidth, 40f),
-                mod.Enabled ? "Увімкнено" : "Вимкнено",
-                mod.Enabled ? _fpsStyle! : _mutedStyle!);
+                new Rect(contentWidth - buttonWidth - statusWidth - 10f, y + 8f, statusWidth, 34f),
+                mod.HasFailure ? "ПОМИЛКА" : (mod.Enabled ? "Увімкнено" : "Вимкнено"),
+                mod.HasFailure ? _bodyStyle! : (mod.Enabled ? _fpsStyle! : _mutedStyle!));
+            GUI.color = previousColor;
 
-            var buttonRect = new Rect(contentWidth - buttonWidth, y + 14f, buttonWidth, 32f);
+            var buttonRect = new Rect(contentWidth - buttonWidth, y + 11f, buttonWidth, 32f);
             if (GUI.Button(
                     buttonRect,
                     mod.Enabled ? "Вимкнути" : "Увімкнути",
@@ -4627,6 +4639,21 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                 ToggleMod(mod);
             }
 
+            if (mod.HasFailure)
+            {
+                var errorStyle = new GUIStyle(_mutedStyle!)
+                {
+                    wordWrap = true,
+                    clipping = TextClipping.Clip
+                };
+                errorStyle.normal.textColor = RedColor;
+                GUI.Label(
+                    new Rect(12f, y + 46f, Mathf.Max(40f, contentWidth - 24f), 55f),
+                    mod.FailureDetail,
+                    errorStyle);
+            }
+
+            GUI.color = previousColor;
             y += cardHeight + 7f;
         }
 
@@ -4965,7 +4992,12 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                     catch { continue; }
 
                     if (seenPaths.Add(fullPath))
-                        _mods.Add(new ModEntry(name, fullPath, file.Enabled));
+                    {
+                        var entry = new ModEntry(name, fullPath, file.Enabled);
+                        if (_modFailureDetails.TryGetValue(GetModStatusKey(name), out var failureDetail))
+                            entry.FailureDetail = failureDetail;
+                        _mods.Add(entry);
+                    }
                 }
             }
             catch (Exception ex)
@@ -5675,6 +5707,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         public string Name { get; }
         public string Path { get; }
         public bool Enabled { get; }
+        public string FailureDetail { get; set; } = string.Empty;
+        public bool HasFailure => !string.IsNullOrWhiteSpace(FailureDetail);
 
         public ModEntry(string name, string path, bool enabled)
         {
@@ -5733,6 +5767,34 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             OnSaveActions = onSaveActions;
             OnLevelWasLoadedActions = onLevelWasLoadedActions;
         }
+    }
+
+    [DataContract]
+    private sealed class HorizonCoreProgressEntry
+    {
+        [DataMember(Name = "phase")]
+        public string Phase { get; set; } = string.Empty;
+
+        [DataMember(Name = "completed")]
+        public int Completed { get; set; }
+
+        [DataMember(Name = "total")]
+        public int Total { get; set; }
+
+        [DataMember(Name = "current")]
+        public string Current { get; set; } = string.Empty;
+
+        [DataMember(Name = "successCount")]
+        public int SuccessCount { get; set; }
+
+        [DataMember(Name = "failureCount")]
+        public int FailureCount { get; set; }
+
+        [DataMember(Name = "isComplete")]
+        public bool IsComplete { get; set; }
+
+        [DataMember(Name = "timestampUtc")]
+        public DateTimeOffset TimestampUtc { get; set; }
     }
 
     [DataContract]
