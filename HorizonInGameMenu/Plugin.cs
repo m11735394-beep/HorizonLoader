@@ -208,6 +208,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
         Application.logMessageReceived += OnUnityLogMessage;
         SceneManager.sceneLoaded += OnSceneLoaded;
+        _legacyGuiReadyAt = Time.unscaledTime + 2f;
         _statusFallbackAt = Time.unscaledTime + 8f;
 
         // HorizonCore owns the unified legacy runtime when it is deployed.
@@ -221,7 +222,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if (!_horizonCoreRuntimeDetected)
-            InvokeEmbeddedLegacySceneCallbacks(scene.buildIndex);
+            InvokeEmbeddedLegacySceneCallbacks(scene.buildIndex, scene.name);
 
         if (_pluginStatusCheckStarted)
             return;
@@ -1946,13 +1947,15 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         }
     }
 
-    private void InvokeEmbeddedLegacySceneCallbacks(int buildIndex)
+    private void InvokeEmbeddedLegacySceneCallbacks(int buildIndex, string sceneName)
     {
         for (var i = 0; i < _embeddedLegacyMods.Count; i++)
         {
             var mod = _embeddedLegacyMods[i];
             InvokeLegacyIntActions(mod, mod.OnLevelWasLoadedActions, buildIndex, "OnLevelWasLoaded");
             InvokeLegacyActions(mod, mod.OnSceneLoadedActions, "OnSceneLoaded");
+            if (buildIndex == 0 || (sceneName ?? string.Empty).Contains("Menu", StringComparison.OrdinalIgnoreCase))
+                InvokeLegacyActions(mod, mod.OnMenuLoadActions, "OnMenuLoad");
         }
     }
 
@@ -2432,6 +2435,9 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private void OnGUI()
     {
+        if (Time.unscaledTime < _legacyGuiReadyAt || Camera.main is null)
+            return;
+
         if (!_horizonCoreRuntimeDetected)
         {
             // GUI.skin can become available only once Unity enters OnGUI.
@@ -3742,6 +3748,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         public Action[] FixedUpdateActions { get; }
         public Action[] OnGUIActions { get; }
         public Action[] OnSceneLoadedActions { get; }
+        public Action[] OnMenuLoadActions { get; }
         public Action<int>[] OnLevelWasLoadedActions { get; }
 
         public LegacyTldModRuntime(
@@ -3753,6 +3760,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             Action[] fixedUpdateActions,
             Action[] onGuiActions,
             Action[] onSceneLoadedActions,
+            Action[] onMenuLoadActions,
             Action<int>[] onLevelWasLoadedActions)
         {
             AssemblyName = assemblyName;
@@ -3763,6 +3771,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             FixedUpdateActions = fixedUpdateActions;
             OnGUIActions = onGuiActions;
             OnSceneLoadedActions = onSceneLoadedActions;
+            OnMenuLoadActions = onMenuLoadActions;
             OnLevelWasLoadedActions = onLevelWasLoadedActions;
         }
     }
