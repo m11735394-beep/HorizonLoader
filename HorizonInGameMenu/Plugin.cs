@@ -503,6 +503,10 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 .ToList();
             StartCoroutine(ShowModStatusSummary(ordered));
         }
+        else
+        {
+            CompleteModProgressToast(0, 0);
+        }
     }
 
     private bool IsHorizonCoreRuntimeLoaded()
@@ -3834,6 +3838,9 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             if (progress is null || progress.Total <= 0)
                 return;
 
+            if (progress.TimestampUtc < _coreStatusPollStartedUtc.AddMinutes(-1))
+                return;
+
             var signature = string.Join("|",
                 progress.Phase,
                 progress.Completed.ToString(CultureInfo.InvariantCulture),
@@ -3845,7 +3852,11 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                 return;
             _lastCoreProgressSignature = signature;
 
-            if (progress.IsComplete)
+            var phase = string.IsNullOrWhiteSpace(progress.Phase)
+                ? "Завантаження модів"
+                : progress.Phase;
+            if (progress.IsComplete &&
+                phase.IndexOf("Ініціалізація", StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 CompleteModProgressToast(
                     progress.SuccessCount,
@@ -3857,11 +3868,13 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             }
             else
             {
+                // Keep the single startup progress toast alive until the final
+                // aggregated status scan completes; do not show a second DLL summary.
                 UpdateModProgressToast(
-                    string.IsNullOrWhiteSpace(progress.Phase) ? "Завантаження модів" : progress.Phase,
+                    phase,
                     progress.Completed,
                     progress.Total,
-                    progress.Current);
+                    progress.IsComplete ? "Завантаження завершено; перевірка статусу..." : progress.Current);
             }
         }
         catch (Exception ex)
