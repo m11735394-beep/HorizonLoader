@@ -390,16 +390,20 @@ public sealed class HorizonRenderScaler : MonoBehaviour
             if (!File.Exists(ConfigPath))
                 return Mathf.Clamp(fallback, MinimumPercent, MaximumPercent);
 
-            using var document = JsonDocument.Parse(File.ReadAllText(ConfigPath));
-            if (document.RootElement.TryGetProperty("RenderScalePercent", out var value))
-            {
-                if (value.ValueKind == JsonValueKind.Number &&
-                    value.TryGetInt32(out var number))
-                    return Mathf.Clamp(number, MinimumPercent, MaximumPercent);
+            var json = File.ReadAllText(ConfigPath);
+            var match = System.Text.RegularExpressions.Regex.Match(
+                json,
+                "\"RenderScalePercent\"\\s*:\\s*(-?\\d+)",
+                System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
-                if (value.ValueKind == JsonValueKind.String &&
-                    int.TryParse(value.GetString(), out number))
-                    return Mathf.Clamp(number, MinimumPercent, MaximumPercent);
+            if (match.Success &&
+                int.TryParse(
+                    match.Groups[1].Value,
+                    System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    out var number))
+            {
+                return Mathf.Clamp(number, MinimumPercent, MaximumPercent);
             }
         }
         catch
