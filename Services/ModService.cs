@@ -472,6 +472,8 @@ public sealed class ModService
     private static int GetCatalogQualityScore(ModItem mod)
     {
         var score = IsVerifiedMirrorCatalogItem(mod) ? 1_000_000 : 0;
+        if (string.Equals(mod.Id, "m-ultitool-2023-legacy", StringComparison.OrdinalIgnoreCase))
+            score += 2_000_000;
         if (IsHorizonMirrorFileUrl(mod.DownloadUrl))
             score += 10_000;
         if (HasDirectCatalogDownload(mod))
@@ -543,6 +545,16 @@ public sealed class ModService
             var fileKey = GetCatalogFileKey(item);
             if (!string.IsNullOrWhiteSpace(fileKey))
                 LinkIdentity("file:" + fileKey, index);
+
+            var itemId = item.Id ?? string.Empty;
+            var compatibilityKey = GetCatalogCompatibilityKey(item);
+            var isLegacySpawner =
+                (string.Equals(itemId, "m-ultitool-2023-legacy", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(itemId, "spawnertld", StringComparison.OrdinalIgnoreCase)) &&
+                (compatibilityKey.Contains("2023", StringComparison.OrdinalIgnoreCase) ||
+                 compatibilityKey.Contains("legacy", StringComparison.OrdinalIgnoreCase));
+            if (isLegacySpawner)
+                LinkIdentity("family:legacy-spawnertld", index);
         }
 
         return Enumerable.Range(0, items.Count)

@@ -1409,10 +1409,10 @@
   },
   {
     "id": "dropcamtweak",
-    "name": "DropCamTweak",
+    "name": "DropCamTweak (2023 Legacy)",
     "version": "1.0",
     "author": "WorkshopTLDMods",
-    "description": "Налаштовує поведінку прихованої DropCam: камера спочатку з'являється в точці поточного ігрового огляду, а її поведінка залежить від клавіш, затиснутих перед активацією. Точну комбінацію клавіш архівний запис не документує.",
+    "description": "Налаштовує штатну DropCam для скриншотів: камера з'являється в точці поточного огляду, а її поведінка залежить від клавіш, затиснутих перед активацією. Штатна DropCam викликається F4; окрема комбінація самого мода в архіві не документована.",
     "category": "Gameplay",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/dropcam.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/dropcamtweak/DropCamTweak.dll",

@@ -61,7 +61,7 @@ CURRENT_VERIFIED_2024_IDS = {
 HIDDEN_SYSTEM_CATALOG_IDS = {"bepinex5"}
 HIDDEN_SYSTEM_CATALOG_NAMES = {"bepinex 5 base loader"}
 PRESERVED_RUNTIME_MIRROR_FILES = {
-    "bepinex5/BepInEx_win_x64_5.4.23.2.zip",
+    "mods_mirror/bepinex5/BepInEx_win_x64_5.4.23.2.zip",
 }
 CURRENT_POPULAR_MOD_NAMES = {
     "multitool",
@@ -1254,6 +1254,25 @@ def apply_curated_legacy_metadata(candidates, workshop_root):
         else:
             candidates.append(addition)
 
+    # The dated snapshot can overwrite enriched fields when its records are
+    # merged after the first metadata pass. Re-apply curated descriptions last.
+    for candidate in candidates:
+        filename = safe_name(candidate.get("fileName", ""))
+        metadata = CURATED_LEGACY_METADATA.get(filename)
+        if not filename or not metadata:
+            continue
+
+        candidate.update(metadata)
+        candidate["legacy"] = True
+        candidate["supportedGameVersion"] = "2023 Legacy"
+        candidate["compatibility"] = "2023 Legacy"
+        candidate["installMode"] = "ModsFolder"
+        candidate["installPath"] = ""
+        tags = candidate.get("tags") if isinstance(candidate.get("tags"), list) else []
+        candidate["tags"] = ["2023 Legacy"] + [
+            tag for tag in tags if str(tag).casefold() != "2023 legacy"
+        ]
+
     return candidates
 
 
@@ -1402,6 +1421,19 @@ def deduplicate_catalog_entries(entries):
         url = str(entry.get("downloadUrl") or "").strip().rstrip("/")
         if url:
             link("url:" + url.casefold(), index)
+
+        entry_id = str(entry.get("id") or "").casefold()
+        compatibility = str(
+            entry.get("compatibility") or entry.get("supportedGameVersion") or ""
+        ).casefold()
+        is_legacy_spawner = (
+            entry_id in {LEGACY_M_ULTITOOL_ID.casefold(), "spawnertld"}
+            and ("2023" in compatibility or "legacy" in compatibility)
+        )
+        if is_legacy_spawner:
+            # The 2023 SpawnerTLD DLL and ZIP describe the same F1 spawn menu.
+            # Prefer the curated DLL entry, which has the dated historical source.
+            link("family:legacy-spawnertld", index)
 
     groups = {}
     for index, entry in enumerate(items):
