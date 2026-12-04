@@ -331,9 +331,9 @@ jobs:
               $service -notmatch 'StartRobocopyLauncherUpdate' -or
               $service -notmatch '_updateService' -or
               $service -notmatch 'OpenLauncherUpdateFolderAsync' -or
-              $updateService -notmatch 'Start-Process -FilePath \$TargetExe -WorkingDirectory \$TargetDir' -or
-              $updateService -notmatch 'ParentPid' -or
-              $updateService -notmatch 'Start-Sleep -Milliseconds 1000') {
+              -not $updateService.Contains('Start-Process -FilePath $TargetExe -WorkingDirectory $TargetDir') -or
+              -not $updateService.Contains('ParentPid') -or
+              -not $updateService.Contains('Start-Sleep -Milliseconds 1000')) {
             throw "The launcher updater must stage under LocalAppData, wait for the old process, Robocopy the release, and restart HorizonLoader with its installation directory."
           }
 
