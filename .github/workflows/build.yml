@@ -40,6 +40,25 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
+      - name: Inspect Kuri_AttachEverything legacy API and IL
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $reportPath = "artifacts/Kuri_AttachEverything.inspection.txt"
+          dotnet run --project tools/KuriAttachInspector/KuriAttachInspector.csproj --configuration Release -- mods_mirror/attach-everything/Kuri_AttachEverything.dll $reportPath
+          if ($LASTEXITCODE -ne 0) { throw "Kuri_AttachEverything IL inspection failed." }
+          if (-not (Test-Path $reportPath)) { throw "Kuri_AttachEverything inspection report was not produced." }
+          Write-Host "Kuri_AttachEverything reflection/disassembly report:"
+          Get-Content -Raw $reportPath
+
+      - name: Upload Kuri_AttachEverything IL report
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kuri-AttachEverything-IL-report
+          path: artifacts/Kuri_AttachEverything.inspection.txt
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Set automatic micro-release version
         id: version
         shell: pwsh
