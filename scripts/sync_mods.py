@@ -1119,6 +1119,36 @@ def validate_catalog_entries(entries):
                 )
 
 
+def prune_orphan_mirror_files(entries):
+    expected = set()
+    mirror_prefix = RAW.rstrip("/") + "/"
+
+    for entry in entries:
+        download = entry.get("downloadUrl", "")
+        if not download.startswith(mirror_prefix):
+            continue
+        relative = unquote(download[len(mirror_prefix):]).replace("\\", "/").lstrip("/")
+        expected.add(relative)
+
+    removed = 0
+    for path in sorted(MIRROR_DIR.rglob("*"), reverse=True):
+        if path.is_file():
+            relative = path.relative_to(ROOT).as_posix()
+            if relative not in expected:
+                path.unlink()
+                removed += 1
+
+    for path in sorted(MIRROR_DIR.rglob("*"), key=lambda value: len(value.parts), reverse=True):
+        if path.is_dir():
+            try:
+                path.rmdir()
+            except OSError:
+                pass
+
+    if removed:
+        log(f"Removed {removed} orphan mirror payload(s) not referenced by catalog.json.")
+
+
 def try_candidate(candidate, used_ids, processed_urls):
     results = []
     download = candidate.get("download") or ""
@@ -1396,6 +1426,7 @@ def main():
         or item.get("supportedGameVersion") == CURRENT_GAME_VERSION
     }
     final_catalog = sorted(filtered.values(), key=lambda item: item["name"].casefold())
+    prune_orphan_mirror_files(final_catalog)
     validate_catalog_entries(final_catalog)
     CATALOG_FILE.write_text(json.dumps(final_catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     log(f"Updated catalog.json: {len(final_catalog)} verified downloadable entries.")
