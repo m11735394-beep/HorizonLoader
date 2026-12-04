@@ -25,7 +25,7 @@ public sealed class HorizonRenderScaler : MonoBehaviour
     private RenderTexture? _renderTexture;
     private Camera? _camera;
     private RenderScaleCameraHook? _cameraHook;
-    private Texture? _originalTargetTexture;
+    private RenderTexture? _originalTargetTexture;
     private bool _originalForceIntoRenderTexture;
     private bool _capturedCameraState;
     private int _lastScreenWidth;
