@@ -223,6 +223,9 @@ public sealed class ModService
         }
 
         config ??= CreateDefaultConfig();
+        // Repair old, blank, null or malformed presence URLs before WPF binds
+        // the settings and before the canonical config is written back to disk.
+        config.OnlinePresenceEndpoint = AppConfig.NormalizePresenceEndpoint(config.OnlinePresenceEndpoint);
 
         if (string.IsNullOrWhiteSpace(config.CatalogUrl) ||
             config.CatalogUrl.Contains("HorizonLoaderCatalog", StringComparison.OrdinalIgnoreCase) ||
