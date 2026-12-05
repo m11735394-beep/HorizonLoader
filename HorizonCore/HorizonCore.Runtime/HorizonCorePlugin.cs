@@ -171,6 +171,9 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         for (var i = 0; i < _legacyMods.Count; i++)
         {
             var mod = _legacyMods[i];
+            if (!IsLegacyModReadyForRuntimeCallbacks(mod))
+                continue;
+
             InvokeLegacyActions(mod.UpdateActions, mod, "Update");
             InvokeLegacyActions(mod.OnUpdateActions, mod, "OnUpdate");
         }
@@ -204,6 +207,11 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 mod.Instance,
                 out var reason))
             {
+                // An explicit LoadInDB=false is a successful opt-out. A failed
+                // getter is not: keep this mod out of Update/scene callbacks.
+                mod.DatabaseLoadSucceeded = !reason.StartsWith(
+                    "LoadInDB getter failed",
+                    StringComparison.OrdinalIgnoreCase);
                 Logger.LogDebug(
                     "HorizonCore: skipped " + mod.TypeName +
                     " database callback because LoadInDB is disabled or unavailable: " + reason);
@@ -213,7 +221,10 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             Logger.LogInfo(
                 "HorizonCore: invoking TLDLoader dbLoad() for " +
                 mod.TypeName + " from " + mod.AssemblyName + ".");
-            InvokeLegacyActions(mod.DbLoadActions, mod, "dbLoad");
+            mod.DatabaseLoadSucceeded = InvokeLegacyActions(mod.DbLoadActions, mod, "dbLoad");
+            if (!mod.DatabaseLoadSucceeded)
+                continue;
+
             var compatibilityReport = LegacyTldDatabaseBridge.EnsureKuriAttachEverythingComponents(
                 mod.Instance.GetType());
             if (!string.IsNullOrWhiteSpace(compatibilityReport))
@@ -224,8 +235,19 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private void FixedUpdate()
     {
         for (var i = 0; i < _legacyMods.Count; i++)
-            InvokeLegacyActions(_legacyMods[i].FixedUpdateActions, _legacyMods[i], "FixedUpdate");
+        {
+            var mod = _legacyMods[i];
+            if (IsLegacyModReadyForRuntimeCallbacks(mod))
+                InvokeLegacyActions(mod.FixedUpdateActions, mod, "FixedUpdate");
+        }
     }
+
+    private static bool IsLegacyModReadyForRuntimeCallbacks(LegacyModRuntime mod) =>
+        mod.DbLoadActions.Length == 0 ||
+        (mod.DatabaseLoadInvoked && mod.DatabaseLoadSucceeded);
+
+    private bool HasPendingLegacyDatabaseCallbacks() =>
+        _legacyMods.Any(mod => mod.DbLoadActions.Length > 0 && !mod.DatabaseLoadInvoked);
 
     private void OnGUI()
     {
@@ -250,6 +272,9 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         for (var i = 0; i < _legacyMods.Count; i++)
         {
             var mod = _legacyMods[i];
+            if (!IsLegacyModReadyForRuntimeCallbacks(mod))
+                continue;
+
             var previousDepth = GUI.depth;
             var previousMatrix = GUI.matrix;
             var previousColor = GUI.color;
@@ -309,7 +334,23 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         bool isMenu,
         bool enteringGameWorld)
     {
-        var total = _legacyMods.Count;
+        // Scene callbacks must not race the itemdatabase readiness gate. This
+        // guarantees every dependency's dbLoad() is attempted before any
+        // dependent mod sees OnMenuLoad(), OnLoad() or OnNewGame().
+        while (HasPendingLegacyDatabaseCallbacks())
+        {
+            DispatchLegacyDatabaseLoadCallbacks();
+            if (HasPendingLegacyDatabaseCallbacks())
+                yield return null;
+        }
+
+        if (!scene.IsValid() || !scene.isLoaded)
+            yield break;
+
+        var readyMods = _legacyMods
+            .Where(IsLegacyModReadyForRuntimeCallbacks)
+            .ToArray();
+        var total = readyMods.Length;
         var phase = isMenu
             ? "Ініціалізація модів у меню"
             : "Ініціалізація модів у світі";
@@ -319,7 +360,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
         for (var i = 0; i < total; i++)
         {
-            var mod = _legacyMods[i];
+            var mod = readyMods[i];
             if (isMenu)
                 InvokeLegacyActions(mod.OnMenuLoadActions, mod, "OnMenuLoad");
             else if (enteringGameWorld)
@@ -647,13 +688,16 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 HorizonPluginsRoot
             };
 
-            dlls = legacyScanRoots
+            var discoveredDlls = legacyScanRoots
                 .Where(Directory.Exists)
                 .SelectMany(root => Directory.EnumerateFiles(root, "*.dll", SearchOption.AllDirectories))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Where(path => !Path.GetFileName(path).Equals("TLDLoader.dll", StringComparison.OrdinalIgnoreCase))
-                .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
+
+            dlls = LegacyAssemblyDependencyOrder.Sort(
+                discoveredDlls,
+                message => Logger.LogInfo("HorizonCore: " + message));
         }
         catch (Exception ex)
         {
@@ -1630,7 +1674,11 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         _lastLegacySaveFrame = Time.frameCount;
 
         for (var i = 0; i < _legacyMods.Count; i++)
-            InvokeLegacyActions(_legacyMods[i].OnSaveActions, _legacyMods[i], "OnSave");
+        {
+            var mod = _legacyMods[i];
+            if (IsLegacyModReadyForRuntimeCallbacks(mod))
+                InvokeLegacyActions(mod.OnSaveActions, mod, "OnSave");
+        }
     }
 
     private static bool HasUsableLegacyGuiSkin(GUISkin? skin)
@@ -2508,10 +2556,16 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         }
     }
 
-    private void InvokeLegacyActions(IEnumerable<Action> actions, LegacyModRuntime mod, string name)
+    private bool InvokeLegacyActions(IEnumerable<Action> actions, LegacyModRuntime mod, string name)
     {
+        var succeeded = true;
         foreach (var action in actions)
-            InvokeLegacyAction(mod, action, name);
+        {
+            if (!InvokeLegacyAction(mod, action, name))
+                succeeded = false;
+        }
+
+        return succeeded;
     }
 
     private void InvokeLegacyIntActions(IEnumerable<Action<int>> actions, LegacyModRuntime mod, int value, string name)
@@ -2532,9 +2586,13 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         }
     }
 
-    private void InvokeLegacyAction(LegacyModRuntime mod, Action action, string name)
+    private bool InvokeLegacyAction(LegacyModRuntime mod, Action action, string name)
     {
-        try { action(); }
+        try
+        {
+            action();
+            return true;
+        }
         catch (Exception ex)
         {
             var real = Unwrap(ex);
@@ -2542,7 +2600,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             {
                 var key = mod.AssemblyName + "|" + mod.TypeName + "|OnGUI";
                 if (!_legacyGuiErrorKeys.Add(key))
-                    return;
+                    return false;
             }
             _legacyModErrorKeys.Add(mod.AssemblyName + "|" + mod.TypeName + "|" + name);
             WriteEngineStatus(mod.AssemblyName, false, name + ": " + real);
@@ -2550,6 +2608,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 "HorizonCore: TLDLoader.Mod " + mod.TypeName +
                 " from " + mod.AssemblyName + " threw from " + name + ".\n" +
                 real.ToString());
+            return false;
         }
     }
 
@@ -2984,6 +3043,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         public object Instance { get; }
         public Action[] DbLoadActions { get; }
         public bool DatabaseLoadInvoked { get; set; }
+        public bool DatabaseLoadSucceeded { get; set; } = true;
         public Action[] OnLoadActions { get; }
         public Action[] UpdateActions { get; }
         public Action[] OnUpdateActions { get; }
