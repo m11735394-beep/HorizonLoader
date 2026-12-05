@@ -130,7 +130,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private Vector2 _scrollPos;
     private Vector2 _catalogScrollPos;
     private Vector2 _performanceScrollPos;
-    private Vector2 _onlineScrollPos;
+    private Vector2 _onlineScrollPos = Vector2.zero;
     private string _notes = string.Empty;
     private string _lastPersistedNotes = string.Empty;
     private string _operationMessage = string.Empty;
