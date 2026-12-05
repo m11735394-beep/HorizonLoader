@@ -4590,41 +4590,46 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                 GUILayout.Width(contentRect.width),
                 GUILayout.Height(contentRect.height));
 
-            GUILayout.BeginVertical(
-                GUILayout.Width(contentWidth),
-                GUILayout.Height(virtualHeight));
-
             try
             {
-                switch (_tab)
+                GUILayout.BeginVertical(
+                    GUILayout.Width(contentWidth),
+                    GUILayout.Height(virtualHeight));
+
+                try
                 {
-                    case OverlayTab.MyMods:
-                        DrawMyMods(contentWidth, virtualHeight);
-                        break;
+                    switch (_tab)
+                    {
+                        case OverlayTab.MyMods:
+                            DrawMyMods(contentWidth, virtualHeight);
+                            break;
 
-                    case OverlayTab.Catalog:
-                        DrawCatalog(contentWidth, virtualHeight);
-                        break;
+                        case OverlayTab.Catalog:
+                            DrawCatalog(contentWidth, virtualHeight);
+                            break;
 
-                    case OverlayTab.Optimization:
-                        DrawPerformance(contentWidth, virtualHeight);
-                        break;
+                        case OverlayTab.Optimization:
+                            DrawPerformance(contentWidth, virtualHeight);
+                            break;
 
-                    case OverlayTab.HorizonOnline:
-                        DrawHorizonOnline(contentWidth, virtualHeight);
-                        break;
+                        case OverlayTab.HorizonOnline:
+                            DrawHorizonOnline(contentWidth, virtualHeight);
+                            break;
 
-                    case OverlayTab.Notes:
-                        DrawNotes(contentWidth, virtualHeight);
-                        break;
+                        case OverlayTab.Notes:
+                            DrawNotes(contentWidth, virtualHeight);
+                            break;
+                    }
+                }
+                finally
+                {
+                    GUILayout.EndVertical();
                 }
             }
             finally
             {
-                GUILayout.EndVertical();
+                GUILayout.EndScrollView();
             }
-
-            GUILayout.EndScrollView();
         }
         finally
         {
