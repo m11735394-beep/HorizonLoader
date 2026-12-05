@@ -38,8 +38,9 @@ internal sealed class HorizonRenderScaler
         EnsureRuntimeMethods();
         try
         {
+            var target = InvokeEnsure();
             _setPercentMethod?.Invoke(
-                null,
+                target,
                 new object[] { Math.Max(MinimumPercent, Math.Min(MaximumPercent, percent)), persist });
         }
         catch
@@ -52,8 +53,10 @@ internal sealed class HorizonRenderScaler
         EnsureRuntimeMethods();
         try
         {
+            var target = InvokeEnsure();
             return _isPresetMethod != null &&
-                   _isPresetMethod.Invoke(null, new object[] { percent }) is bool value &&
+                   target != null &&
+                   _isPresetMethod.Invoke(target, new object[] { percent }) is bool value &&
                    value;
         }
         catch
