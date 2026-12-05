@@ -132,6 +132,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private float _contentViewportHeight;
     private bool _renderScaleSliderDragging;
     private int _renderScaleSliderValue = 100;
+    private int _cachedRenderScalePercent = 100;
     private string _filteredModQuery = "\0";
     private string _filteredCatalogQuery = "\0";
     private string _cachedClockText = "--:--";
