@@ -89,6 +89,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private double launcherUpdateProgress;
     [ObservableProperty] private string launcherUpdateProgressText = string.Empty;
     [ObservableProperty] private bool isLauncherUpdateProgressVisible;
+    [ObservableProperty] private bool isCheckingPresenceConnection;
+    [ObservableProperty] private string presenceConnectionTestStatus = string.Empty;
     private ModService.LauncherUpdateInfo? _availableLauncherUpdate;
     private OnlinePresenceService? _onlinePresence;
     [ObservableProperty] private int steamPlayers;
@@ -156,19 +158,62 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    private int ActiveOnlineModCount =>
+        InstalledMods.Count(mod => mod.IsInstalled && mod.IsEnabled);
+
+    private bool HasLivePresence =>
+        _onlinePresence is not null &&
+        _onlinePresence.IsConfigured &&
+        _onlinePresence.LastHeartbeatSucceeded;
+
+    private int LauncherPresenceCount => HasLivePresence
+        ? Math.Max(0, _onlinePresence!.OnlineCount - _onlinePresence.InGameCount)
+        : 0;
+
     public string HorizonOnlinePresenceText
     {
         get
         {
-            if (_onlinePresence is null || !_onlinePresence.IsConfigured)
-                return Language == "EN" ? "● Horizon: local mode / offline" : "● Онлайн у Horizon: локальний режим / офлайн";
+            if (HasLivePresence)
+            {
+                return Language == "EN"
+                    ? $"• Horizon online: {LauncherPresenceCount:N0} in launcher • {_onlinePresence!.InGameCount:N0} in game"
+                    : $"• Онлайн у Horizon: {LauncherPresenceCount:N0} у лаунчері • {_onlinePresence!.InGameCount:N0} у грі";
+            }
 
-            if (!_onlinePresence.LastHeartbeatSucceeded)
-                return Language == "EN" ? "● Horizon: offline" : "● Онлайн у Horizon: офлайн";
+            return Config.ModLoaderDetected
+                ? (Language == "EN"
+                    ? $"• HorizonCore Ready • {ActiveOnlineModCount:N0} active mods"
+                    : $"• HorizonCore Ready • {ActiveOnlineModCount:N0} модів активні")
+                : (Language == "EN"
+                    ? $"• HorizonCore not active • {ActiveOnlineModCount:N0} enabled mods"
+                    : $"• HorizonCore не активний • {ActiveOnlineModCount:N0} модів увімкнено");
+        }
+    }
+
+    public string GameModeStatusText
+    {
+        get
+        {
+            var mode = AppConfig.IsLegacyGameVersion(Config.TargetGameVersion)
+                ? "2023 Legacy"
+                : (string.IsNullOrWhiteSpace(Config.TargetGameVersion)
+                    ? (Language == "EN" ? "not selected" : "не вибрано")
+                    : Config.TargetGameVersion);
+            var onlineMode = Config.HorizonOnlineEnabled
+                ? (Language == "EN" ? "Active" : "Активний")
+                : (Language == "EN" ? "Disabled" : "Вимкнений");
+
+            if (HasLivePresence)
+            {
+                return Language == "EN"
+                    ? $"Mode: {mode} • HorizonOnline: {onlineMode} • {LauncherPresenceCount:N0} in launcher • {_onlinePresence!.InGameCount:N0} in game"
+                    : $"Режим: {mode} • HorizonOnline: {onlineMode} • {LauncherPresenceCount:N0} у лаунчері • {_onlinePresence!.InGameCount:N0} у грі";
+            }
 
             return Language == "EN"
-                ? $"● Horizon online: {_onlinePresence.OnlineCount:N0} players"
-                : $"● Онлайн у Horizon: {_onlinePresence.OnlineCount:N0} гравців";
+                ? $"Mode: {mode} • HorizonOnline: {onlineMode} • HorizonCore Ready • {ActiveOnlineModCount:N0} active mods"
+                : $"Режим: {mode} • HorizonOnline: {onlineMode} • HorizonCore Ready • {ActiveOnlineModCount:N0} модів активні";
         }
     }
 
@@ -178,8 +223,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         : "Згладжує віддалених гравців і транспорт лише під час виявленої мультиплеєрної сесії. В одиночній грі модуль не втручається.";
     public string OnlinePresenceEndpointText => Language == "EN" ? "Horizon presence endpoint (/heartbeat)" : "Endpoint присутності Horizon (/heartbeat)";
     public string OnlinePresenceEndpointHintText => Language == "EN"
-        ? "Optional. Leave blank for local/offline mode. Works with the included Cloudflare Worker + KV script."
-        : "Необов’язково. Залиш порожнім для локального/офлайн режиму. Працює з готовим Cloudflare Worker + KV скриптом."; 
+        ? "Default: https://horizon-online.moshakm.workers.dev. The /heartbeat path is added automatically. Use the connection test to verify the Worker."
+        : "За замовчуванням: https://horizon-online.moshakm.workers.dev. Шлях /heartbeat додається автоматично. Перевір підключення кнопкою нижче.";
+    public string CheckPresenceConnectionText => Language == "EN" ? "Check connection" : "Перевірити підключення"; 
 
     public string SteamPlayersText => SteamPlayers > 0
         ? (Language == "EN" ? $"The Long Drive online: {SteamPlayers:N0} players" : $"Зараз у The Long Drive: {SteamPlayers:N0} гравців")
@@ -308,12 +354,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(IsLiveAnimatedBackground));
 
         if (e.PropertyName == nameof(AppConfig.OnlinePresenceEndpoint))
+        {
+            PresenceConnectionTestStatus = string.Empty;
             _onlinePresence?.HeartbeatNow();
+        }
 
         if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
-            e.PropertyName == nameof(AppConfig.HorizonOnlineSmoothing))
+            e.PropertyName == nameof(AppConfig.HorizonOnlineSmoothing) ||
+            e.PropertyName == nameof(AppConfig.TargetGameVersion) ||
+            e.PropertyName == nameof(AppConfig.ModLoaderDetected))
         {
             OnPropertyChanged(nameof(HorizonOnlinePresenceText));
+            OnPropertyChanged(nameof(GameModeStatusText));
         }
 
         if (e.PropertyName is nameof(AppConfig.LaunchParametersMode)
@@ -430,7 +482,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private void RefreshLocalizedProperties()
     {
-        foreach (var name in new[] { nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(RefreshCatalogText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(CurrentLauncherVersionText), nameof(CheckLauncherUpdateText), nameof(UpdateLauncherNowText), nameof(OpenLauncherUpdateFolderText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(HorizonCoreInstallText), nameof(HorizonCoreInstallDescription), nameof(DetailsButtonText), nameof(SteamPlayersText), nameof(HorizonOnlinePresenceText), nameof(HorizonOnlineEnabledText), nameof(HorizonOnlineDescriptionText), nameof(OnlinePresenceEndpointText), nameof(OnlinePresenceEndpointHintText), nameof(InstalledGameBranchText) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(RefreshCatalogText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(CurrentLauncherVersionText), nameof(CheckLauncherUpdateText), nameof(UpdateLauncherNowText), nameof(OpenLauncherUpdateFolderText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(HorizonCoreInstallText), nameof(HorizonCoreInstallDescription), nameof(DetailsButtonText), nameof(GameModeStatusText), nameof(HorizonOnlinePresenceText), nameof(HorizonOnlineEnabledText), nameof(HorizonOnlineDescriptionText), nameof(OnlinePresenceEndpointText), nameof(OnlinePresenceEndpointHintText), nameof(CheckPresenceConnectionText), nameof(PresenceConnectionTestStatus), nameof(InstalledGameBranchText) }) OnPropertyChanged(name);
     }
 
     private static bool IsBuiltInCompanionEntry(ModItem mod)
@@ -1235,6 +1287,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         InstalledModsView.Refresh();
         RebuildCatalogRows();
         RebuildDashboardTiles();
+        OnPropertyChanged(nameof(HorizonOnlinePresenceText));
+        OnPropertyChanged(nameof(GameModeStatusText));
     }
 
     [RelayCommand]
@@ -2213,17 +2267,54 @@ public partial class MainViewModel : ObservableObject, IDisposable
             IsToastVisible = false;
     }
 
+    [RelayCommand]
+    private async Task CheckPresenceConnectionAsync()
+    {
+        if (IsCheckingPresenceConnection)
+            return;
+
+        IsCheckingPresenceConnection = true;
+        PresenceConnectionTestStatus = Language == "EN" ? "Checking HorizonOnline Worker..." : "Перевіряю HorizonOnline Worker...";
+        try
+        {
+            var connected = _onlinePresence is not null &&
+                            await _onlinePresence.CheckConnectionAsync();
+            PresenceConnectionTestStatus = connected
+                ? (Language == "EN" ? "Connection successful • live presence received." : "Підключення успішне • отримано live presence.")
+                : (Language == "EN" ? "Worker is unavailable. The launcher will keep using local status." : "Worker недоступний. Лаунчер продовжить показувати локальний статус.");
+        }
+        catch (Exception ex)
+        {
+            PresenceConnectionTestStatus = Language == "EN"
+                ? "Connection failed: " + ex.Message
+                : "Помилка підключення: " + ex.Message;
+        }
+        finally
+        {
+            IsCheckingPresenceConnection = false;
+            OnPropertyChanged(nameof(HorizonOnlinePresenceText));
+            OnPropertyChanged(nameof(GameModeStatusText));
+        }
+    }
+
     private void OnlinePresence_StatusChanged()
     {
         var dispatcher = Application.Current?.Dispatcher;
         if (dispatcher is null || dispatcher.CheckAccess())
         {
             OnPropertyChanged(nameof(HorizonOnlinePresenceText));
+            OnPropertyChanged(nameof(GameModeStatusText));
             return;
         }
 
         if (!dispatcher.HasShutdownStarted)
-            _ = dispatcher.BeginInvoke(new Action(() => OnPropertyChanged(nameof(HorizonOnlinePresenceText))));
+        {
+            _ = dispatcher.BeginInvoke(new Action(() =>
+            {
+                OnPropertyChanged(nameof(HorizonOnlinePresenceText));
+                OnPropertyChanged(nameof(GameModeStatusText));
+            }));
+        }
     }
 
     public void Dispose()
