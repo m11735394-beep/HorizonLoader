@@ -196,7 +196,7 @@ internal sealed class HorizonLegacyBugfixesProxy
                 json = "{}";
 
             var value = enabled ? "true" : "false";
-            var pattern = "(\"" + Regex.Escape(configKey) + "\"\s*:\s*)(true|false)";
+            var pattern = "(\"" + Regex.Escape(configKey) + "\"\\s*:\\s*)(true|false)";
 
             if (Regex.IsMatch(json, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
             {
@@ -249,7 +249,7 @@ internal sealed class HorizonLegacyBugfixesProxy
 
     private static bool ReadBoolean(string json, string key)
     {
-        var pattern = "\"" + Regex.Escape(key) + "\"\s*:\s*(true|false)";
+        var pattern = "\"" + Regex.Escape(key) + "\"\\s*:\\s*(true|false)";
         var match = Regex.Match(json, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         return match.Success &&
                string.Equals(match.Groups[1].Value, "true", StringComparison.OrdinalIgnoreCase);
