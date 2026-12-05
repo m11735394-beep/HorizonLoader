@@ -824,6 +824,25 @@ jobs:
             throw "Both projects must compile with compiler warnings treated as errors."
           }
 
+          if ($service -notmatch 'Runtime/HorizonCore\.Runtime\.dll' -or
+              $service -notmatch 'Plugins/HorizonCore\.Runtime\.dll' -or
+              $service -notmatch 'BepInEx/plugins/HorizonCore\.Runtime\.dll' -or
+              $service -notmatch 'BepInEx/plugins/HorizonLoader/HorizonCore\.Runtime\.dll' -or
+              $service -notmatch 'Runtime/HorizonInGameMenu\.dll' -or
+              $service -notmatch 'Plugins/HorizonInGameMenu\.dll' -or
+              $service -notmatch 'BepInEx/plugins/HorizonInGameMenu\.dll' -or
+              $service -notmatch 'FilesHaveSameSha256' -or
+              $service -notmatch 'IOException' -or
+              $service -notmatch 'keeping the existing working copy and continuing') {
+            throw "Launcher DLL discovery/copy must cover alternate runtime/plugin layouts and tolerate locked working copies."
+          }
+
+          if ($workflow -notmatch 'publish/HorizonCore/HorizonCore\.Runtime\.dll' -or
+              $workflow -notmatch 'publish/HorizonInGameMenu\.dll' -or
+              $workflow -notmatch 'Verify published files') {
+            throw "Release publishing must bundle and verify HorizonCore.Runtime.dll and HorizonInGameMenu.dll."
+          }
+
           Write-Host "Static audit passed."
 
       - name: WPF CheckBox XAML runtime smoke test

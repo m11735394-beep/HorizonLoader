@@ -5751,10 +5751,9 @@ public sealed class ModService
             }
         }
 
-        // Every Play action refreshes the current HorizonCore runtime before
-        // starting the game. The companion overlay is refreshed in the same phase.
-        // Deployment failures are fatal here so an older DLL can never be launched
-        // against a newer companion (or vice versa).
+        // Refresh the HorizonCore runtime and companion before launch, but never
+        // block an otherwise runnable game because a DLL is already locked or an
+        // older working copy cannot be replaced at this exact moment.
         if (hasGameDirectory && HasBepInExInstallation(gamePath))
         {
             try
@@ -5763,19 +5762,24 @@ public sealed class ModService
 
                 if (enableInGameMenu)
                     await InstallCompanionAsync(gamePath, ct);
-
-                VerifyHorizonLaunchDeployment(gamePath, enableInGameMenu);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
             }
             catch (Exception ex)
             {
-                LastLoaderPreparationWarning =
-                    "Не вдалося гарантовано оновити HorizonCore Runtime/ігровий оверлей: " + ex.Message;
-                Trace.TraceError(
-                    "HorizonLoader: launch asset deployment failed; game launch aborted. " + ex);
-
-                throw new InvalidOperationException(
-                    "Перед запуском гри DLL HorizonCore.Runtime та HorizonInGameMenu мають бути оновлені успішно.",
-                    ex);
+                var warning =
+                    "Не вдалося оновити HorizonCore Runtime/ігровий оверлей: " + ex.Message;
+                LastLoaderPreparationWarning = string.IsNullOrWhiteSpace(LastLoaderPreparationWarning)
+                    ? warning
+                    : LastLoaderPreparationWarning + " " + warning;
+                Trace.TraceWarning(
+                    "HorizonLoader: launch asset deployment warning; continuing game launch. " + ex);
+            }
+            finally
+            {
+                VerifyHorizonLaunchDeployment(gamePath, enableInGameMenu);
             }
         }
 
@@ -6955,54 +6959,119 @@ public sealed class ModService
 
     private static void VerifyHorizonLaunchDeployment(string gamePath, bool requireCompanion)
     {
-        var runtimeSource = Path.Combine(
-            AppContext.BaseDirectory,
-            "HorizonCore",
-            "HorizonCore.Runtime",
+        var runtimeSource = FindLauncherFile(
+            "HorizonCore/HorizonCore.Runtime.dll",
+            "HorizonCore/HorizonCore.Runtime/HorizonCore.Runtime.dll",
+            "Runtime/HorizonCore.Runtime.dll",
+            "Plugins/HorizonCore.Runtime.dll",
+            "BepInEx/plugins/HorizonCore.Runtime.dll",
+            "BepInEx/plugins/HorizonLoader/HorizonCore.Runtime.dll",
             "HorizonCore.Runtime.dll");
 
-        if (!File.Exists(runtimeSource))
+        if (!string.IsNullOrWhiteSpace(runtimeSource))
         {
-            var flatRuntime = Path.Combine(AppContext.BaseDirectory, "HorizonCore.Runtime.dll");
-            if (File.Exists(flatRuntime))
-                runtimeSource = flatRuntime;
+            var runtimeTargets = new[]
+            {
+                Path.Combine(gamePath, "HorizonCore", "HorizonCore.Runtime.dll"),
+                Path.Combine(gamePath, "BepInEx", "plugins", "HorizonLoader", "HorizonCore.Runtime.dll"),
+                Path.Combine(gamePath, "BepInEx", "plugins", "HorizonCore.Runtime.dll")
+            };
+
+            if (!VerifyAnyMatchingTarget(runtimeSource, runtimeTargets, "HorizonCore.Runtime.dll"))
+            {
+                Trace.TraceWarning(
+                    "HorizonLoader: no matching deployed HorizonCore.Runtime.dll was found; existing game copies were left intact.");
+            }
         }
-
-        var runtimeTarget = Path.Combine(
-            gamePath,
-            "HorizonCore",
-            "HorizonCore.Runtime.dll");
-
-        VerifyExactFile(runtimeSource, runtimeTarget, "HorizonCore.Runtime.dll");
+        else
+        {
+            Trace.TraceWarning(
+                "HorizonLoader: no bundled HorizonCore.Runtime.dll source was found beside the launcher.");
+        }
 
         if (!requireCompanion)
             return;
 
-        var companionSource = Path.Combine(AppContext.BaseDirectory, "HorizonInGameMenu.dll");
-        var companionTarget = Path.Combine(
-            gamePath,
-            "BepInEx",
-            "plugins",
-            "HorizonLoader",
-            "HorizonInGameMenu.dll");
+        var companionSource = FindLauncherFile(
+            "HorizonInGameMenu.dll",
+            "Runtime/HorizonInGameMenu.dll",
+            "Plugins/HorizonInGameMenu.dll",
+            "BepInEx/plugins/HorizonInGameMenu.dll",
+            "BepInEx/plugins/HorizonLoader/HorizonInGameMenu.dll");
 
-        VerifyExactFile(companionSource, companionTarget, "HorizonInGameMenu.dll");
+        if (!string.IsNullOrWhiteSpace(companionSource))
+        {
+            var companionTargets = new[]
+            {
+                Path.Combine(gamePath, "BepInEx", "plugins", "HorizonLoader", "HorizonInGameMenu.dll"),
+                Path.Combine(gamePath, "BepInEx", "plugins", "HorizonInGameMenu.dll")
+            };
+
+            if (!VerifyAnyMatchingTarget(companionSource, companionTargets, "HorizonInGameMenu.dll"))
+            {
+                Trace.TraceWarning(
+                    "HorizonLoader: no matching deployed HorizonInGameMenu.dll was found; existing game copies were left intact.");
+            }
+        }
+        else
+        {
+            Trace.TraceWarning(
+                "HorizonLoader: no bundled HorizonInGameMenu.dll source was found beside the launcher.");
+        }
     }
 
-    private static void VerifyExactFile(string source, string destination, string displayName)
+    private static bool VerifyAnyMatchingTarget(
+        string source,
+        IEnumerable<string> targets,
+        string displayName)
     {
-        if (!File.Exists(source))
-            throw new FileNotFoundException(displayName + " source is missing.", source);
-        if (!File.Exists(destination))
-            throw new FileNotFoundException(displayName + " was not deployed.", destination);
+        foreach (var target in targets)
+        {
+            if (!File.Exists(target))
+                continue;
 
+            try
+            {
+                if (FilesHaveSameSha256(source, target))
+                    return true;
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceWarning(
+                    "HorizonLoader: could not hash " + displayName + " target '" + target + "': " + ex.Message);
+            }
+        }
+
+        return false;
+    }
+
+    private static string? FindLauncherFile(params string[] relativePaths)
+    {
+        var baseDirectory = AppContext.BaseDirectory;
+        foreach (var relativePath in relativePaths)
+        {
+            var candidate = Path.Combine(baseDirectory, relativePath);
+            try
+            {
+                if (File.Exists(candidate))
+                    return candidate;
+            }
+            catch
+            {
+            }
+        }
+
+        return null;
+    }
+
+    private static bool FilesHaveSameSha256(string source, string destination)
+    {
         var sourceInfo = new FileInfo(source);
         var destinationInfo = new FileInfo(destination);
-        if (sourceInfo.Length != destinationInfo.Length)
+        if (!sourceInfo.Exists || !destinationInfo.Exists ||
+            sourceInfo.Length != destinationInfo.Length)
         {
-            throw new InvalidDataException(
-                displayName + " size mismatch after deployment. Source=" +
-                sourceInfo.Length + ", destination=" + destinationInfo.Length + ".");
+            return false;
         }
 
         byte[] sourceHash;
@@ -7015,11 +7084,7 @@ public sealed class ModService
         using (var destinationStream = File.OpenRead(destination))
             destinationHash = sha256.ComputeHash(destinationStream);
 
-        if (!sourceHash.AsSpan().SequenceEqual(destinationHash))
-        {
-            throw new InvalidDataException(
-                displayName + " checksum mismatch after deployment.");
-        }
+        return sourceHash.AsSpan().SequenceEqual(destinationHash);
     }
 
     public async Task DeployHorizonCoreAsync(string gamePath, CancellationToken ct = default)
@@ -7030,39 +7095,61 @@ public sealed class ModService
             if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath))
                 throw new InvalidOperationException("The game directory is not configured.");
 
-            var sourceRoot = Path.Combine(AppContext.BaseDirectory, "HorizonCore");
-            var preloaderSource = Path.Combine(sourceRoot, "HorizonCore.Preloader", "HorizonCore.Preloader.dll");
-            var runtimeSource = Path.Combine(sourceRoot, "HorizonCore.Runtime", "HorizonCore.Runtime.dll");
+            var preloaderSource = FindLauncherFile(
+                "HorizonCore/HorizonCore.Preloader.dll",
+                "HorizonCore/HorizonCore.Preloader/HorizonCore.Preloader.dll",
+                "Runtime/HorizonCore.Preloader.dll",
+                "Plugins/HorizonCore.Preloader.dll",
+                "BepInEx/plugins/HorizonCore.Preloader.dll",
+                "BepInEx/plugins/HorizonLoader/HorizonCore.Preloader.dll",
+                "HorizonCore.Preloader.dll");
 
-            if (!File.Exists(preloaderSource) || !File.Exists(runtimeSource))
-            {
-                var flatPreloader = Path.Combine(AppContext.BaseDirectory, "HorizonCore.Preloader.dll");
-                var flatRuntime = Path.Combine(AppContext.BaseDirectory, "HorizonCore.Runtime.dll");
-                if (File.Exists(flatPreloader) && File.Exists(flatRuntime))
-                {
-                    preloaderSource = flatPreloader;
-                    runtimeSource = flatRuntime;
-                }
-                else
-                {
-                    throw new FileNotFoundException(
-                        "HorizonCore.Preloader.dll and HorizonCore.Runtime.dll were not found next to HorizonLoader.exe.");
-                }
-            }
+            var runtimeSource = FindLauncherFile(
+                "HorizonCore/HorizonCore.Runtime.dll",
+                "HorizonCore/HorizonCore.Runtime/HorizonCore.Runtime.dll",
+                "Runtime/HorizonCore.Runtime.dll",
+                "Plugins/HorizonCore.Runtime.dll",
+                "BepInEx/plugins/HorizonCore.Runtime.dll",
+                "BepInEx/plugins/HorizonLoader/HorizonCore.Runtime.dll",
+                "HorizonCore.Runtime.dll");
 
             var targetRoot = Path.Combine(gamePath, "HorizonCore");
             Directory.CreateDirectory(targetRoot);
             Directory.CreateDirectory(Path.Combine(gamePath, "HorizonMods", "plugins"));
             Directory.CreateDirectory(Path.Combine(gamePath, "HorizonMods", "assets"));
 
-            await CopyFileAtomicallyAsync(
-                preloaderSource,
-                Path.Combine(targetRoot, "HorizonCore.Preloader.dll"),
-                ct);
-            await CopyFileAtomicallyAsync(
-                runtimeSource,
-                Path.Combine(targetRoot, "HorizonCore.Runtime.dll"),
-                ct);
+            var preloaderTarget = Path.Combine(targetRoot, "HorizonCore.Preloader.dll");
+            var runtimeTarget = Path.Combine(targetRoot, "HorizonCore.Runtime.dll");
+
+            if (!string.IsNullOrWhiteSpace(preloaderSource))
+            {
+                await CopyFileAtomicallyAsync(preloaderSource, preloaderTarget, ct);
+            }
+            else if (!File.Exists(preloaderTarget))
+            {
+                throw new FileNotFoundException(
+                    "HorizonCore.Preloader.dll was not found beside HorizonLoader.exe or in a supported runtime/plugin folder.");
+            }
+            else
+            {
+                Trace.TraceWarning(
+                    "HorizonLoader: bundled HorizonCore.Preloader.dll source is unavailable; keeping the existing game copy.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(runtimeSource))
+            {
+                await CopyFileAtomicallyAsync(runtimeSource, runtimeTarget, ct);
+            }
+            else if (!File.Exists(runtimeTarget))
+            {
+                throw new FileNotFoundException(
+                    "HorizonCore.Runtime.dll was not found beside HorizonLoader.exe or in a supported runtime/plugin folder.");
+            }
+            else
+            {
+                Trace.TraceWarning(
+                    "HorizonLoader: bundled HorizonCore.Runtime.dll source is unavailable; keeping the existing game copy.");
+            }
 
             EnsureHorizonCoreDoorstopConfig(gamePath);
         }
@@ -7072,27 +7159,64 @@ public sealed class ModService
         }
     }
 
-    private static async Task CopyFileAtomicallyAsync(string source, string destination, CancellationToken ct)
+    private static async Task CopyFileAtomicallyAsync(
+        string source,
+        string destination,
+        CancellationToken ct)
     {
+        if (FilesHaveSameSha256(source, destination))
+        {
+            Trace.TraceInformation(
+                "HorizonLoader: keeping existing '" + destination + "' because it already matches the bundled DLL.");
+            return;
+        }
+
         var destinationDirectory = Path.GetDirectoryName(destination);
         if (string.IsNullOrWhiteSpace(destinationDirectory))
             throw new InvalidOperationException("Destination directory is invalid.");
+
         Directory.CreateDirectory(destinationDirectory);
 
         var temporary = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
             await using (var input = new FileStream(
-                source, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, useAsync: true))
+                source,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read,
+                65536,
+                useAsync: true))
             await using (var output = new FileStream(
-                temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, useAsync: true))
+                temporary,
+                FileMode.CreateNew,
+                FileAccess.Write,
+                FileShare.None,
+                65536,
+                useAsync: true))
             {
                 await input.CopyToAsync(output, 65536, ct);
                 await output.FlushAsync(ct);
             }
 
             ct.ThrowIfCancellationRequested();
-            File.Move(temporary, destination, true);
+
+            try
+            {
+                File.Move(temporary, destination, true);
+            }
+            catch (IOException ex) when (File.Exists(destination))
+            {
+                Trace.TraceWarning(
+                    "HorizonLoader: could not replace locked DLL '" + destination +
+                    "'; keeping the existing working copy and continuing. " + ex.Message);
+            }
+            catch (UnauthorizedAccessException ex) when (File.Exists(destination))
+            {
+                Trace.TraceWarning(
+                    "HorizonLoader: access to DLL '" + destination +
+                    "' is currently blocked; keeping the existing working copy and continuing. " + ex.Message);
+            }
         }
         finally
         {
@@ -7101,7 +7225,9 @@ public sealed class ModService
                 if (File.Exists(temporary))
                     File.Delete(temporary);
             }
-            catch { }
+            catch
+            {
+            }
         }
     }
 
@@ -7164,9 +7290,37 @@ public sealed class ModService
             if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath))
                 throw new InvalidOperationException("The game directory is not configured.");
 
-            var source = Path.Combine(AppContext.BaseDirectory, "HorizonInGameMenu.dll");
-            if (!File.Exists(source))
-                throw new FileNotFoundException("HorizonInGameMenu.dll was not found next to HorizonLoader.exe.", source);
+            var source = FindLauncherFile(
+                "HorizonInGameMenu.dll",
+                "Runtime/HorizonInGameMenu.dll",
+                "Plugins/HorizonInGameMenu.dll",
+                "BepInEx/plugins/HorizonInGameMenu.dll",
+                "BepInEx/plugins/HorizonLoader/HorizonInGameMenu.dll");
+
+            if (string.IsNullOrWhiteSpace(source))
+            {
+                var existingCanonical = Path.Combine(
+                    gamePath,
+                    "BepInEx",
+                    "plugins",
+                    "HorizonLoader",
+                    "HorizonInGameMenu.dll");
+                var existingLegacy = Path.Combine(
+                    gamePath,
+                    "BepInEx",
+                    "plugins",
+                    "HorizonInGameMenu.dll");
+
+                if (!File.Exists(existingCanonical) && !File.Exists(existingLegacy))
+                {
+                    throw new FileNotFoundException(
+                        "HorizonInGameMenu.dll was not found beside HorizonLoader.exe or in a supported runtime/plugin folder.");
+                }
+
+                Trace.TraceWarning(
+                    "HorizonLoader: bundled HorizonInGameMenu.dll source is unavailable; keeping the existing game copy.");
+                return;
+            }
 
             EnsureBepInExConfiguration(gamePath);
 
@@ -7174,27 +7328,20 @@ public sealed class ModService
             Directory.CreateDirectory(targetDir);
 
             var destination = Path.Combine(targetDir, "HorizonInGameMenu.dll");
-            var temporary = Path.Combine(targetDir, "HorizonInGameMenu.dll." + Guid.NewGuid().ToString("N") + ".tmp");
-            try
-            {
-                await using (var sourceStream = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true))
-                await using (var targetStream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, true))
-                {
-                    await sourceStream.CopyToAsync(targetStream, ct);
-                    await targetStream.FlushAsync(ct);
-                }
+            await CopyFileAtomicallyAsync(source, destination, ct);
 
-                ct.ThrowIfCancellationRequested();
-                File.Move(temporary, destination, true);
-            }
-            finally
+            // Some older installs kept the companion directly under BepInEx/plugins.
+            // Refresh that copy only when it already exists; do not create duplicate
+            // plugin entries on clean installations.
+            var legacyDestination = Path.Combine(
+                gamePath,
+                "BepInEx",
+                "plugins",
+                "HorizonInGameMenu.dll");
+            if (File.Exists(legacyDestination) &&
+                !string.Equals(legacyDestination, destination, StringComparison.OrdinalIgnoreCase))
             {
-                try
-                {
-                    if (File.Exists(temporary))
-                        File.Delete(temporary);
-                }
-                catch { }
+                await CopyFileAtomicallyAsync(source, legacyDestination, ct);
             }
         }
         finally
