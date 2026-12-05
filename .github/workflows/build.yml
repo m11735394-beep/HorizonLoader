@@ -720,7 +720,7 @@ jobs:
               $modService -notmatch 'libraryfolders\.vdf' -or
               $modService -notmatch 'Registry\.GetValue' -or
               $modService -notmatch '_companionInstallGate' -or
-              $modService -notmatch 'HorizonInGameMenu\.dll\." \+ Guid\.NewGuid' -or
+               $modService -notmatch 'CopyFileAtomicallyAsync\(source, destination, ct\)' -or
               $viewModel -notmatch 'RebuildDashboardTiles\(\)' -or
               $windowCode -notmatch 'nexusmods\.com' -or
               $windowCode -notmatch 'youtu\.be') {
