@@ -6,11 +6,12 @@ using UnityEngine.SceneManagement;
 namespace HorizonPerformance;
 
 /// <summary>
-/// Native Unity dynamic render scaler for the Built-in Render Pipeline.
-/// The main camera renders 3D content into a reduced RenderTexture and the
-/// final image is upscaled with bilinear filtering by OnRenderImage.
-/// IMGUI/OnGUI is rendered by Unity after the camera pass and is therefore
-/// kept at the native back-buffer resolution.
+/// Native Unity render scaling for the Built-in Render Pipeline.
+///
+/// The camera is redirected to a reduced RenderTexture only for its render pass.
+/// Before Unity executes the final image blit, the camera target is restored to
+/// the native backbuffer. This keeps IMGUI / OnGUI and Screen Space - Overlay
+/// canvases at the display resolution while the 3D scene is rendered cheaper.
 /// </summary>
 public sealed class HorizonRenderScaler : MonoBehaviour
 {
@@ -27,6 +28,7 @@ public sealed class HorizonRenderScaler : MonoBehaviour
     private RenderTexture? _originalTargetTexture;
     private bool _originalForceIntoRenderTexture;
     private bool _capturedCameraState;
+    private bool _frameTargetApplied;
     private int _lastScreenWidth;
     private int _lastScreenHeight;
     private int _lastAppliedPercent = -1;
@@ -34,12 +36,17 @@ public sealed class HorizonRenderScaler : MonoBehaviour
     private string _lastSceneName = string.Empty;
     private int _percent = NativePercent;
     private bool _applying;
+    private bool _externalTargetWarningLogged;
 
     public static HorizonRenderScaler? Instance => _instance;
 
     public int Percent => _percent;
 
-    public bool IsActive => _percent < NativePercent && _renderTexture != null && _camera != null;
+    public bool IsActive =>
+        _percent < NativePercent &&
+        _renderTexture != null &&
+        _camera != null &&
+        _cameraHook != null;
 
     public int RenderWidth =>
         IsActive ? _renderTexture!.width : Screen.width;
@@ -189,6 +196,8 @@ public sealed class HorizonRenderScaler : MonoBehaviour
             ReleaseRenderTexture();
             _camera = null;
             _lastAppliedPercent = -1;
+            _lastScreenWidth = Screen.width;
+            _lastScreenHeight = Screen.height;
             return;
         }
 
@@ -200,8 +209,29 @@ public sealed class HorizonRenderScaler : MonoBehaviour
             AttachHook(_camera);
         }
 
-        var width = Mathf.Max(1, Mathf.RoundToInt(Screen.width * (_percent / 100f)));
-        var height = Mathf.Max(1, Mathf.RoundToInt(Screen.height * (_percent / 100f)));
+        if (_capturedCameraState && _originalTargetTexture != null)
+        {
+            if (!_externalTargetWarningLogged)
+            {
+                _externalTargetWarningLogged = true;
+                Debug.LogWarning(
+                    "HorizonRenderScaler: Camera.main already uses targetTexture; " +
+                    "native render scaling was left disabled for that camera.");
+            }
+
+            ReleaseRenderTexture();
+            _lastAppliedPercent = -1;
+            return;
+        }
+
+        _externalTargetWarningLogged = false;
+
+        var width = Mathf.Max(
+            1,
+            Mathf.RoundToInt(Screen.width * (_percent / 100f)));
+        var height = Mathf.Max(
+            1,
+            Mathf.RoundToInt(Screen.height * (_percent / 100f)));
 
         if (_renderTexture == null ||
             _renderTexture.width != width ||
@@ -210,30 +240,18 @@ public sealed class HorizonRenderScaler : MonoBehaviour
             CreateRenderTexture(width, height);
         }
 
-        if (_renderTexture == null)
-            return;
-
-        try
-        {
-            _camera.targetTexture = _renderTexture;
-            _camera.forceIntoRenderTexture = true;
-        }
-        catch (Exception ex)
-        {
-            Debug.LogWarning("HorizonRenderScaler: camera target setup failed: " + ex.Message);
-            DisableScaling();
-            return;
-        }
-
         _lastScreenWidth = Screen.width;
         _lastScreenHeight = Screen.height;
-        _lastAppliedPercent = _percent;
+        _lastAppliedPercent = _renderTexture != null ? _percent : -1;
     }
 
     private void AttachHook(Camera camera)
     {
-        if (_cameraHook != null && ReferenceEquals(_cameraHook.gameObject, camera.gameObject))
+        if (_cameraHook != null &&
+            ReferenceEquals(_cameraHook.gameObject, camera.gameObject))
+        {
             return;
+        }
 
         RemoveHook();
 
@@ -259,22 +277,14 @@ public sealed class HorizonRenderScaler : MonoBehaviour
 
         try
         {
-            if (_cameraHook != null)
-                Destroy(_cameraHook);
+            Destroy(_cameraHook);
         }
         catch
         {
         }
 
         _cameraHook = null;
-    }
-
-    internal void Blit(RenderTexture source, RenderTexture destination)
-    {
-        if (source == null || destination == null)
-            return;
-
-        Graphics.Blit(source, destination);
+        _frameTargetApplied = false;
     }
 
     private void CaptureCameraState(Camera camera)
@@ -301,6 +311,7 @@ public sealed class HorizonRenderScaler : MonoBehaviour
         {
         }
 
+        _frameTargetApplied = false;
         _originalTargetTexture = null;
         _capturedCameraState = false;
         RemoveHook();
@@ -315,24 +326,37 @@ public sealed class HorizonRenderScaler : MonoBehaviour
         _lastAppliedPercent = NativePercent;
         _lastScreenWidth = Screen.width;
         _lastScreenHeight = Screen.height;
+        _externalTargetWarningLogged = false;
     }
 
     private void CreateRenderTexture(int width, int height)
     {
         ReleaseRenderTexture();
 
-        var texture = new RenderTexture(width, height, 24, RenderTextureFormat.Default)
+        try
         {
-            name = "HorizonRenderScale_" + width + "x" + height,
-            filterMode = FilterMode.Bilinear,
-            wrapMode = TextureWrapMode.Clamp,
-            useMipMap = false,
-            autoGenerateMips = false,
-            antiAliasing = 1
-        };
+            var texture = new RenderTexture(
+                width,
+                height,
+                24,
+                RenderTextureFormat.Default)
+            {
+                name = "HorizonRenderScale_" + width + "x" + height,
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                useMipMap = false,
+                autoGenerateMips = false,
+                antiAliasing = 1
+            };
 
-        texture.Create();
-        _renderTexture = texture;
+            texture.Create();
+            _renderTexture = texture;
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning("HorizonRenderScaler: RenderTexture creation failed: " + ex.Message);
+            _renderTexture = null;
+        }
     }
 
     private void ReleaseRenderTexture()
@@ -352,7 +376,88 @@ public sealed class HorizonRenderScaler : MonoBehaviour
         _renderTexture = null;
     }
 
-    private static bool IsUsableCamera(Camera? camera)
+    internal bool BeginCameraRender(Camera camera)
+    {
+        if (_percent >= NativePercent ||
+            _renderTexture == null ||
+            !ReferenceEquals(camera, _camera) ||
+            !_capturedCameraState ||
+            _originalTargetTexture != null)
+        {
+            return false;
+        }
+
+        try
+        {
+            camera.targetTexture = _renderTexture;
+            camera.forceIntoRenderTexture = true;
+            _frameTargetApplied = true;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning("HorizonRenderScaler: camera target setup failed: " + ex.Message);
+            _frameTargetApplied = false;
+            DisableScaling();
+            return false;
+        }
+    }
+
+    internal void EndCameraRender(Camera camera)
+    {
+        if (!_frameTargetApplied || !ReferenceEquals(camera, _camera))
+            return;
+
+        try
+        {
+            camera.targetTexture = _originalTargetTexture;
+            camera.forceIntoRenderTexture = _originalForceIntoRenderTexture;
+        }
+        catch
+        {
+        }
+        finally
+        {
+            _frameTargetApplied = false;
+        }
+    }
+
+    internal void FinalBlit(
+        Camera camera,
+        RenderTexture source,
+        RenderTexture destination)
+    {
+        if (source == null)
+            return;
+
+        if (ReferenceEquals(camera, _camera))
+        {
+            try
+            {
+                // Ensure the post-process stage targets the real display/backbuffer.
+                camera.targetTexture = _originalTargetTexture;
+                camera.forceIntoRenderTexture = _originalForceIntoRenderTexture;
+            }
+            catch
+            {
+            }
+
+            _frameTargetApplied = false;
+        }
+
+        source.filterMode = FilterMode.Bilinear;
+
+        var finalDestination = destination;
+        if (ReferenceEquals(finalDestination, _renderTexture) &&
+            _originalTargetTexture == null)
+        {
+            finalDestination = null;
+        }
+
+        Graphics.Blit(source, finalDestination);
+    }
+
+    private bool IsUsableCamera(Camera? camera)
     {
         return camera != null &&
                camera.isActiveAndEnabled &&
@@ -407,7 +512,7 @@ public sealed class HorizonRenderScaler : MonoBehaviour
         }
         catch
         {
-            // A broken optional graphics setting must never prevent the game from starting.
+            // Optional graphics settings must never prevent game startup.
         }
 
         return Mathf.Clamp(fallback, MinimumPercent, MaximumPercent);
@@ -418,7 +523,9 @@ public sealed class HorizonRenderScaler : MonoBehaviour
         try
         {
             var path = ConfigPath;
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrWhiteSpace(directory))
+                Directory.CreateDirectory(directory);
 
             if (!File.Exists(path))
             {
@@ -432,8 +539,9 @@ public sealed class HorizonRenderScaler : MonoBehaviour
 
             var json = File.ReadAllText(path);
             var pattern = "\"RenderScalePercent\"\\s*:\\s*-?\\d+";
-            var replacement = "\"RenderScalePercent\":" +
-                              percent.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var replacement =
+                "\"RenderScalePercent\":" +
+                percent.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
             if (System.Text.RegularExpressions.Regex.IsMatch(
                 json,
@@ -452,12 +560,15 @@ public sealed class HorizonRenderScaler : MonoBehaviour
                 if (closingBrace >= 0)
                 {
                     var prefix = json.Substring(0, closingBrace).TrimEnd();
-                    var needsComma = prefix.Length > 0 && prefix[prefix.Length - 1] != '{';
-                    json = prefix +
-                           (needsComma ? "," : string.Empty) +
-                           "\"RenderScalePercent\":" +
-                           percent.ToString(System.Globalization.CultureInfo.InvariantCulture) +
-                           json.Substring(closingBrace);
+                    var needsComma =
+                        prefix.Length > 0 &&
+                        prefix[prefix.Length - 1] != '{';
+                    json =
+                        prefix +
+                        (needsComma ? "," : string.Empty) +
+                        "\"RenderScalePercent\":" +
+                        percent.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+                        json.Substring(closingBrace);
                 }
             }
 
@@ -465,31 +576,51 @@ public sealed class HorizonRenderScaler : MonoBehaviour
         }
         catch
         {
-            // Launcher persistence is the authoritative path; runtime persistence is best-effort.
+            // Launcher persistence is authoritative; runtime persistence is best-effort.
         }
     }
 
     private sealed class RenderScaleCameraHook : MonoBehaviour
     {
         private HorizonRenderScaler? _owner;
+        private Camera? _camera;
 
         public void Initialize(HorizonRenderScaler owner)
         {
             _owner = owner;
+            _camera = GetComponent<Camera>();
             hideFlags = HideFlags.HideAndDontSave;
         }
 
-        private void OnRenderImage(RenderTexture source, RenderTexture destination)
+        private void OnPreRender()
         {
-            if (_owner != null)
-                _owner.Blit(source, destination);
-            else
-                Graphics.Blit(source, destination);
+            if (_owner != null && _camera != null)
+                _owner.BeginCameraRender(_camera);
+        }
+
+        private void OnPostRender()
+        {
+            if (_owner != null && _camera != null)
+                _owner.EndCameraRender(_camera);
+        }
+
+        private void OnRenderImage(
+            RenderTexture source,
+            RenderTexture destination)
+        {
+            if (_owner != null && _camera != null)
+            {
+                _owner.FinalBlit(_camera, source, destination);
+                return;
+            }
+
+            Graphics.Blit(source, destination);
         }
 
         private void OnDestroy()
         {
             _owner = null;
+            _camera = null;
         }
     }
 }
