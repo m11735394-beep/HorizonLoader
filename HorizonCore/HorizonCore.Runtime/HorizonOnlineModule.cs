@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
-using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -495,19 +494,11 @@ public sealed class HorizonOnlineModule : MonoBehaviour
                 return;
 
             var json = File.ReadAllText(path);
-            var enabledMatch = Regex.Match(
-                json,
-                ""HorizonOnlineEnabled"\\s*:\\s*(true|false)",
-                RegexOptions.IgnoreCase);
-            if (enabledMatch.Success)
-                Enabled = bool.Parse(enabledMatch.Groups[1].Value);
+            if (TryReadJsonBoolean(json, "HorizonOnlineEnabled", out var enabled))
+                Enabled = enabled;
 
-            var modeMatch = Regex.Match(
-                json,
-                ""HorizonOnlineSmoothing"\\s*:\\s*"([^"]+)"",
-                RegexOptions.IgnoreCase);
-            if (modeMatch.Success)
-                SmoothingMode = ParseSmoothingMode(modeMatch.Groups[1].Value);
+            if (TryReadJsonString(json, "HorizonOnlineSmoothing", out var smoothing))
+                SmoothingMode = ParseSmoothingMode(smoothing);
         }
         catch (Exception ex)
         {
@@ -525,7 +516,7 @@ public sealed class HorizonOnlineModule : MonoBehaviour
                 Directory.CreateDirectory(directory);
 
             var json = File.Exists(path) ? File.ReadAllText(path) : "{}";
-            json = SetJsonProperty(json, "HorizonOnlineEnabled", Enabled ? "true" : "false");
+            json = SetJsonBooleanProperty(json, "HorizonOnlineEnabled", Enabled);
             json = SetJsonStringProperty(json, "HorizonOnlineSmoothing", SmoothingMode.ToString());
             File.WriteAllText(path, json, Encoding.UTF8);
         }
@@ -535,35 +526,180 @@ public sealed class HorizonOnlineModule : MonoBehaviour
         }
     }
 
-    private static string SetJsonProperty(string json, string name, string value)
+    private static bool TryReadJsonBoolean(string json, string name, out bool value)
     {
-        var pattern = "("" + Regex.Escape(name) + ""\\s*:\\s*)(true|false)";
-        if (Regex.IsMatch(json, pattern, RegexOptions.IgnoreCase))
+        value = false;
+        var token = "\"" + name + "\"";
+        var keyIndex = json.IndexOf(token, StringComparison.OrdinalIgnoreCase);
+        if (keyIndex < 0)
+            return false;
+
+        var colonIndex = json.IndexOf(':', keyIndex + token.Length);
+        if (colonIndex < 0)
+            return false;
+
+        var valueStart = colonIndex + 1;
+        while (valueStart < json.Length && char.IsWhiteSpace(json[valueStart]))
+            valueStart++;
+
+        if (valueStart + 4 <= json.Length &&
+            string.Equals(json.Substring(valueStart, 4), "true", StringComparison.OrdinalIgnoreCase))
         {
-            return Regex.Replace(
-                json,
-                pattern,
-                match => match.Groups[1].Value + value,
-                RegexOptions.IgnoreCase);
+            value = true;
+            return true;
         }
 
-        return InsertJsonProperty(json, """ + name + "":" + value);
+        if (valueStart + 5 <= json.Length &&
+            string.Equals(json.Substring(valueStart, 5), "false", StringComparison.OrdinalIgnoreCase))
+        {
+            value = false;
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool TryReadJsonString(string json, string name, out string value)
+    {
+        value = string.Empty;
+        var token = "\"" + name + "\"";
+        var keyIndex = json.IndexOf(token, StringComparison.OrdinalIgnoreCase);
+        if (keyIndex < 0)
+            return false;
+
+        var colonIndex = json.IndexOf(':', keyIndex + token.Length);
+        if (colonIndex < 0)
+            return false;
+
+        var valueStart = colonIndex + 1;
+        while (valueStart < json.Length && char.IsWhiteSpace(json[valueStart]))
+            valueStart++;
+
+        if (valueStart >= json.Length || json[valueStart] != '"')
+            return false;
+
+        valueStart++;
+        var builder = new StringBuilder();
+        var escaped = false;
+
+        for (var i = valueStart; i < json.Length; i++)
+        {
+            var ch = json[i];
+            if (escaped)
+            {
+                builder.Append(ch switch
+                {
+                    '"' => '"',
+                    '\\' => '\\',
+                    'n' => '\n',
+                    'r' => '\r',
+                    't' => '\t',
+                    _ => ch
+                });
+                escaped = false;
+                continue;
+            }
+
+            if (ch == '\\')
+            {
+                escaped = true;
+                continue;
+            }
+
+            if (ch == '"')
+            {
+                value = builder.ToString();
+                return true;
+            }
+
+            builder.Append(ch);
+        }
+
+        return false;
+    }
+
+    private static string SetJsonBooleanProperty(string json, string name, bool value)
+    {
+        var token = "\"" + name + "\"";
+        var keyIndex = json.IndexOf(token, StringComparison.OrdinalIgnoreCase);
+        if (keyIndex < 0)
+            return InsertJsonProperty(json, token + ":" + (value ? "true" : "false"));
+
+        var colonIndex = json.IndexOf(':', keyIndex + token.Length);
+        if (colonIndex < 0)
+            return json;
+
+        var valueStart = colonIndex + 1;
+        while (valueStart < json.Length && char.IsWhiteSpace(json[valueStart]))
+            valueStart++;
+
+        var valueEnd = valueStart;
+        while (valueEnd < json.Length &&
+               (char.IsLetter(json[valueEnd]) || char.IsWhiteSpace(json[valueEnd])))
+            valueEnd++;
+
+        return json.Substring(0, valueStart) +
+            (value ? "true" : "false") +
+            json.Substring(valueEnd);
     }
 
     private static string SetJsonStringProperty(string json, string name, string value)
     {
-        var escaped = value.Replace("\\", "\\\\").Replace(""", "\\"");
-        var pattern = "("" + Regex.Escape(name) + ""\\s*:\\s*)"[^"]*"";
-        if (Regex.IsMatch(json, pattern, RegexOptions.IgnoreCase))
-        {
-            return Regex.Replace(
+        var token = "\"" + name + "\"";
+        var keyIndex = json.IndexOf(token, StringComparison.OrdinalIgnoreCase);
+        var escapedValue = (value ?? string.Empty)
+            .Replace("\\", "\\\\")
+            .Replace("\"", "\\\"");
+
+        if (keyIndex < 0)
+            return InsertJsonProperty(
                 json,
-                pattern,
-                match => match.Groups[1].Value + """ + escaped + """,
-                RegexOptions.IgnoreCase);
+                token + ":\"" + escapedValue + "\"");
+
+        var colonIndex = json.IndexOf(':', keyIndex + token.Length);
+        if (colonIndex < 0)
+            return json;
+
+        var valueStart = colonIndex + 1;
+        while (valueStart < json.Length && char.IsWhiteSpace(json[valueStart]))
+            valueStart++;
+
+        if (valueStart >= json.Length || json[valueStart] != '"')
+            return json;
+
+        valueStart++;
+        var valueEnd = valueStart;
+        var escaped = false;
+
+        while (valueEnd < json.Length)
+        {
+            var ch = json[valueEnd];
+            if (escaped)
+            {
+                escaped = false;
+                valueEnd++;
+                continue;
+            }
+
+            if (ch == '\\')
+            {
+                escaped = true;
+                valueEnd++;
+                continue;
+            }
+
+            if (ch == '"')
+                break;
+
+            valueEnd++;
         }
 
-        return InsertJsonProperty(json, """ + name + "":"" + escaped + """);
+        if (valueEnd >= json.Length)
+            return json;
+
+        return json.Substring(0, valueStart) +
+            escapedValue +
+            json.Substring(valueEnd);
     }
 
     private static string InsertJsonProperty(string json, string property)
