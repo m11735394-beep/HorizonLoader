@@ -66,6 +66,8 @@ PRESERVED_RUNTIME_MIRROR_FILES = {
     "mods_mirror/bepinex5/BepInEx_win_x64_5.4.23.2.zip",
     "mods_mirror/m-ultitool-2023-legacy/SpawnerTLD.dll",
     "mods_mirror/m-ultitool-v3-0-2/M-ultiTool_v4.0.1.zip",
+    "mods_mirror/amt/__AMT.dll",
+    "mods_mirror/ai-traffic/RUNDEN_AI.dll",
     # Curated v4.0.1 remains pinned even when upstream removes its release page.
 }
 CURRENT_POPULAR_MOD_NAMES = {
@@ -158,6 +160,8 @@ CURATED_LEGACY_MODS = [
     {"fileName":"Industrial_Diesel_V8.zip","id":"industrial-diesel-v8","name":"Industrial Diesel V8","version":"1.1","author":"WorkshopTLDMods","category":"Vehicles","tags":["Двигуни","Дизель"],"description":"Додає промисловий дизельний V8 як варіант двигуна. Мод змінює доступний транспортний контент і не має окремої клавіші керування."},
     {"fileName":"Tumpy_Diesel_i6_v0.5.zip","id":"tumpy-diesel-i6-v0-5","name":"Tumpy Diesel I6","version":"0.5","author":"Tumpy","category":"Vehicles","tags":["Двигуни","Дизель"],"description":"Додає рядний шестициліндровий дизель Caterpillar у п'яти варіантах об'єму. Більший двигун має вищу потужність, але споживає більше пального й оливи. Окрема клавіша не потрібна."},
     {"fileName":"V8_V1.2.zip","id":"v8-v1-2","name":"V8 Engine Pack","version":"1.2","author":"WorkshopTLDMods","category":"Vehicles","tags":["Двигуни","V8"],"description":"Додає бензинові V8 різного об'єму від 4,6 до 7,2 л. Більший варіант має більше потужності, але споживає більше пального. Окрема клавіша не потрібна."},
+    {"fileName":"__AMT.dll","id":"amt","name":"Advanced Modding Toolkit [AMT]","version":"0.14","author":"Rundens / Advanced Mod Tools","category":"Modding Library / Dependency","tags":["2023 Legacy","Бібліотека","Залежність","AMT"],"description":"Бібліотека-залежність для класичних модів 2023 Legacy, які посилаються на assembly #!AMT. Поширюється як __AMT.dll."},
+    {"fileName":"RUNDEN_AI.dll","id":"ai-traffic","name":"RUNDEN AI Traffic","version":"69.1","author":"RUNDEN","category":"Modding Library / Dependency","tags":["2023 Legacy","Бібліотека","Залежність","RUNDEN_AI"],"description":"Бібліотека-залежність RUNDEN_AI для класичних модів із трафіком та AI, зокрема PoliceMod."},
 ]
 
 CURATED_LEGACY_METADATA = {
@@ -193,6 +197,18 @@ CURATED_LEGACY_METADATA = {
     "AMT_PrintCamera.dll": {
         "name": "[AMT] Fauxlaroid PrintCam — фотоапарат (2023 Legacy)",
         "description": "Додає фотоапарати як знахідки у світі; кожен робить до 10 знімків, які зберігаються в Documents/TheLongDrive/Screenshots. Коли тримаєте камеру: L — спалах, ЛКМ — фото, ПКМ — видошукач. Коли тримаєте знімок: K — редагування підпису, Enter — підтвердити, Esc — скасувати. Формат і постобробку можна налаштувати в меню мода на M. Для старих Workshop-збірок нижче 8.6.3 потрібна Advanced Modding Toolkit."
+    },
+    "__AMT.dll": {
+        "name": "Advanced Modding Toolkit [AMT]",
+        "category": "Modding Library / Dependency",
+        "description": "Бібліотека-залежність для класичних модів 2023 Legacy, які посилаються на assembly #!AMT. У дзеркалі зберігається як __AMT.dll.",
+        "tags": ["2023 Legacy", "Бібліотека", "Залежність", "AMT"]
+    },
+    "RUNDEN_AI.dll": {
+        "name": "RUNDEN AI Traffic",
+        "category": "Modding Library / Dependency",
+        "description": "Бібліотека-залежність RUNDEN_AI для класичних модів із трафіком та AI, зокрема PoliceMod.",
+        "tags": ["2023 Legacy", "Бібліотека", "Залежність", "RUNDEN_AI"]
     },
 }
 

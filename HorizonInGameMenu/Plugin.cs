@@ -869,6 +869,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 .Concat(new[]
                 {
                     GetLegacyTldModsDirectory(),
+                    Path.Combine(GetLegacyTldModsDirectory(), "References"),
+                    Path.Combine(GetLegacyTldModsDirectory(), "Libs"),
+                    Path.Combine(GetLegacyTldModsDirectory(), "Assets"),
                     Path.Combine(Directory.GetParent(Paths.PluginPath)?.FullName ?? string.Empty, "core"),
                     Path.Combine(Directory.GetParent(Paths.PluginPath)?.Parent?.FullName ?? string.Empty, "HorizonCore"),
                     Path.Combine(Directory.GetParent(Paths.PluginPath)?.Parent?.FullName ?? string.Empty, "BepInEx", "plugins"),
@@ -878,18 +881,40 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
 
+            var candidateNames = name.Equals("#!AMT", StringComparison.OrdinalIgnoreCase) ||
+                                 name.Equals("AMT", StringComparison.OrdinalIgnoreCase)
+                ? new[] { "#!AMT.dll", "AMT.dll", "__AMT.dll" }
+                : name.Equals("RUNDEN_AI", StringComparison.OrdinalIgnoreCase)
+                    ? new[] { "RUNDEN_AI.dll" }
+                    : new[] { name + ".dll" };
+
             foreach (var directory in searchRoots)
             {
-                var candidate = Path.Combine(directory, name + ".dll");
-                if (File.Exists(candidate))
-                    return Assembly.LoadFrom(candidate);
+                foreach (var candidateName in candidateNames)
+                {
+                    var candidate = Path.Combine(directory, candidateName);
+                    if (File.Exists(candidate))
+                    {
+                        var resolved = Assembly.LoadFrom(candidate);
+                        _logger?.LogDebug(
+                            "HorizonLoader: resolved legacy dependency " +
+                            name + " from " + candidate + ".");
+                        return resolved;
+                    }
 
-                var recursive = Directory.EnumerateFiles(
-                    directory,
-                    name + ".dll",
-                    SearchOption.AllDirectories).FirstOrDefault();
-                if (!string.IsNullOrWhiteSpace(recursive))
-                    return Assembly.LoadFrom(recursive);
+                    var recursive = Directory.EnumerateFiles(
+                        directory,
+                        candidateName,
+                        SearchOption.AllDirectories).FirstOrDefault();
+                    if (!string.IsNullOrWhiteSpace(recursive))
+                    {
+                        var resolved = Assembly.LoadFrom(recursive);
+                        _logger?.LogDebug(
+                            "HorizonLoader: resolved legacy dependency " +
+                            name + " from " + recursive + ".");
+                        return resolved;
+                    }
+                }
             }
         }
         catch (Exception ex)

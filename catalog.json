@@ -324,8 +324,8 @@
     "name": "Advanced Modding Toolkit [AMT]",
     "version": "0.14",
     "author": "PPSz",
-    "description": "Required for [AMT] mods to work",
-    "category": "ModdingLibary",
+    "description": "Бібліотека-залежність для класичних модів 2023 Legacy, які посилаються на assembly #!AMT. У дзеркалі зберігається як __AMT.dll.",
+    "category": "Modding Library / Dependency",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/AMT.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/amt/__AMT.dll",
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/__AMT.dll",
@@ -336,11 +336,14 @@
     "supportedGameVersion": "2023 Legacy",
     "compatibility": "2023 Legacy",
     "tags": [
-      "2023 Legacy"
+      "2023 Legacy",
+      "Бібліотека",
+      "Залежність",
+      "AMT"
     ],
     "fileSize": 98304,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
+    "isLiveDiscovery": false,
     "releases": [
       {
         "version": "0.14",
@@ -403,11 +406,11 @@
   },
   {
     "id": "ai-traffic",
-    "name": "AI Traffic",
+    "name": "RUNDEN AI Traffic",
     "version": "69.1",
     "author": "RUNDEN",
-    "description": "Adds other cars as traffic on the roads, who drive along with you! You can adjust the spawn rate in the settings menu, or press F11 to force an AI car to spawn",
-    "category": "Gameplay",
+    "description": "Бібліотека-залежність RUNDEN_AI для класичних модів із трафіком та AI, зокрема PoliceMod.",
+    "category": "Modding Library / Dependency",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/traffic.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/ai-traffic/RUNDEN_AI.dll",
     "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_AI.dll",
@@ -418,11 +421,14 @@
     "supportedGameVersion": "2023 Legacy",
     "compatibility": "2023 Legacy",
     "tags": [
-      "2023 Legacy"
+      "2023 Legacy",
+      "Бібліотека",
+      "Залежність",
+      "RUNDEN_AI"
     ],
     "fileSize": 71680,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": true,
+    "isLiveDiscovery": false,
     "releases": [
       {
         "version": "69.1",

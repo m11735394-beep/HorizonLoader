@@ -393,24 +393,37 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 Path.Combine(GameRoot, "BepInEx", "plugins"),
                 Path.Combine(GameRoot, "BepInEx", "core"),
                 LegacyModsRoot,
+                Path.Combine(LegacyModsRoot, "References"),
+                Path.Combine(LegacyModsRoot, "Libs"),
+                Path.Combine(LegacyModsRoot, "Assets"),
                 Path.Combine(Application.dataPath, "Managed")
-            };
+            }
+            .Where(Directory.Exists)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+            var candidateNames = simpleName.Equals("#!AMT", StringComparison.OrdinalIgnoreCase) ||
+                                 simpleName.Equals("AMT", StringComparison.OrdinalIgnoreCase)
+                ? new[] { "#!AMT.dll", "AMT.dll", "__AMT.dll" }
+                : simpleName.Equals("RUNDEN_AI", StringComparison.OrdinalIgnoreCase)
+                    ? new[] { "RUNDEN_AI.dll" }
+                    : new[] { simpleName + ".dll" };
 
             foreach (var root in searchRoots)
             {
-                if (!Directory.Exists(root))
-                    continue;
+                foreach (var candidateName in candidateNames)
+                {
+                    var direct = Path.Combine(root, candidateName);
+                    if (File.Exists(direct))
+                        return Assembly.LoadFrom(direct);
 
-                var direct = Path.Combine(root, simpleName + ".dll");
-                if (File.Exists(direct))
-                    return Assembly.LoadFrom(direct);
-
-                var recursive = Directory.EnumerateFiles(
-                    root,
-                    simpleName + ".dll",
-                    SearchOption.AllDirectories).FirstOrDefault();
-                if (!string.IsNullOrWhiteSpace(recursive))
-                    return Assembly.LoadFrom(recursive);
+                    var recursive = Directory.EnumerateFiles(
+                        root,
+                        candidateName,
+                        SearchOption.AllDirectories).FirstOrDefault();
+                    if (!string.IsNullOrWhiteSpace(recursive))
+                        return Assembly.LoadFrom(recursive);
+                }
             }
         }
         catch (Exception ex)

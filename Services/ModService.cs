@@ -25,6 +25,45 @@ public sealed class ModService
     private static readonly SemaphoreSlim _githubDiscoveryGate = new(1, 1);
     private static readonly SemaphoreSlim _legacyRegistryGate = new(1, 1);
     private static readonly SemaphoreSlim _companionInstallGate = new(1, 1);
+
+    private static readonly SemaphoreSlim _legacyDependencyInstallGate = new(1, 1);
+
+    private sealed record LegacyDependencySpec(
+        string Key,
+        string DisplayName,
+        string Version,
+        string Id,
+        string[] AssemblyNames,
+        string[] FileNames,
+        string[] TriggerFileNames,
+        string DownloadUrl,
+        string FallbackUrl);
+
+    private static readonly IReadOnlyDictionary<string, LegacyDependencySpec> KnownLegacyDependencies =
+        new Dictionary<string, LegacyDependencySpec>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["amt"] = new LegacyDependencySpec(
+                "amt",
+                "Advanced Modding Toolkit [AMT]",
+                "0.14",
+                "amt",
+                new[] { "#!AMT", "AMT" },
+                new[] { "#!AMT.dll", "AMT.dll", "__AMT.dll" },
+                new[] { "BackpackMod.dll" },
+                "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/amt/__AMT.dll",
+                "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/__AMT.dll"),
+            ["runden-ai"] = new LegacyDependencySpec(
+                "runden-ai",
+                "RUNDEN AI Traffic",
+                "69.1",
+                "ai-traffic",
+                new[] { "RUNDEN_AI" },
+                new[] { "RUNDEN_AI.dll" },
+                new[] { "PoliceMod.zip", "PoliceMod.dll" },
+                "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/ai-traffic/RUNDEN_AI.dll",
+                "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_AI.dll")
+        };
+
     private readonly UpdateService _updateService = new();
     private static readonly SemaphoreSlim _bepInExInstallGate = new(1, 1);
     private const string HorizonCoreBackendArchiveName = "BepInEx.Backend.zip";
@@ -78,6 +117,7 @@ public sealed class ModService
     }
 
     public string LastLoaderPreparationWarning { get; private set; } = string.Empty;
+    public string LastDependencyPreparationWarning { get; private set; } = string.Empty;
 
     public static HttpClient SharedHttpClient => Http;
     private static readonly HttpClient Http = CreateHttpClient();
@@ -3275,7 +3315,268 @@ public sealed class ModService
             $"Не вдалося завантажити мод \"{mod.Name}\": основне та резервне посилання недоступні.");
     }
 
-    public async Task DownloadModAsync(ModItem mod, string modsPath, string gamePath, CancellationToken ct = default, bool allowLegacy = false, bool ensureLegacyLoaders = true, string? targetGameVersion = null)
+
+    /// <summary>
+    /// Detects classic 2023 Legacy mod dependencies from the installed Mods
+    /// tree and installs missing first-party library payloads before TLDLoader
+    /// starts. The resolver prefers the supplied catalog/bundled catalog and
+    /// only falls back to the pinned first-party mirror URL when necessary.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> EnsureLegacyDependenciesAsync(
+        IEnumerable<ModItem>? catalog,
+        string gamePath,
+        string modsPath,
+        string? targetGameVersion,
+        CancellationToken ct = default)
+    {
+        LastDependencyPreparationWarning = string.Empty;
+
+        var installedBranch = string.IsNullOrWhiteSpace(gamePath)
+            ? string.Empty
+            : DetectInstalledGameBranch(gamePath);
+        if (!AppConfig.IsLegacyGameVersion(targetGameVersion) &&
+            !AppConfig.IsLegacyGameVersion(installedBranch))
+        {
+            return Array.Empty<string>();
+        }
+
+        await _legacyDependencyInstallGate.WaitAsync(ct);
+        try
+        {
+            var requested = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var catalogItems = (catalog ?? Array.Empty<ModItem>()).ToList();
+
+            foreach (var mod in catalogItems.Where(IsCatalogOrLegacyDependencyTrigger))
+            {
+                foreach (var key in GetKnownLegacyDependencyKeys(mod))
+                    requested.Add(key);
+            }
+
+            var installedFiles = EnumerateLegacyDependencyFiles(gamePath, modsPath).ToList();
+            foreach (var file in installedFiles)
+            {
+                var fileName = Path.GetFileName(file);
+                foreach (var spec in KnownLegacyDependencies.Values)
+                {
+                    if (spec.TriggerFileNames.Any(
+                        trigger => string.Equals(trigger, fileName, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        requested.Add(spec.Key);
+                    }
+
+                    if (Path.GetExtension(file).Equals(".dll", StringComparison.OrdinalIgnoreCase) &&
+                        spec.AssemblyNames.Any(
+                            assemblyName => ReferencesAssembly(file, assemblyName, exactName: true)))
+                    {
+                        requested.Add(spec.Key);
+                    }
+                }
+            }
+
+            if (requested.Count == 0)
+                return Array.Empty<string>();
+
+            var installedDependencies = new List<string>();
+            var failedDependencies = new List<string>();
+
+            foreach (var key in requested)
+            {
+                ct.ThrowIfCancellationRequested();
+
+                if (!KnownLegacyDependencies.TryGetValue(key, out var spec))
+                    continue;
+
+                if (FindInstalledLegacyDependency(spec, gamePath, modsPath) is not null)
+                    continue;
+
+                ModItem? dependencyMod = FindLegacyDependencyCatalogItem(catalogItems, spec);
+                if (dependencyMod is null)
+                {
+                    var bundledCatalog = await TryLoadBundledCatalogAsync(ct);
+                    dependencyMod = FindLegacyDependencyCatalogItem(bundledCatalog, spec);
+                }
+
+                dependencyMod ??= CreateFallbackLegacyDependencyItem(spec);
+
+                try
+                {
+                    await DownloadModAsync(
+                        dependencyMod,
+                        string.IsNullOrWhiteSpace(modsPath) ? AppConfig.DocumentsModsPath : modsPath,
+                        gamePath,
+                        ct,
+                        allowLegacy: true,
+                        ensureLegacyLoaders: false,
+                        targetGameVersion: AppConfig.LegacyBuild,
+                        ensureLegacyDependencies: false);
+
+                    if (FindInstalledLegacyDependency(spec, gamePath, modsPath) is null)
+                        throw new InvalidDataException(
+                            "The dependency installer completed but the library file is still missing.");
+
+                    installedDependencies.Add(spec.DisplayName);
+                    Trace.TraceInformation(
+                        "HorizonLoader: automatically installed legacy dependency " +
+                        spec.DisplayName + " (" + string.Join(", ", spec.AssemblyNames) + ").");
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    failedDependencies.Add(spec.DisplayName + ": " + ex.Message);
+                    Trace.TraceWarning(
+                        "HorizonLoader: could not automatically install legacy dependency " +
+                        spec.DisplayName + ": " + ex);
+                }
+            }
+
+            if (failedDependencies.Count > 0)
+            {
+                LastDependencyPreparationWarning =
+                    "Не вдалося автоматично встановити залежності: " +
+                    string.Join("; ", failedDependencies);
+            }
+
+            return installedDependencies;
+        }
+        finally
+        {
+            _legacyDependencyInstallGate.Release();
+        }
+    }
+
+    private static bool IsCatalogOrLegacyDependencyTrigger(ModItem mod)
+    {
+        if (mod is null)
+            return false;
+
+        return mod.IsInstalled ||
+               AppConfig.IsLegacyGameVersion(mod.SupportedGameVersion) ||
+               string.Equals(mod.InstallMode, "ModsFolder", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static IEnumerable<string> GetKnownLegacyDependencyKeys(ModItem mod)
+    {
+        var id = mod.Id ?? string.Empty;
+        var name = mod.Name ?? string.Empty;
+        var fileName = mod.FileName ?? string.Empty;
+        var description = mod.Description ?? string.Empty;
+        var text = string.Join(" ", id, name, fileName, description);
+
+        if (string.Equals(id, "backpackmod", StringComparison.OrdinalIgnoreCase) ||
+            fileName.Equals("BackpackMod.dll", StringComparison.OrdinalIgnoreCase) ||
+            text.IndexOf("advanced modding toolkit", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            text.IndexOf("#!amt", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            yield return "amt";
+        }
+
+        if (string.Equals(id, "policemod", StringComparison.OrdinalIgnoreCase) ||
+            fileName.Equals("PoliceMod.zip", StringComparison.OrdinalIgnoreCase) ||
+            text.IndexOf("runden_ai", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            text.IndexOf("ai traffic", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            yield return "runden-ai";
+        }
+    }
+
+    private static IEnumerable<string> EnumerateLegacyDependencyFiles(
+        string gamePath,
+        string modsPath)
+    {
+        var roots = new[]
+        {
+            modsPath,
+            AppConfig.DocumentsModsPath,
+            string.IsNullOrWhiteSpace(gamePath) ? string.Empty : Path.Combine(gamePath, "BepInEx", "plugins")
+        }
+        .Where(path => !string.IsNullOrWhiteSpace(path))
+        .Select(path =>
+        {
+            try { return Path.GetFullPath(path); }
+            catch { return string.Empty; }
+        })
+        .Where(Directory.Exists)
+        .Distinct(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var root in roots)
+        {
+            IEnumerable<string> files;
+            try
+            {
+                files = Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories);
+            }
+            catch
+            {
+                continue;
+            }
+
+            foreach (var file in files)
+            {
+                var extension = Path.GetExtension(file);
+                if (extension.Equals(".dll", StringComparison.OrdinalIgnoreCase) ||
+                    extension.Equals(".zip", StringComparison.OrdinalIgnoreCase))
+                {
+                    yield return file;
+                }
+            }
+        }
+    }
+
+    private static string? FindInstalledLegacyDependency(
+        LegacyDependencySpec spec,
+        string gamePath,
+        string modsPath)
+    {
+        var candidates = new HashSet<string>(spec.FileNames, StringComparer.OrdinalIgnoreCase);
+        foreach (var file in EnumerateLegacyDependencyFiles(gamePath, modsPath))
+        {
+            if (candidates.Contains(Path.GetFileName(file)))
+                return file;
+        }
+
+        return null;
+    }
+
+    private static ModItem? FindLegacyDependencyCatalogItem(
+        IEnumerable<ModItem> catalog,
+        LegacyDependencySpec spec)
+    {
+        return catalog.FirstOrDefault(item =>
+            string.Equals(item.Id, spec.Id, StringComparison.OrdinalIgnoreCase) ||
+            spec.FileNames.Any(fileName =>
+                string.Equals(fileName, item.FileName, StringComparison.OrdinalIgnoreCase)) ||
+            item.Name.IndexOf(spec.DisplayName.Split(' ')[0], StringComparison.OrdinalIgnoreCase) >= 0);
+    }
+
+    private static ModItem CreateFallbackLegacyDependencyItem(LegacyDependencySpec spec)
+    {
+        return new ModItem
+        {
+            Id = spec.Id,
+            Name = spec.DisplayName,
+            Version = spec.Version,
+            Author = spec.Key.Equals("amt", StringComparison.OrdinalIgnoreCase)
+                ? "Rundens / Advanced Mod Tools"
+                : "RUNDEN",
+            Description = "Автоматично встановлювана бібліотека-залежність для класичних модів 2023 Legacy.",
+            Category = "Modding Library / Dependency",
+            DownloadUrl = spec.DownloadUrl,
+            FallbackUrl = spec.FallbackUrl,
+            SourceUrl = spec.FallbackUrl,
+            FileName = spec.FileNames.Last(),
+            InstallPath = string.Empty,
+            InstallMode = "ModsFolder",
+            SupportedGameVersion = AppConfig.LegacyBuild,
+            Compatibility = AppConfig.LegacyBuild,
+            IsVerifiedCompatibility = false,
+            CanInstall = true
+        };
+    }
+
+    public async Task DownloadModAsync(ModItem mod, string modsPath, string gamePath, CancellationToken ct = default, bool allowLegacy = false, bool ensureLegacyLoaders = true, string? targetGameVersion = null, bool ensureLegacyDependencies = true)
     {
         if (string.IsNullOrWhiteSpace(mod.DownloadUrl) &&
             TryGetGitHubRepository(mod.SourceUrl, mod.Id) is null)
@@ -3416,7 +3717,31 @@ public sealed class ModService
                 mod.IsEnabled = true;
                 mod.DownloadProgress = 100;
                 mod.HasKnownDownloadSize = true;
-                mod.DownloadStatus = mod.Language == "EN" ? "Completed" : "Завершено";
+
+                var legacyDependencyTarget =
+                    AppConfig.IsLegacyGameVersion(installedBranch) ||
+                    AppConfig.IsLegacyGameVersion(targetGameVersion) ||
+                    IsCatalogForcedLegacyMod(mod);
+
+                if (legacyDependencyTarget && ensureLegacyDependencies)
+                {
+                    var installedDependencies = await EnsureLegacyDependenciesAsync(
+                        new[] { mod },
+                        gamePath,
+                        modsPath,
+                        targetGameVersion ?? installedBranch ?? AppConfig.LegacyBuild,
+                        ct);
+
+                    mod.DownloadStatus = installedDependencies.Count > 0
+                        ? (mod.Language == "EN"
+                            ? "Completed • dependencies repaired"
+                            : "Завершено • залежності встановлено")
+                        : (mod.Language == "EN" ? "Completed" : "Завершено");
+                }
+                else
+                {
+                    mod.DownloadStatus = mod.Language == "EN" ? "Completed" : "Завершено";
+                }
             }
             finally { try { File.Delete(temp); } catch { } }
         }
@@ -5343,6 +5668,34 @@ public sealed class ModService
         {
             try
             {
+                using var dependencyPreparationTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                dependencyPreparationTimeout.CancelAfter(TimeSpan.FromSeconds(45));
+
+                await EnsureLegacyDependenciesAsync(
+                    availableMods ?? Array.Empty<ModItem>(),
+                    gamePath,
+                    ResolveModsPath(gamePath),
+                    installedGameBranch,
+                    dependencyPreparationTimeout.Token);
+
+                if (!string.IsNullOrWhiteSpace(LastDependencyPreparationWarning))
+                    LastLoaderPreparationWarning = LastDependencyPreparationWarning;
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                LastLoaderPreparationWarning =
+                    "Автоматичне встановлення залежностей перевищило ліміт часу. Гру буде запущено.";
+                Trace.TraceWarning("HorizonLoader: legacy dependency repair timed out; continuing game launch.");
+            }
+            catch (Exception ex)
+            {
+                LastLoaderPreparationWarning =
+                    "Не вдалося автоматично підготувати залежності модів (" + ex.Message + "). Гру буде запущено.";
+                Trace.TraceWarning("HorizonLoader: non-fatal Legacy dependency preparation error: " + ex);
+            }
+
+            try
+            {
                 using var loaderPreparationTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 loaderPreparationTimeout.CancelAfter(TimeSpan.FromSeconds(45));
 
@@ -5354,9 +5707,11 @@ public sealed class ModService
             }
             catch (Exception ex)
             {
-                // A loader/network preparation error is non-fatal for game launch.
-                LastLoaderPreparationWarning =
+                var warning =
                     "Не вдалося підготувати мод-завантажувачі (" + ex.Message + "). Гру буде запущено.";
+                LastLoaderPreparationWarning = string.IsNullOrWhiteSpace(LastLoaderPreparationWarning)
+                    ? warning
+                    : LastLoaderPreparationWarning + " " + warning;
                 Trace.TraceWarning("HorizonLoader: non-fatal Legacy loader preparation error: " + ex);
             }
         }
