@@ -70,6 +70,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             applySettings: true);
         HorizonRenderScaler.Ensure();
         _horizonOnlineModule = HorizonOnlineModule.Ensure(message => Logger.LogInfo("HorizonOnline: " + message));
+        HorizonLegacyBugfixes.Ensure(message => Logger.LogInfo("2023 Legacy Bugfixes: " + message));
         _host = new GameObject("HorizonCoreHost")
         {
             hideFlags = HideFlags.None

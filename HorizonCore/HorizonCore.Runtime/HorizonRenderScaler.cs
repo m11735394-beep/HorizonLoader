@@ -54,14 +54,30 @@ public sealed class HorizonRenderScaler : MonoBehaviour
     public int RenderHeight =>
         IsActive ? _renderTexture!.height : Screen.height;
 
-    public string ResolutionText =>
-        string.Format(
-            System.Globalization.CultureInfo.InvariantCulture,
-            "Рендер: {0}x{1} -> {2}x{3}",
-            RenderWidth,
-            RenderHeight,
-            Screen.width,
-            Screen.height);
+    public string ResolutionText
+    {
+        get
+        {
+            if (_percent >= NativePercent)
+            {
+                return string.Format(
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    "Рендер: {0}x{1} (Нативний)",
+                    Screen.width,
+                    Screen.height);
+            }
+
+            return IsActive
+                ? string.Format(
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    "Рендер: {0}x{1} -> {2}x{3}",
+                    RenderWidth,
+                    RenderHeight,
+                    Screen.width,
+                    Screen.height)
+                : "Рендер: камера не знайдена";
+        }
+    }
 
     public static HorizonRenderScaler Ensure()
     {
@@ -194,9 +210,10 @@ public sealed class HorizonRenderScaler : MonoBehaviour
             return;
         }
 
-        var targetCamera = Camera.main;
+        var targetCamera = FindGameCamera();
         if (!IsUsableCamera(targetCamera))
         {
+            RestoreCameraState();
             ReleaseRenderTexture();
             _camera = null;
             _lastAppliedPercent = -1;
@@ -458,6 +475,35 @@ public sealed class HorizonRenderScaler : MonoBehaviour
         }
 
         Graphics.Blit(source, finalDestination);
+    }
+
+    private Camera? FindGameCamera()
+    {
+        Camera? selected = null;
+        foreach (var candidate in Camera.allCameras)
+        {
+            if (!IsUsableCamera(candidate) ||
+                candidate.targetTexture != null ||
+                IsMirrorOrRearViewCamera(candidate))
+                continue;
+
+            if (selected == null || candidate.depth > selected.depth)
+                selected = candidate;
+        }
+
+        return selected;
+    }
+
+    private static bool IsMirrorOrRearViewCamera(Camera camera)
+    {
+        var descriptor = camera.name + " " + camera.gameObject.name;
+        for (var parent = camera.transform.parent; parent != null; parent = parent.parent)
+            descriptor += " " + parent.name;
+
+        return descriptor.IndexOf("mirror", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               descriptor.IndexOf("rearview", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               descriptor.IndexOf("rear_view", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               descriptor.IndexOf("reflection", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     private bool IsUsableCamera(Camera? camera)
