@@ -537,7 +537,8 @@ public sealed class HorizonOnlineModule : MonoBehaviour
 
     private static string SetJsonProperty(string json, string name, string value)
     {
-        var pattern = "(\\"" + Regex.Escape(name) + "\\"\\s*:\\s*)(true|false)";
+        var propertyName = Regex.Escape("\"" + name + "\"");
+        var pattern = "(" + propertyName + "\\s*:\\s*)(true|false)";
         if (Regex.IsMatch(json, pattern, RegexOptions.IgnoreCase))
         {
             return Regex.Replace(
@@ -553,7 +554,8 @@ public sealed class HorizonOnlineModule : MonoBehaviour
     private static string SetJsonStringProperty(string json, string name, string value)
     {
         var escaped = value.Replace("\\", "\\\\").Replace("\"", "\\\"");
-        var pattern = "(\\"" + Regex.Escape(name) + "\\"\\s*:\\s*)\"[^\"]*\"";
+        var propertyName = Regex.Escape("\"" + name + "\"");
+        var pattern = "(" + propertyName + "\\s*:\\s*)\"[^\"]*\"";
         if (Regex.IsMatch(json, pattern, RegexOptions.IgnoreCase))
         {
             return Regex.Replace(
