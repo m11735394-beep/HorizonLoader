@@ -497,14 +497,14 @@ public sealed class HorizonOnlineModule : MonoBehaviour
             var json = File.ReadAllText(path);
             var enabledMatch = Regex.Match(
                 json,
-                ""HorizonOnlineEnabled"\\s*:\\s*(true|false)",
+                "\"HorizonOnlineEnabled\"\\s*:\\s*(true|false)",
                 RegexOptions.IgnoreCase);
             if (enabledMatch.Success)
                 Enabled = bool.Parse(enabledMatch.Groups[1].Value);
 
             var modeMatch = Regex.Match(
                 json,
-                ""HorizonOnlineSmoothing"\\s*:\\s*"([^"]+)"",
+                "\"HorizonOnlineSmoothing\"\\s*:\\s*\"([^\"]+)\"",
                 RegexOptions.IgnoreCase);
             if (modeMatch.Success)
                 SmoothingMode = ParseSmoothingMode(modeMatch.Groups[1].Value);
@@ -537,7 +537,7 @@ public sealed class HorizonOnlineModule : MonoBehaviour
 
     private static string SetJsonProperty(string json, string name, string value)
     {
-        var pattern = "("" + Regex.Escape(name) + ""\\s*:\\s*)(true|false)";
+        var pattern = "(\\"" + Regex.Escape(name) + "\\"\\s*:\\s*)(true|false)";
         if (Regex.IsMatch(json, pattern, RegexOptions.IgnoreCase))
         {
             return Regex.Replace(
@@ -547,40 +547,27 @@ public sealed class HorizonOnlineModule : MonoBehaviour
                 RegexOptions.IgnoreCase);
         }
 
-        return InsertJsonProperty(json, """ + name + "":" + value);
+        return InsertJsonProperty(json, "\"" + name + "\":" + value);
     }
 
     private static string SetJsonStringProperty(string json, string name, string value)
     {
-        var escaped = value.Replace("\\", "\\\\").Replace(""", "\\"");
-        var pattern = "("" + Regex.Escape(name) + ""\\s*:\\s*)"[^"]*"";
+        var escaped = value.Replace("\\", "\\\\").Replace("\"", "\\\"");
+        var pattern = "(\\"" + Regex.Escape(name) + "\\"\\s*:\\s*)\"[^\"]*\"";
         if (Regex.IsMatch(json, pattern, RegexOptions.IgnoreCase))
         {
             return Regex.Replace(
                 json,
                 pattern,
-                match => match.Groups[1].Value + """ + escaped + """,
+                match => match.Groups[1].Value + "\"" + escaped + "\"",
                 RegexOptions.IgnoreCase);
         }
 
-        return InsertJsonProperty(json, """ + name + "":"" + escaped + """);
+        return InsertJsonProperty(json, "\"" + name + "\":\"" + escaped + "\"");
     }
 
     private static string InsertJsonProperty(string json, string property)
     {
-        var closingBrace = json.LastIndexOf('}');
-        if (closingBrace < 0)
-            return "{" + property + "}";
-
-        var before = json.Substring(0, closingBrace);
-        var openingBrace = before.IndexOf('{');
-        var hasProperties = openingBrace >= 0 &&
-            before.Substring(openingBrace + 1).Trim().Length > 0;
-
-        return before + (hasProperties ? "," : string.Empty) + property +
-            json.Substring(closingBrace);
-    }
-
     private static HorizonOnlineSmoothingMode ParseSmoothingMode(string? value)
     {
         return value?.Trim() switch
