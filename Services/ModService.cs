@@ -5594,10 +5594,11 @@ public sealed class ModService
             progress?.Report(new LauncherUpdateProgress(98, "Finalizing update package..."));
 
             if (!File.Exists(Path.Combine(stagingDirectory, "HorizonLoader.exe")) ||
-                !File.Exists(Path.Combine(stagingDirectory, "HorizonInGameMenu.dll")))
+                !File.Exists(Path.Combine(stagingDirectory, "HorizonInGameMenu.dll")) ||
+                !File.Exists(Path.Combine(stagingDirectory, "HorizonCore", "HorizonCore.Runtime.dll")))
             {
                 throw new InvalidDataException(
-                    "The release ZIP is incomplete: HorizonLoader.exe or HorizonInGameMenu.dll is missing.");
+                    "The release ZIP is incomplete: HorizonLoader.exe, HorizonInGameMenu.dll or HorizonCore/HorizonCore.Runtime.dll is missing.");
             }
 
             progress?.Report(new LauncherUpdateProgress(100, "Update staged successfully."));
@@ -5750,37 +5751,31 @@ public sealed class ModService
             }
         }
 
-        // HorizonCore owns the Doorstop entrypoint and then delegates to the BepInEx 5 backend.
-        // It is deployed before the companion overlay so both the custom engine and legacy runner
-        // are ready before Unity finishes scene initialization.
+        // Every Play action refreshes the current HorizonCore runtime before
+        // starting the game. The companion overlay is refreshed in the same phase.
+        // Deployment failures are fatal here so an older DLL can never be launched
+        // against a newer companion (or vice versa).
         if (hasGameDirectory && HasBepInExInstallation(gamePath))
         {
             try
             {
                 await DeployHorizonCoreAsync(gamePath, ct);
-            }
-            catch (Exception ex)
-            {
-                var coreWarning = "Не вдалося розгорнути HorizonCore Engine: " + ex.Message;
-                LastLoaderPreparationWarning = string.IsNullOrWhiteSpace(LastLoaderPreparationWarning)
-                    ? coreWarning
-                    : LastLoaderPreparationWarning + " " + coreWarning;
-                Trace.TraceWarning("HorizonLoader: HorizonCore deployment failed; continuing launch with the existing compatible runtime path. " + ex);
-            }
-        }
 
-        // Deploy the in-game menu only when the complete BepInEx runtime is present.
-        if (hasGameDirectory && enableInGameMenu &&
-            HasBepInExInstallation(gamePath))
-        {
-            try { await InstallCompanionAsync(gamePath, ct); }
+                if (enableInGameMenu)
+                    await InstallCompanionAsync(gamePath, ct);
+
+                VerifyHorizonLaunchDeployment(gamePath, enableInGameMenu);
+            }
             catch (Exception ex)
             {
-                var overlayWarning = "Не вдалося оновити ігровий оверлей: " + ex.Message;
-                LastLoaderPreparationWarning = string.IsNullOrWhiteSpace(LastLoaderPreparationWarning)
-                    ? overlayWarning
-                    : LastLoaderPreparationWarning + " " + overlayWarning;
-                Trace.TraceWarning("HorizonLoader: overlay companion install failed; continuing game launch. " + ex);
+                LastLoaderPreparationWarning =
+                    "Не вдалося гарантовано оновити HorizonCore Runtime/ігровий оверлей: " + ex.Message;
+                Trace.TraceError(
+                    "HorizonLoader: launch asset deployment failed; game launch aborted. " + ex);
+
+                throw new InvalidOperationException(
+                    "Перед запуском гри DLL HorizonCore.Runtime та HorizonInGameMenu мають бути оновлені успішно.",
+                    ex);
             }
         }
 
@@ -6956,6 +6951,75 @@ public sealed class ModService
             ct);
         await DeployHorizonCoreAsync(gamePath, ct);
         EnsureBepInExConfiguration(gamePath);
+    }
+
+    private static void VerifyHorizonLaunchDeployment(string gamePath, bool requireCompanion)
+    {
+        var runtimeSource = Path.Combine(
+            AppContext.BaseDirectory,
+            "HorizonCore",
+            "HorizonCore.Runtime",
+            "HorizonCore.Runtime.dll");
+
+        if (!File.Exists(runtimeSource))
+        {
+            var flatRuntime = Path.Combine(AppContext.BaseDirectory, "HorizonCore.Runtime.dll");
+            if (File.Exists(flatRuntime))
+                runtimeSource = flatRuntime;
+        }
+
+        var runtimeTarget = Path.Combine(
+            gamePath,
+            "HorizonCore",
+            "HorizonCore.Runtime.dll");
+
+        VerifyExactFile(runtimeSource, runtimeTarget, "HorizonCore.Runtime.dll");
+
+        if (!requireCompanion)
+            return;
+
+        var companionSource = Path.Combine(AppContext.BaseDirectory, "HorizonInGameMenu.dll");
+        var companionTarget = Path.Combine(
+            gamePath,
+            "BepInEx",
+            "plugins",
+            "HorizonLoader",
+            "HorizonInGameMenu.dll");
+
+        VerifyExactFile(companionSource, companionTarget, "HorizonInGameMenu.dll");
+    }
+
+    private static void VerifyExactFile(string source, string destination, string displayName)
+    {
+        if (!File.Exists(source))
+            throw new FileNotFoundException(displayName + " source is missing.", source);
+        if (!File.Exists(destination))
+            throw new FileNotFoundException(displayName + " was not deployed.", destination);
+
+        var sourceInfo = new FileInfo(source);
+        var destinationInfo = new FileInfo(destination);
+        if (sourceInfo.Length != destinationInfo.Length)
+        {
+            throw new InvalidDataException(
+                displayName + " size mismatch after deployment. Source=" +
+                sourceInfo.Length + ", destination=" + destinationInfo.Length + ".");
+        }
+
+        byte[] sourceHash;
+        byte[] destinationHash;
+        using (var sha256 = SHA256.Create())
+        using (var sourceStream = File.OpenRead(source))
+            sourceHash = sha256.ComputeHash(sourceStream);
+
+        using (var sha256 = SHA256.Create())
+        using (var destinationStream = File.OpenRead(destination))
+            destinationHash = sha256.ComputeHash(destinationStream);
+
+        if (!sourceHash.AsSpan().SequenceEqual(destinationHash))
+        {
+            throw new InvalidDataException(
+                displayName + " checksum mismatch after deployment.");
+        }
     }
 
     public async Task DeployHorizonCoreAsync(string gamePath, CancellationToken ct = default)

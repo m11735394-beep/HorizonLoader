@@ -82,6 +82,13 @@ public sealed class AppConfig : INotifyPropertyChanged
     private string _accentGradientColor1 = "#F59E0B";
     private string _accentGradientColor2 = "#EF4444";
     private bool _legacySupportEnabled;
+    private bool _legacyAntiFallThroughMapEnabled;
+    private bool _legacyAntiPartExplosionEnabled;
+    private bool _legacyFuelWeightCalculationEnabled;
+    private bool _legacyCustomRadioErrorGuardEnabled;
+    private bool _legacySteeringInputRecoveryEnabled;
+    private bool _legacyAntiCarStickEnabled;
+    private bool _legacyAntiTrailerWhipEnabled;
     private List<string> _dashboardTileOrder = new()
     {
         "GameStatus", "InstalledMods", "Catalog", "HorizonCore", "FpsBoost", "Updates"
@@ -284,6 +291,13 @@ public sealed class AppConfig : INotifyPropertyChanged
     public bool TileDashboardMode { get => _tileDashboardMode; set => Set(ref _tileDashboardMode, value); }
     public bool LiveAnimatedBackground { get => _liveAnimatedBackground; set => Set(ref _liveAnimatedBackground, value); }
     public bool LegacySupportEnabled { get => _legacySupportEnabled; set => Set(ref _legacySupportEnabled, value); }
+    public bool LegacyAntiFallThroughMapEnabled { get => _legacyAntiFallThroughMapEnabled; set => Set(ref _legacyAntiFallThroughMapEnabled, value); }
+    public bool LegacyAntiPartExplosionEnabled { get => _legacyAntiPartExplosionEnabled; set => Set(ref _legacyAntiPartExplosionEnabled, value); }
+    public bool LegacyFuelWeightCalculationEnabled { get => _legacyFuelWeightCalculationEnabled; set => Set(ref _legacyFuelWeightCalculationEnabled, value); }
+    public bool LegacyCustomRadioErrorGuardEnabled { get => _legacyCustomRadioErrorGuardEnabled; set => Set(ref _legacyCustomRadioErrorGuardEnabled, value); }
+    public bool LegacySteeringInputRecoveryEnabled { get => _legacySteeringInputRecoveryEnabled; set => Set(ref _legacySteeringInputRecoveryEnabled, value); }
+    public bool LegacyAntiCarStickEnabled { get => _legacyAntiCarStickEnabled; set => Set(ref _legacyAntiCarStickEnabled, value); }
+    public bool LegacyAntiTrailerWhipEnabled { get => _legacyAntiTrailerWhipEnabled; set => Set(ref _legacyAntiTrailerWhipEnabled, value); }
     public List<string> DashboardTileOrder
     {
         get => _dashboardTileOrder;

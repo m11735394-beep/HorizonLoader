@@ -4799,7 +4799,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                 return Mathf.Max(viewportHeight, 700f);
 
             case OverlayTab.LegacyBugfixes:
-                return Mathf.Max(viewportHeight, 940f);
+                return Mathf.Max(viewportHeight, 820f);
 
             default:
                 return viewportHeight;
@@ -5642,53 +5642,46 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             _mutedStyle);
         GUILayout.Space(8f);
 
-        var status = _cachedLegacyBugfixesStatus;
-        if (status == null)
-        {
-            GUILayout.BeginVertical(_cardStyle);
-            GUILayout.Label(
-                "HorizonCore Runtime ще не надав модуль фіксів. Перевірте, що HorizonCore.Runtime.dll встановлено разом із лаунчером.",
-                _mutedStyle);
-            GUILayout.EndVertical();
-        }
-        else
-        {
-            DrawLegacyBugfixToggle(
-                "Anti-Fall Through Map",
-                "AntiFallThroughMap",
-                "На завантаженні сцени короткочасно стабілізує локального гравця та найближче авто; при y < -50 повертає їх на останню безпечну позицію або шукає поверхню.",
-                status.AntiFallThroughMapEnabled);
-            DrawLegacyBugfixToggle(
-                "Anti-Part Explosion",
-                "AntiPartExplosion",
-                "Обмежує аномальну лінійну та кутову швидкість коліс, дверей, капота, радіатора й інших відомих деталей авто.",
-                status.AntiPartExplosionEnabled);
-            DrawLegacyBugfixToggle(
-                "Fuel Weight Calculation Fix",
-                "FuelWeightCalculation",
-                "Запам'ятовує нормальну масу паливної ємності та відновлює її, якщо після переливання маса аномально падає приблизно до 1 кг.",
-                status.FuelWeightCalculationEnabled);
-            DrawLegacyBugfixToggle(
-                "Custom Radio Error Guard",
-                "CustomRadioErrorGuard",
-                "Виявляє помилки користувацького радіо та ізолює відповідний AudioSource, щоб не повторювати помилковий аудіовиклик.",
-                status.CustomRadioErrorGuardEnabled);
-            DrawLegacyBugfixToggle(
-                "Steering / Input Lock Recovery",
-                "SteeringInputRecovery",
-                "За ввімкненого режиму автоматично скидає виявлені прапорці блокування; кнопку нижче можна натиснути вручну.",
-                status.SteeringInputRecoveryEnabled);
-            DrawLegacyBugfixToggle(
-                "Anti-Car Stick",
-                "AntiCarStick",
-                "Після 0,5 с повільного контакту двох авто застосовує малий імпульс розчеплення вздовж лінії між центрами мас.",
-                status.AntiCarStickEnabled);
-            DrawLegacyBugfixToggle(
-                "Anti-Trailer Whip",
-                "AntiTrailerWhip",
-                "На високій швидкості приглушує бічну швидкість причепа відносно з'єднаного тягача.",
-                status.AntiTrailerWhipEnabled);
-        }
+        // Always render all seven controls from config.json. Runtime reflection is
+        // only an optional action bridge and must never suppress the UI.
+        var status = _cachedLegacyBugfixesStatus ??
+                     HorizonLegacyBugfixesStatus.Disabled;
+
+        DrawLegacyBugfixToggle(
+            "Anti-Fall Through Map",
+            "AntiFallThroughMap",
+            "На завантаженні сцени короткочасно стабілізує локального гравця та найближче авто; при y < -50 повертає їх на останню безпечну позицію або шукає поверхню.",
+            status.AntiFallThroughMapEnabled);
+        DrawLegacyBugfixToggle(
+            "Anti-Part Explosion",
+            "AntiPartExplosion",
+            "Обмежує аномальну лінійну та кутову швидкість коліс, дверей, капота, радіатора й інших відомих деталей авто.",
+            status.AntiPartExplosionEnabled);
+        DrawLegacyBugfixToggle(
+            "Fuel Weight Calculation Fix",
+            "FuelWeightCalculation",
+            "Запам'ятовує нормальну масу паливної ємності та відновлює її, якщо після переливання маса аномально падає приблизно до 1 кг.",
+            status.FuelWeightCalculationEnabled);
+        DrawLegacyBugfixToggle(
+            "Custom Radio Error Guard",
+            "CustomRadioErrorGuard",
+            "Виявляє помилки користувацького радіо та ізолює відповідний AudioSource, щоб не повторювати помилковий аудіовиклик.",
+            status.CustomRadioErrorGuardEnabled);
+        DrawLegacyBugfixToggle(
+            "Steering / Input Lock Recovery",
+            "SteeringInputRecovery",
+            "За ввімкненого режиму автоматично скидає виявлені прапорці блокування; кнопку нижче можна натиснути вручну.",
+            status.SteeringInputRecoveryEnabled);
+        DrawLegacyBugfixToggle(
+            "Anti-Car Stick",
+            "AntiCarStick",
+            "Після 0,5 с повільного контакту двох авто застосовує малий імпульс розчеплення вздовж лінії між центрами мас.",
+            status.AntiCarStickEnabled);
+        DrawLegacyBugfixToggle(
+            "Anti-Trailer Whip",
+            "AntiTrailerWhip",
+            "На високій швидкості приглушує бічну швидкість причепа відносно з'єднаного тягача.",
+            status.AntiTrailerWhipEnabled);
 
         GUILayout.Space(8f);
         GUILayout.BeginHorizontal();
@@ -5698,12 +5691,6 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             _legacyBugfixes?.SeparateNearbyVehicles();
         GUILayout.EndHorizontal();
 
-        GUILayout.Space(6f);
-        GUILayout.BeginVertical(_cardStyle);
-        GUILayout.Label(
-            "Захисні перевірки працюють за компонентами й назвами об'єктів, тому їхня точність залежить від структури конкретної збірки гри. Налаштування зберігаються в config.json окремо для кожного фікса.",
-            _mutedStyle);
-        GUILayout.EndVertical();
         GUILayout.EndArea();
     }
 
