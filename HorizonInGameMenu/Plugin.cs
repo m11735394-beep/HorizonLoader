@@ -79,8 +79,8 @@ public sealed class Plugin : BaseUnityPlugin
 public sealed class HorizonOverlayBehaviour : MonoBehaviour
 {
     private const int WindowId = 73194;
-    private const float WindowWidth = 760f;
-    private const float WindowHeight = 520f;
+    private const float WindowTextureWidth = 760f;
+    private const float WindowTextureHeight = 520f;
     private const long MaxDownloadBytes = 512L * 1024L * 1024L;
     private const string RemoteCatalogUrl = "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/catalog.json";
 
@@ -94,10 +94,15 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private static readonly Color YellowColor = new Color(0.98f, 0.78f, 0.22f, 1f);
     private static readonly Color RedColor = new Color(0.96f, 0.30f, 0.27f, 1f);
     private static readonly Color BorderColor = new Color(0.16f, 0.19f, 0.25f, 1f);
+    private static readonly string[] FrameRateOptions = { "Без обмежень", "60 FPS", "120 FPS", "144 FPS" };
+    private static readonly string[] HorizonOnlineLabels = { "Вимкнено", "М'яке", "Середнє", "Агресивне" };
+    private static readonly string[] HorizonOnlineModes = { "Disabled", "Soft", "Medium", "Aggressive" };
 
     private readonly HttpClient _http = CreateHttpClient();
     private readonly List<ModEntry> _mods = new List<ModEntry>();
+    private readonly List<ModEntry> _filteredMods = new List<ModEntry>();
     private readonly List<CatalogItem> _catalog = new List<CatalogItem>();
+    private readonly List<CatalogItem> _filteredCatalog = new List<CatalogItem>();
     private readonly Queue<PluginStatusToast> _pendingPluginToasts = new Queue<PluginStatusToast>();
     private readonly List<PluginStatusToast> _activePluginToasts = new List<PluginStatusToast>();
     private readonly List<string> _capturedPluginErrors = new List<string>();
@@ -120,17 +125,31 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private bool _isOpen;
     private bool _wasCursorVisible;
     private CursorLockMode _prevLockState;
-    private bool _windowPositionInitialized;
     private int _lastToggleFrame = -1;
+    private float _nextOverlaySnapshotAt;
+    private float _nextOverlayTextRefreshAt;
+    private float _nextOverlayClockRefreshAt;
+    private float _contentViewportHeight;
+    private bool _renderScaleSliderDragging;
+    private int _renderScaleSliderValue = 100;
+    private string _filteredModQuery = "\0";
+    private string _filteredCatalogQuery = "\0";
+    private string _cachedClockText = "--:--";
+    private string _cachedSessionText = "Сесія 00m";
+    private string _cachedTelemetryText = "FPS -- • -- ms • RAM --";
+    private string _cachedRenderScaleText = "Масштаб: 100% • Рендер: native";
+    private string _cachedRenderResolutionText = "Рендер: недоступно";
+    private HorizonOnlineStatus? _cachedOnlineStatus;
+    private bool _cachedPresenceConfigured;
+    private bool _cachedPresenceOnline;
+    private int _cachedPresenceCount;
+    private int _cachedInGameCount;
 
     private OverlayTab _tab = OverlayTab.MyMods;
     private Rect _window;
     private string _modSearch = string.Empty;
     private string _catalogSearch = string.Empty;
-    private Vector2 _scrollPos;
-    private Vector2 _catalogScrollPos;
-    private Vector2 _performanceScrollPos;
-    private Vector2 _onlineScrollPos = Vector2.zero;
+    private Vector2 _contentScrollPos;
     private string _notes = string.Empty;
     private string _lastPersistedNotes = string.Empty;
     private string _operationMessage = string.Empty;
@@ -223,7 +242,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private GUIStyle? _bodyStyle;
     private GUIStyle? _mutedStyle;
     private GUIStyle? _statusStyle;
+    private GUIStyle? _errorStyle;
     private GUIStyle? _closeStyle;
+    private GUIContent? _footerStatusContent;
 
     private enum OverlayTab
     {
@@ -3804,7 +3825,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         _modFailureDetails[key] = detail;
         foreach (var mod in _mods)
         {
-            if (string.Equals(GetModStatusKey(mod.Name), key, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(mod.StatusKey, key, StringComparison.OrdinalIgnoreCase))
                 mod.FailureDetail = detail;
         }
     }
@@ -3922,7 +3943,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     {
         if (Time.unscaledTime < _nextCoreProgressPollAt)
             return;
-        _nextCoreProgressPollAt = Time.unscaledTime + 0.2f;
+        _nextCoreProgressPollAt = Time.unscaledTime + 0.5f;
 
         var gameRoot = Directory.GetParent(Application.dataPath)?.FullName;
         if (string.IsNullOrWhiteSpace(gameRoot))
@@ -3993,7 +4014,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     {
         if (Time.unscaledTime < _nextCoreStatusPollAt)
             return;
-        _nextCoreStatusPollAt = Time.unscaledTime + 0.75f;
+        _nextCoreStatusPollAt = Time.unscaledTime + 1.0f;
 
         var gameRoot = Directory.GetParent(Application.dataPath)?.FullName;
         if (string.IsNullOrWhiteSpace(gameRoot))
@@ -4184,8 +4205,6 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             return;
         }
 
-        _horizonOnline?.Refresh();
-
         var delta = Time.unscaledDeltaTime;
         if (delta > 0.0001f)
         {
@@ -4193,6 +4212,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             _fps = Mathf.Lerp(_fps, instantFps, 1f - Mathf.Exp(-delta * 6f));
             _sessionSeconds += delta;
         }
+
+        RefreshOverlayCaches();
 
         if (!_pluginStatusCheckStarted && Time.unscaledTime >= _statusFallbackAt)
             StartPluginStatusCheck();
@@ -4207,6 +4228,84 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
         if (Input.GetKeyDown(KeyCode.Escape))
             SetOverlayVisible(false);
+    }
+
+    private void RefreshOverlayCaches()
+    {
+        var now = Time.unscaledTime;
+        if (now >= _nextOverlaySnapshotAt)
+        {
+            _nextOverlaySnapshotAt = now + 0.75f;
+            _horizonOnline?.Refresh();
+            _cachedOnlineStatus = _horizonOnline?.Status;
+            _cachedPresenceConfigured = _onlinePresence?.IsConfigured ?? false;
+            _cachedPresenceOnline = _onlinePresence?.LastHeartbeatSucceeded ?? false;
+            _cachedPresenceCount = _onlinePresence?.OnlineCount ?? 0;
+            _cachedInGameCount = _onlinePresence?.InGameCount ?? 0;
+
+            _renderScaler ??= HorizonRenderScaler.Ensure();
+            if (_renderScaler != null)
+            {
+                _cachedRenderScalePercent = _renderScaler.Percent;
+                _cachedRenderResolutionText = _renderScaler.ResolutionText;
+                _renderScaleSliderValue = _cachedRenderScalePercent;
+            }
+
+            _cachedRenderScaleText = string.Format(
+                CultureInfo.InvariantCulture,
+                "Масштаб: {0}% • {1}",
+                _cachedRenderScalePercent,
+                _cachedRenderResolutionText);
+        }
+
+        if (now >= _nextOverlayTextRefreshAt)
+        {
+            _nextOverlayTextRefreshAt = now + 0.5f;
+            var fps = _optimizer?.FramesPerSecond ?? _fps;
+            var frameMs = _optimizer?.FrameTimeMilliseconds ?? 0f;
+            var ramMb = _optimizer?.RamMegabytes ?? 0f;
+            var ram = ramMb >= 1024f
+                ? (ramMb / 1024f).ToString("0.0", CultureInfo.InvariantCulture) + " GB"
+                : ramMb.ToString("0", CultureInfo.InvariantCulture) + " MB";
+
+            _cachedTelemetryText = string.Format(
+                CultureInfo.InvariantCulture,
+                "FPS {0:0} • {1:0.0} ms • RAM {2}",
+                fps,
+                frameMs,
+                ram);
+            if (_fpsStyle != null)
+                _fpsStyle.normal.textColor = GetFpsColor(Mathf.RoundToInt(fps));
+        }
+
+        if (now >= _nextOverlayClockRefreshAt)
+        {
+            _nextOverlayClockRefreshAt = now + 1f;
+            _cachedClockText = DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture);
+            var session = TimeSpan.FromSeconds(_sessionSeconds);
+            var sessionText = session.TotalHours >= 1
+                ? string.Format(CultureInfo.InvariantCulture, "{0}h {1:00}m", (int)session.TotalHours, session.Minutes)
+                : string.Format(CultureInfo.InvariantCulture, "{0:00}m", session.Minutes);
+            _cachedSessionText = "Сесія " + sessionText;
+        }
+    }
+
+    private void SetRenderScalePercent(int percent)
+    {
+        _renderScaler ??= HorizonRenderScaler.Ensure();
+        _renderScaler?.SetPercent(percent);
+        _cachedRenderScalePercent = Mathf.Clamp(percent, HorizonRenderScaler.MinimumPercent, HorizonRenderScaler.MaximumPercent);
+        _renderScaleSliderValue = _cachedRenderScalePercent;
+
+        if (_renderScaler != null)
+            _cachedRenderResolutionText = _renderScaler.ResolutionText;
+
+        _cachedRenderScaleText = string.Format(
+            CultureInfo.InvariantCulture,
+            "Масштаб: {0}% • {1}",
+            _cachedRenderScalePercent,
+            _cachedRenderResolutionText);
+        _nextOverlaySnapshotAt = Time.unscaledTime + 0.75f;
     }
 
     private void FixedUpdate()
@@ -4237,6 +4336,9 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         if (_isOpen)
         {
             EnsureWindowPosition();
+            _nextOverlaySnapshotAt = 0f;
+            _nextOverlayTextRefreshAt = 0f;
+            _nextOverlayClockRefreshAt = 0f;
             RefreshMods();
             _ = LoadCatalogInBackground(false);
         }
@@ -4265,23 +4367,20 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private void EnsureWindowPosition()
     {
-        var availableWidth = Mathf.Max(1f, Screen.width - 24f);
-        var availableHeight = Mathf.Max(1f, Screen.height - 24f);
+        var availableWidth = Mathf.Max(320f, Screen.width - 24f);
+        var availableHeight = Mathf.Max(240f, Screen.height - 24f);
+        var desiredWidth = Mathf.Clamp(Screen.width * 0.78f, 760f, 1180f);
+        var desiredHeight = Mathf.Clamp(Screen.height * 0.80f, 520f, 820f);
+        var width = Mathf.Min(availableWidth, desiredWidth);
+        var height = Mathf.Min(availableHeight, desiredHeight);
 
-        if (!_windowPositionInitialized)
-        {
-            _window = new Rect(
-                (Screen.width - Mathf.Min(WindowWidth, availableWidth)) / 2f,
-                (Screen.height - Mathf.Min(WindowHeight, availableHeight)) / 2f,
-                Mathf.Min(WindowWidth, availableWidth),
-                Mathf.Min(WindowHeight, availableHeight));
-            _windowPositionInitialized = true;
-        }
-
-        _window.width = Mathf.Min(WindowWidth, availableWidth);
-        _window.height = Mathf.Min(WindowHeight, availableHeight);
-        _window.x = Mathf.Clamp(_window.x, 0f, Mathf.Max(0f, Screen.width - _window.width));
-        _window.y = Mathf.Clamp(_window.y, 0f, Mathf.Max(0f, Screen.height - _window.height));
+        // Resolution changes are handled without preserving stale coordinates.
+        // Keeping the panel centered also gives every tab identical safe margins.
+        _window = new Rect(
+            (Screen.width - width) * 0.5f,
+            (Screen.height - height) * 0.5f,
+            width,
+            height);
     }
 
     private void OnGUI()
@@ -4380,13 +4479,15 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             {
                 // GUI.skin becomes available during IMGUI. Retry the native
                 // TLDLoader skin before each legacy OnGUI pass.
-                if (_tldLoaderLoaderType is not null && _tldLoaderGuiSkin is null)
-                    EnsureTldLoaderNativeGuiSkin();
-
-                // When our overlay is modal, do not let embedded legacy IMGUI
-                // execute after it and alter the same event/UI state.
+                // Legacy skin discovery can touch asset bundles and reflection.
+                // It is irrelevant while the modal Horizon overlay owns IMGUI.
                 if (!_isOpen)
+                {
+                    if (_tldLoaderLoaderType is not null && _tldLoaderGuiSkin is null)
+                        EnsureTldLoaderNativeGuiSkin();
+
                     OnGUIEmbeddedLegacyMods();
+                }
             }
             catch (Exception ex)
             {
@@ -4463,59 +4564,169 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         var panelRect = new Rect(0f, 0f, _window.width, _window.height);
         GUI.DrawTexture(panelRect, _panelBgTex!, ScaleMode.StretchToFill, false);
 
-        GUILayout.BeginVertical();
-        DrawStatusBar();
-        GUILayout.Space(8f);
-        DrawTabs();
-        GUILayout.Space(8f);
+        DrawHeader();
+        DrawSidebar();
 
-        // Fixed coordinates keep the tab content directly below the tab buttons.
         var contentRect = new Rect(
-            18f,
-            88f,
-            Mathf.Max(10f, _window.width - 36f),
-            Mathf.Max(10f, _window.height - 126f));
+            226f,
+            62f,
+            Mathf.Max(220f, _window.width - 244f),
+            Mathf.Max(180f, _window.height - 112f));
+        GUI.DrawTexture(contentRect, _cardTexture!, ScaleMode.StretchToFill, false);
 
-        GUILayout.BeginArea(contentRect);
+        GUI.BeginGroup(contentRect);
         try
         {
-            switch (_tab)
+            _contentViewportHeight = contentRect.height;
+            var contentWidth = Mathf.Max(180f, contentRect.width - 18f);
+            var virtualHeight = GetTabContentHeight(contentRect.height);
+
+            _contentScrollPos = GUILayout.BeginScrollView(
+                _contentScrollPos,
+                false,
+                true,
+                GUI.skin.horizontalScrollbar,
+                _wideVerticalScrollbarStyle!,
+                GUILayout.Width(contentRect.width),
+                GUILayout.Height(contentRect.height));
+
+            GUILayout.BeginVertical(
+                GUILayout.Width(contentWidth),
+                GUILayout.Height(virtualHeight));
+
+            try
             {
-                case OverlayTab.MyMods:
-                    try { DrawMyMods(contentRect.width, contentRect.height); }
-                    catch (Exception ex) { GUILayout.Label("Error: " + ex.Message, _statusStyle); }
-                    break;
+                switch (_tab)
+                {
+                    case OverlayTab.MyMods:
+                        DrawMyMods(contentWidth, virtualHeight);
+                        break;
 
-                case OverlayTab.Catalog:
-                    try { DrawCatalog(contentRect.width, contentRect.height); }
-                    catch (Exception ex) { GUILayout.Label("Error: " + ex.Message, _statusStyle); }
-                    break;
+                    case OverlayTab.Catalog:
+                        DrawCatalog(contentWidth, virtualHeight);
+                        break;
 
-                case OverlayTab.Optimization:
-                    try { DrawPerformance(contentRect.width, contentRect.height); }
-                    catch (Exception ex) { GUILayout.Label("Optimizer error: " + ex.Message, _statusStyle); }
-                    break;
+                    case OverlayTab.Optimization:
+                        DrawPerformance(contentWidth, virtualHeight);
+                        break;
 
-                case OverlayTab.HorizonOnline:
-                    try { DrawHorizonOnline(contentRect.width, contentRect.height); }
-                    catch (Exception ex) { GUILayout.Label("HorizonOnline error: " + ex.Message, _statusStyle); }
-                    break;
+                    case OverlayTab.HorizonOnline:
+                        DrawHorizonOnline(contentWidth, virtualHeight);
+                        break;
 
-                case OverlayTab.Notes:
-                    try { DrawNotes(contentRect.width, contentRect.height); }
-                    catch (Exception ex) { GUILayout.Label("Error: " + ex.Message, _statusStyle); }
-                    break;
+                    case OverlayTab.Notes:
+                        DrawNotes(contentWidth, virtualHeight);
+                        break;
+                }
             }
+            finally
+            {
+                GUILayout.EndVertical();
+            }
+
+            GUILayout.EndScrollView();
         }
         finally
         {
-            GUILayout.EndArea();
+            GUI.EndGroup();
         }
 
-        GUILayout.EndVertical();
         DrawOverlayFooter(panelRect);
+    }
 
-        GUI.DragWindow(new Rect(0f, 0f, _window.width, 48f));
+    private float GetTabContentHeight(float viewportHeight)
+    {
+        switch (_tab)
+        {
+            case OverlayTab.MyMods:
+            {
+                var contentHeight = 150f;
+                for (var i = 0; i < _filteredMods.Count; i++)
+                {
+                    var mod = _filteredMods[i];
+                    var expanded = mod.HasFailure &&
+                        string.Equals(_expandedModErrorKey, mod.StatusKey, StringComparison.OrdinalIgnoreCase);
+                    contentHeight += (mod.HasFailure ? (expanded ? 194f : 108f) : 60f) + 7f;
+                }
+                return Mathf.Max(viewportHeight, contentHeight);
+            }
+
+            case OverlayTab.Catalog:
+                return Mathf.Max(viewportHeight, 190f + (_filteredCatalog.Count * 142f));
+
+            case OverlayTab.Optimization:
+                return Mathf.Max(viewportHeight, 980f);
+
+            case OverlayTab.HorizonOnline:
+                return Mathf.Max(viewportHeight, 840f);
+
+            case OverlayTab.Notes:
+                return Mathf.Max(viewportHeight, 700f);
+
+            default:
+                return viewportHeight;
+        }
+    }
+
+    private void DrawHeader()
+    {
+        GUI.Label(new Rect(18f, 10f, 220f, 40f), "HORIZON OVERLAY", _logoStyle!);
+        GUI.Label(new Rect(_window.width - 420f, 14f, 60f, 30f), _cachedClockText, _clockStyle!);
+        GUI.Label(new Rect(_window.width - 350f, 14f, 100f, 30f), _cachedSessionText, _sessionStyle!);
+        GUI.Label(new Rect(_window.width - 242f, 14f, 190f, 30f), _cachedTelemetryText, _fpsStyle!);
+
+        if (GUI.Button(
+            new Rect(_window.width - 48f, 12f, 32f, 30f),
+            "✕",
+            _closeStyle!))
+        {
+            SetOverlayVisible(false);
+        }
+    }
+
+    private void DrawSidebar()
+    {
+        const float sidebarX = 16f;
+        const float sidebarY = 62f;
+        const float sidebarWidth = 198f;
+        var sidebarRect = new Rect(
+            sidebarX,
+            sidebarY,
+            sidebarWidth,
+            Mathf.Max(180f, _window.height - 112f));
+
+        GUI.DrawTexture(sidebarRect, _cardTexture!, ScaleMode.StretchToFill, false);
+        GUI.Label(
+            new Rect(sidebarX + 14f, sidebarY + 12f, sidebarWidth - 28f, 24f),
+            "НАВІГАЦІЯ",
+            _mutedStyle!);
+
+        var buttonX = sidebarX + 10f;
+        var buttonWidth = sidebarWidth - 20f;
+        var buttonY = sidebarY + 46f;
+        const float buttonHeight = 40f;
+        const float buttonGap = 8f;
+
+        DrawSidebarTab(new Rect(buttonX, buttonY, buttonWidth, buttonHeight), "Мої моди", OverlayTab.MyMods);
+        DrawSidebarTab(new Rect(buttonX, buttonY + (buttonHeight + buttonGap), buttonWidth, buttonHeight), "Каталог", OverlayTab.Catalog);
+        DrawSidebarTab(new Rect(buttonX, buttonY + 2f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "Оптимізація / FPS", OverlayTab.Optimization);
+        DrawSidebarTab(new Rect(buttonX, buttonY + 3f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "HorizonOnline", OverlayTab.HorizonOnline);
+        DrawSidebarTab(new Rect(buttonX, buttonY + 4f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "Нотатки", OverlayTab.Notes);
+    }
+
+    private void DrawSidebarTab(Rect rect, string title, OverlayTab tab)
+    {
+        if (GUI.Button(rect, title, _tab == tab ? _tabSelectedStyle! : _tabStyle!))
+        {
+            if (_tab != tab)
+            {
+                _tab = tab;
+                _contentScrollPos = Vector2.zero;
+            }
+
+            if (tab == OverlayTab.Catalog)
+                _ = LoadCatalogInBackground(false);
+        }
     }
 
     private void DrawOverlayFooter(Rect panelRect)
@@ -4542,9 +4753,10 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         var fullStatus = string.IsNullOrWhiteSpace(_operationMessage)
             ? "M — закрити оверлей"
             : _operationMessage;
-        var visibleStatus = FitStatusMessage(fullStatus, statusWidth);
+        _footerStatusContent!.text = fullStatus;
+        _footerStatusContent.tooltip = fullStatus;
 
-        GUI.Label(statusRect, new GUIContent(visibleStatus, fullStatus), _footerStatusStyle!);
+        GUI.Label(statusRect, _footerStatusContent, _footerStatusStyle!);
         GUI.Label(brandRect, "HorizonLoader", _mutedStyle!);
 
         if (GUI.Button(
@@ -4556,115 +4768,11 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         }
     }
 
-    private string FitStatusMessage(string message, float maxWidth)
-    {
-        if (string.IsNullOrEmpty(message))
-            return string.Empty;
-
-        var style = _footerStatusStyle!;
-        if (style.CalcSize(new GUIContent(message)).x <= maxWidth)
-            return message;
-
-        const string ellipsis = "...";
-        var low = 0;
-        var high = message.Length;
-
-        while (low < high)
-        {
-            var keepCount = (low + high + 1) / 2;
-            var keepLeft = (keepCount + 1) / 2;
-            var keepRight = keepCount / 2;
-            var candidate = message.Substring(0, keepLeft) + ellipsis +
-                (keepRight > 0 ? message.Substring(message.Length - keepRight, keepRight) : string.Empty);
-
-            if (style.CalcSize(new GUIContent(candidate)).x <= maxWidth)
-                low = keepCount;
-            else
-                high = keepCount - 1;
-        }
-
-        if (low <= 0)
-            return ellipsis;
-
-        var leftCount = (low + 1) / 2;
-        var rightCount = low / 2;
-        return message.Substring(0, leftCount) + ellipsis +
-            (rightCount > 0 ? message.Substring(message.Length - rightCount, rightCount) : string.Empty);
-    }
-
-    private void DrawStatusBar()
-    {
-        GUILayout.BeginHorizontal();
-        GUILayout.Label("HORIZON OVERLAY", _logoStyle, GUILayout.Width(235f));
-        GUILayout.FlexibleSpace();
-        GUILayout.Label(DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture), _clockStyle, GUILayout.Width(58f));
-
-        var session = TimeSpan.FromSeconds(_sessionSeconds);
-        var sessionText = session.TotalHours >= 1
-            ? string.Format(CultureInfo.InvariantCulture, "{0}h {1:00}m", (int)session.TotalHours, session.Minutes)
-            : string.Format(CultureInfo.InvariantCulture, "{0:00}m", session.Minutes);
-
-        GUILayout.Label("Сесія " + sessionText, _sessionStyle, GUILayout.Width(92f));
-
-        var currentFps = _optimizer?.FramesPerSecond ?? _fps;
-        var currentFrameTime = _optimizer?.FrameTimeMilliseconds ?? 0f;
-        var currentRamMb = _optimizer?.RamMegabytes ?? 0f;
-        var ramText = currentRamMb >= 1024f
-            ? (currentRamMb / 1024f).ToString("0.0", CultureInfo.InvariantCulture) + " GB"
-            : currentRamMb.ToString("0", CultureInfo.InvariantCulture) + " MB";
-        var fpsStyle = new GUIStyle(_fpsStyle!);
-        fpsStyle.normal.textColor = GetFpsColor(Mathf.RoundToInt(currentFps));
-        var telemetry = string.Format(
-            CultureInfo.InvariantCulture,
-            "FPS {0:0} • {1:0.0} ms • RAM {2}",
-            currentFps,
-            currentFrameTime,
-            ramText);
-        GUILayout.Label(telemetry, fpsStyle, GUILayout.Width(190f));
-
-        if (GUILayout.Button("✕", _closeStyle, GUILayout.Width(36f), GUILayout.Height(30f)))
-            SetOverlayVisible(false);
-
-        GUILayout.EndHorizontal();
-    }
-
     private static Color GetFpsColor(int fps)
     {
         if (fps >= 60) return GreenColor;
         if (fps >= 30) return YellowColor;
         return RedColor;
-    }
-
-    private void DrawTabs()
-    {
-        // Five tabs share the available width, including the live FPS optimizer and HorizonOnline.
-        var horizontalPadding = _cardStyle!.padding.left + _cardStyle.padding.right;
-        var innerWidth = Mathf.Max(1f, _window.width - horizontalPadding - 8f);
-        var tabWidth = innerWidth / 5f;
-        GUILayout.BeginHorizontal(_cardStyle, GUILayout.ExpandWidth(true));
-        if (DrawTab("Мої моди", OverlayTab.MyMods, tabWidth))
-            _tab = OverlayTab.MyMods;
-        if (DrawTab("Каталог (Встановити в грі)", OverlayTab.Catalog, tabWidth))
-        {
-            _tab = OverlayTab.Catalog;
-            _ = LoadCatalogInBackground(false);
-        }
-        if (DrawTab("Оптимізація / FPS", OverlayTab.Optimization, tabWidth))
-            _tab = OverlayTab.Optimization;
-        if (DrawTab("HorizonOnline", OverlayTab.HorizonOnline, tabWidth))
-            _tab = OverlayTab.HorizonOnline;
-        if (DrawTab("Нотатки", OverlayTab.Notes, tabWidth))
-            _tab = OverlayTab.Notes;
-        GUILayout.EndHorizontal();
-    }
-
-    private bool DrawTab(string title, OverlayTab tab, float width)
-    {
-        return GUILayout.Button(
-            title,
-            _tab == tab ? _tabSelectedStyle : _tabStyle,
-            GUILayout.Width(width),
-            GUILayout.Height(34f));
     }
 
     private void DrawMyMods(float width, float height)
@@ -4686,52 +4794,45 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.Space(5f);
         GUI.SetNextControlName("HorizonModSearch");
         var searchRect = GUILayoutUtility.GetRect(0f, 34f, GUILayout.ExpandWidth(true));
+        var previousSearch = _modSearch;
         _modSearch = GUI.TextField(searchRect, _modSearch, _inputStyle!);
         if (string.IsNullOrEmpty(_modSearch) &&
             GUI.GetNameOfFocusedControl() != "HorizonModSearch")
         {
             GUI.Label(searchRect, "Пошук модів...", _placeholderStyle!);
         }
+        if (!string.Equals(previousSearch, _modSearch, StringComparison.Ordinal) ||
+            !string.Equals(_filteredModQuery, _modSearch, StringComparison.Ordinal))
+            RebuildFilteredMods();
         GUILayout.Space(7f);
 
-        var filtered = _mods.Where(m =>
-            string.IsNullOrWhiteSpace(_modSearch) ||
-            m.Name.IndexOf(_modSearch, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
-
-        var scrollHeight = Mathf.Max(180f, height - 132f);
-        var listRect = GUILayoutUtility.GetRect(0f, scrollHeight, GUILayout.ExpandWidth(true));
-        if (Event.current.type == EventType.ScrollWheel && listRect.Contains(Event.current.mousePosition))
+        var filtered = _filteredMods;
+        var totalRowsHeight = 0f;
+        for (var i = 0; i < filtered.Count; i++)
         {
-            _scrollPos.y += Event.current.delta.y * 28f;
-            Event.current.Use();
+            var mod = filtered[i];
+            var expanded = mod.HasFailure &&
+                string.Equals(_expandedModErrorKey, mod.StatusKey, StringComparison.OrdinalIgnoreCase);
+            totalRowsHeight += (mod.HasFailure ? (expanded ? 194f : 108f) : 60f) + 7f;
         }
 
+        var listHeight = Mathf.Max(180f, totalRowsHeight + (filtered.Count == 0 ? 70f : 0f));
+        var listRect = GUILayoutUtility.GetRect(0f, listHeight, GUILayout.ExpandWidth(true));
         var contentWidth = Mathf.Max(10f, listRect.width - 20f);
-        var totalRowsHeight = filtered.Sum(mod =>
-        {
-            var expanded = mod.HasFailure &&
-                           string.Equals(_expandedModErrorKey, GetModStatusKey(mod.Name), StringComparison.OrdinalIgnoreCase);
-            return (mod.HasFailure ? (expanded ? 194f : 108f) : 60f) + 7f;
-        });
-        var totalHeight = Mathf.Max(scrollHeight, totalRowsHeight + (filtered.Count == 0 ? 70f : 0f));
-
-        _scrollPos = GUI.BeginScrollView(
-            listRect,
-            _scrollPos,
-            new Rect(0f, 0f, contentWidth, totalHeight),
-            false,
-            true,
-            GUI.skin.horizontalScrollbar,
-            _wideVerticalScrollbarStyle!);
+        var visibleListTop = Mathf.Max(0f, _contentScrollPos.y - listRect.y);
+        var visibleListBottom = visibleListTop + _contentViewportHeight + 120f;
 
         var y = 0f;
         foreach (var mod in filtered)
         {
-            var modKey = GetModStatusKey(mod.Name);
+            var modKey = mod.StatusKey;
             var expanded = mod.HasFailure &&
                            string.Equals(_expandedModErrorKey, modKey, StringComparison.OrdinalIgnoreCase);
             var cardHeight = mod.HasFailure ? (expanded ? 194f : 108f) : 60f;
-            var cardRect = new Rect(0f, y, contentWidth, cardHeight);
+            var rowTop = y;
+            var cardRect = new Rect(0f, listRect.y + y, contentWidth, cardHeight);
+            if (rowTop + cardHeight >= visibleListTop && rowTop <= visibleListBottom)
+            {
             GUI.DrawTexture(cardRect, _cardTexture!, ScaleMode.StretchToFill, false);
 
             var previousColor = GUI.color;
@@ -4748,25 +4849,24 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
             GUI.color = mod.HasFailure ? RedColor : previousColor;
             GUI.Label(
-                new Rect(12f, y + 8f, nameWidth, 32f),
+                new Rect(12f, listRect.y + y + 8f, nameWidth, 32f),
                 mod.Name,
                 _bodyStyle!);
 
             GUI.color = previousColor;
-            var fileName = string.IsNullOrWhiteSpace(mod.Path) ? string.Empty : Path.GetFileName(mod.Path);
             GUI.Label(
-                new Rect(12f + nameWidth + 8f, y + 8f, centerWidth, 34f),
-                fileName,
+                new Rect(12f + nameWidth + 8f, listRect.y + y + 8f, centerWidth, 34f),
+                mod.FileName,
                 _mutedStyle!);
 
             GUI.color = mod.HasFailure ? RedColor : previousColor;
             GUI.Label(
-                new Rect(contentWidth - buttonWidth - statusWidth - 10f, y + 8f, statusWidth, 34f),
+                new Rect(contentWidth - buttonWidth - statusWidth - 10f, listRect.y + y + 8f, statusWidth, 34f),
                 mod.HasFailure ? "ПОМИЛКА" : (mod.Enabled ? "Увімкнено" : "Вимкнено"),
                 mod.HasFailure ? _bodyStyle! : (mod.Enabled ? _fpsStyle! : _mutedStyle!));
             GUI.color = previousColor;
 
-            var enableButtonRect = new Rect(contentWidth - buttonWidth, y + 11f, buttonWidth, 32f);
+            var enableButtonRect = new Rect(contentWidth - buttonWidth, listRect.y + y + 11f, buttonWidth, 32f);
             if (GUI.Button(
                     enableButtonRect,
                     mod.Enabled ? "Вимкнути" : "Увімкнути",
@@ -4777,21 +4877,14 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
             if (mod.HasFailure)
             {
-                var errorStyle = new GUIStyle(_mutedStyle!)
-                {
-                    wordWrap = true,
-                    clipping = TextClipping.Clip
-                };
-                errorStyle.normal.textColor = RedColor;
-
                 if (expanded)
                 {
                     GUI.Label(
-                        new Rect(12f, y + 47f, Mathf.Max(40f, contentWidth - 24f), 101f),
+                        new Rect(12f, listRect.y + y + 47f, Mathf.Max(40f, contentWidth - 24f), 101f),
                         mod.FailureDetail,
-                        errorStyle);
+                        _errorStyle!);
                     if (GUI.Button(
-                        new Rect(contentWidth - 126f, y + 157f, 114f, 26f),
+                        new Rect(contentWidth - 126f, listRect.y + y + 157f, 114f, 26f),
                         "Згорнути",
                         _buttonStyle!))
                         _expandedModErrorKey = string.Empty;
@@ -4799,11 +4892,11 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                 else
                 {
                     GUI.Label(
-                        new Rect(12f, y + 47f, Mathf.Max(40f, contentWidth - 142f), 52f),
-                        FitToastDetail(mod.FailureDetail),
-                        errorStyle);
+                        new Rect(12f, listRect.y + y + 47f, Mathf.Max(40f, contentWidth - 142f), 52f),
+                        mod.FailurePreview,
+                        _errorStyle!);
                     if (GUI.Button(
-                        new Rect(contentWidth - 126f, y + 61f, 114f, 26f),
+                        new Rect(contentWidth - 126f, listRect.y + y + 61f, 114f, 26f),
                         "Детальніше",
                         _buttonStyle!))
                         _expandedModErrorKey = modKey;
@@ -4811,18 +4904,18 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             }
 
             GUI.color = previousColor;
+            }
             y += cardHeight + 7f;
         }
 
         if (filtered.Count == 0)
         {
             GUI.Label(
-                new Rect(12f, 30f, Mathf.Max(10f, contentWidth - 24f), 34f),
+                new Rect(12f, listRect.y + 30f, Mathf.Max(10f, contentWidth - 24f), 34f),
                 _mods.Count == 0 ? "У BepInEx\\plugins та Documents\\TheLongDrive\\Mods модів не знайдено." : "Нічого не знайдено.",
                 _statusStyle!);
         }
 
-        GUI.EndScrollView();
         GUILayout.EndArea();
     }
 
@@ -4868,7 +4961,11 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.Label("Локальний кеш лаунчера або GitHub catalog.json • встановлення прямо в гру", _mutedStyle);
         GUILayout.Space(7f);
 
+        var previousSearch = _catalogSearch;
         _catalogSearch = GUILayout.TextField(_catalogSearch, _inputStyle, GUILayout.Height(34f));
+        if (!string.Equals(previousSearch, _catalogSearch, StringComparison.Ordinal) ||
+            !string.Equals(_filteredCatalogQuery, _catalogSearch, StringComparison.Ordinal))
+            RebuildFilteredCatalog();
         GUILayout.Space(7f);
 
         GUILayout.BeginHorizontal(_cardStyle!, GUILayout.Height(40f));
@@ -4879,59 +4976,43 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             _ = LoadCatalogInBackground(true);
         GUILayout.EndHorizontal();
 
-        var filtered = _catalog.Where(m =>
-            string.IsNullOrWhiteSpace(_catalogSearch) ||
-            (m.Name ?? string.Empty).IndexOf(_catalogSearch, StringComparison.OrdinalIgnoreCase) >= 0 ||
-            (m.Author ?? string.Empty).IndexOf(_catalogSearch, StringComparison.OrdinalIgnoreCase) >= 0 ||
-            (m.Description ?? string.Empty).IndexOf(_catalogSearch, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+        var filtered = _filteredCatalog;
 
         GUILayout.Space(6f);
-        var catalogScrollHeight = Mathf.Max(210f, height - 175f);
-        var catalogListRect = GUILayoutUtility.GetRect(0f, catalogScrollHeight, GUILayout.ExpandWidth(true));
-        if (Event.current.type == EventType.ScrollWheel && catalogListRect.Contains(Event.current.mousePosition))
-        {
-            _catalogScrollPos.y += Event.current.delta.y * 28f;
-            Event.current.Use();
-        }
-
-        var contentWidth = Mathf.Max(10f, catalogListRect.width - 20f);
         var cardHeight = 136f;
-        var totalHeight = Mathf.Max(
-            catalogScrollHeight,
+        var listHeight = Mathf.Max(
+            210f,
             filtered.Count * (cardHeight + 6f) + (filtered.Count == 0 ? 70f : 0f));
+        var catalogListRect = GUILayoutUtility.GetRect(0f, listHeight, GUILayout.ExpandWidth(true));
+        var contentWidth = Mathf.Max(10f, catalogListRect.width - 20f);
+        var visibleListTop = Mathf.Max(0f, _contentScrollPos.y - catalogListRect.y);
+        var visibleListBottom = visibleListTop + _contentViewportHeight + 160f;
 
-        _catalogScrollPos = GUI.BeginScrollView(
-            catalogListRect,
-            _catalogScrollPos,
-            new Rect(0f, 0f, contentWidth, totalHeight),
-            false,
-            true,
-            GUI.skin.horizontalScrollbar,
-            _wideVerticalScrollbarStyle!);
+        var firstVisible = Mathf.Max(0, Mathf.FloorToInt(visibleListTop / (cardHeight + 6f)) - 1);
+        var lastVisible = Mathf.Min(
+            filtered.Count - 1,
+            Mathf.CeilToInt(visibleListBottom / (cardHeight + 6f)) + 1);
 
-        var y = 0f;
-        foreach (var item in filtered)
+        for (var itemIndex = firstVisible; itemIndex <= lastVisible; itemIndex++)
         {
-            var cardRect = new Rect(0f, y, contentWidth, cardHeight);
+            var item = filtered[itemIndex];
+            var y = itemIndex * (cardHeight + 6f);
+            var cardRect = new Rect(0f, catalogListRect.y + y, contentWidth, cardHeight);
             GUI.DrawTexture(cardRect, _cardTexture!, ScaleMode.StretchToFill, false);
 
             var buttonWidth = 152f;
             var textWidth = Mathf.Max(40f, contentWidth - buttonWidth - 30f);
-            var name = (item.Name ?? "Без назви") +
-                (string.IsNullOrWhiteSpace(item.Version) ? string.Empty : "  v" + item.Version);
-            var description = (item.Author ?? "TLDModLoader") + " • " + (item.Description ?? string.Empty);
-
             GUI.Label(
-                new Rect(12f, y + 10f, textWidth, 32f),
-                name,
+                new Rect(12f, catalogListRect.y + y + 10f, textWidth, 32f),
+                item.CachedDisplayName,
                 _bodyStyle!);
             GUI.Label(
-                new Rect(12f, y + 43f, textWidth, 76f),
-                description,
+                new Rect(12f, catalogListRect.y + y + 43f, textWidth, 76f),
+                item.CachedDisplayDescription,
                 _mutedStyle!);
 
-            var canInstall = IsDirectDownloadUrl(item.DownloadUrl);
-            var buttonRect = new Rect(contentWidth - buttonWidth - 10f, y + 37f, buttonWidth, 36f);
+            var canInstall = item.CanInstall;
+            var buttonRect = new Rect(contentWidth - buttonWidth - 10f, catalogListRect.y + y + 37f, buttonWidth, 36f);
             if (GUI.Button(
                     buttonRect,
                     canInstall ? "Завантажити в гру" : "Немає файлу",
@@ -4947,19 +5028,17 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         if (filtered.Count == 0)
         {
             GUI.Label(
-                new Rect(12f, 30f, Mathf.Max(10f, contentWidth - 24f), 34f),
+                new Rect(12f, catalogListRect.y + 30f, Mathf.Max(10f, contentWidth - 24f), 34f),
                 _catalogLoading ? "Завантаження..." : "Каталог порожній.",
                 _statusStyle!);
         }
 
-        GUI.EndScrollView();
         GUILayout.EndArea();
     }
 
     private void DrawPerformance(float width, float height)
     {
         GUILayout.BeginArea(new Rect(0f, 0f, width, height));
-        _performanceScrollPos = GUILayout.BeginScrollView(_performanceScrollPos, false, true, GUILayout.Width(width), GUILayout.Height(height));
         GUILayout.Label("Оптимізація / FPS", _titleStyle);
         GUILayout.Label(
             "Профілі змінюють Unity Quality, дальність рослинності, дзеркала та GC. Стандарт повертає початкові значення.",
@@ -4973,16 +5052,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         }
         GUILayout.Space(8f);
 
-        var fps = _optimizer?.FramesPerSecond ?? _fps;
-        var frameMs = _optimizer?.FrameTimeMilliseconds ?? 0f;
-        var ramMb = _optimizer?.RamMegabytes ?? 0f;
-        var ram = ramMb >= 1024f
-            ? (ramMb / 1024f).ToString("0.00", CultureInfo.InvariantCulture) + " GB"
-            : ramMb.ToString("0", CultureInfo.InvariantCulture) + " MB";
         GUILayout.BeginHorizontal(_cardStyle!, GUILayout.Height(48f));
-        GUILayout.Label(
-            string.Format(CultureInfo.InvariantCulture, "FPS {0:0}   •   Frame {1:0.0} ms   •   RAM {2}", fps, frameMs, ram),
-            _bodyStyle);
+        GUILayout.Label(_cachedTelemetryText, _bodyStyle);
         GUILayout.EndHorizontal();
 
         GUILayout.Space(8f);
@@ -5008,9 +5079,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.Space(8f);
 
         GUILayout.Label("ЛІМІТ КАДРІВ (VSync вимикається в активних профілях)", _mutedStyle);
-        var frameRateOptions = new[] { "Без обмежень", "60 FPS", "120 FPS", "144 FPS" };
         var frameRateIndex = _optimizer?.TargetFrameRateIndex ?? 0;
-        var newFrameRateIndex = GUILayout.SelectionGrid(frameRateIndex, frameRateOptions, 4, _buttonStyle, GUILayout.Height(32f));
+        var newFrameRateIndex = GUILayout.SelectionGrid(frameRateIndex, FrameRateOptions, 4, _buttonStyle, GUILayout.Height(32f));
         if (newFrameRateIndex != frameRateIndex)
             _optimizer?.SetTargetFrameRateIndex(newFrameRateIndex);
 
@@ -5049,36 +5119,30 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             "Нативний Unity-скейл 3D-сцени. OnGUI/IMGUI оверлей залишається у рідній роздільній здатності.",
             _mutedStyle);
 
-        var scaler = _renderScaler ?? HorizonRenderScaler.Ensure();
-        _renderScaler = scaler;
+        _renderScaler ??= HorizonRenderScaler.Ensure();
 
         GUILayout.Space(5f);
         GUILayout.BeginHorizontal();
-        var renderPercent = scaler.Percent;
+        var renderPercent = _cachedRenderScalePercent;
         if (GUILayout.Button("100%", renderPercent == 100 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
-            scaler.SetPercent(100);
+            SetRenderScalePercent(100);
         if (GUILayout.Button("85%", renderPercent == 85 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
-            scaler.SetPercent(85);
+            SetRenderScalePercent(85);
         if (GUILayout.Button("77%", renderPercent == 77 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
-            scaler.SetPercent(77);
+            SetRenderScalePercent(77);
         if (GUILayout.Button("67%", renderPercent == 67 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
-            scaler.SetPercent(67);
+            SetRenderScalePercent(67);
         if (GUILayout.Button("59%", renderPercent == 59 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
-            scaler.SetPercent(59);
+            SetRenderScalePercent(59);
         GUILayout.EndHorizontal();
 
         GUILayout.Space(6f);
-        GUILayout.Label(
-            string.Format(
-                CultureInfo.InvariantCulture,
-                "Масштаб: {0}%   •   {1}",
-                scaler.Percent,
-                scaler.ResolutionText),
-            _bodyStyle);
+        GUILayout.Label(_cachedRenderScaleText, _bodyStyle);
 
         GUILayout.Space(4f);
+        var sliderStart = _renderScaleSliderDragging ? _renderScaleSliderValue : _cachedRenderScalePercent;
         var sliderPercent = GUILayout.HorizontalSlider(
-            scaler.Percent,
+            sliderStart,
             HorizonRenderScaler.MinimumPercent,
             HorizonRenderScaler.MaximumPercent,
             GUILayout.Height(24f));
@@ -5086,21 +5150,40 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             Mathf.RoundToInt(sliderPercent),
             HorizonRenderScaler.MinimumPercent,
             HorizonRenderScaler.MaximumPercent);
-        if (sliderValue != scaler.Percent)
-            scaler.SetPercent(sliderValue);
+        var sliderRect = GUILayoutUtility.GetLastRect();
+        var currentEvent = Event.current;
+        if (currentEvent != null)
+        {
+            if (currentEvent.type == EventType.MouseDown && sliderRect.Contains(currentEvent.mousePosition))
+            {
+                _renderScaleSliderDragging = true;
+                _renderScaleSliderValue = sliderValue;
+            }
+            else if (_renderScaleSliderDragging && currentEvent.type == EventType.MouseDrag)
+            {
+                _renderScaleSliderValue = sliderValue;
+            }
+            else if (_renderScaleSliderDragging && currentEvent.type == EventType.MouseUp)
+            {
+                _renderScaleSliderValue = sliderValue;
+                SetRenderScalePercent(sliderValue);
+                _renderScaleSliderDragging = false;
+            }
+        }
 
+        var displayedScale = _renderScaleSliderDragging ? _renderScaleSliderValue : _cachedRenderScalePercent;
         GUILayout.BeginHorizontal();
         GUILayout.Label("50%", _mutedStyle, GUILayout.Width(45f));
         GUILayout.FlexibleSpace();
-        GUILayout.Label(scaler.Percent + "%", _bodyStyle, GUILayout.Width(55f));
+        GUILayout.Label(displayedScale + "%", _bodyStyle, GUILayout.Width(55f));
         GUILayout.FlexibleSpace();
         GUILayout.Label("100%", _mutedStyle, GUILayout.Width(55f));
         GUILayout.EndHorizontal();
 
         GUILayout.Space(4f);
         GUILayout.Label(
-            scaler.Percent < 100
-                ? "Працює без сторонніх DXGI/ReShade DLL; зміна застосовується одразу, без перезапуску."
+            _cachedRenderScalePercent < 100
+                ? "Працює без сторонніх DXGI/ReShade DLL; масштаб застосовується після відпускання слайдера."
                 : "100% — повністю нативний рендер без додаткового RenderTexture.",
             _mutedStyle);
 
@@ -5108,7 +5191,6 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.Label(
             "Невикористані асети очищуються лише під час паузи. Далекі колізії не вимикаються, щоб зберегти фізику та сумісність модів.",
             _mutedStyle);
-        GUILayout.EndScrollView();
         GUILayout.EndArea();
     }
 
@@ -5122,11 +5204,11 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             _mutedStyle);
         GUILayout.Space(7f);
 
-        var status = _horizonOnline?.Status;
-        var presenceConfigured = _onlinePresence?.IsConfigured ?? false;
-        var presenceOnline = _onlinePresence?.LastHeartbeatSucceeded ?? false;
-        var presenceCount = _onlinePresence?.OnlineCount ?? 0;
-        var inGameCount = _onlinePresence?.InGameCount ?? 0;
+        var status = _cachedOnlineStatus;
+        var presenceConfigured = _cachedPresenceConfigured;
+        var presenceOnline = _cachedPresenceOnline;
+        var presenceCount = _cachedPresenceCount;
+        var inGameCount = _cachedInGameCount;
 
         GUILayout.BeginVertical(_cardStyle);
         GUILayout.Label(
@@ -5151,7 +5233,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.EndVertical();
 
         GUILayout.Space(8f);
-        GUILayout.BeginScrollView(_onlineScrollPos, _cardStyle);
+        GUILayout.BeginVertical(_cardStyle);
         GUILayout.Label("HorizonOnline", _titleStyle);
         GUILayout.BeginHorizontal();
         GUILayout.Label("Увімкнути модуль", _mutedStyle, GUILayout.ExpandWidth(true));
@@ -5165,8 +5247,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
         GUILayout.Space(8f);
         GUILayout.Label("Сила згладжування мережі", _bodyStyle);
-        var labels = new[] { "Вимкнено", "М'яке", "Середнє", "Агресивне" };
-        var modes = new[] { "Disabled", "Soft", "Medium", "Aggressive" };
+        var labels = HorizonOnlineLabels;
+        var modes = HorizonOnlineModes;
         var currentMode = status?.SmoothingMode ?? "Medium";
         var currentIndex = Array.IndexOf(modes, currentMode);
         if (currentIndex < 0) currentIndex = 2;
@@ -5216,7 +5298,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             "Захист не втручається в одиночну гру. При стрибку мережевої позиції понад критичний поріг об'єкт переходить у нову координату без повільного підтягування.",
             _mutedStyle);
 
-        GUILayout.EndScrollView();
+        GUILayout.EndVertical();
         GUILayout.EndArea();
     }
 
@@ -5374,6 +5456,24 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         }
 
         _mods.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
+        RebuildFilteredMods();
+    }
+
+    private void RebuildFilteredMods()
+    {
+        _filteredMods.Clear();
+        var query = _modSearch ?? string.Empty;
+        for (var i = 0; i < _mods.Count; i++)
+        {
+            var mod = _mods[i];
+            if (query.Length == 0 ||
+                mod.Name.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                _filteredMods.Add(mod);
+            }
+        }
+
+        _filteredModQuery = query;
     }
 
     private void ToggleMod(ModEntry mod)
@@ -5610,6 +5710,33 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         }
 
         _catalog.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
+        RebuildFilteredCatalog();
+    }
+
+    private void RebuildFilteredCatalog()
+    {
+        _filteredCatalog.Clear();
+        var query = _catalogSearch ?? string.Empty;
+
+        for (var i = 0; i < _catalog.Count; i++)
+        {
+            var item = _catalog[i];
+            item.CachedDisplayName = (item.Name ?? "Без назви") +
+                (string.IsNullOrWhiteSpace(item.Version) ? string.Empty : "  v" + item.Version);
+            item.CachedDisplayDescription = (item.Author ?? "TLDModLoader") +
+                " • " + (item.Description ?? string.Empty);
+            item.CanInstall = IsDirectDownloadUrl(item.DownloadUrl);
+
+            if (query.Length == 0 ||
+                (item.Name ?? string.Empty).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                (item.Author ?? string.Empty).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                (item.Description ?? string.Empty).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                _filteredCatalog.Add(item);
+            }
+        }
+
+        _filteredCatalogQuery = query;
     }
 
     private static List<CatalogItem> Sanitize(IEnumerable<CatalogItem> items)
@@ -5785,8 +5912,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         if (_windowStyle != null) return;
 
         _panelBgTex = CreatePanelTexture(
-            Mathf.RoundToInt(WindowWidth),
-            Mathf.RoundToInt(WindowHeight),
+            Mathf.RoundToInt(WindowTextureWidth),
+            Mathf.RoundToInt(WindowTextureHeight),
             new Color(0.06f, 0.08f, 0.11f, 0.98f),
             new Color(0.16f, 0.20f, 0.27f, 1f));
         _windowTexture = CreateNineSlice(WindowColor, BorderColor);
@@ -5889,6 +6016,13 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         _mutedStyle!.wordWrap = true;
         _statusStyle = LabelStyle(11, FontStyle.Normal, TextSecondary, TextAnchor.MiddleLeft);
         _statusStyle!.wordWrap = true;
+        _errorStyle = new GUIStyle(_mutedStyle!)
+        {
+            wordWrap = true,
+            clipping = TextClipping.Clip
+        };
+        _errorStyle.normal.textColor = RedColor;
+        _footerStatusContent = new GUIContent();
         _footerStatusStyle = new GUIStyle(_statusStyle)
         {
             alignment = TextAnchor.MiddleLeft,
@@ -6074,16 +6208,31 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private sealed class ModEntry
     {
+        private string _failureDetail = string.Empty;
+
         public string Name { get; }
         public string Path { get; }
+        public string FileName { get; }
+        public string StatusKey { get; }
+        public string FailureDetail
+        {
+            get => _failureDetail;
+            set
+            {
+                _failureDetail = value ?? string.Empty;
+                FailurePreview = FitToastDetail(_failureDetail);
+            }
+        }
+        public string FailurePreview { get; private set; } = string.Empty;
         public bool Enabled { get; }
-        public string FailureDetail { get; set; } = string.Empty;
-        public bool HasFailure => !string.IsNullOrWhiteSpace(FailureDetail);
+        public bool HasFailure => !string.IsNullOrWhiteSpace(_failureDetail);
 
         public ModEntry(string name, string path, bool enabled)
         {
             Name = name;
             Path = path;
+            FileName = string.IsNullOrWhiteSpace(path) ? string.Empty : System.IO.Path.GetFileName(path);
+            StatusKey = GetModStatusKey(name);
             Enabled = enabled;
         }
     }
@@ -6240,5 +6389,9 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         [DataMember(Name = "sourceUrl")] public string? SourceUrl = null;
         [DataMember(Name = "fileName")] public string? FileName = null;
         [DataMember(Name = "supportedGameVersion")] public string? SupportedGameVersion = null;
+
+        public string CachedDisplayName = string.Empty;
+        public string CachedDisplayDescription = string.Empty;
+        public bool CanInstall;
     }
 }
