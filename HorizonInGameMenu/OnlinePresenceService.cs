@@ -1,0 +1,228 @@
+using System;
+using System.IO;
+using System.Net.Http;
+using System.Runtime.Serialization;
+using System.Runtime.Serialization.Json;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace HorizonInGameMenu;
+
+internal sealed class OnlinePresenceService : IDisposable
+{
+    private readonly string _mode;
+    private readonly HttpClient _http = new();
+    private readonly CancellationTokenSource _shutdown = new();
+    private readonly SemaphoreSlim _heartbeatGate = new(1, 1);
+    private readonly string _sessionId = Guid.NewGuid().ToString("N");
+    private readonly object _sync = new();
+    private Task? _loopTask;
+    private bool _disposed;
+    private bool _lastHeartbeatSucceeded;
+    private bool _isConfigured;
+    private int _onlineCount;
+    private int _inGameCount;
+
+    public OnlinePresenceService(string mode)
+    {
+        _mode = string.Equals(mode, "game", StringComparison.OrdinalIgnoreCase) ? "game" : "launcher";
+        _http.Timeout = TimeSpan.FromSeconds(10);
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd("HorizonLoader-InGamePresence/1.0");
+    }
+
+    public bool IsConfigured
+    {
+        get { lock (_sync) return _isConfigured; }
+    }
+
+    public bool LastHeartbeatSucceeded
+    {
+        get { lock (_sync) return _lastHeartbeatSucceeded; }
+    }
+
+    public int OnlineCount
+    {
+        get { lock (_sync) return _onlineCount; }
+    }
+
+    public int InGameCount
+    {
+        get { lock (_sync) return _inGameCount; }
+    }
+
+    public void Start()
+    {
+        if (_disposed || _loopTask is not null)
+            return;
+
+        _loopTask = RunAsync();
+    }
+
+    private async Task RunAsync()
+    {
+        while (!_shutdown.IsCancellationRequested)
+        {
+            await HeartbeatAsync(_shutdown.Token).ConfigureAwait(false);
+
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(60), _shutdown.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+        }
+    }
+
+    private async Task HeartbeatAsync(CancellationToken cancellationToken)
+    {
+        await _heartbeatGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var endpoint = ReadEndpointFromConfig();
+            lock (_sync)
+            {
+                _isConfigured = !string.IsNullOrWhiteSpace(endpoint);
+                if (!_isConfigured)
+                    _lastHeartbeatSucceeded = false;
+            }
+
+            if (string.IsNullOrWhiteSpace(endpoint))
+                return;
+
+            try
+            {
+                var url = NormalizeEndpoint(endpoint);
+                var request = new PresenceHeartbeatRequest
+                {
+                    SessionId = _sessionId,
+                    Mode = _mode
+                };
+
+                var json = Serialize(request);
+                using var content = new StringContent(json, Encoding.UTF8, "application/json");
+                using var response = await _http.PostAsync(url, content, cancellationToken).ConfigureAwait(false);
+                if (!response.IsSuccessStatusCode)
+                    throw new HttpRequestException("HTTP " + (int)response.StatusCode);
+
+                var responseJson = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                var presence = Deserialize<PresenceHeartbeatResponse>(responseJson)
+                    ?? throw new InvalidDataException("Presence response is empty.");
+
+                lock (_sync)
+                {
+                    _lastHeartbeatSucceeded = true;
+                    _onlineCount = Math.Max(0, presence.OnlineCount);
+                    _inGameCount = Math.Max(0, presence.InGameCount);
+                }
+            }
+            catch
+            {
+                lock (_sync)
+                {
+                    _lastHeartbeatSucceeded = false;
+                    _onlineCount = 0;
+                    _inGameCount = 0;
+                }
+            }
+        }
+        finally
+        {
+            _heartbeatGate.Release();
+        }
+    }
+
+    private static string ReadEndpointFromConfig()
+    {
+        try
+        {
+            var path = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "HorizonLoader",
+                "config.json");
+
+            if (!File.Exists(path))
+                return string.Empty;
+
+            var json = File.ReadAllText(path);
+            var match = System.Text.RegularExpressions.Regex.Match(
+                json,
+                ""OnlinePresenceEndpoint"\\s*:\\s*"([^"]*)"",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+            return match.Success
+                ? match.Groups[1].Value.Replace("\\"", """).Trim()
+                : string.Empty;
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+
+    private static string NormalizeEndpoint(string endpoint)
+    {
+        endpoint = endpoint.TrimEnd('/');
+        return endpoint.EndsWith("/heartbeat", StringComparison.OrdinalIgnoreCase)
+            ? endpoint
+            : endpoint + "/heartbeat";
+    }
+
+    private static string Serialize<T>(T value)
+    {
+        using var stream = new MemoryStream();
+        var serializer = new DataContractJsonSerializer(typeof(T));
+        serializer.WriteObject(stream, value);
+        return Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    private static T? Deserialize<T>(string json) where T : class
+    {
+        try
+        {
+            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
+            var serializer = new DataContractJsonSerializer(typeof(T));
+            return serializer.ReadObject(stream) as T;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        _shutdown.Cancel();
+        _http.Dispose();
+        _heartbeatGate.Dispose();
+    }
+
+    [DataContract]
+    private sealed class PresenceHeartbeatRequest
+    {
+        [DataMember(Name = "sessionId")]
+        public string SessionId { get; set; } = string.Empty;
+
+        [DataMember(Name = "mode")]
+        public string Mode { get; set; } = "game";
+    }
+
+    [DataContract]
+    private sealed class PresenceHeartbeatResponse
+    {
+        [DataMember(Name = "ok")]
+        public bool Ok { get; set; }
+
+        [DataMember(Name = "onlineCount")]
+        public int OnlineCount { get; set; }
+
+        [DataMember(Name = "inGameCount")]
+        public int InGameCount { get; set; }
+    }
+}

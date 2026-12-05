@@ -68,6 +68,9 @@ public sealed class AppConfig : INotifyPropertyChanged
     private bool _performanceDisablePhysicsAutoSync;
     private bool _performanceHighProcessPriority;
     private int _renderScalePercent = 100;
+    private bool _horizonOnlineEnabled = true;
+    private string _horizonOnlineSmoothing = "Medium";
+    private string _onlinePresenceEndpoint = string.Empty;
     private string _launchParametersMode = AutoLaunchParametersMode;
     private string _manualLaunchArguments = string.Empty;
     private string _accentColor = "#F59E0B";
@@ -134,6 +137,30 @@ public sealed class AppConfig : INotifyPropertyChanged
     public bool PerformanceDisablePostProcessing { get => _performanceDisablePostProcessing; set => Set(ref _performanceDisablePostProcessing, value); }
     public bool PerformanceDisablePhysicsAutoSync { get => _performanceDisablePhysicsAutoSync; set => Set(ref _performanceDisablePhysicsAutoSync, value); }
     public bool PerformanceHighProcessPriority { get => _performanceHighProcessPriority; set => Set(ref _performanceHighProcessPriority, value); }
+
+    public bool HorizonOnlineEnabled { get => _horizonOnlineEnabled; set => Set(ref _horizonOnlineEnabled, value); }
+
+    public string HorizonOnlineSmoothing
+    {
+        get => _horizonOnlineSmoothing;
+        set
+        {
+            var normalized = value?.Trim() switch
+            {
+                "Disabled" => "Disabled",
+                "Soft" => "Soft",
+                "Aggressive" => "Aggressive",
+                _ => "Medium"
+            };
+            Set(ref _horizonOnlineSmoothing, normalized);
+        }
+    }
+
+    public string OnlinePresenceEndpoint
+    {
+        get => _onlinePresenceEndpoint;
+        set => Set(ref _onlinePresenceEndpoint, value?.Trim() ?? string.Empty);
+    }
 
     public int RenderScalePercent
     {

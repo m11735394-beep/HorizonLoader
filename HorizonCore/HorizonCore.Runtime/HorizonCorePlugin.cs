@@ -42,6 +42,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private readonly object _legacyBundleCacheLock = new object();
     private static HorizonCorePlugin? _activeRuntime;
     private HorizonOptimizer? _optimizer;
+    private HorizonOnlineModule? _horizonOnlineModule;
     private LegacyHarmonyAssemblyResolver? _legacyHarmonyResolver;
     private float _legacyGuiReadyAt;
     private float _nextStartupReadyLogAt;
@@ -68,6 +69,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             message => Logger.LogInfo("HorizonCore optimizer: " + message),
             applySettings: true);
         HorizonRenderScaler.Ensure();
+        _horizonOnlineModule = HorizonOnlineModule.Ensure(message => Logger.LogInfo("HorizonOnline: " + message));
         _host = new GameObject("HorizonCoreHost")
         {
             hideFlags = HideFlags.None
@@ -364,6 +366,11 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private void OnDestroy()
     {
         _optimizer?.Dispose();
+        if (_horizonOnlineModule != null)
+        {
+            UnityEngine.Object.Destroy(_horizonOnlineModule.gameObject);
+            _horizonOnlineModule = null;
+        }
         SceneManager.sceneLoaded -= OnLegacySceneLoaded;
         AppDomain.CurrentDomain.AssemblyResolve -= ResolveAssembly;
         _legacyHarmonyResolver?.Dispose();

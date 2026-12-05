@@ -114,6 +114,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private ManualLogSource? _logger;
     private HorizonOptimizer? _optimizer;
     private HorizonRenderScaler? _renderScaler;
+    private HorizonOnlineModule? _horizonOnline;
+    private OnlinePresenceService? _onlinePresence;
     private LegacyHarmonyAssemblyResolver? _legacyHarmonyResolver;
     private bool _isOpen;
     private bool _wasCursorVisible;
@@ -128,6 +130,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private Vector2 _scrollPos;
     private Vector2 _catalogScrollPos;
     private Vector2 _performanceScrollPos;
+    private Vector2 _onlineScrollPos;
     private string _notes = string.Empty;
     private string _lastPersistedNotes = string.Empty;
     private string _operationMessage = string.Empty;
@@ -197,6 +200,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private Texture2D? _toggleKnobTexture;
     private GUIStyle? _toggleTextStyle;
     private float _compatibilityToggleVisual;
+    private float _horizonOnlineToggleVisual;
 
     private GUIStyle? _windowStyle;
     private GUIStyle? _logoStyle;
@@ -226,7 +230,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         MyMods,
         Catalog,
         Notes,
-        Optimization
+        Optimization,
+        HorizonOnline
     }
 
     internal void Initialize(ManualLogSource logger)
@@ -255,6 +260,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             message => _logger?.LogInfo("HorizonLoader optimizer: " + message),
             applySettings: !_horizonCoreRuntimeDetected);
         _renderScaler = HorizonRenderScaler.Ensure();
+        _horizonOnline = new HorizonOnlineModule();
+        _onlinePresence = new OnlinePresenceService("game");
+        _onlinePresence.Start();
         _window = new Rect((Screen.width - WindowWidth) / 2f, (Screen.height - WindowHeight) / 2f, WindowWidth, WindowHeight);
         _windowPositionInitialized = true;
         RefreshMods();
@@ -4176,6 +4184,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             return;
         }
 
+        _horizonOnline?.Refresh();
+
         var delta = Time.unscaledDeltaTime;
         if (delta > 0.0001f)
         {
@@ -4486,6 +4496,11 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                     catch (Exception ex) { GUILayout.Label("Optimizer error: " + ex.Message, _statusStyle); }
                     break;
 
+                case OverlayTab.HorizonOnline:
+                    try { DrawHorizonOnline(contentRect.width, contentRect.height); }
+                    catch (Exception ex) { GUILayout.Label("HorizonOnline error: " + ex.Message, _statusStyle); }
+                    break;
+
                 case OverlayTab.Notes:
                     try { DrawNotes(contentRect.width, contentRect.height); }
                     catch (Exception ex) { GUILayout.Label("Error: " + ex.Message, _statusStyle); }
@@ -4622,10 +4637,10 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private void DrawTabs()
     {
-        // Four tabs share the available width, including the live FPS optimizer.
+        // Five tabs share the available width, including the live FPS optimizer and HorizonOnline.
         var horizontalPadding = _cardStyle!.padding.left + _cardStyle.padding.right;
         var innerWidth = Mathf.Max(1f, _window.width - horizontalPadding - 8f);
-        var tabWidth = innerWidth / 4f;
+        var tabWidth = innerWidth / 5f;
         GUILayout.BeginHorizontal(_cardStyle, GUILayout.ExpandWidth(true));
         if (DrawTab("Мої моди", OverlayTab.MyMods, tabWidth))
             _tab = OverlayTab.MyMods;
@@ -4636,6 +4651,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         }
         if (DrawTab("Оптимізація / FPS", OverlayTab.Optimization, tabWidth))
             _tab = OverlayTab.Optimization;
+        if (DrawTab("HorizonOnline", OverlayTab.HorizonOnline, tabWidth))
+            _tab = OverlayTab.HorizonOnline;
         if (DrawTab("Нотатки", OverlayTab.Notes, tabWidth))
             _tab = OverlayTab.Notes;
         GUILayout.EndHorizontal();
@@ -5093,6 +5110,153 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             _mutedStyle);
         GUILayout.EndScrollView();
         GUILayout.EndArea();
+    }
+
+
+    private void DrawHorizonOnline(float width, float height)
+    {
+        GUILayout.BeginArea(new Rect(0f, 0f, width, height));
+        GUILayout.Label("HorizonOnline", _titleStyle);
+        GUILayout.Label(
+            "Мережеве згладжування віддалених гравців і транспорту працює тільки після виявлення реальної мультиплеєрної активності.",
+            _mutedStyle);
+        GUILayout.Space(7f);
+
+        var status = _horizonOnline?.Status;
+        var presenceConfigured = _onlinePresence?.IsConfigured ?? false;
+        var presenceOnline = _onlinePresence?.LastHeartbeatSucceeded ?? false;
+        var presenceCount = _onlinePresence?.OnlineCount ?? 0;
+        var inGameCount = _onlinePresence?.InGameCount ?? 0;
+
+        GUILayout.BeginVertical(_cardStyle);
+        GUILayout.Label(
+            presenceConfigured && presenceOnline
+                ? $"● Онлайн у Horizon: {presenceCount:N0} гравців"
+                : "● Онлайн у Horizon: локальний режим / офлайн",
+            _bodyStyle);
+        GUILayout.Space(4f);
+        GUILayout.Label(
+            presenceConfigured && presenceOnline
+                ? $"У грі зараз: {inGameCount:N0}"
+                : "Presence endpoint не налаштований",
+            _mutedStyle);
+        GUILayout.Label(
+            status?.IsMultiplayerSession == true
+                ? $"Мультиплеєр: активний • гравців у сесії: {Mathf.Max(1, status.PlayerCount)}"
+                : "Мультиплеєр: очікування мережевих об'єктів / віддалених гравців",
+            _bodyStyle);
+        GUILayout.Label(
+            status?.ProtectionStatus ?? "Захист: очікування",
+            _mutedStyle);
+        GUILayout.EndVertical();
+
+        GUILayout.Space(8f);
+        GUILayout.BeginScrollView(_onlineScrollPos, _cardStyle);
+        GUILayout.Label("HorizonOnline", _titleStyle);
+        GUILayout.BeginHorizontal();
+        GUILayout.Label("Увімкнути модуль", _mutedStyle, GUILayout.ExpandWidth(true));
+        var enabled = DrawHorizonOnlineToggle(status?.Enabled ?? true);
+        if (enabled != (status?.Enabled ?? true))
+        {
+            var mode = status?.SmoothingMode ?? "Medium";
+            _horizonOnline?.SetSettings(enabled, mode);
+        }
+        GUILayout.EndHorizontal();
+
+        GUILayout.Space(8f);
+        GUILayout.Label("Сила згладжування мережі", _bodyStyle);
+        var labels = new[] { "Вимкнено", "М'яке", "Середнє", "Агресивне" };
+        var modes = new[] { "Disabled", "Soft", "Medium", "Aggressive" };
+        var currentMode = status?.SmoothingMode ?? "Medium";
+        var currentIndex = Array.IndexOf(modes, currentMode);
+        if (currentIndex < 0) currentIndex = 2;
+
+        var slider = GUILayout.HorizontalSlider(
+            currentIndex,
+            0f,
+            3f,
+            GUILayout.Height(24f));
+        var nextIndex = Mathf.Clamp(Mathf.RoundToInt(slider), 0, 3);
+        if (nextIndex != currentIndex)
+            _horizonOnline?.SetSettings(status?.Enabled ?? true, modes[nextIndex]);
+
+        GUILayout.BeginHorizontal();
+        for (var i = 0; i < labels.Length; i++)
+        {
+            GUILayout.Label(
+                labels[i],
+                i == nextIndex ? _bodyStyle : _mutedStyle,
+                GUILayout.ExpandWidth(true));
+        }
+        GUILayout.EndHorizontal();
+
+        GUILayout.Space(10f);
+        GUILayout.Label(
+            "Режим " + labels[nextIndex] +
+            " • адаптивний Vector3.Lerp / Quaternion.Slerp • критичний телепорт > 18 м — миттєвий snap.",
+            _mutedStyle);
+
+        var remoteVehicles = status?.RemoteVehicleCount ?? 0;
+        var protectedBodies = status?.ProtectedRigidbodyCount ?? 0;
+        GUILayout.Space(8f);
+        GUILayout.BeginVertical(_cardStyle);
+        GUILayout.Label(
+            $"Зовнішній транспорт: {remoteVehicles} • захищених Rigidbody: {protectedBodies}",
+            _bodyStyle);
+        GUILayout.Label(
+            "Anti-Jitter / Anti-Teleport: " + (status?.IsMultiplayerSession == true && status.Enabled && nextIndex > 0 ? "АКТИВНИЙ" : "очікування"),
+            _mutedStyle);
+        GUILayout.Label(
+            "Anti-Explode / Attachment Guard: " + (status?.IsMultiplayerSession == true && status.Enabled && nextIndex > 0 ? "АКТИВНИЙ" : "очікування"),
+            _mutedStyle);
+        GUILayout.EndVertical();
+
+        GUILayout.Space(8f);
+        GUILayout.Label(
+            "Захист не втручається в одиночну гру. При стрибку мережевої позиції понад критичний поріг об'єкт переходить у нову координату без повільного підтягування.",
+            _mutedStyle);
+
+        GUILayout.EndScrollView();
+        GUILayout.EndArea();
+    }
+
+    private bool DrawHorizonOnlineToggle(bool value)
+    {
+        EnsureStyles();
+
+        const float toggleWidth = 46f;
+        const float toggleHeight = 22f;
+        var rect = GUILayoutUtility.GetRect(
+            toggleWidth,
+            toggleHeight,
+            GUILayout.Width(toggleWidth),
+            GUILayout.Height(toggleHeight));
+
+        var target = value ? 1f : 0f;
+        _horizonOnlineToggleVisual = Mathf.MoveTowards(
+            _horizonOnlineToggleVisual,
+            target,
+            Mathf.Max(0.01f, Time.unscaledDeltaTime * 8f));
+
+        if (GUI.Button(rect, GUIContent.none, GUIStyle.none))
+            return !value;
+
+        var track = _horizonOnlineToggleVisual >= 0.5f ? _toggleOnTexture : _toggleOffTexture;
+        if (track != null)
+            GUI.DrawTexture(rect, track, ScaleMode.StretchToFill, false);
+
+        var knobX = Mathf.Lerp(2f, toggleWidth - 20f, _horizonOnlineToggleVisual);
+        var knobRect = new Rect(rect.x + knobX, rect.y + 2f, 18f, 18f);
+        if (_toggleKnobTexture != null)
+            GUI.DrawTexture(knobRect, _toggleKnobTexture, ScaleMode.StretchToFill, false);
+
+        var labelRect = _horizonOnlineToggleVisual >= 0.5f
+            ? new Rect(rect.x + 2f, rect.y + 1f, 20f, 20f)
+            : new Rect(rect.x + 24f, rect.y + 1f, 20f, 20f);
+        if (_toggleTextStyle != null)
+            GUI.Label(labelRect, _horizonOnlineToggleVisual >= 0.5f ? "ON" : "OFF", _toggleTextStyle);
+
+        return value;
     }
 
     private void DrawNotes(float width, float height)
@@ -5875,6 +6039,9 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     {
         SetOverlayVisible(false);
         _optimizer?.Dispose();
+        _onlinePresence?.Dispose();
+        _onlinePresence = null;
+        _horizonOnline = null;
         _legacyHarmonyResolver?.Dispose();
         if (_legacyDependencyResolverRegistered)
             AppDomain.CurrentDomain.AssemblyResolve -= ResolveLegacyModDependency;

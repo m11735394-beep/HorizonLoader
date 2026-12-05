@@ -90,6 +90,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string launcherUpdateProgressText = string.Empty;
     [ObservableProperty] private bool isLauncherUpdateProgressVisible;
     private ModService.LauncherUpdateInfo? _availableLauncherUpdate;
+    private OnlinePresenceService? _onlinePresence;
     [ObservableProperty] private int steamPlayers;
     [ObservableProperty] private string modPackCode = string.Empty;
     [ObservableProperty] private string modPackStatus = string.Empty;
@@ -154,6 +155,31 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 : $"Встановлена версія: {InstalledGameBranch}";
         }
     }
+
+    public string HorizonOnlinePresenceText
+    {
+        get
+        {
+            if (_onlinePresence is null || !_onlinePresence.IsConfigured)
+                return Language == "EN" ? "● Horizon: local mode / offline" : "● Онлайн у Horizon: локальний режим / офлайн";
+
+            if (!_onlinePresence.LastHeartbeatSucceeded)
+                return Language == "EN" ? "● Horizon: offline" : "● Онлайн у Horizon: офлайн";
+
+            return Language == "EN"
+                ? $"● Horizon online: {_onlinePresence.OnlineCount:N0} players"
+                : $"● Онлайн у Horizon: {_onlinePresence.OnlineCount:N0} гравців";
+        }
+    }
+
+    public string HorizonOnlineEnabledText => Language == "EN" ? "Enable HorizonOnline networking module" : "Увімкнути мережевий модуль HorizonOnline";
+    public string HorizonOnlineDescriptionText => Language == "EN"
+        ? "Smooths remote players and vehicles only when a multiplayer session is detected. The module remains idle in single-player."
+        : "Згладжує віддалених гравців і транспорт лише під час виявленої мультиплеєрної сесії. В одиночній грі модуль не втручається.";
+    public string OnlinePresenceEndpointText => Language == "EN" ? "Horizon presence endpoint (/heartbeat)" : "Endpoint присутності Horizon (/heartbeat)";
+    public string OnlinePresenceEndpointHintText => Language == "EN"
+        ? "Optional. Leave blank for local/offline mode. Works with the included Cloudflare Worker + KV script."
+        : "Необов’язково. Залиш порожнім для локального/офлайн режиму. Працює з готовим Cloudflare Worker + KV скриптом."; 
 
     public string SteamPlayersText => SteamPlayers > 0
         ? (Language == "EN" ? $"The Long Drive online: {SteamPlayers:N0} players" : $"Зараз у The Long Drive: {SteamPlayers:N0} гравців")
@@ -248,6 +274,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // Load settings synchronously before MainWindow initializes any controls.
         Config = _modService.LoadConfig();
         Language = Config.Language;
+        _onlinePresence = new OnlinePresenceService(() => Config.OnlinePresenceEndpoint, "launcher");
+        _onlinePresence.StatusChanged += OnlinePresence_StatusChanged;
+        _onlinePresence.Start();
         ApplyAccentBrush();
     }
 
@@ -277,6 +306,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         if (e.PropertyName == nameof(AppConfig.LiveAnimatedBackground))
             OnPropertyChanged(nameof(IsLiveAnimatedBackground));
+
+        if (e.PropertyName == nameof(AppConfig.OnlinePresenceEndpoint))
+            _onlinePresence?.HeartbeatNow();
+
+        if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
+            e.PropertyName == nameof(AppConfig.HorizonOnlineSmoothing))
+        {
+            OnPropertyChanged(nameof(HorizonOnlinePresenceText));
+        }
 
         if (e.PropertyName is nameof(AppConfig.LaunchParametersMode)
             or nameof(AppConfig.ManualLaunchArguments)
@@ -392,7 +430,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private void RefreshLocalizedProperties()
     {
-        foreach (var name in new[] { nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(RefreshCatalogText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(CurrentLauncherVersionText), nameof(CheckLauncherUpdateText), nameof(UpdateLauncherNowText), nameof(OpenLauncherUpdateFolderText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(HorizonCoreInstallText), nameof(HorizonCoreInstallDescription), nameof(DetailsButtonText), nameof(SteamPlayersText), nameof(InstalledGameBranchText) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(RefreshCatalogText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(CurrentLauncherVersionText), nameof(CheckLauncherUpdateText), nameof(UpdateLauncherNowText), nameof(OpenLauncherUpdateFolderText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(HorizonCoreInstallText), nameof(HorizonCoreInstallDescription), nameof(DetailsButtonText), nameof(SteamPlayersText), nameof(HorizonOnlinePresenceText), nameof(HorizonOnlineEnabledText), nameof(HorizonOnlineDescriptionText), nameof(OnlinePresenceEndpointText), nameof(OnlinePresenceEndpointHintText), nameof(InstalledGameBranchText) }) OnPropertyChanged(name);
     }
 
     private static bool IsBuiltInCompanionEntry(ModItem mod)
@@ -2175,11 +2213,30 @@ public partial class MainViewModel : ObservableObject, IDisposable
             IsToastVisible = false;
     }
 
+    private void OnlinePresence_StatusChanged()
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null || dispatcher.CheckAccess())
+        {
+            OnPropertyChanged(nameof(HorizonOnlinePresenceText));
+            return;
+        }
+
+        if (!dispatcher.HasShutdownStarted)
+            _ = dispatcher.BeginInvoke(new Action(() => OnPropertyChanged(nameof(HorizonOnlinePresenceText))));
+    }
+
     public void Dispose()
     {
         // Final synchronous flush before asynchronous work is cancelled.
         PersistConfigChange();
         _shutdown.Cancel();
+        if (_onlinePresence is not null)
+        {
+            _onlinePresence.StatusChanged -= OnlinePresence_StatusChanged;
+            _onlinePresence.Dispose();
+            _onlinePresence = null;
+        }
     }
 
     public sealed class DashboardTile
