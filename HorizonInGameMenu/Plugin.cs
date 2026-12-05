@@ -4354,7 +4354,6 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     private void ApplyHorizonOnlineSettings(bool enabled, string smoothingMode)
     {
         _horizonOnline?.SetSettings(enabled, smoothingMode);
-        _horizonOnline?.Refresh();
         _cachedOnlineStatus = _horizonOnline?.Status;
         UpdateHorizonOnlineDisplayCache();
         _nextOverlaySnapshotAt = Time.unscaledTime + 0.75f;
@@ -5323,10 +5322,6 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.Space(7f);
 
         var status = _cachedOnlineStatus;
-        var presenceConfigured = _cachedPresenceConfigured;
-        var presenceOnline = _cachedPresenceOnline;
-        var presenceCount = _cachedPresenceCount;
-        var inGameCount = _cachedInGameCount;
 
         GUILayout.BeginVertical(_cardStyle);
         GUILayout.Label(_cachedPresenceSummary, _bodyStyle);
