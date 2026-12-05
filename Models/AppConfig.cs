@@ -42,6 +42,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     public const string AutoLaunchParametersMode = "Auto";
     public const string ManualLaunchParametersMode = "Manual";
     public const string DefaultCatalogUrl = "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/catalog.json";
+    public const string DefaultPresenceEndpointUrl = "https://horizon-online.moshakm.workers.dev";
     public const string GitHubUrl = "https://github.com/m11735394-beep/HorizonLoader";
 
     private string _modsPath = string.Empty;
@@ -70,7 +71,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     private int _renderScalePercent = 100;
     private bool _horizonOnlineEnabled = true;
     private string _horizonOnlineSmoothing = "Medium";
-    private string _onlinePresenceEndpoint = string.Empty;
+    private string _onlinePresenceEndpoint = DefaultPresenceEndpointUrl;
     private string _launchParametersMode = AutoLaunchParametersMode;
     private string _manualLaunchArguments = string.Empty;
     private string _accentColor = "#F59E0B";
@@ -159,7 +160,20 @@ public sealed class AppConfig : INotifyPropertyChanged
     public string OnlinePresenceEndpoint
     {
         get => _onlinePresenceEndpoint;
-        set => Set(ref _onlinePresenceEndpoint, value?.Trim() ?? string.Empty);
+        set => Set(ref _onlinePresenceEndpoint, NormalizePresenceEndpoint(value));
+    }
+
+    public static string NormalizePresenceEndpoint(string? value)
+    {
+        var endpoint = (value ?? string.Empty).Trim().TrimEnd('/');
+        if (Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) &&
+            (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp) &&
+            !string.IsNullOrWhiteSpace(uri.Host))
+        {
+            return endpoint;
+        }
+
+        return DefaultPresenceEndpointUrl;
     }
 
     public int RenderScalePercent
