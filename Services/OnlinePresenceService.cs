@@ -6,6 +6,7 @@ using System.Runtime.Serialization.Json;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using HorizonLoader.Models;
 
 namespace HorizonLoader.Services;
 
@@ -71,6 +72,26 @@ public sealed class OnlinePresenceService : IDisposable
         _ = HeartbeatAsync(_shutdown.Token);
     }
 
+    public async Task<bool> CheckConnectionAsync()
+    {
+        if (_disposed)
+            return false;
+
+        try
+        {
+            await HeartbeatAsync(_shutdown.Token).ConfigureAwait(false);
+            return LastHeartbeatSucceeded;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     private async Task RunAsync()
     {
         while (!_shutdown.IsCancellationRequested)
@@ -93,7 +114,7 @@ public sealed class OnlinePresenceService : IDisposable
         await _heartbeatGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var endpoint = (_endpointProvider() ?? string.Empty).Trim();
+            var endpoint = AppConfig.NormalizePresenceEndpoint(_endpointProvider());
             lock (_sync)
             {
                 _isConfigured = !string.IsNullOrWhiteSpace(endpoint);
@@ -125,6 +146,8 @@ public sealed class OnlinePresenceService : IDisposable
                 var responseJson = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
                 var presence = Deserialize<PresenceHeartbeatResponse>(responseJson)
                     ?? throw new InvalidDataException("Presence response is empty.");
+                if (!presence.Ok)
+                    throw new InvalidDataException("Presence worker returned ok=false.");
 
                 lock (_sync)
                 {
