@@ -899,8 +899,8 @@
           <StackPanel Orientation="Horizontal" Margin="0,9,0,0" VerticalAlignment="Center">
            <Button Content="{Binding CheckPresenceConnectionText}" Style="{StaticResource AccentButton}" Padding="12,8"
                    Command="{Binding CheckPresenceConnectionCommand}"/>
-           <TextBlock Text="{Binding PresenceConnectionTestStatus}" Foreground="#5EEA9A" FontSize="10"
-                      TextWrapping="Wrap" VerticalAlignment="Center" Margin="10,0,0,0" MaxWidth="420" Foreground="#AEB7C7"/>
+           <TextBlock Text="{Binding PresenceConnectionTestStatus}" Foreground="#AEB7C7" FontSize="10"
+                      TextWrapping="Wrap" VerticalAlignment="Center" Margin="10,0,0,0" MaxWidth="420"/>
           </StackPanel>
           <TextBlock Text="Токен не потрібен для прямих посилань на файли GitHub Releases." Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
           <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
