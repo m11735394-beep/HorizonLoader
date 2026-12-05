@@ -2267,10 +2267,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
             IsToastVisible = false;
     }
 
-    [RelayCommand]
+    private bool CanCheckPresenceConnection() =>
+        !IsCheckingPresenceConnection && !_shutdown.IsCancellationRequested;
+
+    partial void OnIsCheckingPresenceConnectionChanged(bool value) =>
+        CheckPresenceConnectionCommand.NotifyCanExecuteChanged();
+
+    [RelayCommand(CanExecute = nameof(CanCheckPresenceConnection))]
     private async Task CheckPresenceConnectionAsync()
     {
-        if (IsCheckingPresenceConnection)
+        if (!CanCheckPresenceConnection())
             return;
 
         IsCheckingPresenceConnection = true;
