@@ -147,14 +147,10 @@ internal sealed class OnlinePresenceService : IDisposable
                 return string.Empty;
 
             var json = File.ReadAllText(path);
-            var match = System.Text.RegularExpressions.Regex.Match(
-                json,
-                ""OnlinePresenceEndpoint"\\s*:\\s*"([^"]*)"",
-                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-
-            return match.Success
-                ? match.Groups[1].Value.Replace("\\"", """).Trim()
-                : string.Empty;
+            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
+            var serializer = new DataContractJsonSerializer(typeof(PresenceSettings));
+            var settings = serializer.ReadObject(stream) as PresenceSettings;
+            return settings?.Endpoint?.Trim() ?? string.Empty;
         }
         catch
         {
@@ -201,6 +197,13 @@ internal sealed class OnlinePresenceService : IDisposable
         _shutdown.Cancel();
         _http.Dispose();
         _heartbeatGate.Dispose();
+    }
+
+    [DataContract]
+    private sealed class PresenceSettings
+    {
+        [DataMember(Name = "OnlinePresenceEndpoint")]
+        public string? Endpoint { get; set; }
     }
 
     [DataContract]
