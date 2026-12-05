@@ -570,6 +570,19 @@ public sealed class HorizonOnlineModule : MonoBehaviour
 
     private static string InsertJsonProperty(string json, string property)
     {
+        var closingBrace = json.LastIndexOf('}');
+        if (closingBrace < 0)
+            return "{" + property + "}";
+
+        var before = json.Substring(0, closingBrace);
+        var openingBrace = before.IndexOf('{');
+        var hasProperties = openingBrace >= 0 &&
+            before.Substring(openingBrace + 1).Trim().Length > 0;
+
+        return before + (hasProperties ? "," : string.Empty) + property +
+            json.Substring(closingBrace);
+    }
+
     private static HorizonOnlineSmoothingMode ParseSmoothingMode(string? value)
     {
         return value?.Trim() switch
