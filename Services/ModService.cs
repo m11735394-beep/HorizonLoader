@@ -223,6 +223,13 @@ public sealed class ModService
         }
 
         config ??= CreateDefaultConfig();
+
+        // One stable anonymous identity is shared by the launcher and the game companion.
+        if (!Guid.TryParse(config.ClientSessionId, out var clientSessionId))
+            config.ClientSessionId = Guid.NewGuid().ToString("N");
+        else
+            config.ClientSessionId = clientSessionId.ToString("N");
+
         // Repair old, blank, null or malformed presence URLs before WPF binds
         // the settings and before the canonical config is written back to disk.
         config.OnlinePresenceEndpoint = AppConfig.NormalizePresenceEndpoint(config.OnlinePresenceEndpoint);

@@ -72,6 +72,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     private bool _horizonOnlineEnabled = true;
     private string _horizonOnlineSmoothing = "Medium";
     private string _onlinePresenceEndpoint = DefaultPresenceEndpointUrl;
+    private string _clientSessionId = string.Empty;
     private string _launchParametersMode = AutoLaunchParametersMode;
     private string _manualLaunchArguments = string.Empty;
     private string _accentColor = "#F59E0B";
@@ -161,6 +162,12 @@ public sealed class AppConfig : INotifyPropertyChanged
     {
         get => _onlinePresenceEndpoint;
         set => Set(ref _onlinePresenceEndpoint, NormalizePresenceEndpoint(value));
+    }
+
+    public string ClientSessionId
+    {
+        get => _clientSessionId;
+        set => Set(ref _clientSessionId, value?.Trim() ?? string.Empty);
     }
 
     public static string NormalizePresenceEndpoint(string? value)

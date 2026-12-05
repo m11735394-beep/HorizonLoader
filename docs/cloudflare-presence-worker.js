@@ -46,6 +46,127 @@ async function readSessions(env) {
   }
 }
 
+function getRoleTimestamps(entry) {
+  const legacyLastSeen = entry && Number.isFinite(entry.lastSeen)
+    ? entry.lastSeen
+    : 0;
+  const hasRoleTimestamps = entry &&
+    (Number.isFinite(entry.launcherLastSeen) || Number.isFinite(entry.gameLastSeen));
+
+  return {
+    launcherLastSeen: hasRoleTimestamps
+      ? (Number.isFinite(entry.launcherLastSeen) ? entry.launcherLastSeen : 0)
+      : (entry?.mode === "game" ? 0 : legacyLastSeen),
+    gameLastSeen: hasRoleTimestamps
+      ? (Number.isFinite(entry.gameLastSeen) ? entry.gameLastSeen : 0)
+      : (entry?.mode === "game" ? legacyLastSeen : 0)
+  };
+}
+
+function makeSessionEntry(launcherLastSeen, gameLastSeen) {
+  return {
+    lastSeen: Math.max(launcherLastSeen, gameLastSeen),
+    mode: gameLastSeen > launcherLastSeen ? "game" : "launcher",
+    launcherLastSeen,
+    gameLastSeen
+  };
+}
+
+function pruneExpiredSessions(sessions, now) {
+  for (const [id, entry] of Object.entries(sessions)) {
+    const timestamps = getRoleTimestamps(entry);
+    const launcherLastSeen =
+      now - timestamps.launcherLastSeen <= SESSION_TTL_MS ? timestamps.launcherLastSeen : 0;
+    const gameLastSeen =
+      now - timestamps.gameLastSeen <= SESSION_TTL_MS ? timestamps.gameLastSeen : 0;
+
+    if (launcherLastSeen === 0 && gameLastSeen === 0) {
+      delete sessions[id];
+    } else {
+      sessions[id] = makeSessionEntry(launcherLastSeen, gameLastSeen);
+    }
+  }
+}
+
+function countActiveSessions(sessions, now) {
+  let onlineCount = 0;
+  let inGameCount = 0;
+
+  for (const entry of Object.values(sessions)) {
+    const timestamps = getRoleTimestamps(entry);
+    const launcherActive = now - timestamps.launcherLastSeen <= SESSION_TTL_MS &&
+      timestamps.launcherLastSeen > 0;
+    const gameActive = now - timestamps.gameLastSeen <= SESSION_TTL_MS &&
+      timestamps.gameLastSeen > 0;
+
+    if (launcherActive || gameActive)
+      onlineCount++;
+    if (gameActive)
+      inGameCount++;
+  }
+
+  return { onlineCount, inGameCount };
+}
+
+async function handleLeave(request, env) {
+  let payload = null;
+  try {
+    payload = await request.json();
+  } catch {
+    return json({ ok: false, error: "invalid_json" }, 400);
+  }
+
+  const sessionId = payload?.sessionId;
+  const mode = payload?.mode === "game" ? "game" : "launcher";
+  if (!isValidSessionId(sessionId))
+    return json({ ok: false, error: "invalid_session_id" }, 400);
+
+  let stored = null;
+  try {
+    // Preserve other users if KV is temporarily unavailable; do not treat a read error as {}.
+    stored = await env.HORIZON_PRESENCE.get("sessions", "json");
+  } catch {
+    return json({ ok: false, error: "kv_unavailable" }, 503);
+  }
+
+  const now = Date.now();
+  const sessions = stored && typeof stored === "object" ? stored : {};
+  pruneExpiredSessions(sessions, now);
+
+  const previous = getRoleTimestamps(sessions[sessionId]);
+  const existed = mode === "game"
+    ? previous.gameLastSeen > 0
+    : previous.launcherLastSeen > 0;
+  const launcherLastSeen = mode === "launcher" ? 0 : previous.launcherLastSeen;
+  const gameLastSeen = mode === "game" ? 0 : previous.gameLastSeen;
+
+  if (launcherLastSeen === 0 && gameLastSeen === 0) {
+    delete sessions[sessionId];
+  } else {
+    sessions[sessionId] = makeSessionEntry(launcherLastSeen, gameLastSeen);
+  }
+
+  try {
+    if (Object.keys(sessions).length === 0) {
+      await env.HORIZON_PRESENCE.delete("sessions");
+    } else {
+      await env.HORIZON_PRESENCE.put(
+        "sessions",
+        JSON.stringify(sessions),
+        { expirationTtl: 180 }
+      );
+    }
+  } catch {
+    return json({ ok: false, error: "kv_unavailable" }, 503);
+  }
+
+  return json({
+    ok: true,
+    left: existed,
+    ...countActiveSessions(sessions, now)
+  });
+}
+
 async function handleHeartbeat(request, env) {
   let payload = null;
 
@@ -71,16 +192,12 @@ async function handleHeartbeat(request, env) {
 
   const now = Date.now();
   const sessions = await readSessions(env);
+  pruneExpiredSessions(sessions, now);
 
-  for (const [id, entry] of Object.entries(sessions)) {
-    if (!entry || typeof entry.lastSeen !== "number" || now - entry.lastSeen > SESSION_TTL_MS)
-      delete sessions[id];
-  }
-
-  sessions[sessionId] = {
-    lastSeen: now,
-    mode
-  };
+  const previous = getRoleTimestamps(sessions[sessionId]);
+  const launcherLastSeen = mode === "launcher" ? now : previous.launcherLastSeen;
+  const gameLastSeen = mode === "game" ? now : previous.gameLastSeen;
+  sessions[sessionId] = makeSessionEntry(launcherLastSeen, gameLastSeen);
 
   try {
     await env.HORIZON_PRESENCE.put(
@@ -92,22 +209,9 @@ async function handleHeartbeat(request, env) {
     return json({ ok: false, error: "kv_unavailable", onlineCount: 0, inGameCount: 0 }, 503);
   }
 
-  let onlineCount = 0;
-  let inGameCount = 0;
-
-  for (const entry of Object.values(sessions)) {
-    if (!entry || typeof entry.lastSeen !== "number" || now - entry.lastSeen > SESSION_TTL_MS)
-      continue;
-
-    onlineCount++;
-    if (entry.mode === "game")
-      inGameCount++;
-  }
-
   return json({
     ok: true,
-    onlineCount,
-    inGameCount
+    ...countActiveSessions(sessions, now)
   });
 }
 
@@ -125,11 +229,19 @@ export default {
       return handleHeartbeat(request, env);
     }
 
+    if (url.pathname === "/leave" || url.pathname === "/leave/") {
+      if (request.method !== "POST")
+        return json({ ok: false, error: "method_not_allowed" }, 405);
+
+      return handleLeave(request, env);
+    }
+
     if (url.pathname === "/" && request.method === "GET") {
       return json({
         ok: true,
         service: "HorizonOnline",
         endpoint: "/heartbeat",
+        leaveEndpoint: "/leave",
         heartbeatSeconds: 60,
         activeWindowSeconds: 120
       });

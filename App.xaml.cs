@@ -110,6 +110,14 @@ public partial class App : Application
         }
     }
 
+    protected override void OnExit(ExitEventArgs e)
+    {
+        if (MainWindow?.DataContext is ViewModels.MainViewModel viewModel)
+            viewModel.Dispose();
+
+        base.OnExit(e);
+    }
+
     private void OnDispatcherUnhandledException(
         object sender,
         DispatcherUnhandledExceptionEventArgs e)

@@ -17,8 +17,9 @@ internal sealed class OnlinePresenceService : IDisposable
     private readonly HttpClient _http = new();
     private readonly CancellationTokenSource _shutdown = new();
     private readonly SemaphoreSlim _heartbeatGate = new(1, 1);
-    private readonly string _sessionId = Guid.NewGuid().ToString("N");
+    private readonly string _sessionId;
     private readonly object _sync = new();
+    private int _leaveRequested;
     private Task? _loopTask;
     private bool _disposed;
     private bool _lastHeartbeatSucceeded;
@@ -28,6 +29,7 @@ internal sealed class OnlinePresenceService : IDisposable
 
     public OnlinePresenceService(string mode)
     {
+        _sessionId = ReadClientSessionIdFromConfig();
         _mode = string.Equals(mode, "game", StringComparison.OrdinalIgnoreCase) ? "game" : "launcher";
         _http.Timeout = TimeSpan.FromSeconds(10);
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("HorizonLoader-InGamePresence/1.0");
@@ -140,6 +142,22 @@ internal sealed class OnlinePresenceService : IDisposable
 
     private static string ReadEndpointFromConfig()
     {
+        var endpoint = ReadPresenceSettingsFromConfig()?.Endpoint;
+        return string.IsNullOrWhiteSpace(endpoint)
+            ? DefaultEndpoint
+            : NormalizeBaseEndpoint(endpoint);
+    }
+
+    private static string ReadClientSessionIdFromConfig()
+    {
+        var configuredId = ReadPresenceSettingsFromConfig()?.ClientSessionId;
+        return Guid.TryParse(configuredId, out var parsedId)
+            ? parsedId.ToString("N")
+            : Guid.NewGuid().ToString("N");
+    }
+
+    private static PresenceSettings? ReadPresenceSettingsFromConfig()
+    {
         try
         {
             var path = Path.Combine(
@@ -148,17 +166,16 @@ internal sealed class OnlinePresenceService : IDisposable
                 "config.json");
 
             if (!File.Exists(path))
-                return DefaultEndpoint;
+                return null;
 
             var json = File.ReadAllText(path);
             using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
             var serializer = new DataContractJsonSerializer(typeof(PresenceSettings));
-            var settings = serializer.ReadObject(stream) as PresenceSettings;
-            return NormalizeBaseEndpoint(settings?.Endpoint);
+            return serializer.ReadObject(stream) as PresenceSettings;
         }
         catch
         {
-            return DefaultEndpoint;
+            return null;
         }
     }
 
@@ -205,15 +222,80 @@ internal sealed class OnlinePresenceService : IDisposable
         }
     }
 
+    public void LeaveNow()
+    {
+        if (Interlocked.Exchange(ref _leaveRequested, 1) != 0)
+            return;
+
+        _shutdown.Cancel();
+        var endpoint = ReadEndpointFromConfig();
+        if (string.IsNullOrWhiteSpace(endpoint))
+            return;
+
+        var ownsHeartbeatGate = false;
+        try
+        {
+            ownsHeartbeatGate = _heartbeatGate.Wait(TimeSpan.FromSeconds(2));
+            if (!ownsHeartbeatGate)
+                return;
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+            using var leaveClient = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
+            leaveClient.DefaultRequestHeaders.UserAgent.ParseAdd("HorizonLoader-InGamePresence/1.0");
+            var leave = new PresenceLeaveRequest
+            {
+                SessionId = _sessionId,
+                Mode = _mode
+            };
+            using var content = new StringContent(Serialize(leave), Encoding.UTF8, "application/json");
+            using var response = leaveClient
+                .PostAsync(NormalizeLeaveEndpoint(endpoint), content, timeout.Token)
+                .GetAwaiter()
+                .GetResult();
+        }
+        catch
+        {
+            // The worker's TTL remains a fallback if Unity terminates before the leave completes.
+        }
+        finally
+        {
+            if (ownsHeartbeatGate)
+                _heartbeatGate.Release();
+        }
+    }
+
     public void Dispose()
     {
         if (_disposed)
             return;
 
         _disposed = true;
-        _shutdown.Cancel();
+        LeaveNow();
         _http.Dispose();
-        _heartbeatGate.Dispose();
+    }
+
+    private static string NormalizeLeaveEndpoint(string endpoint)
+    {
+        endpoint = endpoint.TrimEnd('/');
+        if (endpoint.EndsWith("/heartbeat", StringComparison.OrdinalIgnoreCase))
+            endpoint = endpoint.Substring(0, endpoint.Length - "/heartbeat".Length);
+
+        return endpoint.EndsWith("/leave", StringComparison.OrdinalIgnoreCase)
+            ? endpoint
+            : endpoint + "/leave";
+    }
+
+    [DataContract]
+    private sealed class PresenceLeaveRequest
+    {
+        [DataMember(Name = "action")]
+        public string Action { get; set; } = "leave";
+
+        [DataMember(Name = "sessionId")]
+        public string SessionId { get; set; } = string.Empty;
+
+        [DataMember(Name = "mode")]
+        public string Mode { get; set; } = "game";
     }
 
     [DataContract]
@@ -221,6 +303,9 @@ internal sealed class OnlinePresenceService : IDisposable
     {
         [DataMember(Name = "OnlinePresenceEndpoint")]
         public string? Endpoint { get; set; }
+
+        [DataMember(Name = "ClientSessionId")]
+        public string? ClientSessionId { get; set; }
     }
 
     [DataContract]

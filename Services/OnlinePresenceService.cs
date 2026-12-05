@@ -17,8 +17,9 @@ public sealed class OnlinePresenceService : IDisposable
     private readonly HttpClient _http = new();
     private readonly CancellationTokenSource _shutdown = new();
     private readonly SemaphoreSlim _heartbeatGate = new(1, 1);
-    private readonly string _sessionId = Guid.NewGuid().ToString("N");
+    private readonly string _sessionId;
     private readonly object _sync = new();
+    private int _leaveRequested;
     private Task? _loopTask;
     private bool _disposed;
     private bool _lastHeartbeatSucceeded;
@@ -26,9 +27,13 @@ public sealed class OnlinePresenceService : IDisposable
     private int _onlineCount;
     private int _inGameCount;
 
-    public OnlinePresenceService(Func<string> endpointProvider, string mode)
+    public OnlinePresenceService(Func<string> endpointProvider, string mode, string sessionId)
     {
         _endpointProvider = endpointProvider ?? throw new ArgumentNullException(nameof(endpointProvider));
+        if (!Guid.TryParse(sessionId, out var parsedSessionId))
+            throw new ArgumentException("A valid persistent client session ID is required.", nameof(sessionId));
+
+        _sessionId = parsedSessionId.ToString("N");
         _mode = string.Equals(mode, "game", StringComparison.OrdinalIgnoreCase) ? "game" : "launcher";
         _http.Timeout = TimeSpan.FromSeconds(10);
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("HorizonLoader-Presence/1.0");
@@ -215,15 +220,82 @@ public sealed class OnlinePresenceService : IDisposable
         }
     }
 
+    public void LeaveNow()
+    {
+        if (Interlocked.Exchange(ref _leaveRequested, 1) != 0)
+            return;
+
+        _shutdown.Cancel();
+        var endpoint = AppConfig.NormalizePresenceEndpoint(_endpointProvider());
+        if (string.IsNullOrWhiteSpace(endpoint))
+            return;
+
+        var ownsHeartbeatGate = false;
+        try
+        {
+            // Wait for any cancelled heartbeat before sending leave so it cannot
+            // recreate the session record after the removal request.
+            ownsHeartbeatGate = _heartbeatGate.Wait(TimeSpan.FromSeconds(2));
+            if (!ownsHeartbeatGate)
+                return;
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+            using var leaveClient = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
+            leaveClient.DefaultRequestHeaders.UserAgent.ParseAdd("HorizonLoader-Presence/1.0");
+            var leave = new PresenceLeaveRequest
+            {
+                SessionId = _sessionId,
+                Mode = _mode
+            };
+            using var content = new StringContent(Serialize(leave), Encoding.UTF8, "application/json");
+            using var response = leaveClient
+                .PostAsync(NormalizeLeaveEndpoint(endpoint), content, timeout.Token)
+                .GetAwaiter()
+                .GetResult();
+        }
+        catch
+        {
+            // The worker's 120-second expiry remains the fallback for abrupt shutdowns.
+        }
+        finally
+        {
+            if (ownsHeartbeatGate)
+                _heartbeatGate.Release();
+        }
+    }
+
     public void Dispose()
     {
         if (_disposed)
             return;
 
         _disposed = true;
-        _shutdown.Cancel();
+        LeaveNow();
         _http.Dispose();
-        _heartbeatGate.Dispose();
+    }
+
+    private static string NormalizeLeaveEndpoint(string endpoint)
+    {
+        endpoint = endpoint.TrimEnd('/');
+        if (endpoint.EndsWith("/heartbeat", StringComparison.OrdinalIgnoreCase))
+            endpoint = endpoint.Substring(0, endpoint.Length - "/heartbeat".Length);
+
+        return endpoint.EndsWith("/leave", StringComparison.OrdinalIgnoreCase)
+            ? endpoint
+            : endpoint + "/leave";
+    }
+
+    [DataContract]
+    private sealed class PresenceLeaveRequest
+    {
+        [DataMember(Name = "action")]
+        public string Action { get; set; } = "leave";
+
+        [DataMember(Name = "sessionId")]
+        public string SessionId { get; set; } = string.Empty;
+
+        [DataMember(Name = "mode")]
+        public string Mode { get; set; } = "launcher";
     }
 
     [DataContract]

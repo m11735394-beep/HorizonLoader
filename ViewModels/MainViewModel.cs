@@ -93,6 +93,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string presenceConnectionTestStatus = string.Empty;
     private ModService.LauncherUpdateInfo? _availableLauncherUpdate;
     private OnlinePresenceService? _onlinePresence;
+    private bool _disposed;
     [ObservableProperty] private int steamPlayers;
     [ObservableProperty] private string modPackCode = string.Empty;
     [ObservableProperty] private string modPackStatus = string.Empty;
@@ -327,7 +328,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // Load settings synchronously before MainWindow initializes any controls.
         Config = _modService.LoadConfig();
         Language = Config.Language;
-        _onlinePresence = new OnlinePresenceService(() => Config.OnlinePresenceEndpoint, "launcher");
+        _onlinePresence = new OnlinePresenceService(
+            () => Config.OnlinePresenceEndpoint,
+            "launcher",
+            Config.ClientSessionId);
         _onlinePresence.StatusChanged += OnlinePresence_StatusChanged;
         _onlinePresence.Start();
         ApplyAccentBrush();
@@ -2336,6 +2340,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        if (_disposed)
+            return;
+
+        _disposed = true;
         // Final synchronous flush before asynchronous work is cancelled.
         PersistConfigChange();
         _shutdown.Cancel();

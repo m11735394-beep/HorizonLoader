@@ -6576,6 +6576,11 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         SetOverlayVisible(false);
     }
 
+    private void OnApplicationQuit()
+    {
+        _onlinePresence?.LeaveNow();
+    }
+
     private void OnDestroy()
     {
         SetOverlayVisible(false);
