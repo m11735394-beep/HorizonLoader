@@ -3314,7 +3314,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             if (!mod.DatabaseLoadSucceeded)
                 continue;
 
-            var compatibilityReport = LegacyTldDatabaseBridge.EnsureKuriAttachAnythingComponents(
+            var compatibilityReport = LegacyTldDatabaseBridge.EnsureKuriAttachEverythingComponents(
                 mod.Instance.GetType());
             if (!string.IsNullOrWhiteSpace(compatibilityReport))
                 _logger?.LogInfo("HorizonLoader: " + compatibilityReport);
