@@ -9,21 +9,14 @@ internal sealed class HorizonOnlineModule
     private Type? _runtimeType;
     private MethodInfo? _getSnapshot;
     private MethodInfo? _setSettings;
-    private object? _snapshot;
+    private HorizonOnlineStatus? _cachedStatus;
 
     public HorizonOnlineModule()
     {
         RefreshRuntimeType();
     }
 
-    public HorizonOnlineStatus? Status
-    {
-        get
-        {
-            Refresh();
-            return _snapshot is null ? null : ReadStatus(_snapshot);
-        }
-    }
+    public HorizonOnlineStatus? Status => _cachedStatus;
 
     public void Refresh()
     {
@@ -35,11 +28,12 @@ internal sealed class HorizonOnlineModule
 
         try
         {
-            _snapshot = _getSnapshot.Invoke(null, null);
+            var snapshot = _getSnapshot.Invoke(null, null);
+            _cachedStatus = snapshot is null ? null : ReadStatus(snapshot);
         }
         catch
         {
-            _snapshot = null;
+            _cachedStatus = null;
         }
     }
 
