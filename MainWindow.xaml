@@ -894,13 +894,13 @@
           <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.HorizonOnlineEnabled}" Content="{Binding HorizonOnlineEnabledText}" Margin="0,12,0,0"/>
           <TextBlock Text="{Binding HorizonOnlineDescriptionText}" Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
           <TextBlock Text="{Binding OnlinePresenceEndpointText}" Foreground="#AEB7C7" FontSize="10" Margin="0,10,0,0"/>
-          <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch" Text="{Binding Config.OnlinePresenceEndpoint,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" ToolTip="https://horizon-online.moshakm.workers.dev"/>
+          <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch" Text="{Binding Config.OnlinePresenceEndpoint,Mode=TwoWay,UpdateSourceTrigger=LostFocus}" ToolTip="https://horizon-online.moshakm.workers.dev"/>
           <TextBlock Text="{Binding OnlinePresenceEndpointHintText}" Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
           <StackPanel Orientation="Horizontal" Margin="0,9,0,0" VerticalAlignment="Center">
            <Button Content="{Binding CheckPresenceConnectionText}" Style="{StaticResource AccentButton}" Padding="12,8"
                    Command="{Binding CheckPresenceConnectionCommand}"/>
            <TextBlock Text="{Binding PresenceConnectionTestStatus}" Foreground="#5EEA9A" FontSize="10"
-                      TextWrapping="Wrap" VerticalAlignment="Center" Margin="10,0,0,0" MaxWidth="420"/>
+                      TextWrapping="Wrap" VerticalAlignment="Center" Margin="10,0,0,0" MaxWidth="420" Foreground="#AEB7C7"/>
           </StackPanel>
           <TextBlock Text="Токен не потрібен для прямих посилань на файли GitHub Releases." Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
           <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
