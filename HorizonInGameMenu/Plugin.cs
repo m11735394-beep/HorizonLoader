@@ -2809,9 +2809,26 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             string[] dllPaths;
             try
             {
-                dllPaths = Directory.EnumerateFiles(modsRoot, "*.dll", SearchOption.AllDirectories)
-                    .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
+                var scanRoots = new[]
+                {
+                    modsRoot,
+                    Paths.PluginPath,
+                    Path.Combine(Paths.GameRootPath, "HorizonMods", "plugins")
+                };
+
+                var discovered = scanRoots
+                    .Where(root => !string.IsNullOrWhiteSpace(root) && Directory.Exists(root))
+                    .SelectMany(root => Directory.EnumerateFiles(root, "*.dll", SearchOption.AllDirectories))
+                    .Where(path => !string.Equals(
+                        Path.GetFileName(path),
+                        "HorizonInGameMenu.dll",
+                        StringComparison.OrdinalIgnoreCase))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToArray();
+
+                dllPaths = LegacyAssemblyDependencyOrder.Sort(
+                    discovered,
+                    message => _logger?.LogInfo("HorizonLoader: " + message));
             }
             catch (Exception ex)
             {
@@ -3190,13 +3207,15 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         catch { }
     }
 
-    private void InvokeLegacyActions(LegacyTldModRuntime mod, IEnumerable<Action> actions, string methodName)
+    private bool InvokeLegacyActions(LegacyTldModRuntime mod, IEnumerable<Action> actions, string methodName)
     {
+        var succeeded = true;
         foreach (var action in actions)
         {
             try { action(); }
             catch (Exception ex)
             {
+                succeeded = false;
                 LogLegacyModError(
                     mod.AssemblyName,
                     mod.TypeName,
@@ -3204,6 +3223,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     UnwrapLegacyException(ex));
             }
         }
+
+        return succeeded;
     }
 
     private void InvokeLegacyIntActions(
@@ -3232,10 +3253,6 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         var realEx = UnwrapLegacyException(ex);
         if (string.Equals(methodName, "OnGUI", StringComparison.OrdinalIgnoreCase))
             _legacyGuiErrorKeys.Add(key);
-        _legacyModErrorKeys.Add(key);
-        QueueModFailure(
-            assemblyName,
-            methodName + ": " + GetLegacyExceptionHeadline(realEx));
         var firstOccurrence = _legacyModErrorKeys.Add(key);
         QueueModFailure(
             assemblyName,
@@ -3279,6 +3296,11 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 mod.Instance,
                 out var reason))
             {
+                // Explicit LoadInDB=false is a successful opt-out. A broken
+                // getter is not and must not expose the mod to Update callbacks.
+                mod.DatabaseLoadSucceeded = !reason.StartsWith(
+                    "LoadInDB getter failed",
+                    StringComparison.OrdinalIgnoreCase);
                 _logger?.LogDebug(
                     "HorizonLoader: skipped " + mod.TypeName +
                     " database callback because LoadInDB is disabled or unavailable: " + reason);
@@ -3288,13 +3310,23 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             _logger?.LogInfo(
                 "HorizonLoader: invoking TLDLoader dbLoad() for " +
                 mod.TypeName + " from " + mod.AssemblyName + ".");
-            InvokeLegacyActions(mod, mod.DbLoadActions, "dbLoad");
-            var compatibilityReport = LegacyTldDatabaseBridge.EnsureKuriAttachEverythingComponents(
+            mod.DatabaseLoadSucceeded = InvokeLegacyActions(mod, mod.DbLoadActions, "dbLoad");
+            if (!mod.DatabaseLoadSucceeded)
+                continue;
+
+            var compatibilityReport = LegacyTldDatabaseBridge.EnsureKuriAttachAnythingComponents(
                 mod.Instance.GetType());
             if (!string.IsNullOrWhiteSpace(compatibilityReport))
                 _logger?.LogInfo("HorizonLoader: " + compatibilityReport);
         }
     }
+
+    private static bool IsEmbeddedLegacyModReadyForRuntimeCallbacks(LegacyTldModRuntime mod) =>
+        mod.DbLoadActions.Length == 0 ||
+        (mod.DatabaseLoadInvoked && mod.DatabaseLoadSucceeded);
+
+    private bool HasPendingEmbeddedLegacyDatabaseCallbacks() =>
+        _embeddedLegacyMods.Any(mod => mod.DbLoadActions.Length > 0 && !mod.DatabaseLoadInvoked);
 
     private void UpdateEmbeddedLegacyMods()
     {
@@ -3302,6 +3334,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         for (var i = 0; i < _embeddedLegacyMods.Count; i++)
         {
             var mod = _embeddedLegacyMods[i];
+            if (!IsEmbeddedLegacyModReadyForRuntimeCallbacks(mod))
+                continue;
+
             InvokeLegacyActions(mod, mod.UpdateActions, "Update");
             InvokeLegacyActions(mod, mod.OnUpdateActions, "OnUpdate");
         }
@@ -3312,7 +3347,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         for (var i = 0; i < _embeddedLegacyMods.Count; i++)
         {
             var mod = _embeddedLegacyMods[i];
-            InvokeLegacyActions(mod, mod.FixedUpdateActions, "FixedUpdate");
+            if (IsEmbeddedLegacyModReadyForRuntimeCallbacks(mod))
+                InvokeLegacyActions(mod, mod.FixedUpdateActions, "FixedUpdate");
         }
     }
 
@@ -3341,7 +3377,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             for (var i = 0; i < _embeddedLegacyMods.Count; i++)
             {
                 var mod = _embeddedLegacyMods[i];
-                InvokeLegacyActions(mod, mod.OnGUIActions, "OnGUI");
+                if (IsEmbeddedLegacyModReadyForRuntimeCallbacks(mod))
+                    InvokeLegacyActions(mod, mod.OnGUIActions, "OnGUI");
             }
         }
         finally
@@ -3501,7 +3538,23 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         bool isMenu,
         bool enteringGameWorld)
     {
-        var total = _embeddedLegacyMods.Count;
+        // Match the core runtime: never send scene callbacks while a mod is
+        // still waiting for itemdatabase/dbLoad initialization.
+        while (HasPendingEmbeddedLegacyDatabaseCallbacks())
+        {
+            DispatchEmbeddedLegacyDatabaseLoadCallbacks();
+            if (HasPendingEmbeddedLegacyDatabaseCallbacks())
+                yield return null;
+        }
+
+        var activeScene = SceneManager.GetActiveScene();
+        if (!activeScene.IsValid() || !activeScene.isLoaded)
+            yield break;
+
+        var readyMods = _embeddedLegacyMods
+            .Where(IsEmbeddedLegacyModReadyForRuntimeCallbacks)
+            .ToArray();
+        var total = readyMods.Length;
         var phase = isMenu
             ? "Ініціалізація модів у меню"
             : "Ініціалізація модів у світі";
@@ -3511,7 +3564,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
         for (var i = 0; i < total; i++)
         {
-            var mod = _embeddedLegacyMods[i];
+            var mod = readyMods[i];
             if (isMenu)
                 InvokeLegacyActions(mod, mod.OnMenuLoadActions, "OnMenuLoad");
             else if (enteringGameWorld)
@@ -6373,6 +6426,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         public object Instance { get; }
         public Action[] DbLoadActions { get; }
         public bool DatabaseLoadInvoked { get; set; }
+        public bool DatabaseLoadSucceeded { get; set; } = true;
         public Action[] OnLoadActions { get; }
         public Action[] UpdateActions { get; }
         public Action[] OnUpdateActions { get; }
