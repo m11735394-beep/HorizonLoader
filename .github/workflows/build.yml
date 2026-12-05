@@ -482,8 +482,8 @@ jobs:
             throw "init-only property detected in netstandard2.0 companion."
           }
 
-          if ($plugin -notmatch 'WindowWidth = 760f' -or
-              $plugin -notmatch 'WindowHeight = 520f' -or
+          if ($plugin -notmatch 'Mathf.Clamp\(Screen.width \* 0.78f, 760f, 1180f\)' -or
+              $plugin -notmatch 'Mathf.Clamp\(Screen.height \* 0.80f, 520f, 820f\)' -or
               $plugin -notmatch 'OverlayColor' -or
               $plugin -notmatch 'HORIZON OVERLAY' -or
               $plugin -notmatch 'Time.unscaledDeltaTime' -or
@@ -492,11 +492,12 @@ jobs:
               $plugin -notmatch 'OverlayTab.MyMods' -or
               $plugin -notmatch 'OverlayTab.Catalog' -or
               $plugin -notmatch 'OverlayTab.Notes' -or
-              $plugin -notmatch 'SaveBackups' -or
+              $plugin -notmatch 'private void DrawSidebar\(' -or
+              $plugin -notmatch 'BackupSavesAsync' -or
               $plugin -notmatch 'DownloadCatalogItemAsync' -or
               $plugin -notmatch 'ingame_notes.txt' -or
               $plugin -notmatch 'GUI.TextArea') {
-            throw "The Steam-style in-game overlay feature set is incomplete."
+            throw "The responsive Steam-style in-game overlay feature set is incomplete."
           }
 
           if ($companionProject -notmatch 'UnityEngine\.Modules" Version="2021\.3\.33" IncludeAssets="compile"') {
