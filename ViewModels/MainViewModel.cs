@@ -1629,6 +1629,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 _shutdown.Token);
             _modService.RefreshRuntimeStatus(Config);
             RebuildDashboardTiles();
+            OnPropertyChanged(nameof(HorizonOnlinePresenceText));
+            OnPropertyChanged(nameof(GameModeStatusText));
 
             StatusText = Language == "EN"
                 ? "HorizonCore Engine installed and ready."
