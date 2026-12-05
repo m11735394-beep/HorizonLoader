@@ -219,8 +219,7 @@ public sealed class HorizonRenderScaler : MonoBehaviour
                     "native render scaling was left disabled for that camera.");
             }
 
-            ReleaseRenderTexture();
-            _lastAppliedPercent = -1;
+            DisableScaling();
             return;
         }
 
