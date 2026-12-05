@@ -166,6 +166,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _onlinePresence.IsConfigured &&
         _onlinePresence.LastHeartbeatSucceeded;
 
+    private bool IsHorizonCoreInstalled =>
+        !string.IsNullOrWhiteSpace(Config.GamePath) &&
+        File.Exists(Path.Combine(Config.GamePath, "HorizonCore", "HorizonCore.Runtime.dll"));
+
     private int LauncherPresenceCount => HasLivePresence
         ? Math.Max(0, _onlinePresence!.OnlineCount - _onlinePresence.InGameCount)
         : 0;
@@ -181,13 +185,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     : $"• Онлайн у Horizon: {LauncherPresenceCount:N0} у лаунчері • {_onlinePresence!.InGameCount:N0} у грі";
             }
 
-            return Config.ModLoaderDetected
+            return IsHorizonCoreInstalled
                 ? (Language == "EN"
                     ? $"• HorizonCore Ready • {ActiveOnlineModCount:N0} active mods"
                     : $"• HorizonCore Ready • {ActiveOnlineModCount:N0} модів активні")
                 : (Language == "EN"
-                    ? $"• HorizonCore not active • {ActiveOnlineModCount:N0} enabled mods"
-                    : $"• HorizonCore не активний • {ActiveOnlineModCount:N0} модів увімкнено");
+                    ? $"• HorizonCore not installed • {ActiveOnlineModCount:N0} enabled mods"
+                    : $"• HorizonCore не встановлено • {ActiveOnlineModCount:N0} модів увімкнено");
         }
     }
 
@@ -211,9 +215,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
                     : $"Режим: {mode} • HorizonOnline: {onlineMode} • {LauncherPresenceCount:N0} у лаунчері • {_onlinePresence!.InGameCount:N0} у грі";
             }
 
+            var engineStatus = IsHorizonCoreInstalled
+                ? (Language == "EN" ? "HorizonCore Ready" : "HorizonCore Ready")
+                : (Language == "EN" ? "HorizonCore not installed" : "HorizonCore не встановлено");
             return Language == "EN"
-                ? $"Mode: {mode} • HorizonOnline: {onlineMode} • HorizonCore Ready • {ActiveOnlineModCount:N0} active mods"
-                : $"Режим: {mode} • HorizonOnline: {onlineMode} • HorizonCore Ready • {ActiveOnlineModCount:N0} модів активні";
+                ? $"Mode: {mode} • HorizonOnline: {onlineMode} • {engineStatus} • {ActiveOnlineModCount:N0} active mods"
+                : $"Режим: {mode} • HorizonOnline: {onlineMode} • {engineStatus} • {ActiveOnlineModCount:N0} модів активні";
         }
     }
 
@@ -387,6 +394,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             or nameof(AppConfig.GamePath))
         {
             SyncModsPathWithGameTarget();
+            OnPropertyChanged(nameof(HorizonOnlinePresenceText));
+            OnPropertyChanged(nameof(GameModeStatusText));
         }
 
         // Persist every setting as soon as its backing AppConfig property changes.
