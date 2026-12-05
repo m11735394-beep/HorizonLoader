@@ -142,6 +142,15 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private string _cachedTelemetryText = "FPS -- • -- ms • RAM --";
     private string _cachedRenderScaleText = "Масштаб: 100% • Рендер: native";
     private string _cachedRenderResolutionText = "Рендер: недоступно";
+    private string _cachedCatalogCountText = "0 модів у базі";
+    private string _cachedPresenceSummary = "● Онлайн у Horizon: локальний режим / офлайн";
+    private string _cachedInGameSummary = "Presence endpoint не налаштований";
+    private string _cachedMultiplayerSummary = "Мультиплеєр: очікування мережевих об'єктів / віддалених гравців";
+    private string _cachedProtectionSummary = "Захист: очікування";
+    private string _cachedOnlineModeSummary = "Режим Середнє • адаптивне згладжування мережі";
+    private string _cachedRemoteTransportSummary = "Зовнішній транспорт: 0 • захищених Rigidbody: 0";
+    private string _cachedAntiJitterSummary = "Anti-Jitter / Anti-Teleport: очікування";
+    private string _cachedAntiExplodeSummary = "Anti-Explode / Attachment Guard: очікування";
     private HorizonOnlineStatus? _cachedOnlineStatus;
     private bool _cachedPresenceConfigured;
     private bool _cachedPresenceOnline;
@@ -4246,6 +4255,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             _cachedPresenceOnline = _onlinePresence?.LastHeartbeatSucceeded ?? false;
             _cachedPresenceCount = _onlinePresence?.OnlineCount ?? 0;
             _cachedInGameCount = _onlinePresence?.InGameCount ?? 0;
+            UpdateHorizonOnlineDisplayCache();
 
             _renderScaler ??= HorizonRenderScaler.Ensure();
             if (_renderScaler != null)
@@ -4292,6 +4302,62 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                 : string.Format(CultureInfo.InvariantCulture, "{0:00}m", session.Minutes);
             _cachedSessionText = "Сесія " + sessionText;
         }
+    }
+
+    private void UpdateHorizonOnlineDisplayCache()
+    {
+        _cachedPresenceSummary = _cachedPresenceConfigured && _cachedPresenceOnline
+            ? string.Format(
+                CultureInfo.CurrentCulture,
+                "● Онлайн у Horizon: {0:N0} гравців",
+                _cachedPresenceCount)
+            : "● Онлайн у Horizon: локальний режим / офлайн";
+
+        _cachedInGameSummary = _cachedPresenceConfigured && _cachedPresenceOnline
+            ? string.Format(CultureInfo.CurrentCulture, "У грі зараз: {0:N0}", _cachedInGameCount)
+            : "Presence endpoint не налаштований";
+
+        var status = _cachedOnlineStatus;
+        var multiplayer = status?.IsMultiplayerSession == true;
+        _cachedMultiplayerSummary = multiplayer
+            ? string.Format(
+                CultureInfo.CurrentCulture,
+                "Мультиплеєр: активний • гравців у сесії: {0}",
+                Mathf.Max(1, status!.PlayerCount))
+            : "Мультиплеєр: очікування мережевих об'єктів / віддалених гравців";
+        _cachedProtectionSummary = status?.ProtectionStatus ?? "Захист: очікування";
+
+        var modeIndex = Array.IndexOf(HorizonOnlineModes, status?.SmoothingMode ?? "Medium");
+        if (modeIndex < 0)
+            modeIndex = 2;
+
+        _cachedOnlineModeSummary =
+            "Режим " + HorizonOnlineLabels[modeIndex] +
+            " • адаптивний Vector3.Lerp / Quaternion.Slerp • критичний телепорт > 18 м — миттєвий snap.";
+
+        var remoteVehicles = status?.RemoteVehicleCount ?? 0;
+        var protectedBodies = status?.ProtectedRigidbodyCount ?? 0;
+        _cachedRemoteTransportSummary = string.Format(
+            CultureInfo.CurrentCulture,
+            "Зовнішній транспорт: {0} • захищених Rigidbody: {1}",
+            remoteVehicles,
+            protectedBodies);
+
+        var protectionActive = multiplayer &&
+                               status?.Enabled == true &&
+                               modeIndex > 0;
+        var protectionText = protectionActive ? "АКТИВНИЙ" : "очікування";
+        _cachedAntiJitterSummary = "Anti-Jitter / Anti-Teleport: " + protectionText;
+        _cachedAntiExplodeSummary = "Anti-Explode / Attachment Guard: " + protectionText;
+    }
+
+    private void ApplyHorizonOnlineSettings(bool enabled, string smoothingMode)
+    {
+        _horizonOnline?.SetSettings(enabled, smoothingMode);
+        _horizonOnline?.Refresh();
+        _cachedOnlineStatus = _horizonOnline?.Status;
+        UpdateHorizonOnlineDisplayCache();
+        _nextOverlaySnapshotAt = Time.unscaledTime + 0.75f;
     }
 
     private void SetRenderScalePercent(int percent)
@@ -4973,7 +5039,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.Space(7f);
 
         GUILayout.BeginHorizontal(_cardStyle!, GUILayout.Height(40f));
-        GUILayout.Label(_catalogLoading ? "Оновлюю каталог..." : _catalog.Count + " модів у базі", _bodyStyle, GUILayout.ExpandWidth(true));
+        GUILayout.Label(_catalogLoading ? "Оновлюю каталог..." : _cachedCatalogCountText, _bodyStyle, GUILayout.ExpandWidth(true));
         if (!string.IsNullOrWhiteSpace(_catalogMessage))
             GUILayout.Label(_catalogMessage, _statusStyle, GUILayout.Width(220f), GUILayout.Height(30f));
         if (GUILayout.Button("Оновити", _buttonStyle, GUILayout.Width(105f), GUILayout.Height(30f)) && !_catalogLoading)
@@ -5263,25 +5329,11 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         var inGameCount = _cachedInGameCount;
 
         GUILayout.BeginVertical(_cardStyle);
-        GUILayout.Label(
-            presenceConfigured && presenceOnline
-                ? $"● Онлайн у Horizon: {presenceCount:N0} гравців"
-                : "● Онлайн у Horizon: локальний режим / офлайн",
-            _bodyStyle);
+        GUILayout.Label(_cachedPresenceSummary, _bodyStyle);
         GUILayout.Space(4f);
-        GUILayout.Label(
-            presenceConfigured && presenceOnline
-                ? $"У грі зараз: {inGameCount:N0}"
-                : "Presence endpoint не налаштований",
-            _mutedStyle);
-        GUILayout.Label(
-            status?.IsMultiplayerSession == true
-                ? $"Мультиплеєр: активний • гравців у сесії: {Mathf.Max(1, status.PlayerCount)}"
-                : "Мультиплеєр: очікування мережевих об'єктів / віддалених гравців",
-            _bodyStyle);
-        GUILayout.Label(
-            status?.ProtectionStatus ?? "Захист: очікування",
-            _mutedStyle);
+        GUILayout.Label(_cachedInGameSummary, _mutedStyle);
+        GUILayout.Label(_cachedMultiplayerSummary, _bodyStyle);
+        GUILayout.Label(_cachedProtectionSummary, _mutedStyle);
         GUILayout.EndVertical();
 
         GUILayout.Space(8f);
@@ -5293,7 +5345,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         if (enabled != (status?.Enabled ?? true))
         {
             var mode = status?.SmoothingMode ?? "Medium";
-            _horizonOnline?.SetSettings(enabled, mode);
+            ApplyHorizonOnlineSettings(enabled, mode);
         }
         GUILayout.EndHorizontal();
 
@@ -5312,7 +5364,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             GUILayout.Height(24f));
         var nextIndex = Mathf.Clamp(Mathf.RoundToInt(slider), 0, 3);
         if (nextIndex != currentIndex)
-            _horizonOnline?.SetSettings(status?.Enabled ?? true, modes[nextIndex]);
+            ApplyHorizonOnlineSettings(status?.Enabled ?? true, modes[nextIndex]);
 
         GUILayout.BeginHorizontal();
         for (var i = 0; i < labels.Length; i++)
@@ -5325,24 +5377,13 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.EndHorizontal();
 
         GUILayout.Space(10f);
-        GUILayout.Label(
-            "Режим " + labels[nextIndex] +
-            " • адаптивний Vector3.Lerp / Quaternion.Slerp • критичний телепорт > 18 м — миттєвий snap.",
-            _mutedStyle);
+        GUILayout.Label(_cachedOnlineModeSummary, _mutedStyle);
 
-        var remoteVehicles = status?.RemoteVehicleCount ?? 0;
-        var protectedBodies = status?.ProtectedRigidbodyCount ?? 0;
         GUILayout.Space(8f);
         GUILayout.BeginVertical(_cardStyle);
-        GUILayout.Label(
-            $"Зовнішній транспорт: {remoteVehicles} • захищених Rigidbody: {protectedBodies}",
-            _bodyStyle);
-        GUILayout.Label(
-            "Anti-Jitter / Anti-Teleport: " + (status?.IsMultiplayerSession == true && status.Enabled && nextIndex > 0 ? "АКТИВНИЙ" : "очікування"),
-            _mutedStyle);
-        GUILayout.Label(
-            "Anti-Explode / Attachment Guard: " + (status?.IsMultiplayerSession == true && status.Enabled && nextIndex > 0 ? "АКТИВНИЙ" : "очікування"),
-            _mutedStyle);
+        GUILayout.Label(_cachedRemoteTransportSummary, _bodyStyle);
+        GUILayout.Label(_cachedAntiJitterSummary, _mutedStyle);
+        GUILayout.Label(_cachedAntiExplodeSummary, _mutedStyle);
         GUILayout.EndVertical();
 
         GUILayout.Space(8f);
@@ -5829,6 +5870,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         }
 
         _filteredCatalogQuery = query;
+        _cachedCatalogCountText = _catalog.Count + " модів у базі";
     }
 
     private static List<CatalogItem> Sanitize(IEnumerable<CatalogItem> items)
