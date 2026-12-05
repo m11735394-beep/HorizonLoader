@@ -5146,37 +5146,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.Label(_cachedRenderScaleText, _bodyStyle);
 
         GUILayout.Space(4f);
-        var sliderStart = _renderScaleSliderDragging ? _renderScaleSliderValue : _cachedRenderScalePercent;
-        var sliderPercent = GUILayout.HorizontalSlider(
-            sliderStart,
-            HorizonRenderScaler.MinimumPercent,
-            HorizonRenderScaler.MaximumPercent,
-            GUILayout.Height(24f));
-        var sliderValue = Mathf.Clamp(
-            Mathf.RoundToInt(sliderPercent),
-            HorizonRenderScaler.MinimumPercent,
-            HorizonRenderScaler.MaximumPercent);
-        var sliderRect = GUILayoutUtility.GetLastRect();
-        var currentEvent = Event.current;
-        if (currentEvent != null)
-        {
-            if (currentEvent.type == EventType.MouseDown && sliderRect.Contains(currentEvent.mousePosition))
-            {
-                _renderScaleSliderDragging = true;
-                _renderScaleSliderValue = sliderValue;
-            }
-            else if (_renderScaleSliderDragging && currentEvent.type == EventType.MouseDrag)
-            {
-                _renderScaleSliderValue = sliderValue;
-            }
-            else if (_renderScaleSliderDragging && currentEvent.type == EventType.MouseUp)
-            {
-                _renderScaleSliderValue = sliderValue;
-                SetRenderScalePercent(sliderValue);
-                _renderScaleSliderDragging = false;
-            }
-        }
-
+        DrawRenderScaleSlider();
         var displayedScale = _renderScaleSliderDragging ? _renderScaleSliderValue : _cachedRenderScalePercent;
         GUILayout.BeginHorizontal();
         GUILayout.Label("50%", _mutedStyle, GUILayout.Width(45f));
@@ -5200,6 +5170,84 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.EndArea();
     }
 
+
+    private void DrawRenderScaleSlider()
+    {
+        var rect = GUILayoutUtility.GetRect(
+            0f,
+            24f,
+            GUILayout.ExpandWidth(true),
+            GUILayout.Height(24f));
+        var controlId = GUIUtility.GetControlID(0x484F525A, FocusType.Passive, rect);
+        var currentEvent = Event.current;
+        var value = _renderScaleSliderDragging
+            ? _renderScaleSliderValue
+            : _cachedRenderScalePercent;
+
+        if (currentEvent != null)
+        {
+            if (currentEvent.type == EventType.MouseDown &&
+                currentEvent.button == 0 &&
+                rect.Contains(currentEvent.mousePosition))
+            {
+                GUIUtility.hotControl = controlId;
+                _renderScaleSliderDragging = true;
+                value = GetRenderScaleValueFromPosition(rect, currentEvent.mousePosition.x);
+                _renderScaleSliderValue = value;
+                currentEvent.Use();
+            }
+            else if (GUIUtility.hotControl == controlId &&
+                     currentEvent.type == EventType.MouseDrag)
+            {
+                value = GetRenderScaleValueFromPosition(rect, currentEvent.mousePosition.x);
+                _renderScaleSliderValue = value;
+                currentEvent.Use();
+            }
+            else if (GUIUtility.hotControl == controlId &&
+                     currentEvent.type == EventType.MouseUp)
+            {
+                value = GetRenderScaleValueFromPosition(rect, currentEvent.mousePosition.x);
+                _renderScaleSliderValue = value;
+                GUIUtility.hotControl = 0;
+                _renderScaleSliderDragging = false;
+                SetRenderScalePercent(value);
+                currentEvent.Use();
+            }
+        }
+
+        var previousColor = GUI.color;
+        var normalized = Mathf.InverseLerp(
+            HorizonRenderScaler.MinimumPercent,
+            HorizonRenderScaler.MaximumPercent,
+            value);
+        var trackRect = new Rect(rect.x + 7f, rect.center.y - 3f, Mathf.Max(1f, rect.width - 14f), 6f);
+        var fillRect = new Rect(trackRect.x, trackRect.y, trackRect.width * normalized, trackRect.height);
+        var knobRect = new Rect(
+            trackRect.x + trackRect.width * normalized - 8f,
+            rect.center.y - 9f,
+            16f,
+            18f);
+
+        GUI.color = new Color(0.18f, 0.21f, 0.27f, 1f);
+        GUI.DrawTexture(trackRect, Texture2D.whiteTexture, ScaleMode.StretchToFill, false);
+        GUI.color = AccentColor;
+        GUI.DrawTexture(fillRect, Texture2D.whiteTexture, ScaleMode.StretchToFill, false);
+        GUI.color = Color.white;
+        GUI.DrawTexture(knobRect, _toggleKnobTexture ?? Texture2D.whiteTexture, ScaleMode.StretchToFill, false);
+        GUI.color = previousColor;
+    }
+
+    private static int GetRenderScaleValueFromPosition(Rect rect, float mouseX)
+    {
+        var normalized = Mathf.Clamp01((mouseX - rect.x - 7f) / Mathf.Max(1f, rect.width - 14f));
+        return Mathf.Clamp(
+            Mathf.RoundToInt(Mathf.Lerp(
+                HorizonRenderScaler.MinimumPercent,
+                HorizonRenderScaler.MaximumPercent,
+                normalized)),
+            HorizonRenderScaler.MinimumPercent,
+            HorizonRenderScaler.MaximumPercent);
+    }
 
     private void DrawHorizonOnline(float width, float height)
     {
