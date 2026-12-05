@@ -101,6 +101,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private readonly HttpClient _http = CreateHttpClient();
     private readonly List<ModEntry> _mods = new List<ModEntry>();
     private readonly List<ModEntry> _filteredMods = new List<ModEntry>();
+    private readonly List<float> _filteredModRowOffsets = new List<float>();
+    private float _filteredModsRowsHeight;
     private readonly List<CatalogItem> _catalog = new List<CatalogItem>();
     private readonly List<CatalogItem> _filteredCatalog = new List<CatalogItem>();
     private readonly Queue<PluginStatusToast> _pendingPluginToasts = new Queue<PluginStatusToast>();
@@ -3828,6 +3830,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             if (string.Equals(mod.StatusKey, key, StringComparison.OrdinalIgnoreCase))
                 mod.FailureDetail = detail;
         }
+
+        RebuildFilteredMods();
     }
 
     private static string GetModStatusKey(string? value)
@@ -4644,17 +4648,9 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         switch (_tab)
         {
             case OverlayTab.MyMods:
-            {
-                var contentHeight = 150f;
-                for (var i = 0; i < _filteredMods.Count; i++)
-                {
-                    var mod = _filteredMods[i];
-                    var expanded = mod.HasFailure &&
-                        string.Equals(_expandedModErrorKey, mod.StatusKey, StringComparison.OrdinalIgnoreCase);
-                    contentHeight += (mod.HasFailure ? (expanded ? 194f : 108f) : 60f) + 7f;
-                }
-                return Mathf.Max(viewportHeight, contentHeight);
-            }
+                return Mathf.Max(
+                    viewportHeight,
+                    150f + _filteredModsRowsHeight + (_filteredMods.Count == 0 ? 70f : 0f));
 
             case OverlayTab.Catalog:
                 return Mathf.Max(viewportHeight, 190f + (_filteredCatalog.Count * 142f));
@@ -4812,32 +4808,28 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.Space(7f);
 
         var filtered = _filteredMods;
-        var totalRowsHeight = 0f;
-        for (var i = 0; i < filtered.Count; i++)
-        {
-            var mod = filtered[i];
-            var expanded = mod.HasFailure &&
-                string.Equals(_expandedModErrorKey, mod.StatusKey, StringComparison.OrdinalIgnoreCase);
-            totalRowsHeight += (mod.HasFailure ? (expanded ? 194f : 108f) : 60f) + 7f;
-        }
-
-        var listHeight = Mathf.Max(180f, totalRowsHeight + (filtered.Count == 0 ? 70f : 0f));
+        var listHeight = Mathf.Max(
+            180f,
+            _filteredModsRowsHeight + (filtered.Count == 0 ? 70f : 0f));
         var listRect = GUILayoutUtility.GetRect(0f, listHeight, GUILayout.ExpandWidth(true));
         var contentWidth = Mathf.Max(10f, listRect.width - 20f);
         var visibleListTop = Mathf.Max(0f, _contentScrollPos.y - listRect.y);
         var visibleListBottom = visibleListTop + _contentViewportHeight + 120f;
 
-        var y = 0f;
-        foreach (var mod in filtered)
+        var modLayoutChanged = false;
+        var firstVisibleMod = FindFirstVisibleModIndex(visibleListTop);
+        for (var modIndex = firstVisibleMod; modIndex < filtered.Count; modIndex++)
         {
+            var mod = filtered[modIndex];
+            var y = _filteredModRowOffsets[modIndex];
+            if (y > visibleListBottom)
+                break;
+
             var modKey = mod.StatusKey;
             var expanded = mod.HasFailure &&
                            string.Equals(_expandedModErrorKey, modKey, StringComparison.OrdinalIgnoreCase);
-            var cardHeight = mod.HasFailure ? (expanded ? 194f : 108f) : 60f;
-            var rowTop = y;
+            var cardHeight = GetModCardHeight(mod);
             var cardRect = new Rect(0f, listRect.y + y, contentWidth, cardHeight);
-            if (rowTop + cardHeight >= visibleListTop && rowTop <= visibleListBottom)
-            {
             GUI.DrawTexture(cardRect, _cardTexture!, ScaleMode.StretchToFill, false);
 
             var previousColor = GUI.color;
@@ -4892,7 +4884,10 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                         new Rect(contentWidth - 126f, listRect.y + y + 157f, 114f, 26f),
                         "Згорнути",
                         _buttonStyle!))
+                    {
                         _expandedModErrorKey = string.Empty;
+                        modLayoutChanged = true;
+                    }
                 }
                 else
                 {
@@ -4904,14 +4899,18 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                         new Rect(contentWidth - 126f, listRect.y + y + 61f, 114f, 26f),
                         "Детальніше",
                         _buttonStyle!))
+                    {
                         _expandedModErrorKey = modKey;
+                        modLayoutChanged = true;
+                    }
                 }
             }
 
             GUI.color = previousColor;
-            }
-            y += cardHeight + 7f;
         }
+
+        if (modLayoutChanged)
+            RebuildFilteredMods();
 
         if (filtered.Count == 0)
         {
@@ -5515,6 +5514,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     private void RebuildFilteredMods()
     {
         _filteredMods.Clear();
+        _filteredModRowOffsets.Clear();
+        _filteredModsRowsHeight = 0f;
         var query = _modSearch ?? string.Empty;
         for (var i = 0; i < _mods.Count; i++)
         {
@@ -5523,10 +5524,48 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                 mod.Name.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 _filteredMods.Add(mod);
+                _filteredModRowOffsets.Add(_filteredModsRowsHeight);
+                _filteredModsRowsHeight += GetModCardHeight(mod) + 7f;
             }
         }
 
         _filteredModQuery = query;
+    }
+
+    private float GetModCardHeight(ModEntry mod)
+    {
+        if (!mod.HasFailure)
+            return 60f;
+
+        var expanded = string.Equals(
+            _expandedModErrorKey,
+            mod.StatusKey,
+            StringComparison.OrdinalIgnoreCase);
+        return expanded ? 194f : 108f;
+    }
+
+    private int FindFirstVisibleModIndex(float visibleTop)
+    {
+        var low = 0;
+        var high = _filteredMods.Count - 1;
+        var result = _filteredMods.Count;
+
+        while (low <= high)
+        {
+            var middle = low + ((high - low) / 2);
+            var rowBottom = _filteredModRowOffsets[middle] + GetModCardHeight(_filteredMods[middle]);
+            if (rowBottom < visibleTop)
+            {
+                low = middle + 1;
+            }
+            else
+            {
+                result = middle;
+                high = middle - 1;
+            }
+        }
+
+        return result;
     }
 
     private void ToggleMod(ModEntry mod)
