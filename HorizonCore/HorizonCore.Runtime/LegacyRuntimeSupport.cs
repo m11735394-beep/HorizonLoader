@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using Mono.Cecil;
 
 namespace HorizonCompatibility;
 
@@ -163,26 +164,15 @@ internal static class LegacyAssemblyDependencyOrder
     {
         try
         {
-            return Assembly.ReflectionOnlyLoadFrom(path).GetReferencedAssemblies();
-        }
-        catch
-        {
-            // ReflectionOnlyLoadFrom is not available on every Unity runtime.
-            // AssemblyName.GetAssemblyName only reads the identity, so use the
-            // PE metadata reader below when available and fall back to no refs.
-            return ReadReferencesFromMetadata(path);
-        }
-    }
+            // Cecil reads the AssemblyRef table without loading the dependency
+            // into the active AppDomain or triggering its static initializers.
+            using var assembly = AssemblyDefinition.ReadAssembly(
+                path,
+                new ReaderParameters { ReadingMode = ReadingMode.Deferred, InMemory = true });
 
-    private static AssemblyName[] ReadReferencesFromMetadata(string path)
-    {
-        try
-        {
-            // Loading an assembly into the active AppDomain here would run the
-            // resolver before topological order has been established. Only read
-            // AssemblyName metadata from disk.
-            var identity = AssemblyName.GetAssemblyName(path);
-            return identity.GetReferencedAssemblies();
+            return assembly.MainModule.AssemblyReferences
+                .Select(reference => new AssemblyName(reference.FullName))
+                .ToArray();
         }
         catch
         {
