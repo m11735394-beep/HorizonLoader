@@ -11,6 +11,8 @@ namespace HorizonInGameMenu;
 
 internal sealed class OnlinePresenceService : IDisposable
 {
+    private const string DefaultEndpoint = "https://horizon-online.moshakm.workers.dev";
+
     private readonly string _mode;
     private readonly HttpClient _http = new();
     private readonly CancellationTokenSource _shutdown = new();
@@ -110,6 +112,8 @@ internal sealed class OnlinePresenceService : IDisposable
                 var responseJson = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                 var presence = Deserialize<PresenceHeartbeatResponse>(responseJson)
                     ?? throw new InvalidDataException("Presence response is empty.");
+                if (!presence.Ok)
+                    throw new InvalidDataException("Presence worker returned ok=false.");
 
                 lock (_sync)
                 {
@@ -144,23 +148,36 @@ internal sealed class OnlinePresenceService : IDisposable
                 "config.json");
 
             if (!File.Exists(path))
-                return string.Empty;
+                return DefaultEndpoint;
 
             var json = File.ReadAllText(path);
             using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
             var serializer = new DataContractJsonSerializer(typeof(PresenceSettings));
             var settings = serializer.ReadObject(stream) as PresenceSettings;
-            return settings?.Endpoint?.Trim() ?? string.Empty;
+            return NormalizeBaseEndpoint(settings?.Endpoint);
         }
         catch
         {
-            return string.Empty;
+            return DefaultEndpoint;
         }
+    }
+
+    private static string NormalizeBaseEndpoint(string? value)
+    {
+        var endpoint = (value ?? string.Empty).Trim().TrimEnd('/');
+        if (Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) &&
+            (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp) &&
+            !string.IsNullOrWhiteSpace(uri.Host))
+        {
+            return endpoint;
+        }
+
+        return DefaultEndpoint;
     }
 
     private static string NormalizeEndpoint(string endpoint)
     {
-        endpoint = endpoint.TrimEnd('/');
+        endpoint = NormalizeBaseEndpoint(endpoint);
         return endpoint.EndsWith("/heartbeat", StringComparison.OrdinalIgnoreCase)
             ? endpoint
             : endpoint + "/heartbeat";
