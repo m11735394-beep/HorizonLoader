@@ -228,7 +228,9 @@ internal sealed class HorizonLegacyBugfixesProxy
             try
             {
                 File.WriteAllText(temporary, json);
-                File.Move(temporary, path, true);
+                if (File.Exists(path))
+                    File.Delete(path);
+                File.Move(temporary, path);
             }
             finally
             {
