@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
+using HorizonCompatibility;
 using UnityEngine;
 
 namespace HorizonCore;
@@ -105,6 +106,61 @@ public static class LegacyEmulator
                             }
                         }
                     }
+                }
+            }
+        }
+
+        // Type.GetMethod(string) throws AmbiguousMatchException when a legacy
+        // mod reflects against a game type that now exposes overloaded members.
+        // Redirect the two name-only lookup forms to a deterministic safe shim.
+        foreach (var type in AllTypes(module.Types))
+        {
+            foreach (var method in type.Methods)
+            {
+                if (!method.HasBody)
+                    continue;
+
+                foreach (var instruction in method.Body.Instructions)
+                {
+                    if (instruction.Operand is not MethodReference lookup ||
+                        (instruction.OpCode.Code != Code.Call && instruction.OpCode.Code != Code.Callvirt) ||
+                        !string.Equals(lookup.DeclaringType.FullName, typeof(Type).FullName, StringComparison.Ordinal) ||
+                        !string.Equals(lookup.Name, "GetMethod", StringComparison.Ordinal) ||
+                        !string.Equals(lookup.ReturnType.FullName, typeof(MethodInfo).FullName, StringComparison.Ordinal))
+                        continue;
+
+                    Type[] shimParameters;
+                    if (lookup.Parameters.Count == 1 &&
+                        string.Equals(lookup.Parameters[0].ParameterType.FullName, typeof(string).FullName, StringComparison.Ordinal))
+                    {
+                        shimParameters = new[] { typeof(Type), typeof(string) };
+                    }
+                    else if (lookup.Parameters.Count == 2 &&
+                             string.Equals(lookup.Parameters[0].ParameterType.FullName, typeof(string).FullName, StringComparison.Ordinal) &&
+                             string.Equals(lookup.Parameters[1].ParameterType.FullName, typeof(BindingFlags).FullName, StringComparison.Ordinal))
+                    {
+                        shimParameters = new[] { typeof(Type), typeof(string), typeof(BindingFlags) };
+                    }
+                    else
+                    {
+                        continue;
+                    }
+
+                    var shim = typeof(LegacyReflectionShim).GetMethod(
+                        nameof(LegacyReflectionShim.GetMethodSafe),
+                        BindingFlags.Public | BindingFlags.Static,
+                        null,
+                        shimParameters,
+                        null);
+                    if (shim is null)
+                        continue;
+
+                    instruction.OpCode = OpCodes.Call;
+                    instruction.Operand = module.ImportReference(shim);
+                    rewrittenReferenceCount++;
+                    log?.Invoke(
+                        "HorizonLoader Compatibility: ambiguous Type.GetMethod lookup redirected to LegacyReflectionShim in " +
+                        type.FullName + "::" + method.Name + ".");
                 }
             }
         }
