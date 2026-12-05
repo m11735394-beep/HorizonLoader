@@ -285,8 +285,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         _horizonOnline = new HorizonOnlineModule();
         _onlinePresence = new OnlinePresenceService("game");
         _onlinePresence.Start();
-        _window = new Rect((Screen.width - WindowWidth) / 2f, (Screen.height - WindowHeight) / 2f, WindowWidth, WindowHeight);
-        _windowPositionInitialized = true;
+        EnsureWindowPosition();
         RefreshMods();
         _notes = LoadNotes();
         _lastPersistedNotes = _notes;
