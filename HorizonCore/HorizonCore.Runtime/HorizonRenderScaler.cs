@@ -126,7 +126,11 @@ public sealed class HorizonRenderScaler : MonoBehaviour
     {
         var normalized = Mathf.Clamp(percent, MinimumPercent, MaximumPercent);
         if (_percent == normalized && _lastAppliedPercent == normalized)
+        {
+            if (persist)
+                SaveConfiguredPercent(normalized);
             return;
+        }
 
         ApplyPercent(normalized, persist);
     }
