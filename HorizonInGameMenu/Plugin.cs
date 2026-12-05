@@ -2422,7 +2422,11 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             return;
         _lastEmbeddedLegacySaveFrame = Time.frameCount;
         for (var i = 0; i < _embeddedLegacyMods.Count; i++)
-            InvokeLegacyActions(_embeddedLegacyMods[i], _embeddedLegacyMods[i].OnSaveActions, "OnSave");
+        {
+            var mod = _embeddedLegacyMods[i];
+            if (IsEmbeddedLegacyModReadyForRuntimeCallbacks(mod))
+                InvokeLegacyActions(mod, mod.OnSaveActions, "OnSave");
+        }
     }
 
     private static bool IsLegacyTldModType(Type type)
