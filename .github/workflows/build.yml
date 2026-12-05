@@ -824,6 +824,18 @@ jobs:
             throw "Both projects must compile with compiler warnings treated as errors."
           }
 
+          if ($project -notmatch 'HorizonCore\\HorizonCore\.Runtime\\bin\\\$\(Configuration\)\\netstandard2\.0\\HorizonCore\.Runtime\.dll' -or
+              $project -notmatch 'CopyRuntimeAssetsToPublish' -or
+              $updateService -notmatch 'HorizonCore\.Runtime\.dll') {
+            throw "Launcher output and updater must carry HorizonCore.Runtime.dll beside HorizonLoader.exe."
+          }
+
+          if ($workflow -notmatch 'publish/HorizonCore\.Runtime\.dll' -or
+              $workflow -notmatch 'publish/HorizonInGameMenu\.dll' -or
+              $workflow -notmatch 'publish/HorizonCore/HorizonCore\.Runtime\.dll') {
+            throw "The release payload must contain HorizonCore.Runtime.dll beside HorizonLoader.exe and in HorizonCore."
+          }
+
           if ($service -notmatch 'Runtime/HorizonCore\.Runtime\.dll' -or
               $service -notmatch 'Plugins/HorizonCore\.Runtime\.dll' -or
               $service -notmatch 'BepInEx/plugins/HorizonCore\.Runtime\.dll' -or
@@ -983,8 +995,10 @@ jobs:
           }
           Copy-Item -Path $preloader -Destination "publish/HorizonCore/HorizonCore.Preloader.dll" -Force
           Copy-Item -Path $runtime -Destination "publish/HorizonCore/HorizonCore.Runtime.dll" -Force
+          # Keep the runtime DLL beside HorizonLoader.exe in every release/update payload.
+          Copy-Item -Path $runtime -Destination "publish/HorizonCore.Runtime.dll" -Force
           Copy-Item -Path $backend -Destination "publish/HorizonCore/BepInEx.Backend.zip" -Force
-          Get-Item "publish/HorizonCore/HorizonCore.Preloader.dll","publish/HorizonCore/HorizonCore.Runtime.dll","publish/HorizonCore/BepInEx.Backend.zip"
+          Get-Item "publish/HorizonCore/HorizonCore.Preloader.dll","publish/HorizonCore/HorizonCore.Runtime.dll","publish/HorizonCore.Runtime.dll","publish/HorizonCore/BepInEx.Backend.zip"
 
       - name: Bundle in-game companion DLL
         shell: pwsh
@@ -1018,9 +1032,15 @@ jobs:
               throw "HorizonInGameMenu.dll was not found in publish output."
           }
 
+          $runtimeRoot = Get-Item "publish/HorizonCore.Runtime.dll" -ErrorAction SilentlyContinue
+          if (-not $runtimeRoot) {
+              throw "HorizonCore.Runtime.dll was not found beside HorizonLoader.exe in publish output."
+          }
+
           foreach ($requiredHorizonCoreFile in @(
               "publish/HorizonCore/HorizonCore.Preloader.dll",
               "publish/HorizonCore/HorizonCore.Runtime.dll",
+              "publish/HorizonCore.Runtime.dll",
               "publish/HorizonCore/BepInEx.Backend.zip"
           )) {
               if (-not (Test-Path $requiredHorizonCoreFile)) {

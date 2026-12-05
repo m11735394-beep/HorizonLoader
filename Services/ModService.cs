@@ -7139,6 +7139,26 @@ public sealed class ModService
             if (!string.IsNullOrWhiteSpace(runtimeSource))
             {
                 await CopyFileAtomicallyAsync(runtimeSource, runtimeTarget, ct);
+
+                // Keep a compatibility mirror in BepInEx/plugins/HorizonLoader.
+                // The primary runtime remains under HorizonCore; the mirror is
+                // used by older launcher layouts and by diagnostics/updaters.
+                var pluginRuntimeTarget = Path.Combine(
+                    gamePath,
+                    "BepInEx",
+                    "plugins",
+                    "HorizonLoader",
+                    "HorizonCore.Runtime.dll");
+                try
+                {
+                    await CopyFileAtomicallyAsync(runtimeSource, pluginRuntimeTarget, ct);
+                }
+                catch (Exception ex)
+                {
+                    Trace.TraceWarning(
+                        "HorizonLoader: could not refresh the compatibility runtime mirror '" +
+                        pluginRuntimeTarget + "'; keeping the primary HorizonCore copy. " + ex.Message);
+                }
             }
             else if (!File.Exists(runtimeTarget))
             {

@@ -24,8 +24,18 @@ public sealed class UpdateService
 
         var stagedExecutable = Path.Combine(sourceDirectory, "HorizonLoader.exe");
         var stagedOverlay = Path.Combine(sourceDirectory, "HorizonInGameMenu.dll");
+        var stagedRuntime = Path.Combine(sourceDirectory, "HorizonCore.Runtime.dll");
         if (!File.Exists(stagedExecutable) || !File.Exists(stagedOverlay))
             throw new InvalidDataException("The staged release is incomplete.");
+
+        // Current releases always ship the runtime beside HorizonLoader.exe. A
+        // legacy/malformed release must still be installable, however, because
+        // ModService can continue with the existing game runtime copy.
+        if (!File.Exists(stagedRuntime))
+        {
+            Trace.TraceWarning(
+                "HorizonLoader updater: staged HorizonCore.Runtime.dll is missing; preserving the existing runtime on the next game launch.");
+        }
 
         // The executable launched after copying must be the file in the real install
         // directory, never the executable inside the temporary staging directory.

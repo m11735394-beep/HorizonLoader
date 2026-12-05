@@ -57,9 +57,21 @@
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
   </ItemGroup>
 
-  <Target Name="CopyInGameCompanion" AfterTargets="Build">
+  <Target Name="CopyRuntimeAssetsToOutput" AfterTargets="Build">
     <Copy SourceFiles="$(MSBuildProjectDirectory)\HorizonInGameMenu\bin\$(Configuration)\netstandard2.0\HorizonInGameMenu.dll"
           DestinationFolder="$(TargetDir)"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\HorizonCore\HorizonCore.Runtime\bin\$(Configuration)\netstandard2.0\HorizonCore.Runtime.dll"
+          DestinationFolder="$(TargetDir)"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="CopyRuntimeAssetsToPublish" AfterTargets="Publish">
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\HorizonInGameMenu\bin\$(Configuration)\netstandard2.0\HorizonInGameMenu.dll"
+          DestinationFolder="$(PublishDir)"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\HorizonCore\HorizonCore.Runtime\bin\$(Configuration)\netstandard2.0\HorizonCore.Runtime.dll"
+          DestinationFolder="$(PublishDir)"
           SkipUnchangedFiles="true" />
   </Target>
 </Project>
