@@ -583,18 +583,21 @@ jobs:
             '_prevLockState',
             'Cursor.visible = _wasCursorVisible',
             'Cursor.lockState = _prevLockState',
-            '(Screen.width - WindowWidth) / 2f',
-            '(Screen.height - WindowHeight) / 2f',
+            'Mathf.Clamp(Screen.width * 0.78f, 760f, 1180f)',
+            'Mathf.Clamp(Screen.height * 0.80f, 520f, 820f)',
             'new Color(0.005f, 0.008f, 0.012f, 0.54f)',
-            'WindowWidth = 760f',
-            'WindowHeight = 520f',
+            'const float sidebarWidth = 198f',
+            'GUILayout.BeginScrollView',
+            'private void DrawSidebar()',
+            'private void RefreshOverlayCaches()',
+            'now + 0.5f',
+            'now + 0.75f',
             'HORIZON OVERLAY',
             'DateTime.Now.ToString',
             'Time.unscaledDeltaTime',
-            'GUI.DragWindow',
             'e.Use',
             'Мої моди',
-            'Каталог (Встановити в грі)',
+            'Каталог',
             'Нотатки',
             'Зробити швидкий бекап сейву',
             'Завантажити в гру',
@@ -642,21 +645,22 @@ jobs:
 
           if ($plugin -notmatch 'DrawOverlayFooter' -or
               $plugin -notmatch 'panelRect\.yMax - 28f' -or
-              $plugin -notmatch 'FitStatusMessage' -or
+              $plugin -notmatch '_footerStatusContent!\.text' -or
               $plugin -notmatch 'Пошук модів\.\.\.' -or
               $plugin -notmatch 'GUI\.GetNameOfFocusedControl' -or
               $plugin -notmatch 'TextClipping\.Clip') {
-            throw "In-game overlay footer positioning or mod-search placeholder is missing."
+            throw "In-game overlay footer positioning, cached status content or mod-search placeholder is missing."
           }
 
           if ($plugin -notmatch 'private void LateUpdate\(' -or
               $plugin -notmatch 'Cursor\.visible = true' -or
               $plugin -notmatch 'Cursor\.lockState = CursorLockMode\.None' -or
-              $plugin -notmatch 'EventType\.ScrollWheel && listRect\.Contains' -or
-              $plugin -notmatch 'Event\.current\.delta\.y \* 28f' -or
-              $plugin -notmatch 'fixedWidth = 14f' -or
-              $plugin -notmatch 'catalogListRect\.Contains') {
-            throw "In-game overlay cursor unlock and scroll-wheel handling are missing."
+              $plugin -notmatch 'GUILayout\.BeginScrollView' -or
+              $plugin -notmatch '_contentScrollPos' -or
+              $plugin -notmatch 'firstVisible' -or
+              $plugin -notmatch 'lastVisible' -or
+              $plugin -notmatch 'fixedWidth = 14f') {
+            throw "In-game overlay cursor unlock, shared scrolling or virtualized list rendering is missing."
           }
 
           if ($mainWindowCode -notmatch 'DashboardTile_MouseDown' -or
