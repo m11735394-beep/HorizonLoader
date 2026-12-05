@@ -211,7 +211,7 @@ public sealed class HorizonRenderScaler : MonoBehaviour
         }
 
         var targetCamera = FindGameCamera();
-        if (!IsUsableCamera(targetCamera))
+        if (targetCamera is null || !IsUsableCamera(targetCamera))
         {
             RestoreCameraState();
             ReleaseRenderTexture();
@@ -226,8 +226,8 @@ public sealed class HorizonRenderScaler : MonoBehaviour
         {
             RestoreCameraState();
             _camera = targetCamera;
-            CaptureCameraState(_camera);
-            AttachHook(_camera);
+            CaptureCameraState(targetCamera);
+            AttachHook(targetCamera);
         }
 
         if (_capturedCameraState && _originalTargetTexture != null)
