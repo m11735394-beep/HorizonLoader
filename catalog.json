@@ -343,7 +343,7 @@
     ],
     "fileSize": 98304,
     "isVerifiedCompatibility": false,
-    "isLiveDiscovery": false,
+    "isLiveDiscovery": true,
     "releases": [
       {
         "version": "0.14",
@@ -399,49 +399,6 @@
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Weather2.dll",
         "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/WeatherNew.png"
-      }
-    ],
-    "screenshots": [],
-    "modelUrls": []
-  },
-  {
-    "id": "ai-traffic",
-    "name": "RUNDEN AI Traffic",
-    "version": "69.1",
-    "author": "RUNDEN",
-    "description": "Бібліотека-залежність RUNDEN_AI для класичних модів із трафіком та AI, зокрема PoliceMod.",
-    "category": "Modding Library / Dependency",
-    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/traffic.png",
-    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/ai-traffic/RUNDEN_AI.dll",
-    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_AI.dll",
-    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_AI.dll",
-    "fileName": "RUNDEN_AI.dll",
-    "installPath": "",
-    "installMode": "ModsFolder",
-    "supportedGameVersion": "2023 Legacy",
-    "compatibility": "2023 Legacy",
-    "tags": [
-      "2023 Legacy",
-      "Бібліотека",
-      "Залежність",
-      "RUNDEN_AI"
-    ],
-    "fileSize": 71680,
-    "isVerifiedCompatibility": false,
-    "isLiveDiscovery": false,
-    "releases": [
-      {
-        "version": "69.1",
-        "releaseDate": null,
-        "fileSize": 71680,
-        "supportedGameVersion": "2023 Legacy",
-        "compatibility": "2023 Legacy",
-        "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/ai-traffic/RUNDEN_AI.dll",
-        "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_AI.dll",
-        "fileName": "RUNDEN_AI.dll",
-        "installMode": "ModsFolder",
-        "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_AI.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/traffic.png"
       }
     ],
     "screenshots": [],
@@ -6868,6 +6825,49 @@
         "installMode": "GameRoot",
         "sourceUrl": "https://github.com/TLD-RevaMP/TLD-Mods",
         "imageUrl": ""
+      }
+    ],
+    "screenshots": [],
+    "modelUrls": []
+  },
+  {
+    "id": "ai-traffic",
+    "name": "RUNDEN AI Traffic",
+    "version": "69.1",
+    "author": "RUNDEN",
+    "description": "Бібліотека-залежність RUNDEN_AI для класичних модів із трафіком та AI, зокрема PoliceMod.",
+    "category": "Modding Library / Dependency",
+    "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/traffic.png",
+    "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/ai-traffic/RUNDEN_AI.dll",
+    "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/049202582f70e82fad72cfa44f1123b093c1ca1c/RUNDEN_AI.dll",
+    "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
+    "fileName": "RUNDEN_AI.dll",
+    "installPath": "",
+    "installMode": "ModsFolder",
+    "supportedGameVersion": "2023 Legacy",
+    "compatibility": "2023 Legacy",
+    "tags": [
+      "2023 Legacy",
+      "Бібліотека",
+      "Залежність",
+      "RUNDEN_AI"
+    ],
+    "fileSize": 71680,
+    "isVerifiedCompatibility": false,
+    "isLiveDiscovery": true,
+    "releases": [
+      {
+        "version": "69.1",
+        "releaseDate": null,
+        "fileSize": 71680,
+        "supportedGameVersion": "2023 Legacy",
+        "compatibility": "2023 Legacy",
+        "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/ai-traffic/RUNDEN_AI.dll",
+        "fallbackUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/049202582f70e82fad72cfa44f1123b093c1ca1c/RUNDEN_AI.dll",
+        "fileName": "RUNDEN_AI.dll",
+        "installMode": "ModsFolder",
+        "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/traffic.png"
       }
     ],
     "screenshots": [],
