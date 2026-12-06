@@ -776,10 +776,12 @@ jobs:
            if ($horizonCorePreloaderProject -notmatch '<TargetFramework>netstandard2.0</TargetFramework>' -or
                $horizonCorePreloaderProject -notmatch 'BepInExReferencePath' -or
                $horizonCorePreloaderProject -notmatch 'BepInEx\.Preloader(?:\.Core)?\.dll' -or
-               $horizonCorePreloaderCode -notmatch 'PatcherPluginInfo' -or
-               $horizonCorePreloaderCode -notmatch 'BasePatcher' -or
-               $horizonCorePreloaderCode -notmatch 'override void Initialize\(\)' -or
-               $horizonCorePreloaderCode -notmatch 'override void Finalizer\(\)' -or
+               $horizonCorePreloaderProject -notmatch 'MonoCecilReferencePath' -or
+               $horizonCorePreloaderCode -notmatch 'TargetDLLs' -or
+               $horizonCorePreloaderCode -notmatch 'Mono\.Cecil' -or
+               $horizonCorePreloaderCode -notmatch 'static void Patch\(ref AssemblyDefinition assembly\)' -or
+               $horizonCorePreloaderCode -notmatch 'static void Initialize\(\)' -or
+               $horizonCorePreloaderCode -notmatch 'static void Finish\(\)' -or
                $horizonCoreRuntimeProject -notmatch '<TargetFramework>netstandard2.0</TargetFramework>' -or
                $horizonCoreRuntimeCode -notmatch 'HorizonCoreHost' -or
                $horizonCoreRuntimeCode -notmatch 'HideFlags.None' -or
