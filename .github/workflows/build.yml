@@ -773,6 +773,8 @@ jobs:
           $legacyDatabaseBridge = Get-Content -Raw "HorizonCore/HorizonCore.Runtime/LegacyTldDatabaseBridge.cs"
 
            if ($horizonCorePreloaderProject -notmatch '<TargetFramework>netstandard2.0</TargetFramework>' -or
+               $horizonCorePreloaderProject -notmatch 'BepInExReferencePath' -or
+               $horizonCorePreloaderProject -notmatch 'BepInEx\.Preloader\.dll' -or
                $horizonCorePreloaderProject -notmatch 'BepInEx\.Preloader\.Core' -or
                $horizonCorePreloaderCode -notmatch 'PatcherPluginInfo' -or
                $horizonCorePreloaderCode -notmatch 'BasePatcher' -or
@@ -984,6 +986,25 @@ jobs:
           }
 
           Write-Host "WPF CheckBox XAML runtime smoke test passed."
+      - name: Prepare BepInEx 5 preloader reference
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $archive = "mods_mirror/bepinex5/BepInEx_win_x64_5.4.23.2.zip"
+          $destination = "artifacts/bepinex5"
+          $preloader = Join-Path $destination "BepInEx/core/BepInEx.Preloader.dll"
+          if (-not (Test-Path $archive)) {
+            throw "BepInEx 5 backend archive is missing: $archive"
+          }
+          if (-not (Test-Path $preloader)) {
+            New-Item -ItemType Directory -Force -Path $destination | Out-Null
+            Expand-Archive -Path $archive -DestinationPath $destination -Force
+          }
+          if (-not (Test-Path $preloader)) {
+            throw "BepInEx.Preloader.dll was not found in the BepInEx 5 backend archive."
+          }
+          Write-Host "Using BepInEx 5 preloader reference: $preloader"
+
       - name: Restore HorizonCore Preloader
         run: dotnet restore HorizonCore/HorizonCore.Preloader/HorizonCore.Preloader.csproj --configfile NuGet.Config --verbosity minimal
 

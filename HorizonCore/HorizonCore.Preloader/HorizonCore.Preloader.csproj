@@ -6,8 +6,12 @@
     <AssemblyName>HorizonCore.Preloader</AssemblyName>
     <RootNamespace>HorizonCore.Preloader</RootNamespace>
     <LangVersion>latest</LangVersion>
+    <BepInExReferencePath>$(MSBuildProjectDirectory)\..\..\artifacts\bepinex5\BepInEx\core\BepInEx.Preloader.dll</BepInExReferencePath>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="BepInEx.Preloader.Core" Version="5.4.21" IncludeAssets="compile" PrivateAssets="all" />
+    <Reference Include="BepInEx.Preloader">
+      <HintPath>$(BepInExReferencePath)</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 </Project>
