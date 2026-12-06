@@ -62,6 +62,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private string _searchText = string.Empty;
     private string _installedSearchText = string.Empty;
     private string _installedFilter = "Усі";
+    private string _catalogViewMode = "Сітка";
+    private string _catalogSort = "За назвою А–Я";
     public string InstalledSearchText
     {
         get => _installedSearchText;
@@ -73,6 +75,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         set { var normalized = string.IsNullOrWhiteSpace(value) ? "Усі" : value; if (string.Equals(_installedFilter, normalized, StringComparison.Ordinal)) return; _installedFilter = normalized; OnPropertyChanged(nameof(InstalledFilter)); InstalledModsView.Refresh(); }
     }
     public string[] InstalledFilters { get; } = ["Усі", "Увімкнені", "Вимкнені", "2023 Legacy", "2024 Test"];
+    public string CatalogViewMode { get => _catalogViewMode; set { _catalogViewMode = value is "Компактний список" ? "Компактний список" : "Сітка"; OnPropertyChanged(nameof(CatalogViewMode)); } }
+    public string[] CatalogViewModes { get; } = ["Сітка", "Компактний список"];
+    public string CatalogSort { get => _catalogSort; set { _catalogSort = value is "Спочатку встановлені" ? "Спочатку встановлені" : "За назвою А–Я"; OnPropertyChanged(nameof(CatalogSort)); RebuildCatalogRows(); } }
+    public string[] CatalogSortOptions { get; } = ["За назвою А–Я", "Спочатку встановлені"];
     public string[] BuildProfiles { get; } = ["За замовчуванням", "Онлайн з другом", "Максимальний тюнінг"];
     public string SelectedBuildProfile { get => Config.BuildProfile; set { Config.BuildProfile = value; OnPropertyChanged(nameof(SelectedBuildProfile)); } }
 
@@ -982,6 +988,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         CatalogRows.Clear();
         var filtered = ModsView.Cast<ModItem>().ToList();
+        filtered = CatalogSort == "Спочатку встановлені"
+            ? filtered.OrderByDescending(m => m.IsInstalled).ThenBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase).ToList()
+            : filtered.OrderBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         for (var i = 0; i < filtered.Count; i += 5)
         {
             var row = new ObservableCollection<ModItem>();
