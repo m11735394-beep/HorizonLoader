@@ -106,46 +106,11 @@
               BorderThickness="{TemplateBinding BorderThickness}"
               CornerRadius="9"
               SnapsToDevicePixels="True">
-       <Border.RenderTransform>
-        <ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1"/>
-       </Border.RenderTransform>
        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                          Margin="{TemplateBinding Padding}"/>
       </Border>
       <ControlTemplate.Triggers>
-       <EventTrigger RoutedEvent="MouseEnter">
-        <BeginStoryboard>
-         <Storyboard>
-          <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1.02" Duration="0:0:0.15"/>
-          <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1.02" Duration="0:0:0.15"/>
-         </Storyboard>
-        </BeginStoryboard>
-       </EventTrigger>
-       <EventTrigger RoutedEvent="MouseLeave">
-        <BeginStoryboard>
-         <Storyboard>
-          <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.15"/>
-          <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.15"/>
-         </Storyboard>
-        </BeginStoryboard>
-       </EventTrigger>
-       <EventTrigger RoutedEvent="PreviewMouseDown">
-        <BeginStoryboard>
-         <Storyboard>
-          <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="0:0:0.08"/>
-          <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="0.96" Duration="0:0:0.08"/>
-         </Storyboard>
-        </BeginStoryboard>
-       </EventTrigger>
-       <EventTrigger RoutedEvent="PreviewMouseUp">
-        <BeginStoryboard>
-         <Storyboard>
-          <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1.02" Duration="0:0:0.08"/>
-          <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1.02" Duration="0:0:0.08"/>
-         </Storyboard>
-        </BeginStoryboard>
-       </EventTrigger>
        <Trigger Property="IsMouseOver" Value="True">
         <Setter TargetName="B" Property="Background" Value="#1D2B42"/>
         <Setter TargetName="B" Property="BorderBrush" Value="#2CC7C9"/>
@@ -174,30 +139,11 @@
      <ControlTemplate TargetType="Button">
       <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
               BorderThickness="1" CornerRadius="9">
-       <Border.RenderTransform>
-        <ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1"/>
-       </Border.RenderTransform>
        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                          Margin="{TemplateBinding Padding}"/>
       </Border>
       <ControlTemplate.Triggers>
-       <EventTrigger RoutedEvent="MouseEnter"><BeginStoryboard><Storyboard>
-        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1.02" Duration="0:0:0.15"/>
-        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1.02" Duration="0:0:0.15"/>
-       </Storyboard></BeginStoryboard></EventTrigger>
-       <EventTrigger RoutedEvent="MouseLeave"><BeginStoryboard><Storyboard>
-        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.15"/>
-        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.15"/>
-       </Storyboard></BeginStoryboard></EventTrigger>
-       <EventTrigger RoutedEvent="PreviewMouseDown"><BeginStoryboard><Storyboard>
-        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="0:0:0.08"/>
-        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="0.96" Duration="0:0:0.08"/>
-       </Storyboard></BeginStoryboard></EventTrigger>
-       <EventTrigger RoutedEvent="PreviewMouseUp"><BeginStoryboard><Storyboard>
-        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1.02" Duration="0:0:0.08"/>
-        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1.02" Duration="0:0:0.08"/>
-       </Storyboard></BeginStoryboard></EventTrigger>
        <Trigger Property="IsMouseOver" Value="True">
         <Setter TargetName="B" Property="Opacity" Value="0.88"/>
        </Trigger>
@@ -208,6 +154,18 @@
      </ControlTemplate>
     </Setter.Value>
    </Setter>
+  </Style>
+
+  <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Background" Value="#2A1216"/>
+   <Setter Property="BorderBrush" Value="#7F1D1D"/>
+   <Setter Property="Foreground" Value="#FCA5A5"/>
+   <Style.Triggers>
+    <Trigger Property="IsMouseOver" Value="True">
+     <Setter Property="Background" Value="#3A1418"/>
+     <Setter Property="BorderBrush" Value="#EF4444"/>
+    </Trigger>
+   </Style.Triggers>
   </Style>
 
   <Style x:Key="NavButton" TargetType="Button">
