@@ -61,7 +61,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private string _searchText = string.Empty;
     private string _installedSearchText = string.Empty;
-    private string _installedFilter = "Усі";
+    private string _installedFilter = "All";
     private string _catalogViewMode = "Сітка";
     private string _catalogSort = "За назвою А–Я";
     public string InstalledSearchText
@@ -72,9 +72,34 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string InstalledFilter
     {
         get => _installedFilter;
-        set { var normalized = string.IsNullOrWhiteSpace(value) ? "Усі" : value; if (string.Equals(_installedFilter, normalized, StringComparison.Ordinal)) return; _installedFilter = normalized; OnPropertyChanged(nameof(InstalledFilter)); InstalledModsView.Refresh(); }
+        set
+        {
+            var normalized = string.IsNullOrWhiteSpace(value) ? "All" : value;
+            if (string.Equals(_installedFilter, normalized, StringComparison.Ordinal))
+                return;
+            _installedFilter = normalized;
+            OnPropertyChanged(nameof(InstalledFilter));
+            InstalledModsView.Refresh();
+        }
     }
-    public string[] InstalledFilters { get; } = ["Усі", "Увімкнені", "Вимкнені", "2023 Legacy", "2024 Test"];
+
+    public string[] InstalledFilters { get; } = ["All", "Enabled", "Disabled", "Legacy2023", "Test2024"];
+
+    public string AllFilterText => Language == "EN" ? "All" : "Усі";
+    public string GameplayFilterText => Language == "EN" ? "Gameplay" : "Ігровий процес";
+    public string VehiclesFilterText => Language == "EN" ? "Vehicles" : "Транспорт";
+    public string GraphicsFilterText => Language == "EN" ? "Graphics" : "Графіка";
+    public string OptimizationFilterText => Language == "EN" ? "Optimization" : "Оптимізація";
+    public string WeaponsFilterText => Language == "EN" ? "Weapons" : "Зброя";
+    public string CoreLoaderFilterText => Language == "EN" ? "Core Loader" : "Завантажувач";
+    public string AllVersionsFilterText => Language == "EN" ? "All versions" : "Усі версії";
+    public string InstalledVersionFilterText => Language == "EN" ? "Installed version" : "Встановлена версія";
+    public string CurrentTestVersionFilterText => AppConfig.CurrentTestBuild;
+    public string LegacyVersionFilterText => Language == "EN" ? "2023 Legacy" : "2023 Legacy";
+    public string EnabledFilterText => Language == "EN" ? "Enabled" : "Увімкнені";
+    public string DisabledFilterText => Language == "EN" ? "Disabled" : "Вимкнені";
+    public string LegacyInstalledFilterText => Language == "EN" ? "2023 Legacy" : "2023 Legacy";
+    public string CurrentInstalledFilterText => Language == "EN" ? "2024 Test" : "2024 Test";
     public string CatalogViewMode { get => _catalogViewMode; set { _catalogViewMode = value is "Компактний список" ? "Компактний список" : "Сітка"; OnPropertyChanged(nameof(CatalogViewMode)); } }
     public string[] CatalogViewModes { get; } = ["Сітка", "Компактний список"];
     public string CatalogSort { get => _catalogSort; set { _catalogSort = value is "Спочатку встановлені" ? "Спочатку встановлені" : "За назвою А–Я"; OnPropertyChanged(nameof(CatalogSort)); RebuildCatalogRows(); } }
@@ -551,7 +576,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private void RefreshLocalizedProperties()
     {
-        foreach (var name in new[] { nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavLogsText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(RefreshCatalogText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(CurrentLauncherVersionText), nameof(CheckLauncherUpdateText), nameof(UpdateLauncherNowText), nameof(OpenLauncherUpdateFolderText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(HorizonCoreInstallText), nameof(HorizonCoreInstallDescription), nameof(IntegrityCheckTitleText), nameof(IntegrityCheckDescriptionText), nameof(VerifyIntegrityText), nameof(DetailsButtonText), nameof(GameModeStatusText), nameof(HorizonOnlinePresenceText), nameof(HorizonOnlineEnabledText), nameof(HorizonOnlineDescriptionText), nameof(OnlinePresenceEndpointText), nameof(OnlinePresenceEndpointHintText), nameof(CheckPresenceConnectionText), nameof(PresenceConnectionTestStatus), nameof(InstalledGameBranchText) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(AllFilterText), nameof(GameplayFilterText), nameof(VehiclesFilterText), nameof(GraphicsFilterText), nameof(OptimizationFilterText), nameof(WeaponsFilterText), nameof(CoreLoaderFilterText), nameof(AllVersionsFilterText), nameof(InstalledVersionFilterText), nameof(CurrentTestVersionFilterText), nameof(LegacyVersionFilterText), nameof(EnabledFilterText), nameof(DisabledFilterText), nameof(LegacyInstalledFilterText), nameof(CurrentInstalledFilterText), nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavLogsText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(RefreshCatalogText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(CurrentLauncherVersionText), nameof(CheckLauncherUpdateText), nameof(UpdateLauncherNowText), nameof(OpenLauncherUpdateFolderText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(HorizonCoreInstallText), nameof(HorizonCoreInstallDescription), nameof(IntegrityCheckTitleText), nameof(IntegrityCheckDescriptionText), nameof(VerifyIntegrityText), nameof(DetailsButtonText), nameof(GameModeStatusText), nameof(HorizonOnlinePresenceText), nameof(HorizonOnlineEnabledText), nameof(HorizonOnlineDescriptionText), nameof(OnlinePresenceEndpointText), nameof(OnlinePresenceEndpointHintText), nameof(CheckPresenceConnectionText), nameof(PresenceConnectionTestStatus), nameof(InstalledGameBranchText) }) OnPropertyChanged(name);
     }
 
     private static bool IsBuiltInCompanionEntry(ModItem mod)
@@ -588,10 +613,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         return InstalledFilter switch
         {
-            "Увімкнені" => mod.IsEnabled,
-            "Вимкнені" => !mod.IsEnabled,
-            "2023 Legacy" => mod.IsLegacy,
-            "2024 Test" => !mod.IsLegacy && AppConfig.IsCurrentTestGameVersion(mod.SupportedGameVersion),
+            "Enabled" => mod.IsEnabled,
+            "Disabled" => !mod.IsEnabled,
+            "Legacy2023" => mod.IsLegacy,
+            "Test2024" => !mod.IsLegacy && AppConfig.IsCurrentTestGameVersion(mod.SupportedGameVersion),
             _ => true
         };
     }
@@ -1403,6 +1428,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (mod is not null)
             ModDetailsRequested?.Invoke(mod);
     }
+
+    [RelayCommand] private void SelectCategory(string? key) => SelectedCategory = string.IsNullOrWhiteSpace(key) ? "All" : key;
+
+    [RelayCommand] private void SelectGameVersion(string? key) => SelectedGameVersion = string.IsNullOrWhiteSpace(key) ? "All versions" : key;
+
+    [RelayCommand] private void SelectInstalledFilter(string? key) => InstalledFilter = string.IsNullOrWhiteSpace(key) ? "All" : key;
 
     [RelayCommand] private void ShowHome() => SelectedSection = "Home";
     [RelayCommand] private void ShowCatalog() => SelectedSection = "Catalog";
