@@ -217,7 +217,7 @@ internal sealed class CharacterCustomizationService
     }
 
     private static bool Matches(string value, string aliases) =>
-        aliases.Split('|').Any(alias => value.Contains(alias, StringComparison.OrdinalIgnoreCase));
+        aliases.Split('|').Any(alias => value.IndexOf(alias, StringComparison.OrdinalIgnoreCase) >= 0);
 
     private static GUIStyle Style(int size, FontStyle font, Color color) =>
         new GUIStyle(GUI.skin.label) { fontSize=size, fontStyle=font, wordWrap=true, normal={ textColor=color } };
