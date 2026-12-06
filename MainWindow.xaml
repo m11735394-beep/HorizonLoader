@@ -777,12 +777,6 @@
        </Border>
 
        <ListBox Grid.Row="1" ItemsSource="{Binding CatalogRows}"
-                Background="Transparent" BorderThickness="0"
-                ScrollViewer.CanContentScroll="True"
-                ScrollViewer.VerticalScrollBarVisibility="Auto"
-                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                VirtualizingPanel.IsVirtualizing="True"
-                VirtualizingPanel.VirtualizationMode="Recycling">
         <ListBox.Style><Style TargetType="{x:Type ListBox}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding CatalogViewMode}" Value="Сітка"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></ListBox.Style>
 
                 Background="Transparent" BorderThickness="0"
