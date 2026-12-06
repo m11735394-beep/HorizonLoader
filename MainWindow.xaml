@@ -1413,8 +1413,8 @@
                     IsChecked="{Binding SelectedGameVersion,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=All versions}"
                     Command="{Binding SelectGameVersionCommand}" CommandParameter="All versions"/>
       <ToggleButton Content="{Binding InstalledVersionFilterText}" Style="{StaticResource Chip}"
-                    IsChecked="{Binding SelectedGameVersion,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Встановлена версія}"
-                    Command="{Binding SelectGameVersionCommand}" CommandParameter="Встановлена версія"/>
+                    IsChecked="{Binding SelectedGameVersion,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Installed version}"
+                    Command="{Binding SelectGameVersionCommand}" CommandParameter="Installed version"/>
       <ToggleButton Content="{Binding CurrentTestVersionFilterText}" Style="{StaticResource Chip}"
                     IsChecked="{Binding SelectedGameVersion,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=V2024.11.26b_test}"
                     Command="{Binding SelectGameVersionCommand}" CommandParameter="V2024.11.26b_test"/>
