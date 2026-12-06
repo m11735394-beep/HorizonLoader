@@ -53,6 +53,20 @@ public partial class ModItem : ObservableObject
     public string VerifiedBadgeText => Language == "EN" ? "Working (Verified)" : "Робочий (Перевірено)";
     public string FreshReleaseText => Language == "EN" ? "Fresh release" : "Свіжий реліз";
 
+    [JsonIgnore]
+    public bool RequiresAmt => (Description ?? string.Empty)
+        .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+        .Any(line => line.TrimStart().StartsWith("!!", StringComparison.Ordinal));
+
+    [JsonIgnore]
+    public string CardDescription => string.Join(
+        Environment.NewLine,
+        (Description ?? string.Empty)
+            .Split(new[] { '\r', '\n' })
+            .Where(line => !line.TrimStart().StartsWith("!!", StringComparison.Ordinal))
+            .Select(line => line.Trim())
+            .Where(line => !string.IsNullOrWhiteSpace(line)));
+
     public string FileSizeText => FileSize <= 0
         ? (Language == "EN" ? "Size unknown" : "Розмір невідомий")
         : FileSize < 1024 * 1024
@@ -125,6 +139,12 @@ public partial class ModItem : ObservableObject
     }
 
     partial void OnIsDownloadingChanged(bool value) => OnPropertyChanged(nameof(DownloadButtonText));
+
+    partial void OnDescriptionChanged(string value)
+    {
+        OnPropertyChanged(nameof(RequiresAmt));
+        OnPropertyChanged(nameof(CardDescription));
+    }
 
     partial void OnDownloadProgressChanged(double value) => OnPropertyChanged(nameof(DownloadProgressText));
     partial void OnDownloadSpeedBytesPerSecondChanged(double value) => OnPropertyChanged(nameof(DownloadProgressText));
