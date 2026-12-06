@@ -79,6 +79,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     private double _accentHue = 38.4d;
     private bool _tileDashboardMode;
     private bool _liveAnimatedBackground;
+    private string _buildProfile = "За замовчуванням";
     private string _accentGradientColor1 = "#F59E0B";
     private string _accentGradientColor2 = "#EF4444";
     private bool _legacySupportEnabled;
@@ -289,6 +290,11 @@ public sealed class AppConfig : INotifyPropertyChanged
     }
 
     public bool TileDashboardMode { get => _tileDashboardMode; set => Set(ref _tileDashboardMode, value); }
+    public string BuildProfile
+    {
+        get => _buildProfile;
+        set => Set(ref _buildProfile, value is "Онлайн з другом" or "Максимальний тюнінг" ? value : "За замовчуванням");
+    }
     public bool LiveAnimatedBackground { get => _liveAnimatedBackground; set => Set(ref _liveAnimatedBackground, value); }
     public bool LegacySupportEnabled { get => _legacySupportEnabled; set => Set(ref _legacySupportEnabled, value); }
     public bool LegacyAntiFallThroughMapEnabled { get => _legacyAntiFallThroughMapEnabled; set => Set(ref _legacyAntiFallThroughMapEnabled, value); }
