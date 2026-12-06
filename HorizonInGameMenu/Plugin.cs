@@ -123,6 +123,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private HorizonRenderScaler? _renderScaler;
     private HorizonOnlineModule? _horizonOnline;
     private HorizonLegacyBugfixesProxy? _legacyBugfixes;
+    private CharacterCustomizationService? _characterCustomization;
     private HorizonLegacyBugfixesStatus? _cachedLegacyBugfixesStatus;
     private OnlinePresenceService? _onlinePresence;
     private LegacyHarmonyAssemblyResolver? _legacyHarmonyResolver;
@@ -268,7 +269,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         Notes,
         Optimization,
         HorizonOnline,
-        LegacyBugfixes
+        LegacyBugfixes,
+        Character
     }
 
     internal void Initialize(ManualLogSource logger)
@@ -302,6 +304,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         _renderScaler = HorizonRenderScaler.Ensure();
         _horizonOnline = new HorizonOnlineModule();
         _legacyBugfixes = new HorizonLegacyBugfixesProxy();
+        _characterCustomization = new CharacterCustomizationService(_logger);
         _legacyBugfixes.Refresh();
         _cachedLegacyBugfixesStatus = _legacyBugfixes.Status;
         _onlinePresence = new OnlinePresenceService("game");
@@ -4788,6 +4791,10 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                         case OverlayTab.LegacyBugfixes:
                             DrawLegacyBugfixes(contentWidth, virtualHeight);
                             break;
+
+                        case OverlayTab.Character:
+                            _characterCustomization?.Draw();
+                            break;
                     }
                 }
                 finally
@@ -4831,6 +4838,9 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
             case OverlayTab.LegacyBugfixes:
                 return Mathf.Max(viewportHeight, 820f);
+
+            case OverlayTab.Character:
+                return Mathf.Max(viewportHeight, 920f);
 
             default:
                 return viewportHeight;
@@ -4882,6 +4892,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         DrawSidebarTab(new Rect(buttonX, buttonY + 3f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "HorizonOnline", OverlayTab.HorizonOnline);
         DrawSidebarTab(new Rect(buttonX, buttonY + 4f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "Нотатки", OverlayTab.Notes);
         DrawSidebarTab(new Rect(buttonX, buttonY + 5f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "Фікси багів 2023", OverlayTab.LegacyBugfixes);
+        DrawSidebarTab(new Rect(buttonX, buttonY + 6f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "Персонаж", OverlayTab.Character);
     }
 
     private void DrawSidebarTab(Rect rect, string title, OverlayTab tab)
