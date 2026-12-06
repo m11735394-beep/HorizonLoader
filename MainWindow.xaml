@@ -1047,7 +1047,7 @@
           <TextBlock Text="GitHub Token (необов’язково)" Foreground="#AEB7C7" FontSize="10" Margin="0,10,0,0"/>
           <Grid Margin="0,4,0,0">
            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-           <PasswordBox x:Name="GitHubTokenPasswordBox" Grid.Column="0" Style="{StaticResource DarkTextBoxStyle}"
+           <PasswordBox x:Name="GitHubTokenPasswordBox" Grid.Column="0" Style="{StaticResource DarkPasswordBoxStyle}"
                         Foreground="#F3F4F6" Height="38" HorizontalAlignment="Stretch"
                         PasswordChanged="GitHubTokenPasswordChanged"
                         ToolTip="Необов’язковий GitHub Personal Access Token. Зберігається локально у зашифрованому вигляді."/>
