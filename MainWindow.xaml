@@ -1355,7 +1355,7 @@
                     Click="GameVersionChip_Click"/>
       <ToggleButton Content="V2024.11.26b_test" Style="{StaticResource Chip}"
                     Click="GameVersionChip_Click"/>
-      <ToggleButton Style="{StaticResource Chip}" Content="2023 Legacy" Style="{StaticResource Chip}"
+      <ToggleButton Content="2023 Legacy" Style="{StaticResource Chip}"
                     Click="GameVersionChip_Click"/>
 
       <Border Background="{StaticResource GlassCardBrush}" BorderBrush="#223047" BorderThickness="1"
