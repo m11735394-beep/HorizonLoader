@@ -982,17 +982,6 @@ public partial class MainWindow : Window
             vm.OpenBackupFolderCommand.Execute(null);
     }
 
-    private void InstalledFilter_Click(object sender, RoutedEventArgs e)
-    {
-        if (DataContext is not MainViewModel vm || sender is not ToggleButton selected)
-            return;
-        vm.InstalledFilter = selected.Tag?.ToString() ?? "Усі";
-        if (selected.Parent is Panel panel)
-            foreach (var child in panel.Children)
-                if (child is ToggleButton chip)
-                    chip.IsChecked = ReferenceEquals(chip, selected);
-    }
-
     private void ClearInstalledSearch_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is MainViewModel vm)
@@ -1130,50 +1119,6 @@ public partial class MainWindow : Window
                 vm.StatusText = "Лог скопійовано в буфер обміну.";
         }
         catch { }
-    }
-
-    private void CategoryChip_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not ToggleButton selected ||
-            DataContext is not MainViewModel vm)
-            return;
-
-        var category = selected.Content?.ToString() ?? "All";
-        vm.SelectedCategory = category;
-
-        if (selected.Parent is Panel panel)
-        {
-            foreach (var child in panel.Children)
-            {
-                if (child is ToggleButton chip &&
-                    vm.Categories.Contains(chip.Content?.ToString() ?? string.Empty))
-                {
-                    chip.IsChecked = ReferenceEquals(chip, selected);
-                }
-            }
-        }
-    }
-
-    private void GameVersionChip_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not ToggleButton selected ||
-            DataContext is not MainViewModel vm)
-            return;
-
-        var version = selected.Content?.ToString() ?? "All versions";
-        vm.SelectedGameVersion = version;
-
-        if (selected.Parent is Panel panel)
-        {
-            foreach (var child in panel.Children)
-            {
-                if (child is ToggleButton chip &&
-                    vm.GameVersions.Contains(chip.Content?.ToString() ?? string.Empty))
-                {
-                    chip.IsChecked = ReferenceEquals(chip, selected);
-                }
-            }
-        }
     }
 
     private void DismissCompatibilityWarning_Click(object sender, RoutedEventArgs e)
