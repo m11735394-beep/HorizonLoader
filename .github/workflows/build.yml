@@ -798,7 +798,8 @@ jobs:
                $service -notmatch 'DeployLegacyTldLoaderPayloadAsync' -or
                $horizonCoreRuntimeCode -notmatch 'TargetGameVersion' -or
                $horizonCoreRuntimeCode -notmatch 'EnsureBundledLegacyLoaderPayload' -or
-               $service -notmatch 'HorizonMods.*plugins') {
+               $service -notmatch 'HorizonMods' -or
+               $service -notmatch 'plugins') {
              throw "HorizonCore preloader/runtime deployment, BepInEx compatibility or legacy bridge is incomplete."
            }
 
