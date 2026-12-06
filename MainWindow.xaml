@@ -229,7 +229,7 @@
        <Border Background="#123D2A" BorderBrush="#1F9D5A" BorderThickness="1" CornerRadius="5" Padding="5,1"
                Margin="7,-2,0,0"
                Visibility="{Binding IsVerifiedInGame,Converter={StaticResource BooleanToVisibilityConverter}}">
-        <TextBlock Text="Робочий" Foreground="#5EEA9A" FontSize="9" FontWeight="Bold"/>
+        <TextBlock Text="{Binding WorkingText}" Foreground="#5EEA9A" FontSize="9" FontWeight="Bold"/>
        </Border>
       </StackPanel>
       <StackPanel Grid.Row="1" Margin="0,8,0,0">
@@ -274,7 +274,7 @@
      </Grid.ColumnDefinitions>
      <StackPanel>
       <StackPanel Orientation="Horizontal">
-       <TextBlock Text="{Binding Name}" Foreground="White" FontSize="15" FontWeight="Bold"/><Border Background="#123C28" BorderBrush="#2BCF73" BorderThickness="1" CornerRadius="7" Padding="6,2" Margin="7,0,0,0"><TextBlock Text="✓ Встановлено" Foreground="#74E3A3" FontSize="8" FontWeight="Bold"/></Border>
+       <TextBlock Text="{Binding Name}" Foreground="White" FontSize="15" FontWeight="Bold"/><Border Background="#123C28" BorderBrush="#2BCF73" BorderThickness="1" CornerRadius="7" Padding="6,2" Margin="7,0,0,0"><TextBlock Text="{Binding InstalledBadgeText}" Foreground="#74E3A3" FontSize="8" FontWeight="Bold"/></Border>
        <TextBlock Text="  •  " Foreground="#4E596A"/>
        <TextBlock Text="{Binding CompatibilityText}" Foreground="#FBBF24" FontSize="10" FontWeight="Bold"/>
       </StackPanel>
@@ -761,7 +761,7 @@
         <ColumnDefinition Width="420"/>
        </Grid.ColumnDefinitions>
        <StackPanel>
-        <TextBlock Text="CATALOG" Foreground="#F59E0B" FontSize="10" FontWeight="Bold"/>
+        <TextBlock Text="{Binding CatalogLabel}" Foreground="#F59E0B" FontSize="10" FontWeight="Bold"/>
         <TextBlock Text="{Binding CatalogTitleText}" Foreground="White" FontSize="28" FontWeight="Bold" Margin="0,4,0,0"/>
         <TextBlock Text="{Binding CatalogSubtitleText}" Foreground="{StaticResource Muted}" Margin="0,6,0,8"/>
         <StackPanel Orientation="Horizontal">
@@ -889,7 +889,7 @@
      <ScrollViewer x:Name="InstalledPage" RenderTransformOrigin="0.5,0.5" Opacity="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                    Visibility="{Binding SelectedSection,Converter={StaticResource SectionVisibilityConverter},ConverterParameter=Installed}"><ScrollViewer.RenderTransform><TranslateTransform Y="0"/></ScrollViewer.RenderTransform>
       <StackPanel>
-       <TextBlock Text="INSTALLED" Foreground="#F59E0B" FontSize="10" FontWeight="Bold"/>
+       <TextBlock Text="{Binding InstalledPageLabel}" Foreground="#F59E0B" FontSize="10" FontWeight="Bold"/>
        <TextBlock Text="{Binding InstalledTitleText}" Foreground="White" FontSize="28" FontWeight="Bold" Margin="0,4,0,0"/>
        <TextBlock Text="{Binding InstalledSubtitleText}"
                   Foreground="{StaticResource Muted}" Margin="0,6,0,18"/>
@@ -920,14 +920,14 @@
         <ToggleButton Style="{StaticResource Chip}" Content="{Binding CurrentInstalledFilterText}"
                       IsChecked="{Binding InstalledFilter,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Test2024}"
                       Command="{Binding SelectInstalledFilterCommand}" CommandParameter="Test2024" Margin="0,0,6,6"/>
-        <Button Content="Увімкнути всі" Command="{Binding EnableAllInstalledModsCommand}" Padding="10,6" Margin="8,0,6,6"/>
-        <Button Content="Вимкнути всі" Command="{Binding DisableAllInstalledModsCommand}" Padding="10,6" Margin="0,0,6,6"/>
+        <Button Content="{Binding EnableAllText}" Command="{Binding EnableAllInstalledModsCommand}" Padding="10,6" Margin="8,0,6,6"/>
+        <Button Content="{Binding DisableAllText}" Command="{Binding DisableAllInstalledModsCommand}" Padding="10,6" Margin="0,0,6,6"/>
         <ComboBox ItemsSource="{Binding BuildProfiles}" SelectedItem="{Binding SelectedBuildProfile,Mode=TwoWay}" Width="190" Height="32" Margin="8,0,0,6"/>
        </WrapPanel>
               <!-- TODO: профілі збірок — повернути після реалізації редактора профілів. -->
        <Border Visibility="Collapsed" Background="#102A3A" BorderBrush="#1E6670" BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,0,0,14">
         <StackPanel Orientation="Horizontal">
-         <TextBlock Text="Профіль збірки" Foreground="#75E6E8" FontWeight="SemiBold" FontSize="10"/>
+         <TextBlock Text="{Binding BuildProfileTitleText}" Foreground="#75E6E8" FontWeight="SemiBold" FontSize="10"/>
          <TextBlock Text=" • " Foreground="#5E7482" Margin="4,0"/>
          <TextBlock Text="{Binding SelectedBuildProfile}" Foreground="#D9F7F7" FontSize="10"/>
          <Button Content="+ Новий профіль" Padding="8,4" Margin="12,0,0,0" ToolTip="Створення власного профілю буде доступне у наступному редакторі профілів"/>
@@ -940,7 +940,7 @@
          <TextBlock Text="ОБМІН ЗБІРКАМИ МОДІВ" Foreground="#F59E0B" FontSize="9" FontWeight="Bold"/>
          <TextBlock Text="Поділись однаковим набором модів для мультиплеєра." Foreground="#7F8A9D" FontSize="11" Margin="0,4,0,10"/>
          <StackPanel Orientation="Horizontal">
-          <Button Style="{StaticResource AccentButton}" Content="Поділитися збіркою (Скопіювати код)"
+          <Button Style="{StaticResource AccentButton}" Content="{Binding ShareModPackText}"
                   Padding="13,8" Command="{Binding ShareModPackCommand}"/>
           <Button Content="Завантажити збірку за кодом" Padding="13,8" Margin="8,0,0,0"
                   Command="{Binding ImportModPackCommand}"/>
@@ -969,13 +969,13 @@
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
       <DockPanel Grid.Row="0" Margin="0,0,0,12">
        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-        <Button Content="Скопіювати лог" Padding="12,7" Click="CopyGameLog_Click"/>
-        <Button Content="Очистити вигляд" Padding="12,7" Margin="8,0,0,0" Click="ClearGameLogView_Click"/>
-        <Button Content="Відкрити папку логів" Padding="12,7" Margin="8,0,0,0" Click="OpenGameLogsFolder_Click"/>
+        <Button Content="{Binding CopyLogText}" Padding="12,7" Click="CopyGameLog_Click"/>
+        <Button Content="{Binding ClearLogViewText}" Padding="12,7" Margin="8,0,0,0" Click="ClearGameLogView_Click"/>
+        <Button Content="{Binding OpenLogsFolderText}" Padding="12,7" Margin="8,0,0,0" Click="OpenGameLogsFolder_Click"/>
        </StackPanel>
        <StackPanel>
-        <TextBlock Text="ЛОГИ ГРИ" Foreground="#2CC7C9" FontSize="10" FontWeight="Bold"/>
-        <TextBlock Text="Перегляд логу" Foreground="White" FontSize="28" FontWeight="Bold" Margin="0,4,0,0"/>
+        <TextBlock Text="{Binding GameLogsTitleText}" Foreground="#2CC7C9" FontSize="10" FontWeight="Bold"/>
+        <TextBlock Text="{Binding LogViewerTitleText}" Foreground="White" FontSize="28" FontWeight="Bold" Margin="0,4,0,0"/>
         <TextBlock Text="BepInEx\LogOutput.log • оновлення в реальному часі" Foreground="{StaticResource Muted}" Margin="0,5,0,0"/>
        </StackPanel>
       </DockPanel>
