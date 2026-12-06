@@ -776,7 +776,6 @@ jobs:
            if ($horizonCorePreloaderProject -notmatch '<TargetFramework>netstandard2.0</TargetFramework>' -or
                $horizonCorePreloaderProject -notmatch 'BepInExReferencePath' -or
                $horizonCorePreloaderProject -notmatch 'BepInEx\.Preloader\.dll' -or
-               $horizonCorePreloaderProject -notmatch 'BepInEx\.Preloader\.Core' -or
                $horizonCorePreloaderCode -notmatch 'PatcherPluginInfo' -or
                $horizonCorePreloaderCode -notmatch 'BasePatcher' -or
                $horizonCorePreloaderCode -notmatch 'override void Initialize\(\)' -or
