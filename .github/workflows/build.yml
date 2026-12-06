@@ -775,7 +775,7 @@ jobs:
 
            if ($horizonCorePreloaderProject -notmatch '<TargetFramework>netstandard2.0</TargetFramework>' -or
                $horizonCorePreloaderProject -notmatch 'BepInExReferencePath' -or
-               $horizonCorePreloaderProject -notmatch 'BepInEx\.Preloader\.dll' -or
+               $horizonCorePreloaderProject -notmatch 'BepInEx\.Preloader\.Core\.dll' -or
                $horizonCorePreloaderCode -notmatch 'PatcherPluginInfo' -or
                $horizonCorePreloaderCode -notmatch 'BasePatcher' -or
                $horizonCorePreloaderCode -notmatch 'override void Initialize\(\)' -or
@@ -994,6 +994,7 @@ jobs:
           $archive = "mods_mirror/bepinex5/BepInEx_win_x64_5.4.23.2.zip"
           $destination = "artifacts/bepinex5"
           $preloader = Join-Path $destination "BepInEx/core/BepInEx.Preloader.dll"
+          $preloaderCore = Join-Path $destination "BepInEx/core/BepInEx.Preloader.Core.dll"
           if (-not (Test-Path $archive)) {
             throw "BepInEx 5 backend archive is missing: $archive"
           }
@@ -1004,7 +1005,10 @@ jobs:
           if (-not (Test-Path $preloader)) {
             throw "BepInEx.Preloader.dll was not found in the BepInEx 5 backend archive."
           }
-          Write-Host "Using BepInEx 5 preloader reference: $preloader"
+          if (-not (Test-Path $preloaderCore)) {
+            throw "BepInEx.Preloader.Core.dll was not found in the BepInEx 5 backend archive."
+          }
+          Write-Host "Using BepInEx 5 preloader reference: $preloaderCore"
 
       - name: Restore HorizonCore Preloader
         run: dotnet restore HorizonCore/HorizonCore.Preloader/HorizonCore.Preloader.csproj --configfile NuGet.Config --verbosity minimal

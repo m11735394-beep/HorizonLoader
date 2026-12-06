@@ -6,7 +6,7 @@
     <AssemblyName>HorizonCore.Preloader</AssemblyName>
     <RootNamespace>HorizonCore.Preloader</RootNamespace>
     <LangVersion>latest</LangVersion>
-    <BepInExReferencePath>$(MSBuildProjectDirectory)\..\..\artifacts\bepinex5\BepInEx\core\BepInEx.Preloader.dll</BepInExReferencePath>
+    <BepInExReferencePath>$(MSBuildProjectDirectory)\..\..\artifacts\bepinex5\BepInEx\core\BepInEx.Preloader.Core.dll</BepInExReferencePath>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="BepInEx.Preloader">
