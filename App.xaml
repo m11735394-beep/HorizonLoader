@@ -280,7 +280,7 @@
 
   <Style x:Key="DarkTextBoxStyle" TargetType="TextBox">
    <Setter Property="Foreground" Value="#F3F4F6"/>
-   <Setter Property="CaretBrush" Value="#2CC7C9"/>
+   <Setter Property="CaretBrush" Value="#F59E0B"/>
    <Setter Property="SelectionBrush" Value="#2CC7C966"/>
    <Setter Property="Background" Value="#131B2E"/>
    <Setter Property="BorderBrush" Value="#22324A"/>
@@ -297,19 +297,32 @@
      <ControlTemplate TargetType="TextBox">
       <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
               BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
-       <ScrollViewer x:Name="PART_ContentHost"
-                     Background="Transparent"
-                     Margin="{TemplateBinding Padding}"
-                     HorizontalAlignment="Stretch"
-                     VerticalAlignment="Stretch"
-                     VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
-                     Foreground="{TemplateBinding Foreground}"
-                     TextElement.Foreground="{TemplateBinding Foreground}"
-                     Focusable="False"
-                     IsTabStop="False"
-                     SnapsToDevicePixels="True"/>
+       <Grid>
+        <ScrollViewer x:Name="PART_ContentHost"
+                      Background="Transparent"
+                      Margin="{TemplateBinding Padding}"
+                      HorizontalAlignment="Stretch"
+                      VerticalAlignment="Stretch"
+                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                      Foreground="{TemplateBinding Foreground}"
+                      TextElement.Foreground="{TemplateBinding Foreground}"
+                      Focusable="False"
+                      IsTabStop="False"
+                      SnapsToDevicePixels="True"/>
+        <TextBlock x:Name="PlaceholderText"
+                   Text="{Binding (local:TextBoxHelper.Placeholder), RelativeSource={RelativeSource TemplatedParent}}"
+                   Foreground="#687992"
+                   FontSize="12"
+                   IsHitTestVisible="False"
+                   Margin="{TemplateBinding Padding}"
+                   VerticalAlignment="Center"
+                   Visibility="Collapsed"/>
+       </Grid>
       </Border>
       <ControlTemplate.Triggers>
+       <Trigger Property="Text" Value="">
+        <Setter TargetName="PlaceholderText" Property="Visibility" Value="Visible"/>
+       </Trigger>
        <Trigger Property="IsKeyboardFocusWithin" Value="True">
         <Setter TargetName="B" Property="BorderBrush" Value="#2CC7C9"/>
         <Setter TargetName="B" Property="Background" Value="#131F34"/>
