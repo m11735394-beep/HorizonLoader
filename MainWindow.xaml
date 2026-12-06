@@ -170,7 +170,7 @@
 
   <DataTemplate x:Key="ModCardTemplate">
    <Border HorizontalAlignment="Stretch"
-           Margin="6"
+           Margin="5"
            Background="{StaticResource GlassCardBrush}"
            BorderBrush="#223047"
            BorderThickness="1"
