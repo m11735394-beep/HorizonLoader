@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -31,6 +32,12 @@ public partial class MainWindow : Window
     private string? _dashboardDragTileId;
     private Storyboard? _liveBackgroundStoryboard;
     private readonly DispatcherTimer _gameLogTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private string _logPath = string.Empty;
+    private long _logPosition;
+    private static readonly Regex LogLevelRegex = new(
+        @"^\[(?<level>Fatal|Error|Warning|Message|Info|Debug)\s*:",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private const int MaxLogParagraphs = 2000;
     private const string DefaultTldBannerUrl = "https://cdn.akamai.steamstatic.com/steam/apps/1017180/header.jpg";
     private double _lightboxZoom = 1d;
     private bool _lightboxDragging;
@@ -992,35 +999,123 @@ public partial class MainWindow : Window
             vm.InstalledSearchText = string.Empty;
     }
 
+    private static Brush BrushForLogLine(string line)
+    {
+        var match = LogLevelRegex.Match(line);
+        var level = match.Success ? match.Groups["level"].Value : string.Empty;
+
+        if (level.Equals("Fatal", StringComparison.OrdinalIgnoreCase) ||
+            level.Equals("Error", StringComparison.OrdinalIgnoreCase))
+            return Brushes.IndianRed;
+        if (level.Equals("Warning", StringComparison.OrdinalIgnoreCase))
+            return Brushes.Gold;
+        if (level.Equals("Debug", StringComparison.OrdinalIgnoreCase))
+            return Brushes.Gray;
+        if (!match.Success && line.Contains("Exception", StringComparison.OrdinalIgnoreCase))
+            return Brushes.IndianRed;
+        return Brushes.LightGray;
+    }
+
     private void RefreshGameLogViewer()
     {
         if (DataContext is not MainViewModel vm || vm.SelectedSection != "Logs" || GameLogViewer is null)
             return;
+
         var path = Path.Combine(vm.Config.GamePath ?? string.Empty, "BepInEx", "LogOutput.log");
         if (!File.Exists(path))
+        {
+            if (GameLogViewer.Document.Blocks.Count == 0)
+                GameLogViewer.Document.Blocks.Add(
+                    new Paragraph(new Run("Файл логу ще не створено — запусти гру.") { Foreground = Brushes.Gray })
+                    { Margin = new Thickness(0) });
+            _logPath = string.Empty;
+            _logPosition = 0;
             return;
+        }
+
         try
         {
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            var maxBytes = 1024 * 1024;
-            var count = (int)Math.Min(stream.Length, maxBytes);
-            stream.Position = Math.Max(0L, stream.Length - count);
-            using var reader = new StreamReader(stream, Encoding.UTF8, true);
-            var lines = reader.ReadToEnd().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).TakeLast(900).ToArray();
-            var document = new FlowDocument();
-            foreach (var line in lines)
+            using var stream = new FileStream(
+                path, FileMode.Open, FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
+
+            if (!string.Equals(path, _logPath, StringComparison.OrdinalIgnoreCase) ||
+                stream.Length < _logPosition)
             {
-                var brush = line.IndexOf("[Error", StringComparison.OrdinalIgnoreCase) >= 0 || line.IndexOf("Exception", StringComparison.OrdinalIgnoreCase) >= 0
-                    ? Brushes.IndianRed
-                    : line.IndexOf("[Warning", StringComparison.OrdinalIgnoreCase) >= 0 || line.IndexOf("Warning", StringComparison.OrdinalIgnoreCase) >= 0
-                        ? Brushes.Gold
-                        : line.IndexOf("started", StringComparison.OrdinalIgnoreCase) >= 0 || line.IndexOf("loaded", StringComparison.OrdinalIgnoreCase) >= 0
-                            ? Brushes.LightGreen
-                            : Brushes.LightGray;
-                document.Blocks.Add(new Paragraph(new Run(line) { Foreground = brush }) { Margin = new Thickness(0) });
+                _logPath = path;
+                _logPosition = Math.Max(0L, stream.Length - 256 * 1024);
+                GameLogViewer.Document.Blocks.Clear();
+
+                stream.Position = _logPosition;
+                using var initialReader = new StreamReader(stream, Encoding.UTF8, true, 4096, leaveOpen: true);
+                var initialText = initialReader.ReadToEnd();
+                foreach (var line in initialText.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).TakeLast(900))
+                    GameLogViewer.Document.Blocks.Add(
+                        new Paragraph(new Run(line) { Foreground = BrushForLogLine(line) })
+                        { Margin = new Thickness(0) });
+
+                _logPosition = stream.Length;
+                if (GameLogViewer.Document.Blocks.Count > 0)
+                    GameLogViewer.ScrollToEnd();
+                return;
             }
-            GameLogViewer.Document = document;
-            GameLogViewer.ScrollToEnd();
+
+            if (stream.Length == _logPosition)
+                return;
+
+            var atBottom = GameLogViewer.VerticalOffset + GameLogViewer.ViewportHeight >=
+                           GameLogViewer.ExtentHeight - 4;
+
+            stream.Position = _logPosition;
+            using var reader = new StreamReader(stream, Encoding.UTF8, true, 4096, leaveOpen: true);
+            var text = reader.ReadToEnd();
+            var lastNewLine = text.LastIndexOf('\n');
+            if (lastNewLine < 0)
+                return;
+
+            var remainder = text[(lastNewLine + 1)..];
+            text = text[..(lastNewLine + 1)];
+            _logPosition = stream.Position - Encoding.UTF8.GetByteCount(remainder);
+
+            foreach (var line in text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                GameLogViewer.Document.Blocks.Add(
+                    new Paragraph(new Run(line) { Foreground = BrushForLogLine(line) })
+                    { Margin = new Thickness(0) });
+
+            while (GameLogViewer.Document.Blocks.Count > MaxLogParagraphs)
+                GameLogViewer.Document.Blocks.Remove(GameLogViewer.Document.Blocks.FirstBlock);
+
+            if (atBottom)
+                GameLogViewer.ScrollToEnd();
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    private void ClearGameLogView_Click(object sender, RoutedEventArgs e)
+    {
+        GameLogViewer.Document.Blocks.Clear();
+        _logPath = string.Empty;
+        _logPosition = 0;
+    }
+
+    private void OpenGameLogsFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        var path = Path.Combine(vm.Config.GamePath ?? string.Empty, "BepInEx");
+        try
+        {
+            if (!Directory.Exists(path))
+                return;
+
+            var startInfo = new ProcessStartInfo("explorer.exe")
+            {
+                UseShellExecute = false
+            };
+            startInfo.ArgumentList.Add(path);
+            Process.Start(startInfo);
         }
         catch { }
     }
