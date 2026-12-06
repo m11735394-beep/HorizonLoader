@@ -7,8 +7,13 @@
     <RootNamespace>HorizonCore.Preloader</RootNamespace>
     <LangVersion>latest</LangVersion>
     <BepInExReferencePath>$(MSBuildProjectDirectory)\..\..\artifacts\bepinex5\BepInEx\core\BepInEx.Preloader.dll</BepInExReferencePath>
+    <MonoCecilReferencePath>$(MSBuildProjectDirectory)\..\..\artifacts\bepinex5\BepInEx\core\Mono.Cecil.dll</MonoCecilReferencePath>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="Mono.Cecil">
+      <HintPath>$(MonoCecilReferencePath)</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="BepInEx.Preloader">
       <HintPath>$(BepInExReferencePath)</HintPath>
       <Private>false</Private>
