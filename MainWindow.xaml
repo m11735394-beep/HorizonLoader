@@ -290,7 +290,7 @@
                 Checked="Toggle_Checked" Unchecked="Toggle_Unchecked"
                 VerticalAlignment="Center"
                 ToolTip="{Binding EnabledText}"/>
-      <Button Style="{StaticResource DangerButton}" Content="Видалити" Padding="11,6" Margin="10,0,0,0"
+      <Button Style="{StaticResource DangerButton}" Content="{Binding DeleteModText}" Padding="11,6" Margin="10,0,0,0"
               Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=Window}}"
               CommandParameter="{Binding}"/>
      </StackPanel>
@@ -877,7 +877,7 @@
           <Border Background="#111823" BorderBrush="#242F3E" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,0,7">
            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <StackPanel><TextBlock Text="{Binding Name}" Foreground="White" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="{Binding Author}" Foreground="#7F8A9D" FontSize="10" Margin="0,2,0,0"/><TextBlock Text="{Binding Description}" Foreground="#8F98A9" FontSize="10" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/></StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"><Border Background="#123C28" BorderBrush="#2BCF73" BorderThickness="1" CornerRadius="7" Padding="7,3" Margin="0,0,8,0" Visibility="{Binding IsInstalled,Converter={StaticResource BooleanToVisibilityConverter}}"><TextBlock Text="✓ Встановлено" Foreground="#74E3A3" FontSize="9" FontWeight="Bold"/></Border><Button Content="Детальніше" Command="{Binding DataContext.OpenModDetailsCommand,RelativeSource={RelativeSource AncestorType={x:Type Window}}}" CommandParameter="{Binding}" Padding="10,6"/></StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"><Border Background="#123C28" BorderBrush="#2BCF73" BorderThickness="1" CornerRadius="7" Padding="7,3" Margin="0,0,8,0" Visibility="{Binding IsInstalled,Converter={StaticResource BooleanToVisibilityConverter}}"><TextBlock Text="{Binding InstalledBadgeText}" Foreground="#74E3A3" FontSize="9" FontWeight="Bold"/></Border><Button Content="Детальніше" Command="{Binding DataContext.OpenModDetailsCommand,RelativeSource={RelativeSource AncestorType={x:Type Window}}}" CommandParameter="{Binding}" Padding="10,6"/></StackPanel>
            </Grid>
           </Border>
          </DataTemplate>
