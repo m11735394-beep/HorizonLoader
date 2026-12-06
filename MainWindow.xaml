@@ -863,7 +863,7 @@
        <Grid Margin="0,0,0,14">
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <TextBox Grid.Column="0" Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6"
-                 Background="#131B2E" BorderBrush="#223A55" CaretBrush="#2CC7C9"
+                 Background="#131B2E" BorderBrush="#223A55" CaretBrush="#F59E0B"
                  VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch"
                  Text="{Binding InstalledSearchText,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                  ToolTip="Пошук за назвою, автором, описом або DLL"/>
