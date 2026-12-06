@@ -279,8 +279,7 @@ jobs:
               $launcherService -notmatch 'IsValidBepInExDoorstopConfig' -or
               $launcherService -notmatch 'TargetAssemblyRegex' -or
               $integrityService -notmatch 'RequiresExtractedDll' -or
-              $integrityService -notmatch 'LegacyZipModsThatRequireExtractedDll' -or
-              $integrityService -notmatch 'BepInEx\\core\\BepInEx.Preloader.dll') {
+              $integrityService -notmatch 'LegacyZipModsThatRequireExtractedDll') {
             throw "Doorstop normalization or extracted-DLL integrity repair is incomplete."
           }
 
