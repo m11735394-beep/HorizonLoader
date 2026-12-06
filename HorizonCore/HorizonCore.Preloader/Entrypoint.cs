@@ -1,25 +1,29 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
-using BepInEx.Preloader.Core.Patching;
+using Mono.Cecil;
 
 namespace HorizonCore.Preloader;
 
-[PatcherPluginInfo(
-    "m11735394-beep.horizoncore.preloader",
-    "HorizonCore Preloader",
-    "1.2.0")]
-public sealed class Entrypoint : BasePatcher
+public static class Entrypoint
 {
-    public override void Initialize()
+    public static IEnumerable<string> TargetDLLs => Array.Empty<string>();
+
+    public static void Initialize()
     {
         WriteMarker("Initialize");
-        Log.LogInfo("HorizonCore Preloader patcher initialized before Chainloader.");
     }
 
-    public override void Finalizer()
+    public static void Patch(ref AssemblyDefinition assembly)
     {
-        WriteMarker("Finalizer");
-        Log.LogInfo("HorizonCore Preloader patcher completed.");
+        // BepInEx 5 contract requires a static Patch method. HorizonCore currently
+        // uses the preloader only as an early lifecycle marker; runtime compatibility
+        // work is performed by HorizonCore.Runtime after Chainloader startup.
+    }
+
+    public static void Finish()
+    {
+        WriteMarker("Finish");
     }
 
     private static void WriteMarker(string phase)
