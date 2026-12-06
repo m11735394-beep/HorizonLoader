@@ -66,6 +66,7 @@ public partial class MainWindow : Window
             {
                 vm.PropertyChanged += ViewModel_PropertyChanged;
                 vm.ModDetailsRequested += Vm_ModDetailsRequested;
+                SyncGitHubTokenInput();
                 _gameLogTimer.Start();
             }
         };
@@ -213,7 +214,7 @@ public partial class MainWindow : Window
         {
             // All three operations share the cached README request. No details
             // metadata is fetched while the catalog itself is being populated.
-            var readmeTask = vm.GetModReadmeTextAsync(mod, ct, vm.Language != "EN");
+            var readmeTask = vm.GetModReadmeTextAsync(mod, ct, vm.Language != "EN" && vm.Config.AutoTranslateDescriptions);
             var bannerTask = vm.ResolveModBannerUrlAsync(mod, ct);
             var videoTask = vm.GetModYouTubeUrlAsync(mod, ct);
             await Task.WhenAll(readmeTask, bannerTask, videoTask);
@@ -229,7 +230,7 @@ public partial class MainWindow : Window
             }
             else if (!string.IsNullOrWhiteSpace(mod.Description))
             {
-                ModDetailsDescription.Text = vm.Language == "EN"
+                ModDetailsDescription.Text = vm.Language == "EN" || !vm.Config.AutoTranslateDescriptions
                     ? mod.Description
                     : await vm.TranslateToUkrainianAsync(mod.Description, ct);
             }
@@ -973,6 +974,54 @@ public partial class MainWindow : Window
     {
         if (DataContext is MainViewModel vm)
             vm.OpenBackupFolderCommand.Execute(null);
+    }
+
+    private void SyncGitHubTokenInput()
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        var token = vm.Config.GitHubToken ?? string.Empty;
+        GitHubTokenPasswordBox.Password = token;
+        GitHubTokenVisibleTextBox.Text = token;
+    }
+
+    private void GitHubTokenPasswordChanged(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm &&
+            !GitHubTokenVisibleTextBox.IsVisible)
+            vm.Config.GitHubToken = GitHubTokenPasswordBox.Password;
+    }
+
+    private void GitHubTokenVisibleTextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm &&
+            GitHubTokenVisibleTextBox.Visibility == Visibility.Visible)
+            vm.Config.GitHubToken = GitHubTokenVisibleTextBox.Text;
+    }
+
+    private void ToggleGitHubTokenVisibility_Click(object sender, RoutedEventArgs e)
+    {
+        if (GitHubTokenVisibleTextBox.Visibility == Visibility.Visible)
+        {
+            GitHubTokenVisibleTextBox.Visibility = Visibility.Collapsed;
+            GitHubTokenPasswordBox.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            GitHubTokenVisibleTextBox.Text = GitHubTokenPasswordBox.Password;
+            GitHubTokenPasswordBox.Visibility = Visibility.Collapsed;
+            GitHubTokenVisibleTextBox.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void ClearGitHubToken_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+            vm.Config.GitHubToken = string.Empty;
+
+        GitHubTokenPasswordBox.Password = string.Empty;
+        GitHubTokenVisibleTextBox.Text = string.Empty;
     }
 
     private void ClearInstalledSearch_Click(object sender, RoutedEventArgs e)
