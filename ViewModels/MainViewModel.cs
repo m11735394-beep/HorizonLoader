@@ -11,6 +11,7 @@ using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using HorizonLoader.Models;
+using HorizonLoader.Localization;
 using HorizonLoader.Services;
 
 namespace HorizonLoader.ViewModels;
@@ -336,7 +337,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string LoaderStatusTitle => Language == "EN" ? "MOD LOADER STATUS" : "СТАН ЗАВАНТАЖУВАЧА МОДІВ";
     public string InstalledModsLabel => Language == "EN" ? "INSTALLED MODS" : "ВСТАНОВЛЕНІ МОДИ";
     public string ActiveLibraryText => Language == "EN" ? "active in your library" : "активних у твоїй бібліотеці";
-    public string CatalogLabel => Language == "EN" ? "CATALOG" : "КАТАЛОГ";
+    public string CatalogLabel => Loc.T("Catalog", Language);
     public string CuratedEntriesText => Language == "EN" ? "mods in the library" : "модів у каталозі";
     public string DetailsButtonText => Language == "EN" ? "Details" : "Детальніше";
     public string TargetBuildLabel => Language == "EN" ? "TARGET BUILD" : "ЦІЛЬОВА ВЕРСІЯ";
@@ -347,6 +348,20 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string AddByUrlText => Language == "EN" ? "+ Add by URL" : "+ Додати за URL";
     public string UrlHintText => Language == "EN" ? "GitHub release, repository URL or direct .dll/.zip URL" : "GitHub-реліз, репозиторій або пряме посилання на .dll/.zip";
     public string CompatibilityWarningTitle => Language == "EN" ? "COMPATIBILITY WARNING" : "ПОПЕРЕДЖЕННЯ ПРО СУМІСНІСТЬ";
+    public string InstalledPageLabel => Loc.T("Installed", Language);
+    public string GameLogsTitleText => Loc.T("GameLogs", Language);
+    public string LogViewerTitleText => Loc.T("LogViewer", Language);
+    public string DeleteModText => Loc.T("DeleteMod", Language);
+    public string EnableAllText => Loc.T("EnableAll", Language);
+    public string DisableAllText => Loc.T("DisableAll", Language);
+    public string CopyLogText => Loc.T("CopyLog", Language);
+    public string ClearLogViewText => Loc.T("ClearLogView", Language);
+    public string OpenLogsFolderText => Loc.T("OpenLogsFolder", Language);
+    public string WorkingText => Loc.T("Working", Language);
+    public string InstalledBadgeText => Loc.T("InstalledBadge", Language);
+    public string BuildProfileTitleText => Loc.T("BuildProfile", Language);
+    public string ShareModPackText => Loc.T("ShareModPack", Language);
+
     public string InstalledTitleText => Language == "EN" ? "Your mod library" : "Твоя бібліотека модів";
     public string InstalledSubtitleText => Language == "EN" ? "Enable or disable individual packages without touching the catalog." : "Вмикай або вимикай окремі пакети, не змінюючи каталог.";
     public string NoModsText => Language == "EN" ? "No mods installed yet. Open Catalog to pick your first upgrade." : "Модів ще немає. Відкрий Каталог і обери своє перше покращення.";
@@ -364,9 +379,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string UpdatesText => Language == "EN" ? "Check installed mod updates after catalog refresh" : "Перевіряти оновлення модів після оновлення каталогу";
     public string CompanionText => Language == "EN" ? "Install in-game M companion menu" : "Встановити внутрішньоігрове меню M";
     public string CompanionDescText => Language == "EN" ? "When enabled, HorizonLoader deploys HorizonInGameMenu.dll into the HorizonCore runtime at startup." : "Якщо ввімкнено, HorizonLoader розгортає HorizonInGameMenu.dll у runtime HorizonCore під час запуску.";
-    public string AutoTranslateDescriptionsText => Language == "EN"
-        ? "Auto-translate descriptions (sends README text to a third-party service)"
-        : "Автопереклад описів (надсилає текст README стороннім сервісом)";
+    public string AutoTranslateDescriptionsText => Loc.T("AutoTranslateDescriptions", Language);
     public string CatalogUrlText => Language == "EN" ? "Catalog URL" : "URL каталогу";
     public string RefreshCatalogText => Language == "EN" ? "Refresh" : "Оновити";
     public bool IsCatalogRefreshEnabled => !IsCatalogRefreshing;
@@ -582,7 +595,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private void RefreshLocalizedProperties()
     {
-        foreach (var name in new[] { nameof(AllFilterText), nameof(GameplayFilterText), nameof(VehiclesFilterText), nameof(GraphicsFilterText), nameof(OptimizationFilterText), nameof(WeaponsFilterText), nameof(CoreLoaderFilterText), nameof(AllVersionsFilterText), nameof(InstalledVersionFilterText), nameof(CurrentTestVersionFilterText), nameof(LegacyVersionFilterText), nameof(EnabledFilterText), nameof(DisabledFilterText), nameof(LegacyInstalledFilterText), nameof(CurrentInstalledFilterText), nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavLogsText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(RefreshCatalogText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(AutoTranslateDescriptionsText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(CurrentLauncherVersionText), nameof(CheckLauncherUpdateText), nameof(UpdateLauncherNowText), nameof(OpenLauncherUpdateFolderText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(HorizonCoreInstallText), nameof(HorizonCoreInstallDescription), nameof(IntegrityCheckTitleText), nameof(IntegrityCheckDescriptionText), nameof(VerifyIntegrityText), nameof(DetailsButtonText), nameof(GameModeStatusText), nameof(HorizonOnlinePresenceText), nameof(HorizonOnlineEnabledText), nameof(HorizonOnlineDescriptionText), nameof(OnlinePresenceEndpointText), nameof(OnlinePresenceEndpointHintText), nameof(CheckPresenceConnectionText), nameof(PresenceConnectionTestStatus), nameof(InstalledGameBranchText) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(AllFilterText), nameof(GameplayFilterText), nameof(VehiclesFilterText), nameof(GraphicsFilterText), nameof(OptimizationFilterText), nameof(WeaponsFilterText), nameof(CoreLoaderFilterText), nameof(AllVersionsFilterText), nameof(InstalledVersionFilterText), nameof(CurrentTestVersionFilterText), nameof(LegacyVersionFilterText), nameof(EnabledFilterText), nameof(DisabledFilterText), nameof(LegacyInstalledFilterText), nameof(CurrentInstalledFilterText), nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavLogsText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(RefreshCatalogText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(AutoTranslateDescriptionsText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(CurrentLauncherVersionText), nameof(CheckLauncherUpdateText), nameof(UpdateLauncherNowText), nameof(OpenLauncherUpdateFolderText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(HorizonCoreInstallText), nameof(HorizonCoreInstallDescription), nameof(IntegrityCheckTitleText), nameof(IntegrityCheckDescriptionText), nameof(VerifyIntegrityText), nameof(InstalledPageLabel), nameof(GameLogsTitleText), nameof(LogViewerTitleText), nameof(DeleteModText), nameof(EnableAllText), nameof(DisableAllText), nameof(CopyLogText), nameof(ClearLogViewText), nameof(OpenLogsFolderText), nameof(WorkingText), nameof(InstalledBadgeText), nameof(BuildProfileTitleText), nameof(ShareModPackText), nameof(DetailsButtonText), nameof(GameModeStatusText), nameof(HorizonOnlinePresenceText), nameof(HorizonOnlineEnabledText), nameof(HorizonOnlineDescriptionText), nameof(OnlinePresenceEndpointText), nameof(OnlinePresenceEndpointHintText), nameof(CheckPresenceConnectionText), nameof(PresenceConnectionTestStatus), nameof(InstalledGameBranchText) }) OnPropertyChanged(name);
     }
 
     private static bool IsBuiltInCompanionEntry(ModItem mod)
