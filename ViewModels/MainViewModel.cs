@@ -18,6 +18,7 @@ namespace HorizonLoader.ViewModels;
 public partial class MainViewModel : ObservableObject, IDisposable
 {
     private readonly ModService _modService = new();
+    private readonly IntegrityCheckService _integrityCheckService;
     private readonly ImageCacheService _imageCache;
     private readonly CancellationTokenSource _shutdown = new();
     private readonly SemaphoreSlim _downloadOperationGate = new(1, 1);
@@ -32,6 +33,22 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public ObservableCollection<ModItem> InstalledMods { get; } = [];
     public ObservableCollection<ObservableCollection<ModItem>> CatalogRows { get; } = [];
     public ObservableCollection<DashboardTile> DashboardTiles { get; } = [];
+    public ObservableCollection<IntegrityCheckService.IntegrityCheckItem> IntegrityResults { get; } = [];
+    private bool _isIntegrityCheckRunning;
+    private string _integritySummaryText = "Перевірку ще не запускали.";
+
+    public bool IsIntegrityCheckRunning
+    {
+        get => _isIntegrityCheckRunning;
+        private set => SetProperty(ref _isIntegrityCheckRunning, value);
+    }
+
+    public string IntegritySummaryText
+    {
+        get => _integritySummaryText;
+        private set => SetProperty(ref _integritySummaryText, value);
+    }
+
     public ICollectionView ModsView { get; }
     public ICollectionView InstalledModsView { get; }
 
@@ -314,9 +331,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string LanguageText => Language == "EN" ? "Language" : "Мова";
     public string HorizonCoreInstallText => Language == "EN" ? "Install HorizonCore Engine" : "Встановити HorizonCore Engine";
     public string HorizonCoreInstallDescription => Language == "EN" ? "Install the system engine automatically. Runtime compatibility files are deployed silently in the HorizonCore folder." : "Автоматично встановлює системний рушій. Сумісні runtime-файли тихо розгортаються у папці HorizonCore.";
+    public string IntegrityCheckTitleText => Language == "EN" ? "Verify & Repair Core/Mods" : "Перевірка цілісності ядра та модів";
+    public string IntegrityCheckDescriptionText => Language == "EN"
+        ? "Checks HorizonLoader, HorizonCore, BepInEx/Doorstop and enabled mods by size + SHA-256, then repairs missing or damaged files."
+        : "Перевіряє HorizonLoader, HorizonCore, BepInEx/Doorstop та увімкнені моди за розміром + SHA-256 і відновлює відсутні або пошкоджені файли.";
+    public string VerifyIntegrityText => Language == "EN" ? "Verify & Repair files" : "Перевірити цілісність файлів";
 
     public MainViewModel()
     {
+        _integrityCheckService = new IntegrityCheckService(_modService);
         _imageCache = new ImageCacheService(
             ModService.SharedHttpClient, AppConfig.CacheDirectory);
 
@@ -495,7 +518,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private void RefreshLocalizedProperties()
     {
-        foreach (var name in new[] { nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(RefreshCatalogText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(CurrentLauncherVersionText), nameof(CheckLauncherUpdateText), nameof(UpdateLauncherNowText), nameof(OpenLauncherUpdateFolderText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(HorizonCoreInstallText), nameof(HorizonCoreInstallDescription), nameof(DetailsButtonText), nameof(GameModeStatusText), nameof(HorizonOnlinePresenceText), nameof(HorizonOnlineEnabledText), nameof(HorizonOnlineDescriptionText), nameof(OnlinePresenceEndpointText), nameof(OnlinePresenceEndpointHintText), nameof(CheckPresenceConnectionText), nameof(PresenceConnectionTestStatus), nameof(InstalledGameBranchText) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(RefreshCatalogText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(CurrentLauncherVersionText), nameof(CheckLauncherUpdateText), nameof(UpdateLauncherNowText), nameof(OpenLauncherUpdateFolderText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(HorizonCoreInstallText), nameof(HorizonCoreInstallDescription), nameof(IntegrityCheckTitleText), nameof(IntegrityCheckDescriptionText), nameof(VerifyIntegrityText), nameof(DetailsButtonText), nameof(GameModeStatusText), nameof(HorizonOnlinePresenceText), nameof(HorizonOnlineEnabledText), nameof(HorizonOnlineDescriptionText), nameof(OnlinePresenceEndpointText), nameof(OnlinePresenceEndpointHintText), nameof(CheckPresenceConnectionText), nameof(PresenceConnectionTestStatus), nameof(InstalledGameBranchText) }) OnPropertyChanged(name);
     }
 
     private static bool IsBuiltInCompanionEntry(ModItem mod)
@@ -2001,6 +2024,74 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
             StatusText = ex.Message;
             _ = ShowToastAsync($"Toggle failed: {ex.Message}");
+        }
+    }
+
+    [RelayCommand]
+    private async Task VerifyIntegrity()
+    {
+        if (IsIntegrityCheckRunning)
+            return;
+
+        IsIntegrityCheckRunning = true;
+        IntegrityResults.Clear();
+        IntegritySummaryText = Language == "EN"
+            ? "Checking HorizonLoader, game core and enabled mods…"
+            : "Перевіряю HorizonLoader, ядро гри та увімкнені моди…";
+
+        try
+        {
+            var report = await _integrityCheckService.VerifyAndRepairAsync(
+                Config,
+                Mods.ToList(),
+                _shutdown.Token);
+
+            foreach (var item in report.Items)
+                IntegrityResults.Add(item);
+
+            IntegritySummaryText = Language == "EN"
+                ? $"Done • {report.OkCount} OK • {report.RestoredCount} repaired • {report.ErrorCount} errors"
+                : $"Готово • {report.OkCount} OK • {report.RestoredCount} відновлено • {report.ErrorCount} помилок";
+
+            StatusText = report.Succeeded
+                ? (report.RestoredCount > 0
+                    ? $"Перевірка завершена • відновлено {report.RestoredCount}"
+                    : "Перевірка завершена • помилок не знайдено")
+                : $"Перевірка завершена • помилок: {report.ErrorCount}";
+
+            try
+            {
+                await _modService.RefreshInstallationStateAsync(
+                    Mods,
+                    Config.ModsPath,
+                    Config.GamePath,
+                    _shutdown.Token,
+                    targetGameVersion: Config.TargetGameVersion);
+                RebuildDerivedLists();
+            }
+            catch
+            {
+            }
+
+            _ = ShowToastAsync(StatusText);
+        }
+        catch (OperationCanceledException)
+        {
+            IntegritySummaryText = Language == "EN"
+                ? "Integrity check was cancelled."
+                : "Перевірку цілісності скасовано.";
+        }
+        catch (Exception ex)
+        {
+            IntegritySummaryText = Language == "EN"
+                ? $"Integrity check failed • {ex.Message}"
+                : $"Перевірка цілісності завершилась помилкою • {ex.Message}";
+            StatusText = IntegritySummaryText;
+            _ = ShowToastAsync(StatusText);
+        }
+        finally
+        {
+            IsIntegrityCheckRunning = false;
         }
     }
 

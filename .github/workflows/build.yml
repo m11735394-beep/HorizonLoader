@@ -128,6 +128,7 @@ jobs:
           $splashCode = Get-Content -Raw "SplashWindow.xaml.cs"
           $appCode = Get-Content -Raw "App.xaml.cs"
           $plugin = Get-Content -Raw "HorizonInGameMenu/Plugin.cs"
+          $integrityService = Get-Content -Raw "Services/IntegrityCheckService.cs"
 
           if (-not (Test-Path "SplashWindow.xaml.cs") -or
               $splash -match 'CharacterSpacing=') {
@@ -189,6 +190,24 @@ jobs:
           $mainWindowCode = $windowCode
           $project = Get-Content -Raw "HorizonLoader.csproj"
           $workflow = Get-Content -Raw ".github/workflows/build.yml"
+          if (-not (Test-Path "Services/IntegrityCheckService.cs") -or
+              $integrityService -notmatch 'VerifyAndRepairAsync' -or
+              $integrityService -notmatch 'ComputeSha256Async' -or
+              $integrityService -notmatch 'RestoreLauncherPayloadFromLatestReleaseAsync' -or
+              $integrityService -notmatch 'BepInEx.Backend.zip' -or
+              $integrityService -notmatch 'EnsureLegacyDependenciesAsync' -or
+              $integrityService -notmatch 'HorizonInGameMenu.dll') {
+            throw "IntegrityCheckService is missing core/repair/release/dependency verification."
+          }
+
+          if ($main -notmatch 'IntegrityResults' -or
+              $main -notmatch 'VerifyIntegrityCommand' -or
+              $main -notmatch 'IntegrityCheckTitleText' -or
+              $viewModel -notmatch 'VerifyIntegrity' -or
+              $viewModel -notmatch 'IntegrityCheckService') {
+            throw "The Settings integrity verification UI/command is missing."
+          }
+
 
           $catalogItems = @(Get-Content -Raw "catalog.json" | ConvertFrom-Json)
           if ($catalogItems.Count -lt 112) {
