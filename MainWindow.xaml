@@ -2,10 +2,18 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:local="clr-namespace:HorizonLoader"
+ xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
  Title="HorizonLoader"
  Width="1440" Height="900" MinWidth="1120" MinHeight="700"
  WindowStyle="None" ResizeMode="CanResize"
- Background="Transparent" AllowsTransparency="True">
+ Background="{StaticResource Bg}">
+ <shell:WindowChrome.WindowChrome>
+  <shell:WindowChrome CaptionHeight="62"
+                     ResizeBorderThickness="6"
+                     GlassFrameThickness="0"
+                     CornerRadius="0"
+                     UseAeroCaptionButtons="False"/>
+ </shell:WindowChrome.WindowChrome>
 
 
  <Window.Resources>
@@ -291,7 +299,7 @@
   </DataTemplate>
  </Window.Resources>
 
- <Border Background="{StaticResource Bg}" BorderBrush="#242A34" BorderThickness="1" CornerRadius="18">
+ <Border Background="{StaticResource Bg}" BorderBrush="#242A34" BorderThickness="1" CornerRadius="0">
   <Grid>
    <Grid.ColumnDefinitions>
     <ColumnDefinition Width="72"/>
@@ -444,18 +452,19 @@
      </Ellipse>
     </Grid>
 
-    <Grid Grid.Row="0" Background="#0E1117"
-          MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+    <Grid Grid.Row="0" Background="#0E1117">
      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="22,0,0,0">
       <TextBlock Text="HorizonLoader" Foreground="#F3F4F6"
                  FontSize="14" FontWeight="Bold"/>
       <Border Background="#102A3A" BorderBrush="#2CC7C9"
               BorderThickness="1" CornerRadius="7" Padding="9,3" Margin="10,0,0,0"
-              ToolTip="HorizonLoader • стабільний канал • поточний CI build">
+              ToolTip="HorizonLoader • стабільний канал • поточний CI build"
+              shell:WindowChrome.IsHitTestVisibleInChrome="True">
        <TextBlock Text="{Binding AppVersionBadgeText}" Foreground="#75E6E8" FontSize="9" FontWeight="Bold"/>
       </Border>
       <Border Background="#123D2A" BorderBrush="#1F9D5A" BorderThickness="1"
               CornerRadius="6" Padding="7,3" Margin="8,0,0,0"
+              shell:WindowChrome.IsHitTestVisibleInChrome="True"
               Visibility="{Binding HasLauncherUpdate,Converter={StaticResource BoolToVis}}">
        <Button Content="Доступне оновлення • Оновити"
                Style="{StaticResource AccentButton}" Padding="7,2" FontSize="9"
@@ -463,16 +472,24 @@
                IsEnabled="{Binding IsLauncherUpdateActionEnabled}"/>
       </Border>
       <Border Background="#123D2A" BorderBrush="#1F9D5A" BorderThickness="1"
-              CornerRadius="6" Padding="7,3" Margin="8,0,0,0">
+              CornerRadius="6" Padding="7,3" Margin="8,0,0,0"
+              shell:WindowChrome.IsHitTestVisibleInChrome="True"
+              ToolTip="HorizonOnline presence">
        <TextBlock Text="{Binding HorizonOnlinePresenceText}" Foreground="#5EEA9A"
                   FontSize="9" FontWeight="SemiBold" MaxWidth="410" TextWrapping="Wrap"/>
       </Border>
      </StackPanel>
 
      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-      <Button Content="—" Width="42" Height="34" Margin="0,14,4,0" Click="Minimize_Click"/>
-      <Button Content="□" Width="42" Height="34" Margin="0,14,4,0" Click="Maximize_Click"/>
-      <Button Content="×" Width="42" Height="34" Margin="0,14,12,0" Click="Close_Click"/>
+      <Button Content="&#xE921;" FontFamily="Segoe MDL2 Assets" Width="42" Height="34" Margin="0,14,4,0"
+              shell:WindowChrome.IsHitTestVisibleInChrome="True"
+              Click="Minimize_Click"/>
+      <Button x:Name="MaximizeButton" Content="&#xE922;" FontFamily="Segoe MDL2 Assets" Width="42" Height="34" Margin="0,14,4,0"
+              shell:WindowChrome.IsHitTestVisibleInChrome="True"
+              Click="Maximize_Click"/>
+      <Button Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets" Width="42" Height="34" Margin="0,14,12,0"
+              shell:WindowChrome.IsHitTestVisibleInChrome="True"
+              Click="Close_Click"/>
      </StackPanel>
     </Grid>
 
