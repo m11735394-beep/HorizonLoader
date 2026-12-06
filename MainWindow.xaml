@@ -842,7 +842,7 @@
         <ToggleButton Content="2024 Test" Click="InstalledFilter_Click" Tag="2024 Test" Margin="0,0,6,6"/>
         <Button Content="Увімкнути всі" Command="{Binding EnableAllInstalledModsCommand}" Padding="10,6" Margin="8,0,6,6"/>
         <Button Content="Вимкнути всі" Command="{Binding DisableAllInstalledModsCommand}" Padding="10,6" Margin="0,0,6,6"/>
-        <ComboBox ItemsSource="{Binding BuildProfiles}" SelectedItem="{Binding SelectedBuildProfile,Mode=TwoWay}" Width="190" Height="32" Margin="8,0,0,6}"/>
+        <ComboBox ItemsSource="{Binding BuildProfiles}" SelectedItem="{Binding SelectedBuildProfile,Mode=TwoWay}" Width="190" Height="32" Margin="8,0,0,6"/>
        </WrapPanel>
        <Border Background="#102A3A" BorderBrush="#1E6670" BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,0,0,14">
         <StackPanel Orientation="Horizontal">
