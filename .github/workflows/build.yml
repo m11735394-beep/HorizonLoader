@@ -782,7 +782,7 @@ jobs:
               $horizonCoreRuntimeCode -notmatch 'Assembly.Load\(translated\)' -or
               $horizonCoreLegacyCode -notmatch 'Mono.Cecil' -or
               $service -notmatch 'DeployHorizonCoreAsync' -or
-              $service -notmatch 'HorizonCore\\HorizonCore.Preloader.dll' -or
+              $service -notmatch 'HorizonCore/HorizonCore.Preloader.dll' -or
               $service -notmatch 'HorizonMods.*plugins') {
             throw "HorizonCore preloader/runtime deployment, BepInEx compatibility or legacy bridge is incomplete."
           }
