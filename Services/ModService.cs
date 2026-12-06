@@ -7253,53 +7253,7 @@ public sealed class ModService
 
     private static void EnsureHorizonCoreDoorstopConfig(string gamePath)
     {
-        var path = Path.Combine(gamePath, "doorstop_config.ini");
-        var target = @"HorizonCore\HorizonCore.Preloader.dll";
-        var text = File.Exists(path) ? File.ReadAllText(path, Encoding.UTF8) : string.Empty;
-
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            text =
-                "[UnityDoorstop]" + Environment.NewLine +
-                "enabled=true" + Environment.NewLine +
-                "targetAssembly=" + target + Environment.NewLine +
-                "redirectOutputLog=false" + Environment.NewLine;
-        }
-        else
-        {
-            var targetAssembly = new Regex(@"(?im)^\s*(targetAssembly|target_assembly)\s*=.*$");
-            if (targetAssembly.IsMatch(text))
-            {
-                text = targetAssembly.Replace(
-                    text,
-                    match => match.Groups[1].Value + "=" + target);
-            }
-            else
-            {
-                var section = Regex.Match(text, @"(?im)^\s*\[(UnityDoorstop|General)\]\s*$");
-                if (section.Success)
-                {
-                    var insertAt = section.Index + section.Length;
-                    text = text.Insert(
-                        insertAt,
-                        Environment.NewLine +
-                        "enabled=true" + Environment.NewLine +
-                        "targetAssembly=" + target + Environment.NewLine);
-                }
-                else
-                {
-                    text = "[UnityDoorstop]" + Environment.NewLine +
-                           "enabled=true" + Environment.NewLine +
-                           "targetAssembly=" + target + Environment.NewLine +
-                           Environment.NewLine + text;
-                }
-            }
-
-            if (!Regex.IsMatch(text, @"(?im)^\s*enabled\s*=\s*true\s*$"))
-                text = Regex.Replace(text, @"(?im)^\s*enabled\s*=.*$", "enabled=true");
-        }
-
-        File.WriteAllText(path, text, new UTF8Encoding(false));
+        LauncherService.EnsureBepInExDoorstopConfig(gamePath);
     }
 
     public async Task InstallCompanionAsync(string gamePath, CancellationToken ct = default)

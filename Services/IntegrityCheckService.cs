@@ -15,6 +15,21 @@ public sealed class IntegrityCheckService
     private const string ReleaseAssetName = "HorizonLoader-win-x64.zip";
     private const long MaxReleaseBytes = 1024L * 1024L * 1024L;
 
+    private static readonly HashSet<string> LegacyZipModsThatRequireExtractedDll =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            "custom-posters",
+            "electric-motors-mod",
+            "fuelguages",
+            "kuri-ares-gaz24volga",
+            "kuri-portableradio",
+            "policemod",
+            "runden-turbo",
+            "speedometer",
+            "supercharger",
+            "terrain-choice"
+        };
+
     public sealed record IntegrityCheckItem(
         string Name,
         string StatusKind,
@@ -507,7 +522,7 @@ public sealed class IntegrityCheckService
             {
                 items.Add(Ok(
                     "doorstop_config.ini",
-                    "Doorstop-конфіг присутній і вказує на HorizonCore.Preloader.dll."));
+                    "Doorstop-конфіг присутній: [General] target_assembly = BepInEx\\core\\BepInEx.Preloader.dll; у [UnityMono] немає targetAssembly."));
             }
             else
             {
@@ -607,7 +622,8 @@ public sealed class IntegrityCheckService
             ct.ThrowIfCancellationRequested();
 
             var candidates = FindModCandidates(mod, config, candidateFiles).ToList();
-            var expectedSize = mod.FileSize;
+            var requiresExtractedDll = RequiresExtractedDll(mod);
+            var expectedSize = requiresExtractedDll ? 0L : mod.FileSize;
 
             var valid = candidates.FirstOrDefault(path =>
                 IsHealthyFile(path) &&
@@ -640,7 +656,7 @@ public sealed class IntegrityCheckService
 
                 valid = candidates.FirstOrDefault(path =>
                     IsHealthyFile(path) &&
-                    (mod.FileSize <= 0 || new FileInfo(path).Length == mod.FileSize));
+                    (requiresExtractedDll || mod.FileSize <= 0 || new FileInfo(path).Length == mod.FileSize));
 
                 if (valid is not null)
                 {
@@ -752,28 +768,48 @@ public sealed class IntegrityCheckService
                metadata.IsEnabled;
     }
 
+    private static bool RequiresExtractedDll(ModItem mod)
+    {
+        if (mod is null || !string.Equals(
+                Path.GetExtension(mod.FileName ?? string.Empty),
+                ".zip",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return LegacyZipModsThatRequireExtractedDll.Contains(mod.Id ?? string.Empty) ||
+               AppConfig.IsLegacyGameVersion(mod.SupportedGameVersion) ||
+               string.Equals(mod.InstallMode, "ModsFolder", StringComparison.OrdinalIgnoreCase);
+    }
+
     private static IEnumerable<string> FindModCandidates(
         ModItem mod,
         AppConfig config,
         IReadOnlyCollection<string> files)
     {
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var requiresExtractedDll = RequiresExtractedDll(mod);
 
         if (!string.IsNullOrWhiteSpace(mod.FileName))
         {
             var fileName = Path.GetFileName(
                 mod.FileName.Replace('/', Path.DirectorySeparatorChar));
 
-            if (!string.IsNullOrWhiteSpace(fileName))
+            if (!string.IsNullOrWhiteSpace(fileName) && !requiresExtractedDll)
                 names.Add(fileName);
 
             var stem = Path.GetFileNameWithoutExtension(fileName);
             if (!string.IsNullOrWhiteSpace(stem))
             {
                 names.Add(stem + ".dll");
-                names.Add(stem + ".zip");
+
+                if (!requiresExtractedDll)
+                    names.Add(stem + ".zip");
             }
         }
+
+        var installedRootCandidates = new List<string>();
 
         if (!string.IsNullOrWhiteSpace(mod.Id) &&
             config.InstalledModsMeta.TryGetValue(mod.Id, out var metadata) &&
@@ -781,10 +817,10 @@ public sealed class IntegrityCheckService
             !string.IsNullOrWhiteSpace(metadata.InstallPath))
         {
             var metadataPath = metadata.InstallPath;
+
             if (Path.IsPathRooted(metadataPath))
             {
-                if (File.Exists(metadataPath))
-                    yield return metadataPath;
+                installedRootCandidates.Add(metadataPath);
             }
             else
             {
@@ -792,13 +828,82 @@ public sealed class IntegrityCheckService
                 var modsRoot = string.IsNullOrWhiteSpace(config.ModsPath)
                     ? ModService.ResolveModsPath(config.GamePath)
                     : config.ModsPath;
-                var modsCandidate = Path.Combine(modsRoot, metadataPath);
-
-                if (File.Exists(gameCandidate))
-                    yield return gameCandidate;
-                if (File.Exists(modsCandidate))
-                    yield return modsCandidate;
+                installedRootCandidates.Add(Path.Combine(modsRoot, metadataPath));
+                installedRootCandidates.Add(Path.Combine(AppConfig.DocumentsModsPath, metadataPath));
             }
+        }
+
+        if (requiresExtractedDll)
+        {
+            foreach (var root in installedRootCandidates)
+            {
+                if (!Directory.Exists(root))
+                    continue;
+
+                IEnumerable<string> extracted;
+                try
+                {
+                    extracted = Directory.EnumerateFiles(
+                        root,
+                        "*.dll",
+                        SearchOption.AllDirectories);
+                }
+                catch
+                {
+                    continue;
+                }
+
+                foreach (var file in extracted)
+                {
+                    if (!file.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase))
+                        yield return file;
+                }
+            }
+
+            var aliases = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var alias in new[]
+                     {
+                         mod.Id,
+                         mod.Name,
+                         Path.GetFileNameWithoutExtension(mod.FileName ?? string.Empty)
+                     })
+            {
+                if (string.IsNullOrWhiteSpace(alias))
+                    continue;
+
+                aliases.Add(alias.Trim());
+                aliases.Add(
+                    SanitizeForPathMatch(alias));
+            }
+
+            foreach (var file in files)
+            {
+                if (!Path.GetExtension(file).Equals(
+                        ".dll",
+                        StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                if (aliases.Count == 0)
+                    continue;
+
+                var parent = Path.GetDirectoryName(file) ?? string.Empty;
+                var components = parent
+                    .Split(
+                        new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar },
+                        StringSplitOptions.RemoveEmptyEntries);
+
+                if (components.Any(component => aliases.Contains(component)))
+                    yield return file;
+            }
+        }
+
+        foreach (var root in installedRootCandidates)
+        {
+            if (!File.Exists(root))
+                continue;
+
+            if (Path.GetExtension(root).Equals(".dll", StringComparison.OrdinalIgnoreCase))
+                yield return root;
         }
 
         foreach (var file in files)
@@ -806,6 +911,14 @@ public sealed class IntegrityCheckService
             if (names.Contains(Path.GetFileName(file)))
                 yield return file;
         }
+    }
+
+    private static string SanitizeForPathMatch(string value)
+    {
+        foreach (var invalid in Path.GetInvalidFileNameChars())
+            value = value.Replace(invalid, '_');
+
+        return value.Trim();
     }
 
     private static IEnumerable<string> EnumerateModFiles(AppConfig config)
@@ -1157,56 +1270,16 @@ public sealed class IntegrityCheckService
         }
     }
 
-    private static bool IsValidDoorstopConfig(string path)
-    {
-        try
-        {
-            if (!IsHealthyFile(path))
-                return false;
-
-            var text = File.ReadAllText(path, Encoding.UTF8);
-            return text.Contains(
-                @"HorizonCoreHorizonCore.Preloader.dll",
-                StringComparison.OrdinalIgnoreCase);
-        }
-        catch
-        {
-            return false;
-        }
-    }
+    private static bool IsValidDoorstopConfig(string path) =>
+        LauncherService.IsValidBepInExDoorstopConfig(path);
 
     private static void WriteDoorstopConfig(string path)
     {
-        var directory = Path.GetDirectoryName(path);
-        if (!string.IsNullOrWhiteSpace(directory))
-            Directory.CreateDirectory(directory);
+        var gamePath = Path.GetDirectoryName(path);
+        if (string.IsNullOrWhiteSpace(gamePath))
+            throw new InvalidOperationException("The game directory for doorstop_config.ini is unavailable.");
 
-        var existing = File.Exists(path)
-            ? File.ReadAllText(path, Encoding.UTF8)
-            : string.Empty;
-
-        var text = string.IsNullOrWhiteSpace(existing)
-            ? "[UnityDoorstop]" + Environment.NewLine +
-              "enabled=true" + Environment.NewLine +
-              @"targetAssembly=HorizonCoreHorizonCore.Preloader.dll" + Environment.NewLine +
-              "redirectOutputLog=false" + Environment.NewLine
-            : existing;
-
-        if (!text.Contains("targetAssembly=", StringComparison.OrdinalIgnoreCase))
-        {
-            text += Environment.NewLine +
-                    @"targetAssembly=HorizonCoreHorizonCore.Preloader.dll" +
-                    Environment.NewLine;
-        }
-        else
-        {
-            text = System.Text.RegularExpressions.Regex.Replace(
-                text,
-                @"(?im)^\s*targetAssembly\s*=.*$",
-                @"targetAssembly=HorizonCoreHorizonCore.Preloader.dll");
-        }
-
-        File.WriteAllText(path, text, new UTF8Encoding(false));
+        LauncherService.EnsureBepInExDoorstopConfig(gamePath);
     }
 
     private static IntegrityCheckItem Ok(string name, string details) =>
