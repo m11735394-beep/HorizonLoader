@@ -60,6 +60,22 @@ public partial class MainViewModel : ObservableObject, IDisposable
         ["All versions", InstalledGameVersionFilter, AppConfig.CurrentTestBuild, AppConfig.LegacyBuild, AppConfig.LegacyMultiplayerBuild];
 
     private string _searchText = string.Empty;
+    private string _installedSearchText = string.Empty;
+    private string _installedFilter = "Усі";
+    public string InstalledSearchText
+    {
+        get => _installedSearchText;
+        set { var normalized = value ?? string.Empty; if (string.Equals(_installedSearchText, normalized, StringComparison.Ordinal)) return; _installedSearchText = normalized; OnPropertyChanged(nameof(InstalledSearchText)); InstalledModsView.Refresh(); }
+    }
+    public string InstalledFilter
+    {
+        get => _installedFilter;
+        set { var normalized = string.IsNullOrWhiteSpace(value) ? "Усі" : value; if (string.Equals(_installedFilter, normalized, StringComparison.Ordinal)) return; _installedFilter = normalized; OnPropertyChanged(nameof(InstalledFilter)); InstalledModsView.Refresh(); }
+    }
+    public string[] InstalledFilters { get; } = ["Усі", "Увімкнені", "Вимкнені", "2023 Legacy", "2024 Test"];
+    public string[] BuildProfiles { get; } = ["За замовчуванням", "Онлайн з другом", "Максимальний тюнінг"];
+    public string SelectedBuildProfile { get => Config.BuildProfile; set { Config.BuildProfile = value; OnPropertyChanged(nameof(SelectedBuildProfile)); } }
+
     public string SearchText
     {
         get => _searchText;
@@ -347,6 +363,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         ModsView.Filter = FilterMod;
 
         InstalledModsView = CollectionViewSource.GetDefaultView(InstalledMods);
+        InstalledModsView.Filter = FilterInstalledMod;
 
         // Load settings synchronously before MainWindow initializes any controls.
         Config = _modService.LoadConfig();
@@ -540,6 +557,40 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private static bool HasWebUrl(string? value) =>
         Uri.TryCreate(value?.Trim(), UriKind.Absolute, out var uri) &&
         (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+
+    private bool FilterInstalledMod(object obj)
+    {
+        if (obj is not ModItem mod) return false;
+        if (!string.IsNullOrWhiteSpace(InstalledSearchText))
+        {
+            var q = InstalledSearchText.Trim();
+            if (!(mod.Name ?? string.Empty).Contains(q, StringComparison.OrdinalIgnoreCase) &&
+                !(mod.Author ?? string.Empty).Contains(q, StringComparison.OrdinalIgnoreCase) &&
+                !(mod.Description ?? string.Empty).Contains(q, StringComparison.OrdinalIgnoreCase) &&
+                !(mod.FileName ?? string.Empty).Contains(q, StringComparison.OrdinalIgnoreCase))
+                return false;
+        }
+        return InstalledFilter switch
+        {
+            "Увімкнені" => mod.IsEnabled,
+            "Вимкнені" => !mod.IsEnabled,
+            "2023 Legacy" => mod.IsLegacy,
+            "2024 Test" => !mod.IsLegacy && AppConfig.IsCurrentTestGameVersion(mod.SupportedGameVersion),
+            _ => true
+        };
+    }
+
+    [RelayCommand]
+    private void EnableAllInstalledMods()
+    {
+        foreach (var mod in InstalledMods.ToList()) { mod.IsEnabled = true; ToggleModCommand.Execute(mod); }
+    }
+
+    [RelayCommand]
+    private void DisableAllInstalledMods()
+    {
+        foreach (var mod in InstalledMods.ToList()) { mod.IsEnabled = false; ToggleModCommand.Execute(mod); }
+    }
 
     private bool FilterMod(object obj)
     {
@@ -1359,6 +1410,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
     }
     [RelayCommand] private void ShowInstalled() => SelectedSection = "Installed";
+    [RelayCommand] private void ShowLogs() => SelectedSection = "Logs";
     [RelayCommand] private void ShowSettings() => SelectedSection = "Settings";
 
     [RelayCommand]
