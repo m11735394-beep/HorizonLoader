@@ -281,7 +281,7 @@
       <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding IsEnabled}"
                 Checked="Toggle_Checked" Unchecked="Toggle_Unchecked"
                 VerticalAlignment="Center"
-                Content="{Binding EnabledText}"/>
+                ToolTip="{Binding EnabledText}"/>
       <Button Style="{StaticResource DangerButton}" Content="Видалити" Padding="11,6" Margin="10,0,0,0"
               Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=Window}}"
               CommandParameter="{Binding}"/>
@@ -907,7 +907,8 @@
         <Button Content="Вимкнути всі" Command="{Binding DisableAllInstalledModsCommand}" Padding="10,6" Margin="0,0,6,6"/>
         <ComboBox ItemsSource="{Binding BuildProfiles}" SelectedItem="{Binding SelectedBuildProfile,Mode=TwoWay}" Width="190" Height="32" Margin="8,0,0,6"/>
        </WrapPanel>
-       <Border Background="#102A3A" BorderBrush="#1E6670" BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,0,0,14">
+              <!-- TODO: профілі збірок — повернути після реалізації редактора профілів. -->
+       <Border Visibility="Collapsed" Background="#102A3A" BorderBrush="#1E6670" BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,0,0,14">
         <StackPanel Orientation="Horizontal">
          <TextBlock Text="Профіль збірки" Foreground="#75E6E8" FontWeight="SemiBold" FontSize="10"/>
          <TextBlock Text=" • " Foreground="#5E7482" Margin="4,0"/>
