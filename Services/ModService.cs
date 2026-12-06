@@ -4427,12 +4427,11 @@ public sealed class ModService
                         throw new InvalidDataException("Archive contains too many files.");
                     expandedArchiveBytes += entry.Length;
                     if (expandedArchiveBytes > maxExpandedArchiveBytes)
-                        throw new InvalidDataException("Archive expands beyond the 2 GB safety limit.");
+                        throw new InvalidDataException("Archive expands beyond the 1 GB safety limit.");
 
                     var relative = entry.FullName
                         .Replace('/', Path.DirectorySeparatorChar)
                         .TrimStart(Path.DirectorySeparatorChar);
-                    var safeTarget = SafeCombineArchiveEntry(modRoot, relative);
 
                     var bepInExPluginPrefix =
                         "BepInEx" + Path.DirectorySeparatorChar + "plugins" + Path.DirectorySeparatorChar;
@@ -4466,6 +4465,7 @@ public sealed class ModService
                     if (!extractedPaths.Add(relative))
                         throw new InvalidDataException("Archive contains duplicate file paths.");
 
+                    var safeTarget = SafeCombineArchiveEntry(root, relative);
                     var target = ResolveArchiveFilePath(root, relative);
                     Directory.CreateDirectory(Path.GetDirectoryName(target)!);
 
@@ -5558,6 +5558,73 @@ public sealed class ModService
         }
     }
 
+    private static string GetLauncherChecksumUrl(string downloadUrl)
+    {
+        var uri = new Uri(downloadUrl, UriKind.Absolute);
+        return new Uri(uri, "SHA256SUMS.txt").AbsoluteUri;
+    }
+
+    private static string ExtractExpectedLauncherHash(string checksumText, string archiveFileName)
+    {
+        foreach (var rawLine in checksumText.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var line = rawLine.Trim();
+            if (line.Length < 64)
+                continue;
+
+            var separator = line.IndexOf("  ", StringComparison.Ordinal);
+            if (separator < 0)
+                separator = line.IndexOf(' ');
+
+            if (separator <= 0)
+                continue;
+
+            var expected = line[..separator].Trim();
+            var fileName = line[(separator + 1)..].Trim().TrimStart('*');
+            if (expected.Length == 64 &&
+                expected.All(Uri.IsHexDigit) &&
+                string.Equals(Path.GetFileName(fileName), archiveFileName, StringComparison.OrdinalIgnoreCase))
+            {
+                return expected.ToLowerInvariant();
+            }
+        }
+
+        throw new InvalidDataException("SHA256SUMS.txt does not contain a checksum for the launcher archive.");
+    }
+
+    private static async Task VerifyLauncherArchiveChecksumAsync(
+        string downloadUrl,
+        string archivePath,
+        CancellationToken ct)
+    {
+        var checksumUrl = GetLauncherChecksumUrl(downloadUrl);
+        using var response = await SendGitHubGetAsync(
+            checksumUrl,
+            HttpCompletionOption.ResponseContentRead,
+            ct);
+        response.EnsureSuccessStatusCode();
+
+        var checksumText = await response.Content.ReadAsStringAsync(ct);
+        var expected = ExtractExpectedLauncherHash(
+            checksumText,
+            Path.GetFileName(archivePath));
+
+        await using var archiveStream = new FileStream(
+            archivePath, FileMode.Open, FileAccess.Read, FileShare.Read,
+            131072, useAsync: true);
+        using var sha256 = SHA256.Create();
+        var actualBytes = await sha256.ComputeHashAsync(archiveStream, ct);
+        var actual = Convert.ToHexString(actualBytes).ToLowerInvariant();
+
+        if (!CryptographicOperations.FixedTimeEquals(
+                Convert.FromHexString(expected),
+                Convert.FromHexString(actual)))
+        {
+            try { File.Delete(archivePath); } catch { }
+            throw new InvalidDataException("Launcher update SHA-256 verification failed. The downloaded archive was deleted.");
+        }
+    }
+
     public async Task<string> DownloadAndStageLauncherUpdateAsync(
         LauncherUpdateInfo update,
         CancellationToken ct = default,
@@ -5629,73 +5696,6 @@ public sealed class ModService
                     progress?.Report(new LauncherUpdateProgress(downloadPercent, status));
                 }
             }
-
-    private static string GetLauncherChecksumUrl(string downloadUrl)
-    {
-        var uri = new Uri(downloadUrl, UriKind.Absolute);
-        return new Uri(uri, "SHA256SUMS.txt").AbsoluteUri;
-    }
-
-    private static string ExtractExpectedLauncherHash(string checksumText, string archiveFileName)
-    {
-        foreach (var rawLine in checksumText.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
-        {
-            var line = rawLine.Trim();
-            if (line.Length < 64)
-                continue;
-
-            var separator = line.IndexOf("  ", StringComparison.Ordinal);
-            if (separator < 0)
-                separator = line.IndexOf(' ');
-
-            if (separator <= 0)
-                continue;
-
-            var expected = line[..separator].Trim();
-            var fileName = line[(separator + 1)..].Trim().TrimStart('*');
-            if (expected.Length == 64 &&
-                expected.All(Uri.IsHexDigit) &&
-                string.Equals(Path.GetFileName(fileName), archiveFileName, StringComparison.OrdinalIgnoreCase))
-            {
-                return expected.ToLowerInvariant();
-            }
-        }
-
-        throw new InvalidDataException("SHA256SUMS.txt does not contain a checksum for the launcher archive.");
-    }
-
-    private static async Task VerifyLauncherArchiveChecksumAsync(
-        string downloadUrl,
-        string archivePath,
-        CancellationToken ct)
-    {
-        var checksumUrl = GetLauncherChecksumUrl(downloadUrl);
-        using var response = await SendGitHubGetAsync(
-            checksumUrl,
-            HttpCompletionOption.ResponseContentRead,
-            ct);
-        response.EnsureSuccessStatusCode();
-
-        var checksumText = await response.Content.ReadAsStringAsync(ct);
-        var expected = ExtractExpectedLauncherHash(
-            checksumText,
-            Path.GetFileName(archivePath));
-
-        await using var archiveStream = new FileStream(
-            archivePath, FileMode.Open, FileAccess.Read, FileShare.Read,
-            131072, useAsync: true);
-        using var sha256 = SHA256.Create();
-        var actualBytes = await sha256.ComputeHashAsync(archiveStream, ct);
-        var actual = Convert.ToHexString(actualBytes).ToLowerInvariant();
-
-        if (!CryptographicOperations.FixedTimeEquals(
-                Convert.FromHexString(expected),
-                Convert.FromHexString(actual)))
-        {
-            try { File.Delete(archivePath); } catch { }
-            throw new InvalidDataException("Launcher update SHA-256 verification failed. The downloaded archive was deleted.");
-        }
-    }
 
             await VerifyLauncherArchiveChecksumAsync(update.DownloadUrl, archivePath, ct);
             progress?.Report(new LauncherUpdateProgress(70, "Unpacking: validating release archive..."));
