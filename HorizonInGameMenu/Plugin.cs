@@ -2737,10 +2737,13 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         if (_embeddedLegacyLoaderStarted || _embeddedLegacyAssemblyScanRunning)
             return;
 
-        // TLDLoader mods such as SpawnerTLD access mainscript.M.menu.language
-        // and DistanceRead directly in OnLoad. Wait until that object graph exists.
+        // Do not block classic DLL discovery on the game's menu object graph.
+        // Some 2023 builds create mainscript/menu/language after post-chain startup.
         if (!IsLegacyModStartupContextReady())
-            return;
+        {
+            _logger?.LogInfo(
+                "HorizonLoader: legacy startup context is not ready; continuing embedded TLDLoader startup without blocking classic DLL discovery.");
+        }
 
         try
         {

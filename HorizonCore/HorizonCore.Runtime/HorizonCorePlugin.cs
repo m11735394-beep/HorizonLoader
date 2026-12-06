@@ -50,6 +50,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private bool _legacyMenuHarmonyInstalled;
     private bool _legacyMenuInitialized;
     private bool _legacyLoaderInitializerInvoked;
+    private float _nextLegacyMenuBootstrapRetryAt;
     private int _legacyPauseUiFrame = -1;
 
     private string GameRoot =>
@@ -110,8 +111,11 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         var legacyLoaderPath = Path.Combine(Application.dataPath, "Managed", "TLDLoader.dll");
         if (File.Exists(legacyLoaderPath))
         {
-            while (!IsLegacyStartupContextReady())
-                yield return null;
+            if (!IsLegacyStartupContextReady())
+            {
+                Logger.LogInfo(
+                    "HorizonCore: legacy startup context is not ready yet; starting the classic loader without blocking DLL discovery.");
+            }
         }
         else if (legacyModeRequested)
         {
@@ -275,6 +279,17 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private void Update()
     {
         _optimizer?.Tick();
+
+        // Classic DLL discovery must never depend on the game's menu object graph.
+        // Retry only the optional native menu/keybind bridge after the game creates it.
+        if (_legacyStarted &&
+            !_legacyMenuInitialized &&
+            Time.unscaledTime >= _nextLegacyMenuBootstrapRetryAt)
+        {
+            _nextLegacyMenuBootstrapRetryAt = Time.unscaledTime + 1.5f;
+            EnsureLegacyMenuIntegration("update-retry");
+        }
+
         DispatchLegacyDatabaseLoadCallbacks();
 
         for (var i = 0; i < _legacyMods.Count; i++)
@@ -781,6 +796,11 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
             InitializeLegacySubsystems(loaderAssembly);
             PatchLegacyLoaderMethods(loaderAssembly);
+            if (!IsLegacyStartupContextReady())
+            {
+                Logger.LogInfo(
+                    "HorizonCore: native menu context is not ready; classic DLL startup continues and menu integration will retry asynchronously.");
+            }
             if (_legacyLoaderInstance is not null)
                 InvokeExplicitLegacyLoaderInitializer(_legacyLoaderType, _legacyLoaderInstance);
             if (_legacyLoaderHost is not null && !_legacyLoaderHost.activeSelf)
@@ -881,6 +901,15 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             var currentScene = SceneManager.GetActiveScene();
             if (currentScene.IsValid() && currentScene.isLoaded)
                 OnLegacySceneLoaded(currentScene, LoadSceneMode.Single);
+
+            var classicRootCount = dlls.Count(path =>
+                path.StartsWith(LegacyModsRoot, StringComparison.OrdinalIgnoreCase));
+            Logger.LogInfo(
+                "HorizonCore: classic Mods folder scan discovered " +
+                classicRootCount.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+                " DLL(s); successfully started " +
+                _legacyMods.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+                " TLDLoader.Mod instance(s).");
 
             WriteEngineStatus(
                 "TLDLoader",

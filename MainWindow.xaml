@@ -162,11 +162,11 @@
 
   <DataTemplate x:Key="ModCardTemplate">
    <Border HorizontalAlignment="Stretch"
-           Margin="5"
-           Background="#11151E"
-           BorderBrush="#1E2430"
+           Margin="6"
+           Background="{StaticResource GlassCardBrush}"
+           BorderBrush="#223047"
            BorderThickness="1"
-           CornerRadius="10"
+           CornerRadius="14"
            SnapsToDevicePixels="True"
            MouseLeftButtonUp="ModCard_MouseLeftButtonUp">
     <Grid>
@@ -175,8 +175,15 @@
       <RowDefinition Height="*"/>
       <RowDefinition Height="Auto"/>
      </Grid.RowDefinitions>
-     <Border Grid.Row="0" Height="76" CornerRadius="9,9,0,0" ClipToBounds="True" Background="#171C27">
+     <Border Grid.Row="0" Height="84" CornerRadius="13,13,0,0" ClipToBounds="True">
+      <Border.Background>
+       <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#1B2A40" Offset="0"/>
+        <GradientStop Color="#111A2A" Offset="1"/>
+       </LinearGradientBrush>
+      </Border.Background>
       <Grid>
+       <Border Height="2" Background="{StaticResource AccentBrush}" HorizontalAlignment="Stretch" VerticalAlignment="Top" Opacity="0.85"/>
        <Border Background="{Binding CategoryAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"
                Width="42" Height="42" CornerRadius="10">
         <Path Data="{Binding CategoryIconGeometry}" Fill="#F8FAFC" Width="22" Height="22"
@@ -210,9 +217,9 @@
         <TextBlock Text="Робочий" Foreground="#5EEA9A" FontSize="8" FontWeight="Bold"/>
        </Border>
       </StackPanel>
-      <TextBlock Grid.Row="1" Text="{Binding Description}" Foreground="#BAC3D0"
+      <TextBlock Grid.Row="1" Text="{Binding Description}" Foreground="#B8C5D8"
                  FontSize="10" LineHeight="14" TextWrapping="Wrap"
-                 TextTrimming="CharacterEllipsis" MaxHeight="42" Margin="0,7,0,0"/>
+                 TextTrimming="CharacterEllipsis" MaxHeight="56" Margin="0,8,0,0"/>
      </Grid>
      <StackPanel Grid.Row="2" Margin="10,8,10,10">
       <TextBlock Text="{Binding Category}" Foreground="#647187" FontSize="8"
@@ -236,8 +243,8 @@
   </DataTemplate>
 
   <DataTemplate x:Key="InstalledModTemplate">
-   <Border Background="#151923" BorderBrush="#262C3A" BorderThickness="1"
-           CornerRadius="12" Padding="16" Margin="0,0,0,10">
+   <Border Background="{StaticResource GlassCardBrush}" BorderBrush="#223047" BorderThickness="1"
+           CornerRadius="14" Padding="18" Margin="0,0,0,11">
     <Grid>
      <Grid.ColumnDefinitions>
       <ColumnDefinition Width="*"/>
@@ -475,7 +482,7 @@
                   TextWrapping="Wrap" Margin="0,0,0,14"
                   Visibility="{Binding Config.ModLoaderDetected,Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
 
-       <Border Background="#151923" BorderBrush="#262C3A" BorderThickness="1"
+       <Border Background="{StaticResource GlassCardBrush}" BorderBrush="#223047" BorderThickness="1"
                CornerRadius="14" Padding="18" Margin="0,0,0,14">
         <Grid>
          <Grid.ColumnDefinitions>
@@ -574,7 +581,7 @@
          </Grid>
         </Border>
 
-        <Border Background="#0F1219" BorderBrush="#252C39" BorderThickness="1" CornerRadius="16" Padding="10">
+        <Border Background="{StaticResource GlassPanel}" BorderBrush="#223047" BorderThickness="1" CornerRadius="16" Padding="10">
          <ItemsControl x:Name="DashboardTilesPanel" ItemsSource="{Binding DashboardTiles}"
                        AllowDrop="True"
                        PreviewMouseLeftButtonDown="DashboardTile_MouseDown"
@@ -845,19 +852,38 @@
                   Foreground="{StaticResource Muted}" Margin="0,6,0,18"/>
        <Grid Margin="0,0,0,14">
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <TextBox Grid.Column="0" Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B"
+        <TextBox Grid.Column="0" Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6"
+                 Background="#131B2E" BorderBrush="#223A55" CaretBrush="#2CC7C9"
                  VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch"
                  Text="{Binding InstalledSearchText,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                  ToolTip="Пошук за назвою, автором, описом або DLL"/>
+       <TextBlock Grid.Column="0"
+                  Text="Пошук модів за назвою або файлом..."
+                  Foreground="#687992"
+                  FontSize="12"
+                  VerticalAlignment="Center"
+                  Margin="14,0,52,0"
+                  IsHitTestVisible="False">
+        <TextBlock.Style>
+         <Style TargetType="TextBlock">
+          <Setter Property="Visibility" Value="Collapsed"/>
+          <Style.Triggers>
+           <DataTrigger Binding="{Binding InstalledSearchText}" Value="">
+            <Setter Property="Visibility" Value="Visible"/>
+           </DataTrigger>
+          </Style.Triggers>
+         </Style>
+        </TextBlock.Style>
+       </TextBlock>
         <Button Grid.Column="1" Content="✕" Width="38" Height="38" Margin="8,0,0,0"
                 ToolTip="Очистити пошук" Click="ClearInstalledSearch_Click"/>
        </Grid>
        <WrapPanel Margin="0,0,0,12">
-        <ToggleButton Content="Усі" Click="InstalledFilter_Click" Tag="Усі" Margin="0,0,6,6" IsChecked="True"/>
-        <ToggleButton Content="Увімкнені" Click="InstalledFilter_Click" Tag="Увімкнені" Margin="0,0,6,6"/>
-        <ToggleButton Content="Вимкнені" Click="InstalledFilter_Click" Tag="Вимкнені" Margin="0,0,6,6"/>
-        <ToggleButton Content="2023 Legacy" Click="InstalledFilter_Click" Tag="2023 Legacy" Margin="0,0,6,6"/>
-        <ToggleButton Content="2024 Test" Click="InstalledFilter_Click" Tag="2024 Test" Margin="0,0,6,6"/>
+        <ToggleButton Style="{StaticResource Chip}" Content="Усі" Click="InstalledFilter_Click" Tag="Усі" Margin="0,0,6,6" IsChecked="True"/>
+        <ToggleButton Style="{StaticResource Chip}" Content="Увімкнені" Click="InstalledFilter_Click" Tag="Увімкнені" Margin="0,0,6,6"/>
+        <ToggleButton Style="{StaticResource Chip}" Content="Вимкнені" Click="InstalledFilter_Click" Tag="Вимкнені" Margin="0,0,6,6"/>
+        <ToggleButton Style="{StaticResource Chip}" Content="2023 Legacy" Click="InstalledFilter_Click" Tag="2023 Legacy" Margin="0,0,6,6"/>
+        <ToggleButton Style="{StaticResource Chip}" Content="2024 Test" Click="InstalledFilter_Click" Tag="2024 Test" Margin="0,0,6,6"/>
         <Button Content="Увімкнути всі" Command="{Binding EnableAllInstalledModsCommand}" Padding="10,6" Margin="8,0,6,6"/>
         <Button Content="Вимкнути всі" Command="{Binding DisableAllInstalledModsCommand}" Padding="10,6" Margin="0,0,6,6"/>
         <ComboBox ItemsSource="{Binding BuildProfiles}" SelectedItem="{Binding SelectedBuildProfile,Mode=TwoWay}" Width="190" Height="32" Margin="8,0,0,6"/>
@@ -921,26 +947,26 @@
      <!-- SETTINGS -->
      <ScrollViewer x:Name="SettingsPage" RenderTransformOrigin="0.5,0.5" Opacity="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                    Visibility="{Binding SelectedSection,Converter={StaticResource SectionVisibilityConverter},ConverterParameter=Settings}"><ScrollViewer.RenderTransform><TranslateTransform Y="0"/></ScrollViewer.RenderTransform>
-      <StackPanel>
-       <TextBlock Text="{Binding NavSettingsText}" Foreground="#F59E0B" FontSize="10" FontWeight="Bold"/>
+      <StackPanel Margin="10,0,14,30">
+       <TextBlock Text="{Binding NavSettingsText}" Foreground="#F59E0B" FontSize="10" FontWeight="Bold"/ TextWrapping="Wrap">
        <TextBlock Text="{Binding SettingsTitleText}" Foreground="White" FontSize="28"
-                  FontWeight="Bold" Margin="0,4,0,0"/>
+                  FontWeight="Bold" Margin="0,4,0,0"/ TextWrapping="Wrap">
        <TextBlock Text="{Binding SettingsSubtitleText}"
-                  Foreground="{StaticResource Muted}" Margin="0,6,0,20"/>
+                  Foreground="{StaticResource Muted}" Margin="0,6,0,20"/ TextWrapping="Wrap">
 
        <Border Style="{StaticResource SectionCard}" Padding="20" Margin="0,0,0,14">
         <Grid>
          <StackPanel>
-          <TextBlock Text="{Binding PathsTitleText}" Foreground="White" FontSize="15" FontWeight="Bold"/>
+          <TextBlock Text="{Binding PathsTitleText}" Foreground="White" FontSize="15" FontWeight="Bold"/ TextWrapping="Wrap">
           <TextBlock Text="{Binding PathsDescText}"
-                     Foreground="#7F8A9D" FontSize="11" Margin="0,3,0,8"/>
-          <TextBlock Text="{Binding GameDirectoryText}" Foreground="#AEB7C7" FontSize="10"/>
+                     Foreground="#7F8A9D" FontSize="11" Margin="0,3,0,8"/ TextWrapping="Wrap">
+          <TextBlock Text="{Binding GameDirectoryText}" Foreground="#AEB7C7" FontSize="10"/ TextWrapping="Wrap">
           <Grid>
            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
            <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch" Grid.Column="0" Text="{Binding Config.GamePath,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
            <Button Grid.Column="1" Content="{Binding BrowseText}" Margin="8,6,0,0" Padding="12,8" Click="BrowseGame_Click"/>
           </Grid>
-          <TextBlock Text="{Binding ModsDirectoryText}" Foreground="#AEB7C7" FontSize="10" Margin="0,10,0,0"/>
+          <TextBlock Text="{Binding ModsDirectoryText}" Foreground="#AEB7C7" FontSize="10" Margin="0,10,0,0"/ TextWrapping="Wrap">
           <Grid>
            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
            <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch" Grid.Column="0" Text="{Binding Config.ModsPath,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
@@ -964,9 +990,9 @@
        <Border Style="{StaticResource SectionCard}" Padding="20" Margin="0,0,0,14">
         <Grid>
          <StackPanel>
-          <TextBlock Text="{Binding PerformanceTitleText}" Foreground="White" FontSize="15" FontWeight="Bold"/>
+          <TextBlock Text="{Binding PerformanceTitleText}" Foreground="White" FontSize="15" FontWeight="Bold"/ TextWrapping="Wrap">
           <TextBlock Text="{Binding PerformanceDescText}"
-                     Foreground="#7F8A9D" FontSize="11" Margin="0,3,0,8"/>
+                     Foreground="#7F8A9D" FontSize="11" Margin="0,3,0,8"/ TextWrapping="Wrap">
           <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.UseOnlineCatalog}" Content="{Binding UseOnlineCatalogText}"/>
           <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.AutoCheckForUpdates}" Content="{Binding UpdatesText}" Margin="0,8,0,0"/>
           <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.EnableInGameMenu}" Content="{Binding CompanionText}" Margin="0,8,0,0"/>
@@ -975,13 +1001,13 @@
           <TextBlock Text="Переписує старі API-посилання модів на API гри 2024+ перед завантаженням DLL. Якщо мод має несумісну логіку, емулятор не може гарантувати повну сумісність."
                      Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
           <TextBlock Text="{Binding CompanionDescText}" Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
-          <TextBlock Text="{Binding CatalogUrlText}" Foreground="#AEB7C7" FontSize="10" Margin="0,10,0,0"/>
+          <TextBlock Text="{Binding CatalogUrlText}" Foreground="#AEB7C7" FontSize="10" Margin="0,10,0,0"/ TextWrapping="Wrap">
           <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch" Text="{Binding Config.CatalogUrl,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
           <TextBlock Text="GitHub Token (необов’язково)" Foreground="#AEB7C7" FontSize="10" Margin="0,10,0,0"/>
           <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch" Text="{Binding Config.GitHubToken,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" ToolTip="Необов’язковий GitHub Personal Access Token. Використовується лише для GitHub API-запитів."/>
           <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.HorizonOnlineEnabled}" Content="{Binding HorizonOnlineEnabledText}" Margin="0,12,0,0"/>
           <TextBlock Text="{Binding HorizonOnlineDescriptionText}" Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
-          <TextBlock Text="{Binding OnlinePresenceEndpointText}" Foreground="#AEB7C7" FontSize="10" Margin="0,10,0,0"/>
+          <TextBlock Text="{Binding OnlinePresenceEndpointText}" Foreground="#AEB7C7" FontSize="10" Margin="0,10,0,0"/ TextWrapping="Wrap">
           <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch" Text="{Binding Config.OnlinePresenceEndpoint,Mode=TwoWay,UpdateSourceTrigger=LostFocus}" ToolTip="https://horizon-online.moshakm.workers.dev"/>
           <TextBlock Text="{Binding OnlinePresenceEndpointHintText}" Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
           <StackPanel Orientation="Horizontal" Margin="0,9,0,0" VerticalAlignment="Center">
@@ -992,8 +1018,8 @@
           </StackPanel>
           <TextBlock Text="Токен не потрібен для прямих посилань на файли GitHub Releases." Foreground="#697386" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
           <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-           <TextBlock Text="{Binding ImageCacheText}" Foreground="#7F8A9D" FontSize="11"/>
-           <TextBlock Text="{Binding Config.CacheSizeText}" Foreground="#FBBF24" FontSize="11" FontWeight="Bold"/>
+           <TextBlock Text="{Binding ImageCacheText}" Foreground="#7F8A9D" FontSize="11"/ TextWrapping="Wrap">
+           <TextBlock Text="{Binding Config.CacheSizeText}" Foreground="#FBBF24" FontSize="11" FontWeight="Bold"/ TextWrapping="Wrap">
           </StackPanel>
           <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
            <Button Content="{Binding ClearCacheText}" Width="110" HorizontalAlignment="Left" Command="{Binding ClearCacheCommand}"/>
@@ -1005,7 +1031,7 @@
 
        <Border Style="{StaticResource SectionCard}" Padding="20" Margin="0,0,0,14">
         <StackPanel>
-         <TextBlock Text="{Binding IntegrityCheckTitleText}" Foreground="White" FontSize="15" FontWeight="Bold"/>
+         <TextBlock Text="{Binding IntegrityCheckTitleText}" Foreground="White" FontSize="15" FontWeight="Bold"/ TextWrapping="Wrap">
          <TextBlock Text="{Binding IntegrityCheckDescriptionText}"
                     Foreground="#7F8A9D" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,10"/>
          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -1036,14 +1062,14 @@
                <TextBlock Text="{Binding StatusText}"
                           Foreground="#FFFFFF"
                           FontSize="9"
-                          FontWeight="Bold"/>
+                          FontWeight="Bold"/ TextWrapping="Wrap">
               </Border>
               <StackPanel Grid.Column="1" Margin="9,0,0,0">
                <TextBlock Text="{Binding Name}"
                           Foreground="#DCE3EE"
                           FontSize="10"
                           FontWeight="SemiBold"
-                          TextTrimming="CharacterEllipsis"/>
+                          TextTrimming="CharacterEllipsis"/ TextWrapping="Wrap">
                <TextBlock Text="{Binding Details}"
                           Foreground="#7F8A9D"
                           FontSize="9"
@@ -1319,10 +1345,10 @@
                     Click="GameVersionChip_Click"/>
       <ToggleButton Content="V2024.11.26b_test" Style="{StaticResource Chip}"
                     Click="GameVersionChip_Click"/>
-      <ToggleButton Content="2023 Legacy" Style="{StaticResource Chip}"
+      <ToggleButton Style="{StaticResource Chip}" Content="2023 Legacy" Style="{StaticResource Chip}"
                     Click="GameVersionChip_Click"/>
 
-      <Border Background="#151923" BorderBrush="#262C3A" BorderThickness="1"
+      <Border Background="{StaticResource GlassCardBrush}" BorderBrush="#223047" BorderThickness="1"
               CornerRadius="12" Padding="12" Margin="0,16,0,0">
        <StackPanel>
         <TextBlock Text="{Binding LoaderText}" Foreground="#7F8A9D" FontSize="9" FontWeight="Bold"/>
@@ -1474,7 +1500,7 @@
          </StackPanel>
         </Border>
         <Border x:Name="ModDetailsVideoPanel"
-                Background="#11151E" BorderBrush="#1E2430" BorderThickness="1"
+                Background="{StaticResource GlassCardBrush}" BorderBrush="#223047" BorderThickness="1"
                 CornerRadius="10" Padding="12" Margin="0,16,0,0"
                 Visibility="Collapsed">
          <Grid>
