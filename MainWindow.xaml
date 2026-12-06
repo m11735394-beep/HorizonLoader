@@ -674,7 +674,7 @@
                  </Style.Triggers>
                 </Style>
                </TextBlock.Style>
-              </TextBlock>
+              </TextBlock><Border Background="#123C28" BorderBrush="#2BCF73" BorderThickness="1" CornerRadius="7" Padding="6,2" Margin="7,0,0,0" Visibility="{Binding IsInstalled,Converter={StaticResource BooleanToVisibilityConverter}}"><TextBlock Text="✓ Встановлено" Foreground="#74E3A3" FontSize="8" FontWeight="Bold"/></Border>
 
               <StackPanel Grid.Row="2" Orientation="Horizontal">
                <Button Content="{Binding PrimaryActionText}"
@@ -715,8 +715,11 @@
        <StackPanel>
         <TextBlock Text="CATALOG" Foreground="#F59E0B" FontSize="10" FontWeight="Bold"/>
         <TextBlock Text="{Binding CatalogTitleText}" Foreground="White" FontSize="28" FontWeight="Bold" Margin="0,4,0,0"/>
-        <TextBlock Text="{Binding CatalogSubtitleText}"
-                   Foreground="{StaticResource Muted}" Margin="0,6,0,0"/>
+        <TextBlock Text="{Binding CatalogSubtitleText}" Foreground="{StaticResource Muted}" Margin="0,6,0,8"/>
+        <StackPanel Orientation="Horizontal">
+         <ComboBox ItemsSource="{Binding CatalogViewModes}" SelectedItem="{Binding CatalogViewMode,Mode=TwoWay}" Width="170" Height="32" Margin="0,0,8,0"/>
+         <ComboBox ItemsSource="{Binding CatalogSortOptions}" SelectedItem="{Binding CatalogSort,Mode=TwoWay}" Width="190" Height="32"/>
+        </StackPanel>
        </StackPanel>
        <StackPanel Grid.Column="1" Margin="18,0,0,0" Panel.ZIndex="10">
         <TextBox x:Name="CatalogSearchBox" Style="{StaticResource DarkTextBoxStyle}"
@@ -780,6 +783,14 @@
                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                 VirtualizingPanel.IsVirtualizing="True"
                 VirtualizingPanel.VirtualizationMode="Recycling">
+        <ListBox.Style><Style TargetType="{x:Type ListBox}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding CatalogViewMode}" Value="Сітка"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></ListBox.Style>
+
+                Background="Transparent" BorderThickness="0"
+                ScrollViewer.CanContentScroll="True"
+                ScrollViewer.VerticalScrollBarVisibility="Auto"
+                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                VirtualizingPanel.IsVirtualizing="True"
+                VirtualizingPanel.VirtualizationMode="Recycling">
         <ListBox.ItemsPanel>
          <ItemsPanelTemplate>
           <VirtualizingStackPanel/>
@@ -811,6 +822,20 @@
             </ItemsPanelTemplate>
            </ItemsControl.ItemsPanel>
           </ItemsControl>
+         </DataTemplate>
+        </ListBox.ItemTemplate>
+       </ListBox>
+       <ListBox Grid.Row="1" ItemsSource="{Binding ModsView}" Background="Transparent" BorderThickness="0"
+                ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+        <ListBox.Style><Style TargetType="{x:Type ListBox}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding CatalogViewMode}" Value="Компактний список"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></ListBox.Style>
+        <ListBox.ItemTemplate>
+         <DataTemplate>
+          <Border Background="#111823" BorderBrush="#242F3E" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,0,7">
+           <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel><TextBlock Text="{Binding Name}" Foreground="White" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="{Binding Author}" Foreground="#7F8A9D" FontSize="10" Margin="0,2,0,0"/><TextBlock Text="{Binding Description}" Foreground="#8F98A9" FontSize="10" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/></StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"><Border Background="#123C28" BorderBrush="#2BCF73" BorderThickness="1" CornerRadius="7" Padding="7,3" Margin="0,0,8,0" Visibility="{Binding IsInstalled,Converter={StaticResource BooleanToVisibilityConverter}}"><TextBlock Text="✓ Встановлено" Foreground="#74E3A3" FontSize="9" FontWeight="Bold"/></Border><Button Content="Детальніше" Command="{Binding DataContext.OpenModDetailsCommand,RelativeSource={RelativeSource AncestorType={x:Type Window}}}" CommandParameter="{Binding}" Padding="10,6"/></StackPanel>
+           </Grid>
+          </Border>
          </DataTemplate>
         </ListBox.ItemTemplate>
        </ListBox>
