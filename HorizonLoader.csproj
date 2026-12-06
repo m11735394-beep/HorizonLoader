@@ -55,6 +55,7 @@
   <ItemGroup>
     <Resource Include="Assets\app.ico" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="9.0.3" />
   </ItemGroup>
 
   <Target Name="CopyRuntimeAssetsToOutput" AfterTargets="Build">
