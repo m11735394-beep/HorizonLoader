@@ -1,4 +1,7 @@
 using System.ComponentModel;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Serialization;
 using System.IO;
 using System.Runtime.CompilerServices;
 
@@ -59,6 +62,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     private bool _enableLegacyCompatibilityEmulator = true;
     private string _language = "UA";
     private string _gitHubToken = string.Empty;
+    private bool _autoTranslateDescriptions;
     private bool _enableUnityPerformanceMode;
     private string _performanceProfile = "Standard";
     private string _performanceTargetFrameRate = "Unlimited";
@@ -114,7 +118,63 @@ public sealed class AppConfig : INotifyPropertyChanged
     public bool EnableInGameMenu { get => _enableInGameMenu; set => Set(ref _enableInGameMenu, value); }
     public bool EnableLegacyCompatibilityEmulator { get => _enableLegacyCompatibilityEmulator; set => Set(ref _enableLegacyCompatibilityEmulator, value); }
     public string Language { get => _language; set => Set(ref _language, string.Equals(value, "EN", StringComparison.OrdinalIgnoreCase) ? "EN" : "UA"); }
-    public string GitHubToken { get => _gitHubToken; set => Set(ref _gitHubToken, value ?? string.Empty); }
+
+    public bool AutoTranslateDescriptions { get => _autoTranslateDescriptions; set => Set(ref _autoTranslateDescriptions, value); }
+
+    [JsonIgnore]
+    public string GitHubToken
+    {
+        get => _gitHubToken;
+        set => Set(ref _gitHubToken, value ?? string.Empty);
+    }
+
+    [JsonPropertyName("GitHubTokenProtected")]
+    public string GitHubTokenProtected
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(_gitHubToken))
+                return string.Empty;
+
+            try
+            {
+                var bytes = ProtectedData.Protect(
+                    Encoding.UTF8.GetBytes(_gitHubToken),
+                    optionalEntropy: null,
+                    DataProtectionScope.CurrentUser);
+                return Convert.ToBase64String(bytes);
+            }
+            catch
+            {
+                return string.Empty;
+            }
+        }
+        set
+        {
+            _gitHubToken = TryUnprotectToken(value);
+            OnPropertyChanged(nameof(GitHubToken));
+        }
+    }
+
+    private static string TryUnprotectToken(string? protectedValue)
+    {
+        if (string.IsNullOrWhiteSpace(protectedValue))
+            return string.Empty;
+
+        try
+        {
+            var bytes = ProtectedData.Unprotect(
+                Convert.FromBase64String(protectedValue),
+                optionalEntropy: null,
+                DataProtectionScope.CurrentUser);
+            return Encoding.UTF8.GetString(bytes);
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+
     public bool EnableUnityPerformanceMode { get => _enableUnityPerformanceMode; set => Set(ref _enableUnityPerformanceMode, value); }
 
     public string PerformanceProfile
