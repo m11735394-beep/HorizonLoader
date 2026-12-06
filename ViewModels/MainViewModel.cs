@@ -56,7 +56,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string[] Categories { get; } =
         ["All", "Vehicles", "Gameplay", "Optimization", "Graphics", "Weapons", "Core Loader"];
 
-    public const string InstalledGameVersionFilter = "Встановлена версія";
+    public const string InstalledGameVersionFilter = "Installed version";
     public string[] GameVersions { get; } =
         ["All versions", InstalledGameVersionFilter, AppConfig.CurrentTestBuild, AppConfig.LegacyBuild, AppConfig.LegacyMultiplayerBuild];
 
