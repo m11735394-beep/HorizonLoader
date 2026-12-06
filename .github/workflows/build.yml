@@ -259,7 +259,6 @@ jobs:
                 $catalogItem.downloadUrl -notmatch '^https://raw\.githubusercontent\.com/m11735394-beep/HorizonLoader/main/mods_mirror/.+\.(dll|zip)$') {
               throw "catalog.json contains an incomplete or unverified first-party mod record: $($catalogItem.id)"
             }
-          }
 
           if ($service -notmatch 'PropertyNameCaseInsensitive\s*=\s*true' -or
               $service -notmatch 'TryLoadBundledCatalogAsync' -or
@@ -286,7 +285,6 @@ jobs:
               $integrityService -notmatch 'patchers' -or
               $integrityService -notmatch 'HorizonCore.Preloader.dll') {
             throw "Doorstop normalization or extracted-DLL integrity repair is incomplete."
-          }
           }
 
           if ($service -notmatch 'BepInEx\.Preloader\.dll' -or
@@ -364,7 +362,6 @@ jobs:
             if ($project -notmatch [regex]::Escape($requiredPublishSetting)) {
               throw "Fast startup publish setting is missing: $requiredPublishSetting"
             }
-          }
 
           if ($service -notmatch 'ProcessPriorityClass\.High' -or
               $service -notmatch 'GetAutoPerformanceProfile' -or
@@ -516,7 +513,6 @@ jobs:
             if ($template.Value -match "Storyboard\.TargetName") {
               throw "Storyboard.TargetName found inside a DataTemplate."
             }
-          }
 
           if ($loaderProject -notmatch 'Compile Remove="HorizonInGameMenu') {
             throw "HorizonLoader.csproj does not exclude HorizonInGameMenu sources."
@@ -684,7 +680,6 @@ jobs:
             if ($plugin -notmatch [regex]::Escape($requiredOverlayToken)) {
               throw "In-game overlay requirement is missing: $requiredOverlayToken"
             }
-          }
 
           if ($main -notmatch 'CatalogRows' -or
               $main -notmatch 'VirtualizingPanel.IsVirtualizing="True"' -or
@@ -800,7 +795,6 @@ jobs:
                $service -notmatch 'HorizonMods.*plugins') {
              throw "HorizonCore preloader/runtime deployment, BepInEx compatibility or legacy bridge is incomplete."
            }
-          }
 
           if ($horizonCoreRuntimeCode -notmatch 'SetupSettings' -or
               $horizonCoreRuntimeCode -notmatch 'DbLoadActions' -or
@@ -871,7 +865,6 @@ jobs:
                $workflow -notmatch 'dotnet build HorizonLoader.csproj --configuration Release --no-restore -warnaserror') {
              throw "All four projects must compile with compiler warnings treated as errors."
            }
-          }
 
           if ($project -notmatch 'HorizonCore\\HorizonCore\.Runtime\\bin\\\$\(Configuration\)\\netstandard2\.0\\HorizonCore\.Runtime\.dll' -or
               $project -notmatch 'CopyRuntimeAssetsToPublish' -or
@@ -959,7 +952,6 @@ jobs:
                 $xmlReader.Dispose()
                 $stringReader.Dispose()
               }
-            }
 
             if ($matches.Count -eq 0) {
               throw "No CheckBox Style was found in $filePath."
@@ -1108,7 +1100,6 @@ jobs:
               if (-not (Test-Path $requiredRuntimeFile)) {
                   throw "Expected framework/runtime sidecar is missing: $requiredRuntimeFile"
               }
-          }
 
           if (-not (Test-Path "publish/HorizonLoader.exe")) {
               throw "The regular HorizonLoader.exe application host is missing."
