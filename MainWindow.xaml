@@ -474,9 +474,10 @@
       <Border Background="#123D2A" BorderBrush="#1F9D5A" BorderThickness="1"
               CornerRadius="6" Padding="7,3" Margin="8,0,0,0"
               shell:WindowChrome.IsHitTestVisibleInChrome="True"
-              ToolTip="HorizonOnline presence">
-       <TextBlock Text="{Binding HorizonOnlinePresenceText}" Foreground="#5EEA9A"
-                  FontSize="9" FontWeight="SemiBold" MaxWidth="410" TextWrapping="Wrap"/>
+              ToolTip="{Binding HorizonOnlinePresenceText}">
+       <TextBlock Text="{Binding HorizonOnlineCompactText}" Foreground="#5EEA9A"
+                  FontSize="10" FontWeight="Bold"/>
+
       </Border>
      </StackPanel>
 
