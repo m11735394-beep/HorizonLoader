@@ -249,7 +249,7 @@
        <TextBlock Text="  •  " Foreground="#4E596A"/>
        <TextBlock Text="{Binding CompatibilityText}" Foreground="#FBBF24" FontSize="10" FontWeight="Bold"/>
       </StackPanel>
-      <TextBlock Text="{Binding Description}" Foreground="#8F98A9" TextWrapping="Wrap" FontSize="11" Margin="0,5,0,0"/>
+      <TextBlock Text="{Binding Description}" Foreground="#8F98A9" TextWrapping="Wrap" FontSize="11" Margin="0,5,0,0" MaxHeight="34" TextTrimming="CharacterEllipsis"/>
       <TextBlock Text="{Binding InstallPath}" Foreground="#596274" FontSize="10" Margin="0,7,0,0"/>
      </StackPanel>
      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -346,6 +346,12 @@
              Data="M2,5 H8 L10,7 H20 V19 H2 Z M6,10 H16 V12 H6 Z M6,14 H13 V16 H6 Z"/>
       </Button>
 
+      <Button ToolTip="Логи гри" Command="{Binding ShowLogsCommand}">
+       <Path Width="20" Height="20" Stretch="Uniform"
+             Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+             Data="M3,3 H21 V19 H3 Z M6,7 H18 V9 H6 Z M6,11 H18 V13 H6 Z M6,15 H14 V17 H6 Z"/>
+      </Button>
+
       <Button ToolTip="{Binding NavSettingsText}"
               Command="{Binding ShowSettingsCommand}">
        <Button.Style>
@@ -412,9 +418,10 @@
      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="22,0,0,0">
       <TextBlock Text="HorizonLoader" Foreground="#F3F4F6"
                  FontSize="14" FontWeight="Bold"/>
-      <Border Background="#F59E0B1C" BorderBrush="#F59E0B44"
-              BorderThickness="1" CornerRadius="6" Padding="7,3" Margin="10,0,0,0">
-       <TextBlock Text="{Binding AppVersion}" Foreground="#FBBF24" FontSize="9" FontWeight="Bold"/>
+      <Border Background="#102A3A" BorderBrush="#2CC7C9"
+              BorderThickness="1" CornerRadius="7" Padding="9,3" Margin="10,0,0,0"
+              ToolTip="HorizonLoader • стабільний канал • поточний CI build">
+       <TextBlock Text="{Binding AppVersionBadgeText}" Foreground="#75E6E8" FontSize="9" FontWeight="Bold"/>
       </Border>
       <Border Background="#123D2A" BorderBrush="#1F9D5A" BorderThickness="1"
               CornerRadius="6" Padding="7,3" Margin="8,0,0,0"
@@ -818,6 +825,33 @@
        <TextBlock Text="{Binding InstalledTitleText}" Foreground="White" FontSize="28" FontWeight="Bold" Margin="0,4,0,0"/>
        <TextBlock Text="{Binding InstalledSubtitleText}"
                   Foreground="{StaticResource Muted}" Margin="0,6,0,18"/>
+       <Grid Margin="0,0,0,14">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <TextBox Grid.Column="0" Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#2CC7C9"
+                 VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch"
+                 Text="{Binding InstalledSearchText,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
+                 ToolTip="Пошук за назвою, автором, описом або DLL"/>
+        <Button Grid.Column="1" Content="✕" Width="38" Height="38" Margin="8,0,0,0"
+                ToolTip="Очистити пошук" Click="ClearInstalledSearch_Click"/>
+       </Grid>
+       <WrapPanel Margin="0,0,0,12">
+        <ToggleButton Content="Усі" Click="InstalledFilter_Click" Tag="Усі" Margin="0,0,6,6" IsChecked="True"/>
+        <ToggleButton Content="Увімкнені" Click="InstalledFilter_Click" Tag="Увімкнені" Margin="0,0,6,6"/>
+        <ToggleButton Content="Вимкнені" Click="InstalledFilter_Click" Tag="Вимкнені" Margin="0,0,6,6"/>
+        <ToggleButton Content="2023 Legacy" Click="InstalledFilter_Click" Tag="2023 Legacy" Margin="0,0,6,6"/>
+        <ToggleButton Content="2024 Test" Click="InstalledFilter_Click" Tag="2024 Test" Margin="0,0,6,6"/>
+        <Button Content="Увімкнути всі" Command="{Binding EnableAllInstalledModsCommand}" Padding="10,6" Margin="8,0,6,6"/>
+        <Button Content="Вимкнути всі" Command="{Binding DisableAllInstalledModsCommand}" Padding="10,6" Margin="0,0,6,6"/>
+        <ComboBox ItemsSource="{Binding BuildProfiles}" SelectedItem="{Binding SelectedBuildProfile,Mode=TwoWay}" Width="190" Height="32" Margin="8,0,0,6}"/>
+       </WrapPanel>
+       <Border Background="#102A3A" BorderBrush="#1E6670" BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,0,0,14">
+        <StackPanel Orientation="Horizontal">
+         <TextBlock Text="Профіль збірки" Foreground="#75E6E8" FontWeight="SemiBold" FontSize="10"/>
+         <TextBlock Text=" • " Foreground="#5E7482" Margin="4,0"/>
+         <TextBlock Text="{Binding SelectedBuildProfile}" Foreground="#D9F7F7" FontSize="10"/>
+         <Button Content="+ Новий профіль" Padding="8,4" Margin="12,0,0,0" ToolTip="Створення власного профілю буде доступне у наступному редакторі профілів"/>
+        </StackPanel>
+       </Border>
        <ItemsControl ItemsSource="{Binding InstalledModsView}"
                      ItemTemplate="{StaticResource InstalledModTemplate}"/>
        <Border Style="{StaticResource SectionCard}" Padding="18" Margin="0,12,0,0">
@@ -848,6 +882,23 @@
        </Border>
       </StackPanel>
      </ScrollViewer>
+
+     <!-- LOGS -->
+     <Grid x:Name="LogsPage" Visibility="{Binding SelectedSection,Converter={StaticResource SectionVisibilityConverter},ConverterParameter=Logs}">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <DockPanel Grid.Row="0" Margin="0,0,0,12">
+       <Button DockPanel.Dock="Right" Content="Скопіювати лог" Padding="12,7" Click="CopyGameLog_Click"/>
+       <StackPanel>
+        <TextBlock Text="ЛОГИ ГРИ" Foreground="#2CC7C9" FontSize="10" FontWeight="Bold"/>
+        <TextBlock Text="Live Log Viewer" Foreground="White" FontSize="28" FontWeight="Bold" Margin="0,4,0,0"/>
+        <TextBlock Text="BepInEx\\LogOutput.log • оновлення в реальному часі" Foreground="{StaticResource Muted}" Margin="0,5,0,0"/>
+       </StackPanel>
+      </DockPanel>
+      <Border Grid.Row="1" Background="#090D12" BorderBrush="#1E6670" BorderThickness="1" CornerRadius="12" Padding="8">
+       <RichTextBox x:Name="GameLogViewer" IsReadOnly="True" Background="#090D12" BorderThickness="0" Foreground="#D9E4EF"
+                    VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="11"/>
+      </Border>
+     </Grid>
 
      <!-- SETTINGS -->
      <ScrollViewer x:Name="SettingsPage" RenderTransformOrigin="0.5,0.5" Opacity="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
