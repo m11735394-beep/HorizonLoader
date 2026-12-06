@@ -180,8 +180,28 @@ public sealed class ModService
         {
             try
             {
-                config = JsonSerializer.Deserialize<AppConfig>(
-                    File.ReadAllText(AppConfig.ConfigPath), JsonOptions);
+                var rawConfig = File.ReadAllText(AppConfig.ConfigPath);
+                string? legacyGitHubToken = null;
+                try
+                {
+                    using var document = JsonDocument.Parse(rawConfig);
+                    if (document.RootElement.TryGetProperty("GitHubToken", out var legacyTokenElement) &&
+                        legacyTokenElement.ValueKind == JsonValueKind.String)
+                    {
+                        legacyGitHubToken = legacyTokenElement.GetString();
+                    }
+                }
+                catch
+                {
+                }
+
+                config = JsonSerializer.Deserialize<AppConfig>(rawConfig, JsonOptions);
+                if (config is not null &&
+                    string.IsNullOrWhiteSpace(config.GitHubToken) &&
+                    !string.IsNullOrWhiteSpace(legacyGitHubToken))
+                {
+                    config.GitHubToken = legacyGitHubToken;
+                }
             }
             catch
             {
@@ -208,8 +228,28 @@ public sealed class ModService
                 try
                 {
                     var legacyJson = File.ReadAllText(candidate);
+                    string? legacyGitHubToken = null;
+                    try
+                    {
+                        using var document = JsonDocument.Parse(legacyJson);
+                        if (document.RootElement.TryGetProperty("GitHubToken", out var legacyTokenElement) &&
+                            legacyTokenElement.ValueKind == JsonValueKind.String)
+                        {
+                            legacyGitHubToken = legacyTokenElement.GetString();
+                        }
+                    }
+                    catch
+                    {
+                    }
+
                     var migratedConfig = JsonSerializer.Deserialize<AppConfig>(legacyJson, JsonOptions);
                     if (migratedConfig is null) continue;
+
+                    if (string.IsNullOrWhiteSpace(migratedConfig.GitHubToken) &&
+                        !string.IsNullOrWhiteSpace(legacyGitHubToken))
+                    {
+                        migratedConfig.GitHubToken = legacyGitHubToken;
+                    }
 
                     config = migratedConfig;
                     migratedFrom = candidate;
@@ -824,8 +864,12 @@ public sealed class ModService
                 try
                 {
                     await GetNexusModMetadataAsync(mod, ct);
-                    if (config.Language != "EN" && !string.IsNullOrWhiteSpace(mod.Description))
+                    if (config.Language != "EN" &&
+                        config.AutoTranslateDescriptions &&
+                        !string.IsNullOrWhiteSpace(mod.Description))
+                    {
                         mod.Description = await TranslateToUkrainianAsync(mod.Description, ct);
+                    }
                 }
                 catch (OperationCanceledException) { throw; }
                 catch { }
@@ -4371,13 +4415,16 @@ public sealed class ModService
                 if (entries.Count > 20000)
                     throw new InvalidDataException("Archive contains too many files.");
 
-                const long maxExpandedArchiveBytes = 2L * 1024L * 1024L * 1024L;
+                const long maxExpandedArchiveBytes = 1L * 1024L * 1024L * 1024L;
+                const int maxArchiveFiles = 5000;
                 long expandedArchiveBytes = 0;
                 var extractedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var fileIndex = 0;
                 foreach (var entry in entries)
                 {
                     ct.ThrowIfCancellationRequested();
+                    if (entries.Count > maxArchiveFiles)
+                        throw new InvalidDataException("Archive contains too many files.");
                     expandedArchiveBytes += entry.Length;
                     if (expandedArchiveBytes > maxExpandedArchiveBytes)
                         throw new InvalidDataException("Archive expands beyond the 2 GB safety limit.");
@@ -4385,6 +4432,7 @@ public sealed class ModService
                     var relative = entry.FullName
                         .Replace('/', Path.DirectorySeparatorChar)
                         .TrimStart(Path.DirectorySeparatorChar);
+                    var safeTarget = SafeCombineArchiveEntry(modRoot, relative);
 
                     var bepInExPluginPrefix =
                         "BepInEx" + Path.DirectorySeparatorChar + "plugins" + Path.DirectorySeparatorChar;
@@ -4446,7 +4494,7 @@ public sealed class ModService
                         BackupDisabledPath = backupDisabledRelativePath
                     });
 
-                    entry.ExtractToFile(target, true);
+                    entry.ExtractToFile(safeTarget, true);
                     fileIndex++;
                 }
 
@@ -5136,6 +5184,25 @@ public sealed class ModService
         return result;
     }
 
+    private static string SafeCombineArchiveEntry(string root, string relative)
+    {
+        var rootFull = Path.GetFullPath(root)
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            + Path.DirectorySeparatorChar;
+        var normalized = relative
+            .Replace('/', Path.DirectorySeparatorChar)
+            .TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
+        if (normalized.Contains(':'))
+            throw new InvalidDataException($"Недопустимий шлях в архіві: {relative}");
+
+        var candidate = Path.GetFullPath(Path.Combine(rootFull, normalized));
+        if (!candidate.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException($"Небезпечний шлях в архіві: {relative}");
+
+        return candidate;
+    }
+
     private static bool IsDocumentsModsPath(string? path)
     {
         if (string.IsNullOrWhiteSpace(path))
@@ -5571,13 +5638,17 @@ public sealed class ModService
                     .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
                     + Path.DirectorySeparatorChar;
                 long expandedBytes = 0;
-                const long maxExpandedSize = 2L * 1024L * 1024L * 1024L;
+                const long maxExpandedSize = 1L * 1024L * 1024L * 1024L;
+                const int maxArchiveFiles = 5000;
+
+                if (archive.Entries.Count > maxArchiveFiles)
+                    throw new InvalidDataException("The release ZIP contains too many files.");
 
                 foreach (var entry in archive.Entries)
                 {
-                    var entryPath = Path.GetFullPath(Path.Combine(
+                    var entryPath = SafeCombineArchiveEntry(
                         stagingDirectory,
-                        entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
+                        entry.FullName);
 
                     if (!entryPath.StartsWith(stagingRoot, StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException("The release ZIP contains an unsafe file path.");
@@ -5598,9 +5669,9 @@ public sealed class ModService
                 {
                     ct.ThrowIfCancellationRequested();
 
-                    var entryPath = Path.GetFullPath(Path.Combine(
+                    var entryPath = SafeCombineArchiveEntry(
                         stagingDirectory,
-                        entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
+                        entry.FullName);
 
                     if (entry.FullName.EndsWith("/", StringComparison.Ordinal))
                     {
