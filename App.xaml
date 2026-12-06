@@ -13,6 +13,7 @@
   </Storyboard>
   <local:InverseBooleanToVisibilityConverter x:Key="InverseBooleanToVisibilityConverter"/>
   <local:SectionVisibilityConverter x:Key="SectionVisibilityConverter"/>
+  <local:EqualsConverter x:Key="EqualsConverter"/>
 
   <SolidColorBrush x:Key="Bg" Color="#0B0D12"/>
   <SolidColorBrush x:Key="Sidebar" Color="#10131A"/>
