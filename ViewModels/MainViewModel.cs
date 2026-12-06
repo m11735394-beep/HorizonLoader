@@ -1936,6 +1936,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (mod is null)
             return;
 
+        var answer = MessageBox.Show(
+            $"Видалити мод «{mod.Name}»? Файли мода буде видалено.",
+            "HorizonLoader", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (answer != MessageBoxResult.Yes)
+            return;
+
         try
         {
             await _modService.RemoveModAsync(
@@ -2267,6 +2273,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task ClearGameCache()
     {
+        var answer = MessageBox.Show(
+            Language == "EN"
+                ? "Clear DirectX/Unity cache and game logs? Temporary game files will be deleted and recreated as needed."
+                : "Очистити кеш DirectX / Unity та логи гри? Тимчасові файли буде видалено й створено знову за потреби.",
+            "HorizonLoader", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (answer != MessageBoxResult.Yes)
+            return;
+
         try
         {
             var removed = await _modService.ClearGameTemporaryCacheAsync(
