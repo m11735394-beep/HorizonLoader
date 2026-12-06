@@ -1312,7 +1312,8 @@
    </Grid>
 
    <!-- RIGHT FILTERS -->
-   <Border Grid.Column="2" Width="250" Background="#10131A" BorderBrush="#222834" Visibility="{Binding IsCatalogActive, Converter={StaticResource BoolToVis}}"
+   <Border Grid.Column="2" Width="250" Background="#10131A" BorderBrush="#222834"
+           Visibility="{Binding IsCatalogActive, Converter={StaticResource BoolToVis}}"
            BorderThickness="1,0,0,0" Padding="16,20">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
      <StackPanel>
@@ -1320,32 +1321,43 @@
       <TextBlock Text="{Binding CategoriesText}" Foreground="White" FontSize="15"
                  FontWeight="Bold" Margin="0,7,0,12"/>
 
-      <ToggleButton Content="All" Style="{StaticResource Chip}" IsChecked="True"
-                    Click="CategoryChip_Click"/>
-      <ToggleButton Content="Gameplay" Style="{StaticResource Chip}"
-                    Click="CategoryChip_Click"/>
-      <ToggleButton Content="Vehicles" Style="{StaticResource Chip}"
-                    Click="CategoryChip_Click"/>
-      <ToggleButton Content="Graphics" Style="{StaticResource Chip}"
-                    Click="CategoryChip_Click"/>
-      <ToggleButton Content="Optimization" Style="{StaticResource Chip}"
-                    Click="CategoryChip_Click"/>
-      <ToggleButton Content="Weapons" Style="{StaticResource Chip}"
-                    Click="CategoryChip_Click"/>
-      <ToggleButton Content="Core Loader" Style="{StaticResource Chip}"
-                    Click="CategoryChip_Click"/>
+      <ToggleButton Content="{Binding AllFilterText}" Style="{StaticResource Chip}"
+                    IsChecked="{Binding SelectedCategory,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=All}"
+                    Command="{Binding SelectCategoryCommand}" CommandParameter="All"/>
+      <ToggleButton Content="{Binding GameplayFilterText}" Style="{StaticResource Chip}"
+                    IsChecked="{Binding SelectedCategory,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Gameplay}"
+                    Command="{Binding SelectCategoryCommand}" CommandParameter="Gameplay"/>
+      <ToggleButton Content="{Binding VehiclesFilterText}" Style="{StaticResource Chip}"
+                    IsChecked="{Binding SelectedCategory,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Vehicles}"
+                    Command="{Binding SelectCategoryCommand}" CommandParameter="Vehicles"/>
+      <ToggleButton Content="{Binding GraphicsFilterText}" Style="{StaticResource Chip}"
+                    IsChecked="{Binding SelectedCategory,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Graphics}"
+                    Command="{Binding SelectCategoryCommand}" CommandParameter="Graphics"/>
+      <ToggleButton Content="{Binding OptimizationFilterText}" Style="{StaticResource Chip}"
+                    IsChecked="{Binding SelectedCategory,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Optimization}"
+                    Command="{Binding SelectCategoryCommand}" CommandParameter="Optimization"/>
+      <ToggleButton Content="{Binding WeaponsFilterText}" Style="{StaticResource Chip}"
+                    IsChecked="{Binding SelectedCategory,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Weapons}"
+                    Command="{Binding SelectCategoryCommand}" CommandParameter="Weapons"/>
+      <ToggleButton Content="{Binding CoreLoaderFilterText}" Style="{StaticResource Chip}"
+                    IsChecked="{Binding SelectedCategory,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Core Loader}"
+                    Command="{Binding SelectCategoryCommand}" CommandParameter="Core Loader"/>
 
       <TextBlock Text="{Binding GameBuildText}" Foreground="White" FontSize="15"
                  FontWeight="Bold" Margin="0,18,0,12"/>
 
-      <ToggleButton Content="All versions" Style="{StaticResource Chip}" IsChecked="True"
-                    Click="GameVersionChip_Click"/>
-      <ToggleButton Content="Встановлена версія" Style="{StaticResource Chip}"
-                    Click="GameVersionChip_Click"/>
-      <ToggleButton Content="V2024.11.26b_test" Style="{StaticResource Chip}"
-                    Click="GameVersionChip_Click"/>
-      <ToggleButton Content="2023 Legacy" Style="{StaticResource Chip}"
-                    Click="GameVersionChip_Click"/>
+      <ToggleButton Content="{Binding AllVersionsFilterText}" Style="{StaticResource Chip}"
+                    IsChecked="{Binding SelectedGameVersion,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=All versions}"
+                    Command="{Binding SelectGameVersionCommand}" CommandParameter="All versions"/>
+      <ToggleButton Content="{Binding InstalledVersionFilterText}" Style="{StaticResource Chip}"
+                    IsChecked="{Binding SelectedGameVersion,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Встановлена версія}"
+                    Command="{Binding SelectGameVersionCommand}" CommandParameter="Встановлена версія"/>
+      <ToggleButton Content="{Binding CurrentTestVersionFilterText}" Style="{StaticResource Chip}"
+                    IsChecked="{Binding SelectedGameVersion,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=V2024.11.26b_test}"
+                    Command="{Binding SelectGameVersionCommand}" CommandParameter="V2024.11.26b_test"/>
+      <ToggleButton Content="{Binding LegacyVersionFilterText}" Style="{StaticResource Chip}"
+                    IsChecked="{Binding SelectedGameVersion,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=2023 Legacy}"
+                    Command="{Binding SelectGameVersionCommand}" CommandParameter="2023 Legacy"/>
 
       <Border Background="{StaticResource GlassCardBrush}" BorderBrush="#223047" BorderThickness="1"
               CornerRadius="12" Padding="12" Margin="0,16,0,0">
