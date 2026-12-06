@@ -245,7 +245,7 @@
      </Grid.ColumnDefinitions>
      <StackPanel>
       <StackPanel Orientation="Horizontal">
-       <TextBlock Text="{Binding Name}" Foreground="White" FontSize="15" FontWeight="Bold"/>
+       <TextBlock Text="{Binding Name}" Foreground="White" FontSize="15" FontWeight="Bold"/><Border Background="#123C28" BorderBrush="#2BCF73" BorderThickness="1" CornerRadius="7" Padding="6,2" Margin="7,0,0,0"><TextBlock Text="✓ Встановлено" Foreground="#74E3A3" FontSize="8" FontWeight="Bold"/></Border>
        <TextBlock Text="  •  " Foreground="#4E596A"/>
        <TextBlock Text="{Binding CompatibilityText}" Foreground="#FBBF24" FontSize="10" FontWeight="Bold"/>
       </StackPanel>
@@ -674,7 +674,7 @@
                  </Style.Triggers>
                 </Style>
                </TextBlock.Style>
-              </TextBlock><Border Background="#123C28" BorderBrush="#2BCF73" BorderThickness="1" CornerRadius="7" Padding="6,2" Margin="7,0,0,0" Visibility="{Binding IsInstalled,Converter={StaticResource BooleanToVisibilityConverter}}"><TextBlock Text="✓ Встановлено" Foreground="#74E3A3" FontSize="8" FontWeight="Bold"/></Border>
+              </TextBlock>
 
               <StackPanel Grid.Row="2" Orientation="Horizontal">
                <Button Content="{Binding PrimaryActionText}"
