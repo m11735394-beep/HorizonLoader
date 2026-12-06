@@ -321,7 +321,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public event Action<ModItem>? ModDetailsRequested;
 
+    private bool _isCatalogFiltersExpanded = true;
     public bool IsCatalogActive => SelectedSection == "Catalog";
+    public bool IsCatalogFiltersVisible => IsCatalogActive && _isCatalogFiltersExpanded;
     public string NavHomeText => Language == "EN" ? "Home" : "Головна";
     public string NavCatalogText => Language == "EN" ? "Catalog" : "Каталог";
     public string NavInstalledText => Language == "EN" ? "Installed" : "Встановлені";
@@ -547,6 +549,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         ModsView.Refresh();
         InstalledModsView.Refresh();
         OnPropertyChanged(nameof(IsCatalogActive));
+        OnPropertyChanged(nameof(IsCatalogFiltersVisible));
 
         if (value == "Installed")
             _ = LoadInstalledModsAsync();
@@ -1434,6 +1437,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand] private void SelectGameVersion(string? key) => SelectedGameVersion = string.IsNullOrWhiteSpace(key) ? "All versions" : key;
 
     [RelayCommand] private void SelectInstalledFilter(string? key) => InstalledFilter = string.IsNullOrWhiteSpace(key) ? "All" : key;
+
+    [RelayCommand]
+    private void ToggleCatalogFilters()
+    {
+        _isCatalogFiltersExpanded = !_isCatalogFiltersExpanded;
+        OnPropertyChanged(nameof(IsCatalogFiltersVisible));
+    }
 
     [RelayCommand] private void ShowHome() => SelectedSection = "Home";
     [RelayCommand] private void ShowCatalog() => SelectedSection = "Catalog";
