@@ -2301,6 +2301,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task ClearCache()
     {
+        var answer = MessageBox.Show(
+            Language == "EN"
+                ? "Clear the image cache? Cached files will be deleted."
+                : "Очистити кеш зображень? Файли кешу буде видалено.",
+            "HorizonLoader",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+        if (answer != MessageBoxResult.Yes)
+            return;
+
         await _imageCache.ClearCacheAsync();
         Config.CacheSizeBytes = 0;
         StatusText = Language == "EN" ? "Image cache cleared" : "Кеш зображень очищено";
