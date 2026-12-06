@@ -1053,7 +1053,8 @@
                         PasswordChanged="GitHubTokenPasswordChanged"
                         ToolTip="Необов’язковий GitHub Personal Access Token. Зберігається локально у зашифрованому вигляді."/>
            <TextBox x:Name="GitHubTokenVisibleTextBox" Grid.Column="0" Style="{StaticResource DarkTextBoxStyle}"
-                    Foreground="#F3F4F6" Height="38" HorizontalAlignment="Stretch"
+                    Foreground="#F3F4F6" CaretBrush="#F59E0B"
+                    VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch"
                     TextChanged="GitHubTokenVisibleTextChanged"
                     Visibility="Collapsed"
                     ToolTip="Необов’язковий GitHub Personal Access Token. Зберігається локально у зашифрованому вигляді."/>
