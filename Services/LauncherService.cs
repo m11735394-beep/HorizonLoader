@@ -58,7 +58,7 @@ public static class LauncherService
                         ? valueMatch.Groups["value"].Value
                         : valueMatch.Groups["value2"].Value)
                     : string.Empty;
-                value = value.Trim().Replace('/', '\');
+                value = value.Trim().Replace('/', '\\');
 
                 if (section.Equals("General", StringComparison.OrdinalIgnoreCase))
                 {
