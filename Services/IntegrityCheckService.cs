@@ -680,7 +680,7 @@ public sealed class IntegrityCheckService
         if (!enabledMods.Any(mod =>
                 legacyTriggers.Any(trigger =>
                     mod.Name.Contains(trigger, StringComparison.OrdinalIgnoreCase) ||
-                    mod.FileName.Contains(trigger, StringComparison.OrdinalIgnoreCase)))
+                    mod.FileName.Contains(trigger, StringComparison.OrdinalIgnoreCase))))
         {
             return;
         }
