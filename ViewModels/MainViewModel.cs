@@ -133,6 +133,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public string CurrentLauncherVersion { get; } = GetCurrentLauncherVersion();
     public string AppVersion => CurrentLauncherVersion;
+    public string AppVersionBadgeText
+    {
+        get
+        {
+            var version = CurrentLauncherVersion.TrimStart('v');
+            var parts = version.Split('.');
+            return parts.Length >= 3 ? $"Horizon v{parts[0]}.{parts[1]} • Build {parts[2]}" : $"Horizon {CurrentLauncherVersion}";
+        }
+    }
     public bool IsLauncherUpdateActionEnabled => !IsCheckingLauncherUpdate && !IsDownloadingLauncherUpdate;
     public bool IsLiveAnimatedBackground => Config.LiveAnimatedBackground;
     public bool IsManualLaunchParameters =>
