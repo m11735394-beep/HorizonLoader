@@ -743,6 +743,7 @@
                  Foreground="#F3F4F6" CaretBrush="#F59E0B"
                  VerticalContentAlignment="Center" Height="38"
                  HorizontalAlignment="Stretch"
+                 local:TextBoxHelper.Placeholder="Пошук модів за назвою, автором, описом…"
                  Text="{Binding SearchText,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
         <Grid Margin="0,8,0,0" Panel.ZIndex="11">
          <Grid.ColumnDefinitions>
@@ -753,6 +754,7 @@
          <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6"
                   CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38"
                   HorizontalAlignment="Stretch"
+                  local:TextBoxHelper.Placeholder="Посилання на GitHub-реліз, репозиторій або .dll/.zip"
                   Text="{Binding CustomModUrl,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                   ToolTip="{Binding UrlHintText}"/>
          <Button Grid.Column="1" Style="{StaticResource AccentButton}"
@@ -865,26 +867,9 @@
         <TextBox Grid.Column="0" Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6"
                  Background="#131B2E" BorderBrush="#223A55" CaretBrush="#F59E0B"
                  VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch"
+                 local:TextBoxHelper.Placeholder="Пошук серед встановлених…"
                  Text="{Binding InstalledSearchText,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                  ToolTip="Пошук за назвою, автором, описом або DLL"/>
-       <TextBlock Grid.Column="0"
-                  Text="Пошук модів за назвою або файлом..."
-                  Foreground="#687992"
-                  FontSize="12"
-                  VerticalAlignment="Center"
-                  Margin="14,0,52,0"
-                  IsHitTestVisible="False">
-        <TextBlock.Style>
-         <Style TargetType="TextBlock">
-          <Setter Property="Visibility" Value="Collapsed"/>
-          <Style.Triggers>
-           <DataTrigger Binding="{Binding InstalledSearchText}" Value="">
-            <Setter Property="Visibility" Value="Visible"/>
-           </DataTrigger>
-          </Style.Triggers>
-         </Style>
-        </TextBlock.Style>
-       </TextBlock>
         <Button Grid.Column="1" Content="✕" Width="38" Height="38" Margin="8,0,0,0"
                 ToolTip="Очистити пошук" Click="ClearInstalledSearch_Click"/>
        </Grid>
