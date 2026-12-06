@@ -11,11 +11,9 @@ public static class LauncherService
 
     private static readonly Regex SectionRegex =
         new(@"^\s*\[(?<name>[^\]]+)\]\s*$", RegexOptions.Compiled);
-
     private static readonly Regex TargetAssemblyRegex =
         new(@"^\s*target_(?:assembly|Assembly)\s*=.*$|^\s*targetAssembly\s*=.*$",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
-
     private static readonly Regex TargetValueRegex =
         new(@"^\s*target_(?:assembly|Assembly)\s*=\s*(?<value>.*)$|^\s*targetAssembly\s*=\s*(?<value2>.*)$",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
@@ -32,10 +30,13 @@ public static class LauncherService
 
             var lines = File.ReadAllLines(path, Encoding.UTF8);
             var section = string.Empty;
-            var generalTargetCount = 0;
-            var hasCorrectGeneralTarget = false;
-            var hasGeneral = false;
-            var hasNonGeneralTarget = false;
+            var generalCount = 0;
+            var unityDoorstopCount = 0;
+            var generalOk = false;
+            var unityDoorstopOk = false;
+            var generalSeen = false;
+            var unityDoorstopSeen = false;
+            var unexpectedTarget = false;
 
             foreach (var line in lines)
             {
@@ -43,8 +44,8 @@ public static class LauncherService
                 if (sectionMatch.Success)
                 {
                     section = sectionMatch.Groups["name"].Value.Trim();
-                    if (section.Equals("General", StringComparison.OrdinalIgnoreCase))
-                        hasGeneral = true;
+                    generalSeen |= section.Equals("General", StringComparison.OrdinalIgnoreCase);
+                    unityDoorstopSeen |= section.Equals("UnityDoorstop", StringComparison.OrdinalIgnoreCase);
                     continue;
                 }
 
@@ -55,26 +56,33 @@ public static class LauncherService
                 var value = valueMatch.Success
                     ? (valueMatch.Groups["value"].Success
                         ? valueMatch.Groups["value"].Value
-                        : valueMatch.Groups["value2"].Value).Trim()
+                        : valueMatch.Groups["value2"].Value)
                     : string.Empty;
+                value = value.Trim().Replace('/', '\');
 
-                if (!section.Equals("General", StringComparison.OrdinalIgnoreCase))
+                if (section.Equals("General", StringComparison.OrdinalIgnoreCase))
                 {
-                    hasNonGeneralTarget = true;
-                    continue;
+                    generalCount++;
+                    generalOk = string.Equals(value, BepInExDoorstopTargetAssembly, StringComparison.OrdinalIgnoreCase);
                 }
-
-                generalTargetCount++;
-                hasCorrectGeneralTarget = string.Equals(
-                    value.Replace('/', '\\').Trim(),
-                    BepInExDoorstopTargetAssembly,
-                    StringComparison.OrdinalIgnoreCase);
+                else if (section.Equals("UnityDoorstop", StringComparison.OrdinalIgnoreCase))
+                {
+                    unityDoorstopCount++;
+                    unityDoorstopOk = string.Equals(value, BepInExDoorstopTargetAssembly, StringComparison.OrdinalIgnoreCase);
+                }
+                else
+                {
+                    unexpectedTarget = true;
+                }
             }
 
-            return hasGeneral &&
-                   generalTargetCount == 1 &&
-                   hasCorrectGeneralTarget &&
-                   !hasNonGeneralTarget;
+            return generalSeen &&
+                   unityDoorstopSeen &&
+                   generalCount == 1 &&
+                   unityDoorstopCount == 1 &&
+                   generalOk &&
+                   unityDoorstopOk &&
+                   !unexpectedTarget;
         }
         catch
         {
@@ -95,8 +103,10 @@ public static class LauncherService
             ? File.ReadAllText(path, Encoding.UTF8)
             : string.Empty;
 
-        var normalized = NormalizeDoorstopConfig(existing);
-        File.WriteAllText(path, normalized, new UTF8Encoding(false));
+        File.WriteAllText(
+            path,
+            NormalizeDoorstopConfig(existing),
+            new UTF8Encoding(false));
     }
 
     private static string NormalizeDoorstopConfig(string existing)
@@ -107,67 +117,115 @@ public static class LauncherService
                 "[General]" + Environment.NewLine +
                 "enabled = true" + Environment.NewLine +
                 "target_assembly = " + BepInExDoorstopTargetAssembly + Environment.NewLine +
-                "redirect_output_log = false" + Environment.NewLine;
+                "redirect_output_log = false" + Environment.NewLine +
+                Environment.NewLine +
+                "[UnityDoorstop]" + Environment.NewLine +
+                "targetAssembly=" + BepInExDoorstopTargetAssembly + Environment.NewLine;
         }
 
-        var normalizedSource = existing
+        var sourceLines = existing
             .Replace("\r\n", "\n")
-            .Replace('\r', '\n');
+            .Replace('\r', '\n')
+            .Split('\n');
 
-        var lines = normalizedSource.Split('\n');
-        var output = new List<string>(lines.Length + 6);
+        var output = new List<string>(sourceLines.Length + 8);
         var currentSection = string.Empty;
         var generalSeen = false;
+        var unityDoorstopSeen = false;
+        var generalWritten = false;
+        var unityDoorstopWritten = false;
 
-        foreach (var line in lines)
+        void AddCanonicalTargetForCurrentSection()
+        {
+            if (currentSection.Equals("General", StringComparison.OrdinalIgnoreCase) && !generalWritten)
+            {
+                output.Add("target_assembly = " + BepInExDoorstopTargetAssembly);
+                generalWritten = true;
+            }
+            else if (currentSection.Equals("UnityDoorstop", StringComparison.OrdinalIgnoreCase) && !unityDoorstopWritten)
+            {
+                output.Add("targetAssembly=" + BepInExDoorstopTargetAssembly);
+                unityDoorstopWritten = true;
+            }
+        }
+
+        foreach (var line in sourceLines)
         {
             var sectionMatch = SectionRegex.Match(line);
             if (sectionMatch.Success)
             {
+                AddCanonicalTargetForCurrentSection();
                 currentSection = sectionMatch.Groups["name"].Value.Trim();
                 output.Add(line);
-
-                if (currentSection.Equals("General", StringComparison.OrdinalIgnoreCase) &&
-                    !generalSeen)
-                {
-                    output.Add("target_assembly = " + BepInExDoorstopTargetAssembly);
+                if (currentSection.Equals("General", StringComparison.OrdinalIgnoreCase))
                     generalSeen = true;
-                }
-
+                if (currentSection.Equals("UnityDoorstop", StringComparison.OrdinalIgnoreCase))
+                    unityDoorstopSeen = true;
                 continue;
             }
 
             if (TargetAssemblyRegex.IsMatch(line))
-            {
-                // target_assembly is a [General] option only. Drop all stale
-                // targetAssembly/target_assembly lines outside [General] and
-                // replace the [General] value with the canonical BepInEx path.
-                if (currentSection.Equals("General", StringComparison.OrdinalIgnoreCase))
-                    continue;
-
                 continue;
-            }
 
             output.Add(line);
         }
 
+        AddCanonicalTargetForCurrentSection();
+
         if (!generalSeen)
         {
-            var prefix = new[]
+            output.InsertRange(0, new[]
             {
                 "[General]",
                 "enabled = true",
                 "target_assembly = " + BepInExDoorstopTargetAssembly,
                 "redirect_output_log = false",
                 string.Empty
-            };
+            });
+        }
+        else if (!generalWritten)
+        {
+            output.Insert(FindSectionEnd(output, "General"), "target_assembly = " + BepInExDoorstopTargetAssembly);
+        }
 
-            output.InsertRange(0, prefix);
+        if (!unityDoorstopSeen)
+        {
+            while (output.Count > 0 && string.IsNullOrWhiteSpace(output[^1]))
+                output.RemoveAt(output.Count - 1);
+            if (output.Count > 0)
+                output.Add(string.Empty);
+            output.Add("[UnityDoorstop]");
+            output.Add("targetAssembly=" + BepInExDoorstopTargetAssembly);
+        }
+        else if (!unityDoorstopWritten)
+        {
+            output.Insert(FindSectionEnd(output, "UnityDoorstop"), "targetAssembly=" + BepInExDoorstopTargetAssembly);
         }
 
         while (output.Count > 0 && string.IsNullOrWhiteSpace(output[^1]))
             output.RemoveAt(output.Count - 1);
 
         return string.Join(Environment.NewLine, output) + Environment.NewLine;
+    }
+
+    private static int FindSectionEnd(List<string> lines, string sectionName)
+    {
+        var start = lines.FindIndex(line =>
+        {
+            var match = SectionRegex.Match(line);
+            return match.Success &&
+                   string.Equals(match.Groups["name"].Value.Trim(), sectionName, StringComparison.OrdinalIgnoreCase);
+        });
+
+        if (start < 0)
+            return lines.Count;
+
+        for (var i = start + 1; i < lines.Count; i++)
+        {
+            if (SectionRegex.IsMatch(lines[i]))
+                return i;
+        }
+
+        return lines.Count;
     }
 }

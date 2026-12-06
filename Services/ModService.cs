@@ -4870,6 +4870,8 @@ public sealed class ModService
         var bundleRoot = Path.Combine(AppContext.BaseDirectory, "tools", "tldmodloader");
         Directory.CreateDirectory(managedRoot);
 
+        await DeployLegacyTldLoaderPayloadAsync(gamePath, ct);
+
         // Copy the official managed assembly into Unity's Managed directory.
         await InstallOfficialLegacyLoaderAssetAsync(
             "TLDLoader.dll",
@@ -4906,6 +4908,36 @@ public sealed class ModService
                     validatePeDll: false,
                     ct);
             }
+        }
+    }
+
+    private static async Task DeployLegacyTldLoaderPayloadAsync(
+        string gamePath,
+        CancellationToken ct)
+    {
+        var sourceRoot = Path.Combine(AppContext.BaseDirectory, "tools", "tldmodloader");
+        var destinationRoot = Path.Combine(gamePath, "HorizonCore", "TLDLoader");
+        Directory.CreateDirectory(destinationRoot);
+
+        foreach (var relativePath in new[]
+        {
+            "TLDLoader.dll",
+            Path.Combine("TLDLoader_Core", "core.unity3d"),
+            Path.Combine("TLDLoader_Settings", "settingsui.unity3d")
+        })
+        {
+            ct.ThrowIfCancellationRequested();
+
+            var source = Path.Combine(sourceRoot, relativePath);
+            var destination = Path.Combine(destinationRoot, relativePath);
+            if (!File.Exists(source))
+                continue;
+
+            var destinationDirectory = Path.GetDirectoryName(destination);
+            if (!string.IsNullOrWhiteSpace(destinationDirectory))
+                Directory.CreateDirectory(destinationDirectory);
+
+            await CopyFileAtomicallyAsync(source, destination, ct);
         }
     }
 
@@ -6305,9 +6337,25 @@ public sealed class ModService
 
     public enum DllLoaderType { Unknown, BepInEx, TldModLoader, Hybrid }
 
+    private static readonly HashSet<string> LegacyAssetsModsFolderIds =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            "custom-posters",
+            "electric-motors-mod",
+            "fuelguages",
+            "kuri-ares-gaz24volga",
+            "kuri-portableradio",
+            "policemod",
+            "runden-turbo",
+            "speedometer",
+            "supercharger",
+            "terrain-choice"
+        };
+
     private static bool IsCatalogForcedLegacyMod(ModItem mod)
     {
         return string.Equals(mod.Compatibility, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase) ||
+               LegacyAssetsModsFolderIds.Contains(mod.Id ?? string.Empty) ||
                string.Equals(mod.InstallMode, "ModsFolder", StringComparison.OrdinalIgnoreCase) ||
                AppConfig.IsLegacyGameVersion(mod.SupportedGameVersion);
     }
@@ -6953,7 +7001,7 @@ public sealed class ModService
             availableMods: null,
             version,
             ct);
-        await DeployHorizonCoreAsync(gamePath, ct);
+        await DeployHorizonCoreAsync(gamePath, ct, version);
         EnsureBepInExConfiguration(gamePath);
     }
 
@@ -7087,7 +7135,10 @@ public sealed class ModService
         return sourceHash.AsSpan().SequenceEqual(destinationHash);
     }
 
-    public async Task DeployHorizonCoreAsync(string gamePath, CancellationToken ct = default)
+    public async Task DeployHorizonCoreAsync(
+        string gamePath,
+        CancellationToken ct = default,
+        string? targetGameVersion = null)
     {
         await _horizonCoreInstallGate.WaitAsync(ct);
         try
@@ -7118,12 +7169,30 @@ public sealed class ModService
             Directory.CreateDirectory(Path.Combine(gamePath, "HorizonMods", "plugins"));
             Directory.CreateDirectory(Path.Combine(gamePath, "HorizonMods", "assets"));
 
-            var preloaderTarget = Path.Combine(targetRoot, "HorizonCore.Preloader.dll");
+            var preloaderTarget = Path.Combine(
+                gamePath,
+                "BepInEx",
+                "patchers",
+                "HorizonCore.Preloader.dll");
+            var stalePreloaderTarget = Path.Combine(targetRoot, "HorizonCore.Preloader.dll");
             var runtimeTarget = Path.Combine(targetRoot, "HorizonCore.Runtime.dll");
+            var legacyTarget =
+                AppConfig.IsLegacyGameVersion(targetGameVersion) ||
+                AppConfig.IsLegacyGameVersion(DetectInstalledGameBranch(gamePath));
 
             if (!string.IsNullOrWhiteSpace(preloaderSource))
             {
                 await CopyFileAtomicallyAsync(preloaderSource, preloaderTarget, ct);
+                try
+                {
+                    if (File.Exists(stalePreloaderTarget))
+                        File.Delete(stalePreloaderTarget);
+                }
+                catch
+                {
+                    Trace.TraceWarning(
+                        "HorizonLoader: could not remove stale HorizonCore/HorizonCore.Preloader.dll.");
+                }
             }
             else if (!File.Exists(preloaderTarget))
             {
@@ -7133,7 +7202,7 @@ public sealed class ModService
             else
             {
                 Trace.TraceWarning(
-                    "HorizonLoader: bundled HorizonCore.Preloader.dll source is unavailable; keeping the existing game copy.");
+                    "HorizonLoader: bundled HorizonCore.Preloader.dll source is unavailable; keeping the existing BepInEx patcher.");
             }
 
             if (!string.IsNullOrWhiteSpace(runtimeSource))
@@ -7170,6 +7239,9 @@ public sealed class ModService
                 Trace.TraceWarning(
                     "HorizonLoader: bundled HorizonCore.Runtime.dll source is unavailable; keeping the existing game copy.");
             }
+
+            if (legacyTarget)
+                await DeployLegacyTldLoaderPayloadAsync(gamePath, ct);
 
             EnsureHorizonCoreDoorstopConfig(gamePath);
         }

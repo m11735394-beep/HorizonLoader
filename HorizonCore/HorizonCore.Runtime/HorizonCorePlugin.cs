@@ -103,13 +103,20 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         yield return null;
         LoadHorizonPlugins();
 
-        // Only wait for the game object graph when the classic loader is present.
-        // Modern-only installs must not be held up by legacy startup readiness.
+        var legacyModeRequested = IsLegacyModeConfiguredFromLauncher();
+        if (legacyModeRequested)
+            EnsureBundledLegacyLoaderPayload();
+
         var legacyLoaderPath = Path.Combine(Application.dataPath, "Managed", "TLDLoader.dll");
         if (File.Exists(legacyLoaderPath))
         {
             while (!IsLegacyStartupContextReady())
                 yield return null;
+        }
+        else if (legacyModeRequested)
+        {
+            Logger.LogWarning(
+                "HorizonCore: config.json requests 2023 Legacy, but the bundled TLDLoader payload is missing.");
         }
 
         yield return StartCoroutine(LoadLegacyTldLoaderRoutine());
@@ -117,6 +124,107 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             "HorizonCore",
             true,
             "HorizonCore Runtime finished plugin and legacy bootstrap.");
+    }
+
+    private bool IsLegacyModeConfiguredFromLauncher()
+    {
+        foreach (var path in GetLauncherConfigCandidates())
+        {
+            try
+            {
+                if (!File.Exists(path))
+                    continue;
+
+                var json = File.ReadAllText(path);
+                var serializer = new DataContractJsonSerializer(typeof(LauncherRuntimeConfig));
+                using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
+                if (serializer.ReadObject(stream) is not LauncherRuntimeConfig config)
+                    continue;
+
+                var value = config.TargetGameVersionPascal ??
+                            config.TargetGameVersionCamel ??
+                            config.TargetGameVersionSnake ??
+                            string.Empty;
+
+                if (value.IndexOf("2023", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    value.IndexOf("legacy", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return true;
+            }
+            catch (Exception ex)
+            {
+                Logger.LogDebug("HorizonCore: config.json legacy-mode read failed: " + ex.Message);
+            }
+        }
+
+        return false;
+    }
+
+    private IEnumerable<string> GetLauncherConfigCandidates()
+    {
+        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var roamingAppData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+
+        return new[]
+        {
+            Path.Combine(localAppData, "HorizonLoader", "config.json"),
+            Path.Combine(roamingAppData, "HorizonLoader", "config.json"),
+            Path.Combine(GameRoot, "config.json"),
+            Path.Combine(AppContext.BaseDirectory, "config.json")
+        }.Distinct(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private void EnsureBundledLegacyLoaderPayload()
+    {
+        var sourceRoot = Path.Combine(GameRoot, "HorizonCore", "TLDLoader");
+        var managedRoot = Path.Combine(Application.dataPath, "Managed");
+        Directory.CreateDirectory(managedRoot);
+
+        foreach (var relativePath in new[]
+        {
+            "TLDLoader.dll",
+            Path.Combine("TLDLoader_Core", "core.unity3d"),
+            Path.Combine("TLDLoader_Settings", "settingsui.unity3d")
+        })
+        {
+            var source = Path.Combine(sourceRoot, relativePath);
+            var destination = Path.Combine(managedRoot, relativePath);
+
+            try
+            {
+                if (!File.Exists(source))
+                    continue;
+
+                var destinationDirectory = Path.GetDirectoryName(destination);
+                if (!string.IsNullOrWhiteSpace(destinationDirectory))
+                    Directory.CreateDirectory(destinationDirectory);
+
+                if (!File.Exists(destination) ||
+                    new FileInfo(destination).Length != new FileInfo(source).Length)
+                {
+                    File.Copy(source, destination, true);
+                    Logger.LogInfo("HorizonCore: restored legacy loader payload " + relativePath);
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning(
+                    "HorizonCore: could not restore legacy payload " +
+                    relativePath + ": " + ex.Message);
+            }
+        }
+    }
+
+    [DataContract]
+    private sealed class LauncherRuntimeConfig
+    {
+        [DataMember(Name = "TargetGameVersion")]
+        public string? TargetGameVersionPascal { get; set; }
+
+        [DataMember(Name = "targetGameVersion")]
+        public string? TargetGameVersionCamel { get; set; }
+
+        [DataMember(Name = "target_game_version")]
+        public string? TargetGameVersionSnake { get; set; }
     }
 
     private bool IsLegacyStartupContextReady()

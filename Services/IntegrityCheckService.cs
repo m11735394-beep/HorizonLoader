@@ -344,36 +344,34 @@ public sealed class IntegrityCheckService
             items,
             ct);
 
-        var preloaderTargets = new[]
-        {
-            Path.Combine(horizonCore, "HorizonCore.Preloader.dll"),
-            Path.Combine(fullGamePath, "BepInEx", "patchers", "HorizonCore.Preloader.dll")
-        };
+        var preloaderTarget = Path.Combine(
+            fullGamePath,
+            "BepInEx",
+            "patchers",
+            "HorizonCore.Preloader.dll");
+        var preloaderMatches = await FilesMatchAsync(preloaderSource, preloaderTarget, ct);
 
-        var preloaderMatches = false;
-        foreach (var target in preloaderTargets)
+        if (preloaderMatches)
         {
-            if (await FilesMatchAsync(preloaderSource, target, ct))
-            {
-                preloaderMatches = true;
-                items.Add(Ok(
-                    "HorizonCore.Preloader.dll • game",
-                    "Preloader присутній; розмір і SHA-256 збігаються."));
-                break;
-            }
+            RemoveStaleDoorstopPreloaderCopy(horizonCore);
+            items.Add(Ok(
+                "HorizonCore.Preloader.dll • game",
+                "Preloader присутній у BepInEx\\patchers; розмір і SHA-256 збігаються."));
         }
 
         if (!preloaderMatches)
         {
             try
             {
-                var target = Path.Combine(horizonCore, "HorizonCore.Preloader.dll");
-                await CopyFileAtomicallyAsync(preloaderSource, target, ct);
+                await CopyFileAtomicallyAsync(preloaderSource, preloaderTarget, ct);
+                preloaderMatches = await FilesMatchAsync(preloaderSource, preloaderTarget, ct);
+                if (preloaderMatches)
+                    RemoveStaleDoorstopPreloaderCopy(horizonCore);
 
-                items.Add(await FilesMatchAsync(preloaderSource, target, ct)
+                items.Add(preloaderMatches
                     ? Restored(
                         "HorizonCore.Preloader.dll • game",
-                        "Preloader був відсутній або пошкоджений і відновлений у HorizonCore.")
+                        "Preloader був відсутній/пошкоджений і відновлений у BepInEx\\patchers.")
                     : Error(
                         "HorizonCore.Preloader.dll • game",
                         "SHA-256 preloader після відновлення не збігається."));
@@ -522,7 +520,7 @@ public sealed class IntegrityCheckService
             {
                 items.Add(Ok(
                     "doorstop_config.ini",
-                    "Doorstop-конфіг присутній: [General] target_assembly = BepInEx\\core\\BepInEx.Preloader.dll; у [UnityMono] немає targetAssembly."));
+                    "Doorstop-конфіг присутній: [General] target_assembly = BepInEx\\core\\BepInEx.Preloader.dll; [UnityDoorstop] targetAssembly=BepInEx\\core\\BepInEx.Preloader.dll; у [UnityMono] targetAssembly відсутній."));
             }
             else
             {
@@ -871,9 +869,13 @@ public sealed class IntegrityCheckService
                 if (string.IsNullOrWhiteSpace(alias))
                     continue;
 
-                aliases.Add(alias.Trim());
-                aliases.Add(
-                    SanitizeForPathMatch(alias));
+                var trimmed = alias.Trim();
+                aliases.Add(trimmed);
+                aliases.Add(SanitizeForPathMatch(trimmed));
+
+                var compact = CompactPathToken(trimmed);
+                if (!string.IsNullOrWhiteSpace(compact))
+                    aliases.Add(compact);
             }
 
             foreach (var file in files)
@@ -882,6 +884,15 @@ public sealed class IntegrityCheckService
                         ".dll",
                         StringComparison.OrdinalIgnoreCase))
                     continue;
+
+                var fileStem = Path.GetFileNameWithoutExtension(file);
+                var compactFileStem = CompactPathToken(fileStem);
+                if (names.Contains(Path.GetFileName(file)) ||
+                    (!string.IsNullOrWhiteSpace(compactFileStem) && aliases.Contains(compactFileStem)))
+                {
+                    yield return file;
+                    continue;
+                }
 
                 if (aliases.Count == 0)
                     continue;
@@ -892,8 +903,12 @@ public sealed class IntegrityCheckService
                         new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar },
                         StringSplitOptions.RemoveEmptyEntries);
 
-                if (components.Any(component => aliases.Contains(component)))
+                if (components.Any(component =>
+                    aliases.Contains(component) ||
+                    aliases.Contains(CompactPathToken(component))))
+                {
                     yield return file;
+                }
             }
         }
 
@@ -919,6 +934,22 @@ public sealed class IntegrityCheckService
             value = value.Replace(invalid, '_');
 
         return value.Trim();
+    }
+
+    private static string CompactPathToken(string value) =>
+        new(value.Where(char.IsLetterOrDigit).ToArray());
+
+    private static void RemoveStaleDoorstopPreloaderCopy(string horizonCoreDirectory)
+    {
+        try
+        {
+            var stale = Path.Combine(horizonCoreDirectory, "HorizonCore.Preloader.dll");
+            if (File.Exists(stale))
+                File.Delete(stale);
+        }
+        catch
+        {
+        }
     }
 
     private static IEnumerable<string> EnumerateModFiles(AppConfig config)

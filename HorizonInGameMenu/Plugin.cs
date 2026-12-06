@@ -183,6 +183,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private bool _tldLoaderBootstrapped;
     private bool _tldLoaderModsWarningLogged;
     private bool _embeddedLegacyWorldStarted;
+    private bool _legacyGameModeConfigured;
     private int _legacyStartupProbeFrame = -1;
     private bool _legacyStartupProbeReady;
     private float _nextLegacyStartupProbeLogAt;
@@ -290,7 +291,10 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         AppDomain.CurrentDomain.AssemblyResolve += ResolveLegacyModDependency;
         _legacyDependencyResolverRegistered = true;
         _compatibilityEmulatorEnabled = LoadCompatibilityEmulatorSetting();
+        _legacyGameModeConfigured = LoadLegacyGameModeSetting();
         _horizonCoreRuntimeDetected = IsHorizonCoreRuntimeLoaded();
+        if (_legacyGameModeConfigured)
+            _logger?.LogInfo("HorizonLoader: config.json requests 2023 Legacy; classic loader auto-start is enabled.");
         _coreStatusPollStartedUtc = DateTimeOffset.UtcNow;
         _optimizer = new HorizonOptimizer(
             message => _logger?.LogInfo("HorizonLoader optimizer: " + message),
@@ -818,6 +822,33 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         {
             _logger?.LogWarning("HorizonLoader: compatibility setting read failed; using enabled default: " + ex.Message);
             return true;
+        }
+    }
+
+    private bool LoadLegacyGameModeSetting()
+    {
+        try
+        {
+            var path = GetCompatibilityConfigPath();
+            if (!File.Exists(path))
+                return false;
+
+            var json = File.ReadAllText(path);
+            var match = Regex.Match(
+                json,
+                ""(?:TargetGameVersion|targetGameVersion|target_game_version)"\s*:\s*"(?<value>[^"]*)"",
+                RegexOptions.IgnoreCase);
+            if (!match.Success)
+                return false;
+
+            var value = match.Groups["value"].Value;
+            return value.IndexOf("2023", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   value.IndexOf("legacy", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning("HorizonLoader: legacy game mode read failed: " + ex.Message);
+            return false;
         }
     }
 
