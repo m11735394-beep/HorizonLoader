@@ -4465,8 +4465,7 @@ public sealed class ModService
                     if (!extractedPaths.Add(relative))
                         throw new InvalidDataException("Archive contains duplicate file paths.");
 
-                    var safeTarget = SafeCombineArchiveEntry(root, relative);
-                    var target = ResolveArchiveFilePath(root, relative);
+                    var target = SafeCombineArchiveEntry(root, relative);
                     Directory.CreateDirectory(Path.GetDirectoryName(target)!);
 
                     string? backupRelativePath = null;
@@ -4494,7 +4493,7 @@ public sealed class ModService
                         BackupDisabledPath = backupDisabledRelativePath
                     });
 
-                    entry.ExtractToFile(safeTarget, true);
+                    entry.ExtractToFile(target, true);
                     fileIndex++;
                 }
 
