@@ -836,7 +836,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             var json = File.ReadAllText(path);
             var match = Regex.Match(
                 json,
-                ""(?:TargetGameVersion|targetGameVersion|target_game_version)"\s*:\s*"(?<value>[^"]*)"",
+                "\"(?:TargetGameVersion|targetGameVersion|target_game_version)\"\\s*:\\s*\"(?<value>[^\"]*)\"",
                 RegexOptions.IgnoreCase);
             if (!match.Success)
                 return false;

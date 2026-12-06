@@ -274,13 +274,19 @@ jobs:
           }
 
           if ($launcherService -notmatch 'BepInExDoorstopTargetAssembly' -or
-              $launcherService -notmatch 'target_assembly\s*=\s*' -or
+              $launcherService -notmatch 'target_assembly' -or
+              $launcherService -notmatch 'targetAssembly=' -or
+              $launcherService -notmatch 'UnityDoorstop' -or
               $launcherService -notmatch 'EnsureBepInExDoorstopConfig' -or
               $launcherService -notmatch 'IsValidBepInExDoorstopConfig' -or
               $launcherService -notmatch 'TargetAssemblyRegex' -or
               $integrityService -notmatch 'RequiresExtractedDll' -or
-              $integrityService -notmatch 'LegacyZipModsThatRequireExtractedDll') {
+              $integrityService -notmatch 'LegacyZipModsThatRequireExtractedDll' -or
+              $integrityService -notmatch 'BepInEx' -or
+              $integrityService -notmatch 'patchers' -or
+              $integrityService -notmatch 'HorizonCore.Preloader.dll') {
             throw "Doorstop normalization or extracted-DLL integrity repair is incomplete."
+          }
           }
 
           if ($service -notmatch 'BepInEx\.Preloader\.dll' -or
@@ -767,24 +773,33 @@ jobs:
           $horizonCoreLegacyCode = Get-Content -Raw "HorizonCore/HorizonCore.Runtime/LegacyCompatibility.cs"
           $legacyDatabaseBridge = Get-Content -Raw "HorizonCore/HorizonCore.Runtime/LegacyTldDatabaseBridge.cs"
 
-          if ($horizonCorePreloaderProject -notmatch '<TargetFramework>netstandard2.0</TargetFramework>' -or
-              $horizonCoreRuntimeProject -notmatch '<TargetFramework>netstandard2.0</TargetFramework>' -or
-              $horizonCorePreloaderCode -notmatch 'namespace Doorstop' -or
-              $horizonCorePreloaderCode -notmatch 'static void Start\(\)' -or
-              $horizonCoreRuntimeCode -notmatch 'HorizonCoreHost' -or
-              $horizonCoreRuntimeCode -notmatch 'HideFlags.None' -or
-              $horizonCoreRuntimeCode -notmatch 'DontDestroyOnLoad' -or
-              $horizonCoreRuntimeCode -notmatch 'HorizonMods.*plugins' -or
-              $horizonCoreRuntimeCode -notmatch 'BepInEx.*plugins' -or
-              $horizonCoreRuntimeCode -notmatch 'BaseUnityPlugin' -or
-              $horizonCoreRuntimeCode -notmatch 'BepInDependency' -or
-              $horizonCoreRuntimeCode -notmatch 'TLDLoader.Mod' -or
-              $horizonCoreRuntimeCode -notmatch 'Assembly.Load\(translated\)' -or
-              $horizonCoreLegacyCode -notmatch 'Mono.Cecil' -or
-              $service -notmatch 'DeployHorizonCoreAsync' -or
-              $service -notmatch 'HorizonCore/HorizonCore.Preloader.dll' -or
-              $service -notmatch 'HorizonMods.*plugins') {
-            throw "HorizonCore preloader/runtime deployment, BepInEx compatibility or legacy bridge is incomplete."
+           if ($horizonCorePreloaderProject -notmatch '<TargetFramework>netstandard2.0</TargetFramework>' -or
+               $horizonCorePreloaderProject -notmatch 'BepInEx\.Preloader\.Core' -or
+               $horizonCorePreloaderCode -notmatch 'PatcherPluginInfo' -or
+               $horizonCorePreloaderCode -notmatch 'BasePatcher' -or
+               $horizonCorePreloaderCode -notmatch 'override void Initialize\(\)' -or
+               $horizonCorePreloaderCode -notmatch 'override void Finalizer\(\)' -or
+               $horizonCoreRuntimeProject -notmatch '<TargetFramework>netstandard2.0</TargetFramework>' -or
+               $horizonCoreRuntimeCode -notmatch 'HorizonCoreHost' -or
+               $horizonCoreRuntimeCode -notmatch 'HideFlags.None' -or
+               $horizonCoreRuntimeCode -notmatch 'DontDestroyOnLoad' -or
+               $horizonCoreRuntimeCode -notmatch 'HorizonMods.*plugins' -or
+               $horizonCoreRuntimeCode -notmatch 'BepInEx.*plugins' -or
+               $horizonCoreRuntimeCode -notmatch 'BaseUnityPlugin' -or
+               $horizonCoreRuntimeCode -notmatch 'BepInDependency' -or
+               $horizonCoreRuntimeCode -notmatch 'TLDLoader.Mod' -or
+               $horizonCoreRuntimeCode -notmatch 'Assembly.Load\(translated\)' -or
+               $horizonCoreLegacyCode -notmatch 'Mono.Cecil' -or
+               $service -notmatch 'DeployHorizonCoreAsync' -or
+               $service -notmatch 'BepInEx' -or
+               $service -notmatch 'patchers' -or
+               $service -notmatch 'HorizonCore\.Preloader\.dll' -or
+               $service -notmatch 'DeployLegacyTldLoaderPayloadAsync' -or
+               $horizonCoreRuntimeCode -notmatch 'TargetGameVersion' -or
+               $horizonCoreRuntimeCode -notmatch 'EnsureBundledLegacyLoaderPayload' -or
+               $service -notmatch 'HorizonMods.*plugins') {
+             throw "HorizonCore preloader/runtime deployment, BepInEx compatibility or legacy bridge is incomplete."
+           }
           }
 
           if ($horizonCoreRuntimeCode -notmatch 'SetupSettings' -or
@@ -850,9 +865,12 @@ jobs:
             throw "Crash recovery, bounded image caching or window cancellation regression detected."
           }
 
-          if ($workflow -notmatch 'dotnet build HorizonInGameMenu/HorizonInGameMenu\.csproj --configuration Release --no-restore -warnaserror' -or
-              $workflow -notmatch 'dotnet build HorizonLoader\.csproj --configuration Release --no-restore -warnaserror') {
-            throw "Both projects must compile with compiler warnings treated as errors."
+           if ($workflow -notmatch 'dotnet build HorizonCore/HorizonCore.Preloader/HorizonCore.Preloader.csproj --configuration Release --no-restore -warnaserror' -or
+               $workflow -notmatch 'dotnet build HorizonCore/HorizonCore.Runtime/HorizonCore.Runtime.csproj --configuration Release --no-restore -warnaserror' -or
+               $workflow -notmatch 'dotnet build HorizonInGameMenu/HorizonInGameMenu.csproj --configuration Release --no-restore -warnaserror' -or
+               $workflow -notmatch 'dotnet build HorizonLoader.csproj --configuration Release --no-restore -warnaserror') {
+             throw "All four projects must compile with compiler warnings treated as errors."
+           }
           }
 
           if ($project -notmatch 'HorizonCore\\HorizonCore\.Runtime\\bin\\\$\(Configuration\)\\netstandard2\.0\\HorizonCore\.Runtime\.dll' -or
