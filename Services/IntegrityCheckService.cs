@@ -870,15 +870,15 @@ public sealed class IntegrityCheckService
 
     private static ZipArchiveEntry? FindZipEntry(ZipArchive archive, string relativeName)
     {
-        var normalized = relativeName.Replace('\', '/').TrimStart('/');
+        var normalized = relativeName.Replace('\\', '/').TrimStart('/');
 
         return archive.Entries.FirstOrDefault(entry =>
                    string.Equals(
-                       entry.FullName.Replace('\', '/').TrimStart('/'),
+                       entry.FullName.Replace('\\', '/').TrimStart('/'),
                        normalized,
                        StringComparison.OrdinalIgnoreCase))
                ?? archive.Entries.FirstOrDefault(entry =>
-                   entry.FullName.Replace('\', '/').EndsWith(
+                   entry.FullName.Replace('\\', '/').EndsWith(
                        "/" + normalized,
                        StringComparison.OrdinalIgnoreCase));
     }
