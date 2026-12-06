@@ -12,6 +12,8 @@ using System.IO;
 using System.Net.Http;
 using System.Windows.Media.Imaging;
 using System.Windows.Media.Media3D;
+using System.Windows.Threading;
+using System.Windows.Documents;
 using HorizonLoader.Models;
 using HorizonLoader.Services;
 using HorizonLoader.ViewModels;
@@ -28,6 +30,7 @@ public partial class MainWindow : Window
     private Point? _dashboardDragStartPoint;
     private string? _dashboardDragTileId;
     private Storyboard? _liveBackgroundStoryboard;
+    private readonly DispatcherTimer _gameLogTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private const string DefaultTldBannerUrl = "https://cdn.akamai.steamstatic.com/steam/apps/1017180/header.jpg";
     private double _lightboxZoom = 1d;
     private bool _lightboxDragging;
@@ -48,6 +51,7 @@ public partial class MainWindow : Window
     {
         DataContext = viewModel;
         InitializeComponent();
+        _gameLogTimer.Tick += (_, _) => RefreshGameLogViewer();
 
         Loaded += (_, _) =>
         {
@@ -55,6 +59,7 @@ public partial class MainWindow : Window
             {
                 vm.PropertyChanged += ViewModel_PropertyChanged;
                 vm.ModDetailsRequested += Vm_ModDetailsRequested;
+                _gameLogTimer.Start();
             }
         };
 
@@ -82,6 +87,8 @@ public partial class MainWindow : Window
                 vm.Dispose();
             }
 
+            _gameLogTimer.Stop();
+            _gameLogTimer.Tick -= (_, _) => RefreshGameLogViewer();
             _liveBackgroundStoryboard?.Remove(this);
             _liveBackgroundStoryboard = null;
         };
@@ -966,6 +973,68 @@ public partial class MainWindow : Window
     {
         if (DataContext is MainViewModel vm)
             vm.OpenBackupFolderCommand.Execute(null);
+    }
+
+    private void InstalledFilter_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm || sender is not ToggleButton selected)
+            return;
+        vm.InstalledFilter = selected.Tag?.ToString() ?? "Усі";
+        if (selected.Parent is Panel panel)
+            foreach (var child in panel.Children)
+                if (child is ToggleButton chip)
+                    chip.IsChecked = ReferenceEquals(chip, selected);
+    }
+
+    private void ClearInstalledSearch_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+            vm.InstalledSearchText = string.Empty;
+    }
+
+    private void RefreshGameLogViewer()
+    {
+        if (DataContext is not MainViewModel vm || vm.SelectedSection != "Logs" || GameLogViewer is null)
+            return;
+        var path = Path.Combine(vm.Config.GamePath ?? string.Empty, "BepInEx", "LogOutput.log");
+        if (!File.Exists(path))
+            return;
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var maxBytes = 1024 * 1024;
+            var count = (int)Math.Min(stream.Length, maxBytes);
+            stream.Position = Math.Max(0L, stream.Length - count);
+            using var reader = new StreamReader(stream, Encoding.UTF8, true);
+            var lines = reader.ReadToEnd().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).TakeLast(900).ToArray();
+            var document = new FlowDocument();
+            foreach (var line in lines)
+            {
+                var brush = line.IndexOf("[Error", StringComparison.OrdinalIgnoreCase) >= 0 || line.IndexOf("Exception", StringComparison.OrdinalIgnoreCase) >= 0
+                    ? Brushes.IndianRed
+                    : line.IndexOf("[Warning", StringComparison.OrdinalIgnoreCase) >= 0 || line.IndexOf("Warning", StringComparison.OrdinalIgnoreCase) >= 0
+                        ? Brushes.Gold
+                        : line.IndexOf("started", StringComparison.OrdinalIgnoreCase) >= 0 || line.IndexOf("loaded", StringComparison.OrdinalIgnoreCase) >= 0
+                            ? Brushes.LightGreen
+                            : Brushes.LightGray;
+                document.Blocks.Add(new Paragraph(new Run(line) { Foreground = brush }) { Margin = new Thickness(0) });
+            }
+            GameLogViewer.Document = document;
+            GameLogViewer.ScrollToEnd();
+        }
+        catch { }
+    }
+
+    private void CopyGameLog_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var text = new TextRange(GameLogViewer.Document.ContentStart, GameLogViewer.Document.ContentEnd).Text;
+            Clipboard.SetText(text ?? string.Empty);
+            if (DataContext is MainViewModel vm)
+                vm.StatusText = "Лог скопійовано в буфер обміну.";
+        }
+        catch { }
     }
 
     private void CategoryChip_Click(object sender, RoutedEventArgs e)
