@@ -268,7 +268,7 @@
                 Checked="Toggle_Checked" Unchecked="Toggle_Unchecked"
                 VerticalAlignment="Center"
                 Content="{Binding EnabledText}"/>
-      <Button Content="Видалити" Padding="11,6" Margin="10,0,0,0"
+      <Button Style="{StaticResource DangerButton}" Content="Видалити" Padding="11,6" Margin="10,0,0,0"
               Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=Window}}"
               CommandParameter="{Binding}"/>
      </StackPanel>
