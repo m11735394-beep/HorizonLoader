@@ -926,11 +926,15 @@
      <Grid x:Name="LogsPage" Visibility="{Binding SelectedSection,Converter={StaticResource SectionVisibilityConverter},ConverterParameter=Logs}">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
       <DockPanel Grid.Row="0" Margin="0,0,0,12">
-       <Button DockPanel.Dock="Right" Content="Скопіювати лог" Padding="12,7" Click="CopyGameLog_Click"/>
+       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+        <Button Content="Скопіювати лог" Padding="12,7" Click="CopyGameLog_Click"/>
+        <Button Content="Очистити вигляд" Padding="12,7" Margin="8,0,0,0" Click="ClearGameLogView_Click"/>
+        <Button Content="Відкрити папку логів" Padding="12,7" Margin="8,0,0,0" Click="OpenGameLogsFolder_Click"/>
+       </StackPanel>
        <StackPanel>
         <TextBlock Text="ЛОГИ ГРИ" Foreground="#2CC7C9" FontSize="10" FontWeight="Bold"/>
-        <TextBlock Text="Live Log Viewer" Foreground="White" FontSize="28" FontWeight="Bold" Margin="0,4,0,0"/>
-        <TextBlock Text="BepInEx\\LogOutput.log • оновлення в реальному часі" Foreground="{StaticResource Muted}" Margin="0,5,0,0"/>
+        <TextBlock Text="Перегляд логу" Foreground="White" FontSize="28" FontWeight="Bold" Margin="0,4,0,0"/>
+        <TextBlock Text="BepInEx\LogOutput.log • оновлення в реальному часі" Foreground="{StaticResource Muted}" Margin="0,5,0,0"/>
        </StackPanel>
       </DockPanel>
       <Border Grid.Row="1" Background="#090D12" BorderBrush="#1E6670" BorderThickness="1" CornerRadius="12" Padding="8">
