@@ -2836,14 +2836,22 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         .ToArray();
 
         var folderName = ResolveLegacyModSettingsFolderName(settingsRoot, idCandidates);
-        var destination = Path.Combine(settingsRoot, SanitizeName(folderName));
-        Directory.CreateDirectory(destination);
-
         var source = FindLegacyModConfigDefaultsFolder(
             modFolder,
             settingsRoot,
             idCandidates,
             folderName);
+
+        var destination = Path.Combine(settingsRoot, SanitizeName(folderName));
+        if (!Directory.Exists(destination) && !string.IsNullOrWhiteSpace(source))
+        {
+            var sourceFolderName = Path.GetFileName(source);
+            if (!string.IsNullOrWhiteSpace(sourceFolderName))
+                folderName = sourceFolderName;
+            destination = Path.Combine(settingsRoot, SanitizeName(folderName));
+        }
+
+        Directory.CreateDirectory(destination);
         var copied = source is null ? 0 : CopyLegacyConfigDefaults(source, destination);
 
         Logger.LogInfo(
