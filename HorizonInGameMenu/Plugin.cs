@@ -1570,7 +1570,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         EnsureLegacyMemberInitialized(modType, instance, "Settings", modSettingsFolder);
         EnsureLegacyMemberInitialized(modType, instance, "Config", configFolder);
 
-        if (IsMultiToolIdentity(assemblyName.Name, id, Path.GetFileNameWithoutExtension(dllPath)))
+        if (IsMultiToolAssemblyIdentity(assemblyName.Name, id, Path.GetFileNameWithoutExtension(dllPath)))
             SeedMultiToolConfigurationPathMembers(modType.Assembly, modSettingsFolder, instance);
     }
 
@@ -1730,6 +1730,11 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                key.StartsWith("multitool", StringComparison.OrdinalIgnoreCase);
     }
 
+    private static bool IsMultiToolAssemblyIdentity(params string?[] values)
+    {
+        return values.Any(IsMultiToolIdentity);
+    }
+
     private static string GetLegacyGameModsDirectory()
     {
         var gameRoot = Directory.GetParent(Application.dataPath)?.FullName;
@@ -1786,9 +1791,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
             var sourceCandidates = new List<string>();
             if (!string.IsNullOrWhiteSpace(preferredSourceFolder))
-                sourceCandidates.Add(preferredSourceFolder);
+                sourceCandidates.Add(preferredSourceFolder!);
             if (!string.IsNullOrWhiteSpace(primaryConfigFolder))
-                sourceCandidates.Add(primaryConfigFolder);
+                sourceCandidates.Add(primaryConfigFolder!);
 
             sourceCandidates.AddRange(new[]
             {
@@ -1821,9 +1826,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             Directory.CreateDirectory(documentsSettingsRoot);
 
             if (!string.IsNullOrWhiteSpace(source) &&
-                !AreLegacyPathsEqual(source, documentsSettingsFolder))
+                !AreLegacyPathsEqual(source!, documentsSettingsFolder))
             {
-                CopyLegacyConfigDefaults(source, documentsSettingsFolder);
+                CopyLegacyConfigDefaults(source!, documentsSettingsFolder);
             }
 
             EnsureLegacyConfigJson(documentsSettingsFolder, source);
@@ -4940,7 +4945,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             if (!loadedAssemblies.Add(assemblyIdentity))
                 return;
 
-            if (IsMultiToolIdentity(Path.GetFileNameWithoutExtension(fullPath), assembly.GetName().Name))
+            if (IsMultiToolAssemblyIdentity(Path.GetFileNameWithoutExtension(fullPath), assembly.GetName().Name))
             {
                 EnsureMultiToolConfigMirrors(fullPath, null, null);
                 PatchEmbeddedMultiToolConfigurationMethods(assembly, fullPath);
