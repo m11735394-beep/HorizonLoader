@@ -3569,21 +3569,29 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private static bool IsMultiToolConfigPathGetter(MethodInfo method)
     {
         var normalized = NormalizeLegacyFieldName(method.Name);
-        var hasConfigName =
+        var declaringType = NormalizeLegacyFieldName(method.DeclaringType?.FullName ?? string.Empty);
+        var hasConfigContext =
             normalized.IndexOf("config", StringComparison.OrdinalIgnoreCase) >= 0 ||
-            normalized.IndexOf("settings", StringComparison.OrdinalIgnoreCase) >= 0;
+            normalized.IndexOf("settings", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            declaringType.IndexOf("config", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            declaringType.IndexOf("settings", StringComparison.OrdinalIgnoreCase) >= 0;
         var hasPathShape =
             normalized.IndexOf("path", StringComparison.OrdinalIgnoreCase) >= 0 ||
             normalized.IndexOf("folder", StringComparison.OrdinalIgnoreCase) >= 0 ||
             normalized.IndexOf("directory", StringComparison.OrdinalIgnoreCase) >= 0;
-        return hasConfigName && hasPathShape && method.ReturnType == typeof(string);
+        return hasConfigContext && hasPathShape && method.ReturnType == typeof(string);
     }
 
     private static bool IsMultiToolConfigOperationMethod(MethodInfo method)
     {
         var normalized = NormalizeLegacyFieldName(method.Name);
-        if (normalized.IndexOf("config", StringComparison.OrdinalIgnoreCase) < 0 &&
-            normalized.IndexOf("settings", StringComparison.OrdinalIgnoreCase) < 0)
+        var declaringType = NormalizeLegacyFieldName(method.DeclaringType?.FullName ?? string.Empty);
+        var hasConfigContext =
+            normalized.IndexOf("config", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            normalized.IndexOf("settings", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            declaringType.IndexOf("config", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            declaringType.IndexOf("settings", StringComparison.OrdinalIgnoreCase) >= 0;
+        if (!hasConfigContext)
             return false;
 
         return normalized.IndexOf("load", StringComparison.OrdinalIgnoreCase) >= 0 ||
@@ -3594,7 +3602,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                normalized.IndexOf("ensure", StringComparison.OrdinalIgnoreCase) >= 0 ||
                normalized.IndexOf("exists", StringComparison.OrdinalIgnoreCase) >= 0 ||
                normalized.IndexOf("resolve", StringComparison.OrdinalIgnoreCase) >= 0 ||
-               normalized.IndexOf("initialize", StringComparison.OrdinalIgnoreCase) >= 0;
+               normalized.IndexOf("initialize", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               normalized.IndexOf("initialise", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     private static void EmbeddedMultiToolConfigPathPostfix(
