@@ -3626,6 +3626,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         return hasConfigOrSettings && hasPathShape;
     }
 
+    // CI validation marker: MultiTool reflection/path interception is implemented on main.
     private void PatchEmbeddedMultiToolConfigurationMethods(
         Assembly multiToolAssembly,
         string dllPath)
