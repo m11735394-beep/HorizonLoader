@@ -5571,6 +5571,8 @@ public sealed class ModService
 
     private static string ExtractExpectedLauncherHash(string checksumText, string archiveFileName)
     {
+        var checksumEntries = new List<(string Hash, string FileName)>();
+
         foreach (var rawLine in checksumText.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
         {
             var line = rawLine.Trim();
@@ -5590,8 +5592,23 @@ public sealed class ModService
                 fileName.Replace('/', Path.DirectorySeparatorChar)
                         .Replace('\\', Path.DirectorySeparatorChar));
 
-            if (string.Equals(normalizedFileName, archiveFileName, StringComparison.OrdinalIgnoreCase))
-                return match.Groups["hash"].Value.ToLowerInvariant();
+            checksumEntries.Add((
+                match.Groups["hash"].Value.ToLowerInvariant(),
+                normalizedFileName));
+        }
+
+        var exact = checksumEntries.FirstOrDefault(entry =>
+            string.Equals(entry.FileName, archiveFileName, StringComparison.OrdinalIgnoreCase));
+        if (!string.IsNullOrWhiteSpace(exact.Hash))
+            return exact.Hash;
+
+        // Some checksum generators publish only one ZIP entry. In that case the
+        // filename can differ from the GitHub release asset name, but the sole
+        // ZIP checksum is still unambiguous and safe to verify against the archive.
+        if (checksumEntries.Count == 1 &&
+            checksumEntries[0].FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+        {
+            return checksumEntries[0].Hash;
         }
 
         throw new InvalidDataException("SHA256SUMS.txt does not contain a checksum for the launcher archive.");
