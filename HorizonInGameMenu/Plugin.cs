@@ -1569,6 +1569,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
         EnsureLegacyMemberInitialized(modType, instance, "Settings", modSettingsFolder);
         EnsureLegacyMemberInitialized(modType, instance, "Config", configFolder);
+
+        if (IsMultiToolIdentity(assemblyName.Name, id, Path.GetFileNameWithoutExtension(dllPath)))
+            SeedMultiToolConfigurationPathMembers(modType.Assembly, modSettingsFolder, instance);
     }
 
     private string PrepareLegacyModConfigPaths(
@@ -1635,6 +1638,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             settingsRoot,
             destination,
             idCandidates);
+
+        if (idCandidates.Any(IsMultiToolIdentity))
+            EnsureMultiToolConfigMirrors(dllPath, source, destination);
 
         return destination;
     }
@@ -1714,6 +1720,258 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         catch
         {
             // Config materialization is best-effort; the caller still gets the folder.
+        }
+    }
+
+    private static bool IsMultiToolIdentity(string? value)
+    {
+        var key = NormalizeLegacyModFolderKey(value);
+        return key.Equals("multitool", StringComparison.OrdinalIgnoreCase) ||
+               key.StartsWith("multitool", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string GetLegacyGameModsDirectory()
+    {
+        var gameRoot = Directory.GetParent(Application.dataPath)?.FullName;
+        if (string.IsNullOrWhiteSpace(gameRoot))
+            gameRoot = Paths.GameRootPath;
+        if (string.IsNullOrWhiteSpace(gameRoot))
+            gameRoot = AppDomain.CurrentDomain.BaseDirectory;
+
+        return Path.Combine(gameRoot, "Mods");
+    }
+
+    private static bool AreLegacyPathsEqual(string first, string second)
+    {
+        try
+        {
+            return string.Equals(
+                Path.GetFullPath(first).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                Path.GetFullPath(second).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return string.Equals(first, second, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    private void EnsureMultiToolConfigMirrors(
+        string? dllPath,
+        string? preferredSourceFolder,
+        string? primaryConfigFolder)
+    {
+        try
+        {
+            var documentsModsRoot = GetLegacyTldModsDirectory();
+            var gameModsRoot = GetLegacyGameModsDirectory();
+            var documentsConfigRoot = Path.Combine(documentsModsRoot, "Config");
+            var documentsSettingsRoot = Path.Combine(documentsConfigRoot, "Mod Settings");
+            var documentsSettingsFolder = Path.Combine(documentsSettingsRoot, "M-ultiTool");
+            var documentsDirectFolder = Path.Combine(documentsConfigRoot, "M-ultiTool");
+            var gameConfigRoot = Path.Combine(gameModsRoot, "Config");
+            var gameSettingsRoot = Path.Combine(gameConfigRoot, "Mod Settings");
+            var gameSettingsFolder = Path.Combine(gameSettingsRoot, "M-ultiTool");
+            var gameDirectFolder = Path.Combine(gameConfigRoot, "M-ultiTool");
+
+            var modFolder = !string.IsNullOrWhiteSpace(dllPath)
+                ? Path.GetDirectoryName(dllPath) ?? documentsModsRoot
+                : documentsModsRoot;
+            var idCandidates = new[]
+            {
+                "M-ultiTool",
+                "MultiTool",
+                !string.IsNullOrWhiteSpace(dllPath) ? Path.GetFileNameWithoutExtension(dllPath) : string.Empty
+            };
+
+            var sourceCandidates = new List<string>();
+            if (!string.IsNullOrWhiteSpace(preferredSourceFolder))
+                sourceCandidates.Add(preferredSourceFolder);
+            if (!string.IsNullOrWhiteSpace(primaryConfigFolder))
+                sourceCandidates.Add(primaryConfigFolder);
+
+            sourceCandidates.AddRange(new[]
+            {
+                Path.Combine(modFolder, "Config", "Mod Settings", "M-ultiTool"),
+                Path.Combine(modFolder, "Config", "Mod Settings", "MultiTool"),
+                Path.Combine(modFolder, "Config", "M-ultiTool"),
+                Path.Combine(modFolder, "Config", "MultiTool"),
+                Path.Combine(modFolder, "M-ultiTool"),
+                modFolder
+            });
+
+            var source = sourceCandidates
+                .Where(path => !string.IsNullOrWhiteSpace(path) &&
+                               Directory.Exists(path) &&
+                               DirectoryContainsLegacyConfigDefaults(path))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .FirstOrDefault();
+
+            if (source is null && Directory.Exists(modFolder))
+            {
+                source = FindLegacyModConfigDefaultsFolder(
+                    modFolder,
+                    documentsSettingsRoot,
+                    idCandidates,
+                    "M-ultiTool");
+            }
+
+            Directory.CreateDirectory(documentsModsRoot);
+            Directory.CreateDirectory(documentsConfigRoot);
+            Directory.CreateDirectory(documentsSettingsRoot);
+
+            if (!string.IsNullOrWhiteSpace(source) &&
+                !AreLegacyPathsEqual(source, documentsSettingsFolder))
+            {
+                CopyLegacyConfigDefaults(source, documentsSettingsFolder);
+            }
+
+            EnsureLegacyConfigJson(documentsSettingsFolder, source);
+            EnsureMultiToolEnglishTranslation(documentsSettingsFolder, source, modFolder);
+
+            var targets = new[]
+            {
+                documentsDirectFolder,
+                gameSettingsFolder,
+                gameDirectFolder
+            };
+
+            foreach (var target in targets)
+            {
+                Directory.CreateDirectory(target);
+                if (!AreLegacyPathsEqual(documentsSettingsFolder, target))
+                    CopyLegacyConfigDefaults(documentsSettingsFolder, target);
+
+                EnsureLegacyConfigJson(target, documentsSettingsFolder);
+                EnsureMultiToolEnglishTranslation(target, documentsSettingsFolder);
+            }
+
+            _logger?.LogInfo(
+                "HorizonLoader: M-ultiTool config mirrored. " +
+                "DocumentsSettings=" + documentsSettingsFolder +
+                "; DocumentsConfig=" + documentsDirectFolder +
+                "; GameSettings=" + gameSettingsFolder +
+                "; GameConfig=" + gameDirectFolder +
+                "; ConfigExists=" + File.Exists(Path.Combine(documentsSettingsFolder, "Config.json")) +
+                "; EnglishExists=" + File.Exists(Path.Combine(documentsSettingsFolder, "Translations", "English.json")) +
+                "; DefaultsSource=" + (source ?? "generated fallback") + ".");
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(
+                "HorizonLoader: M-ultiTool config mirroring failed: " +
+                UnwrapLegacyException(ex));
+        }
+    }
+
+    private void EnsureMultiToolEnglishTranslation(
+        string destinationFolder,
+        params string?[] sourceFolders)
+    {
+        try
+        {
+            var translationsFolder = Path.Combine(destinationFolder, "Translations");
+            Directory.CreateDirectory(translationsFolder);
+            var destination = Path.Combine(translationsFolder, "English.json");
+            if (File.Exists(destination))
+                return;
+
+            var sourceCandidates = new List<string>();
+            foreach (var sourceFolder in sourceFolders)
+            {
+                if (string.IsNullOrWhiteSpace(sourceFolder) || !Directory.Exists(sourceFolder))
+                    continue;
+
+                sourceCandidates.Add(Path.Combine(sourceFolder, "Translations", "English.json"));
+                sourceCandidates.Add(Path.Combine(sourceFolder, "translations", "English.json"));
+
+                try
+                {
+                    sourceCandidates.AddRange(Directory.GetFiles(
+                        sourceFolder,
+                        "English.json",
+                        SearchOption.AllDirectories)
+                        .Where(path => path.IndexOf(
+                            "Translations",
+                            StringComparison.OrdinalIgnoreCase) >= 0));
+                }
+                catch
+                {
+                    // A restricted nested folder should not block the other sources.
+                }
+            }
+
+            var source = sourceCandidates
+                .Where(path => File.Exists(path) && !AreLegacyPathsEqual(path, destination))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .FirstOrDefault();
+
+            if (!string.IsNullOrWhiteSpace(source))
+            {
+                File.Copy(source, destination, false);
+                _logger?.LogInfo(
+                    "HorizonLoader: copied M-ultiTool English translation " +
+                    source + " -> " + destination);
+                return;
+            }
+
+            // Keep the expected file layout present even when a particular archive
+            // omits translations; the mod can populate it on its next save/update.
+            File.WriteAllText(destination, "{}");
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogDebug(
+                "HorizonLoader: M-ultiTool English translation preparation skipped: " +
+                UnwrapLegacyException(ex).Message);
+        }
+    }
+
+    private void SeedMultiToolConfigurationPathMembers(
+        Assembly multiToolAssembly,
+        string configDirectory,
+        object? modInstance = null)
+    {
+        var configFile = Path.Combine(configDirectory, "Config.json");
+        var pathMembers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["ConfigPath"] = configFile,
+            ["ConfigFile"] = configFile,
+            ["ConfigFilePath"] = configFile,
+            ["ConfigDirectory"] = configDirectory,
+            ["ConfigFolder"] = configDirectory,
+            ["SettingsDirectory"] = configDirectory,
+            ["SettingsFolder"] = configDirectory
+        };
+
+        foreach (var type in GetLoadableTypesForLegacyAssembly(multiToolAssembly))
+        {
+            var targets = new List<object?> { null };
+            if (modInstance is not null && type.IsInstanceOfType(modInstance))
+                targets.Add(modInstance);
+
+            foreach (var singletonName in new[] { "Instance", "Current", "CurrentInstance", "Manager", "ConfigManager" })
+            {
+                var singleton = GetMemberValue(type, null, singletonName);
+                if (singleton is not null && type.IsInstanceOfType(singleton))
+                    targets.Add(singleton);
+            }
+
+            foreach (var target in targets.Distinct())
+            {
+                foreach (var member in pathMembers)
+                {
+                    if (GetMemberType(type, member.Key) != typeof(string))
+                        continue;
+
+                    if (TrySetMember(type, target, member.Key, member.Value))
+                    {
+                        _logger?.LogDebug(
+                            "HorizonLoader: seeded M-ultiTool config member " +
+                            type.FullName + "." + member.Key + " -> " + member.Value);
+                    }
+                }
+            }
         }
     }
 
@@ -3204,6 +3462,210 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         return hasConfigOrSettings && hasPathShape;
     }
 
+    private void PatchEmbeddedMultiToolConfigurationMethods(
+        Assembly multiToolAssembly,
+        string dllPath)
+    {
+        var harmonyType = AppDomain.CurrentDomain.GetAssemblies()
+            .Select(assembly => assembly.GetType("HarmonyLib.Harmony", false))
+            .FirstOrDefault(type => type is not null);
+        var harmonyMethodType = AppDomain.CurrentDomain.GetAssemblies()
+            .Select(assembly => assembly.GetType("HarmonyLib.HarmonyMethod", false))
+            .FirstOrDefault(type => type is not null);
+
+        if (harmonyType is null || harmonyMethodType is null)
+        {
+            _logger?.LogWarning(
+                "HorizonLoader: Harmony is unavailable; M-ultiTool config path interception could not be installed.");
+            return;
+        }
+
+        try
+        {
+            if (_tldLoaderHarmony is null)
+            {
+                _tldLoaderHarmony = Activator.CreateInstance(
+                    harmonyType,
+                    "m11735394-beep.horizonloader.multitool-config");
+            }
+
+            var pathPostfix = GetType().GetMethod(
+                nameof(EmbeddedMultiToolConfigPathPostfix),
+                BindingFlags.Static | BindingFlags.NonPublic);
+            var operationPrefix = GetType().GetMethod(
+                nameof(EmbeddedMultiToolConfigOperationPrefix),
+                BindingFlags.Static | BindingFlags.NonPublic);
+            if (_tldLoaderHarmony is null || pathPostfix is null || operationPrefix is null)
+                return;
+
+            var pathPatchCount = 0;
+            var operationPatchCount = 0;
+            var candidateCount = 0;
+            foreach (var type in GetLoadableTypesForLegacyAssembly(multiToolAssembly))
+            {
+                MethodInfo[] methods;
+                try
+                {
+                    methods = type.GetMethods(
+                        BindingFlags.Public | BindingFlags.NonPublic |
+                        BindingFlags.Static | BindingFlags.Instance);
+                }
+                catch
+                {
+                    continue;
+                }
+
+                foreach (var method in methods)
+                {
+                    if (method.IsAbstract || method.IsGenericMethodDefinition ||
+                        method.ContainsGenericParameters)
+                        continue;
+
+                    var isPathGetter = method.ReturnType == typeof(string) &&
+                                       IsMultiToolConfigPathGetter(method);
+                    var isConfigOperation = IsMultiToolConfigOperationMethod(method);
+                    if (!isPathGetter && !isConfigOperation)
+                        continue;
+
+                    candidateCount++;
+                    ApplyEmbeddedHarmonyPatch(
+                        harmonyType,
+                        harmonyMethodType,
+                        method,
+                        isConfigOperation ? operationPrefix : null,
+                        isPathGetter ? pathPostfix : null);
+
+                    if (isPathGetter)
+                        pathPatchCount++;
+                    if (isConfigOperation)
+                        operationPatchCount++;
+
+                    _logger?.LogInfo(
+                        "HorizonLoader: M-ultiTool Harmony config hook installed for " +
+                        type.FullName + "." + method.Name + "(" +
+                        string.Join(", ", method.GetParameters().Select(parameter =>
+                            parameter.ParameterType.FullName ?? parameter.ParameterType.Name)) +
+                        ") -> " + method.ReturnType.Name + ".");
+                }
+            }
+
+            var configRoot = Path.Combine(GetLegacyTldModsDirectory(), "Config", "Mod Settings", "M-ultiTool");
+            SeedMultiToolConfigurationPathMembers(multiToolAssembly, configRoot);
+            _logger?.LogInfo(
+                "HorizonLoader: M-ultiTool runtime config patch summary: candidateMethods=" +
+                candidateCount.ToString(CultureInfo.InvariantCulture) +
+                "; pathGetters=" + pathPatchCount.ToString(CultureInfo.InvariantCulture) +
+                "; loadSaveChecks=" + operationPatchCount.ToString(CultureInfo.InvariantCulture) +
+                "; DLL=" + dllPath + ".");
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(
+                "HorizonLoader: M-ultiTool Harmony config patch failed: " +
+                UnwrapLegacyException(ex));
+        }
+    }
+
+    private static bool IsMultiToolConfigPathGetter(MethodInfo method)
+    {
+        var normalized = NormalizeLegacyFieldName(method.Name);
+        var hasConfigName =
+            normalized.IndexOf("config", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            normalized.IndexOf("settings", StringComparison.OrdinalIgnoreCase) >= 0;
+        var hasPathShape =
+            normalized.IndexOf("path", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            normalized.IndexOf("folder", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            normalized.IndexOf("directory", StringComparison.OrdinalIgnoreCase) >= 0;
+        return hasConfigName && hasPathShape && method.ReturnType == typeof(string);
+    }
+
+    private static bool IsMultiToolConfigOperationMethod(MethodInfo method)
+    {
+        var normalized = NormalizeLegacyFieldName(method.Name);
+        if (normalized.IndexOf("config", StringComparison.OrdinalIgnoreCase) < 0 &&
+            normalized.IndexOf("settings", StringComparison.OrdinalIgnoreCase) < 0)
+            return false;
+
+        return normalized.IndexOf("load", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               normalized.IndexOf("save", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               normalized.IndexOf("read", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               normalized.IndexOf("write", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               normalized.IndexOf("check", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               normalized.IndexOf("ensure", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               normalized.IndexOf("exists", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               normalized.IndexOf("resolve", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               normalized.IndexOf("initialize", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    private static void EmbeddedMultiToolConfigPathPostfix(
+        MethodBase __originalMethod,
+        object __instance,
+        object[] __args,
+        ref string __result)
+    {
+        try
+        {
+            var overlay = _activeLegacyOverlay;
+            if (overlay is null)
+                return;
+
+            var assembly = __originalMethod.DeclaringType?.Assembly;
+            var dllPath = assembly?.Location;
+            overlay.EnsureMultiToolConfigMirrors(dllPath, null, null);
+
+            var configDirectory = Path.Combine(
+                GetLegacyTldModsDirectory(),
+                "Config",
+                "Mod Settings",
+                "M-ultiTool");
+            var configFile = Path.Combine(configDirectory, "Config.json");
+            var normalized = NormalizeLegacyFieldName(__originalMethod.Name);
+            var returnsFilePath =
+                normalized.IndexOf("file", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                (normalized.IndexOf("path", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                 normalized.IndexOf("folder", StringComparison.OrdinalIgnoreCase) < 0 &&
+                 normalized.IndexOf("directory", StringComparison.OrdinalIgnoreCase) < 0);
+
+            __result = returnsFilePath ? configFile : configDirectory;
+        }
+        catch (Exception ex)
+        {
+            _activeLegacyOverlay?._logger?.LogDebug(
+                "HorizonLoader: M-ultiTool config path postfix skipped for " +
+                __originalMethod.DeclaringType?.FullName + "." + __originalMethod.Name +
+                ": " + UnwrapLegacyException(ex).Message);
+        }
+    }
+
+    private static void EmbeddedMultiToolConfigOperationPrefix(MethodBase __originalMethod)
+    {
+        try
+        {
+            var overlay = _activeLegacyOverlay;
+            if (overlay is null)
+                return;
+
+            var assembly = __originalMethod.DeclaringType?.Assembly;
+            if (assembly is null)
+                return;
+
+            overlay.EnsureMultiToolConfigMirrors(assembly.Location, null, null);
+            var configDirectory = Path.Combine(
+                GetLegacyTldModsDirectory(),
+                "Config",
+                "Mod Settings",
+                "M-ultiTool");
+            overlay.SeedMultiToolConfigurationPathMembers(assembly, configDirectory);
+        }
+        catch (Exception ex)
+        {
+            _activeLegacyOverlay?._logger?.LogDebug(
+                "HorizonLoader: M-ultiTool config operation pre-hook skipped for " +
+                __originalMethod.DeclaringType?.FullName + "." + __originalMethod.Name +
+                ": " + UnwrapLegacyException(ex).Message);
+        }
+    }
+
     private static void EmbeddedLegacyModConfigPathPostfix(
         MethodBase __originalMethod,
         object __instance,
@@ -4468,6 +4930,12 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             var assemblyIdentity = assembly.FullName ?? fullPath;
             if (!loadedAssemblies.Add(assemblyIdentity))
                 return;
+
+            if (IsMultiToolIdentity(Path.GetFileNameWithoutExtension(fullPath), assembly.GetName().Name))
+            {
+                EnsureMultiToolConfigMirrors(fullPath, null, null);
+                PatchEmbeddedMultiToolConfigurationMethods(assembly, fullPath);
+            }
 
             Type[] types;
             try
