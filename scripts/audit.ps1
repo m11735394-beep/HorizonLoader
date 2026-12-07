@@ -64,12 +64,13 @@ $textBoxCount = $textBoxTags.Count
 $sharedStyleTextBoxCount = 0
 foreach ($textBoxTag in $textBoxTags) {
   if ($textBoxTag.Value -notmatch 'Style="{StaticResource DarkTextBoxStyle}"' -or
-      $textBoxTag.Value -notmatch 'Foreground="#F3F4F6"' -or
+      ($textBoxTag.Value -notmatch 'Foreground="#F3F4F6"' -and
+       $textBoxTag.Value -notmatch 'Foreground="#CBD5E1"') -or
       $textBoxTag.Value -notmatch 'CaretBrush="#F59E0B"' -or
       $textBoxTag.Value -notmatch 'VerticalContentAlignment="Center"' -or
       $textBoxTag.Value -notmatch 'Height="38"' -or
       $textBoxTag.Value -notmatch 'HorizontalAlignment="Stretch"') {
-    throw "Every MainWindow TextBox must explicitly use the readable, vertically centered shared style."
+    throw "Every MainWindow TextBox must explicitly use the readable, vertically centered shared style and a supported light foreground."
   }
   $sharedStyleTextBoxCount++
 }

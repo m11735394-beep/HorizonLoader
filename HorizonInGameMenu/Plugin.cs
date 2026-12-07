@@ -366,7 +366,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         yield return null;
         yield return null;
 
-        var deadline = Time.unscaledTime + 6f;
+        var deadline = Time.unscaledTime + 30f;
         while (Time.unscaledTime < deadline)
         {
             var status = GetHorizonCoreLegacyRuntimeStatus();
