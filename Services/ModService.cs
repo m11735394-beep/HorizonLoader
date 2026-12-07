@@ -508,6 +508,147 @@ public sealed class ModService
         return found;
     }
 
+    public async Task<int> RepairLegacyDisabledSuffixesAsync(
+        AppConfig config,
+        CancellationToken ct = default)
+    {
+        if (config is null)
+            throw new ArgumentNullException(nameof(config));
+
+        return await Task.Run(() =>
+        {
+            ct.ThrowIfCancellationRequested();
+
+            var roots = new[]
+            {
+                AppConfig.DocumentsModsPath,
+                config.ModsPath
+            }
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .Select(Path.GetFullPath)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+            var enabledPaths = BuildConfiguredEnabledModPaths(config);
+            var repaired = 0;
+
+            foreach (var root in roots)
+            {
+                ct.ThrowIfCancellationRequested();
+
+                if (!Directory.Exists(root))
+                    continue;
+
+                string[] files;
+                try
+                {
+                    files = Directory.GetFiles(root, "*", SearchOption.AllDirectories);
+                }
+                catch
+                {
+                    continue;
+                }
+
+                foreach (var sourcePath in files)
+                {
+                    ct.ThrowIfCancellationRequested();
+
+                    if (CountTrailingDisabledSuffixes(sourcePath) < 2)
+                        continue;
+
+                    try
+                    {
+                        var activePath = RemoveTrailingDisabledSuffixes(sourcePath);
+                        var canonicalDisabledPath = activePath + ".disabled";
+                        var normalizedActivePath = Path.GetFullPath(activePath);
+                        var configuredEnabled = enabledPaths.Contains(normalizedActivePath);
+
+                        if (configuredEnabled)
+                        {
+                            if (File.Exists(activePath))
+                                continue;
+
+                            File.Move(sourcePath, activePath);
+                            repaired++;
+                        }
+                        else
+                        {
+                            if (File.Exists(canonicalDisabledPath))
+                                continue;
+
+                            File.Move(sourcePath, canonicalDisabledPath);
+                            repaired++;
+                        }
+                    }
+                    catch
+                    {
+                        // Never make launcher startup fail because one malformed
+                        // disabled filename cannot be repaired.
+                    }
+                }
+            }
+
+            return repaired;
+        }, ct);
+    }
+
+    private static HashSet<string> BuildConfiguredEnabledModPaths(AppConfig config)
+    {
+        var enabledPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var entry in config.InstalledModsMeta)
+        {
+            var meta = entry.Value;
+            if (meta is null || !meta.IsEnabled)
+                continue;
+
+            if (!string.IsNullOrWhiteSpace(meta.InstallPath))
+            {
+                try
+                {
+                    enabledPaths.Add(
+                        Path.GetFullPath(RemoveTrailingDisabledSuffixes(meta.InstallPath)));
+                }
+                catch
+                {
+                }
+            }
+
+            var key = entry.Key ?? string.Empty;
+            if (!key.StartsWith("local:", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var localPath = key.Substring("local:".Length).Trim();
+            if (string.IsNullOrWhiteSpace(localPath))
+                continue;
+
+            try
+            {
+                enabledPaths.Add(
+                    Path.GetFullPath(RemoveTrailingDisabledSuffixes(localPath)));
+            }
+            catch
+            {
+            }
+        }
+
+        return enabledPaths;
+    }
+
+    private static int CountTrailingDisabledSuffixes(string? value)
+    {
+        var count = 0;
+        var current = value?.Trim() ?? string.Empty;
+
+        while (current.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase))
+        {
+            count++;
+            current = current[..^".disabled".Length];
+        }
+
+        return count;
+    }
+
     public static string NormalizeModKey(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
