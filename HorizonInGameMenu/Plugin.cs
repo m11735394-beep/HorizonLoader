@@ -25,6 +25,9 @@ namespace HorizonInGameMenu;
 [BepInPlugin("m11735394-beep.horizonloader.ingame", "HorizonLoader In-Game Overlay", "1.2.0")]
 public sealed class Plugin : BaseUnityPlugin
 {
+    public static bool IsEmbeddedLegacyRuntimeClaimed =>
+        _activeLegacyOverlay?._embeddedLegacyRuntimeOwnerClaimed == true;
+
     private void Awake()
     {
         var host = new GameObject("HorizonInGameMenuHost");
@@ -179,6 +182,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private bool _pluginStatusCheckStarted;
     private bool _embeddedLegacyLoaderStarted;
     private bool _embeddedLegacyAssemblyScanRunning;
+    private bool _embeddedLegacyRuntimeOwnerClaimed;
     private bool _embeddedLegacyLoaderBootstrapComplete;
     private bool _embeddedLegacySubsystemsInitialized;
     private bool _tldLoaderBootstrapped;
@@ -319,9 +323,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         _legacyGuiReadyAt = Time.unscaledTime + 2f;
         _statusFallbackAt = Time.unscaledTime + 8f;
 
-        // HorizonCore owns the unified legacy runtime when it is deployed.
-        // The overlay keeps the old embedded loader only as a compatibility fallback.
-        if (!_horizonCoreRuntimeDetected)
+        // HorizonCore is the preferred owner, but simply loading its DLL does
+        // not prove that its legacy bootstrap actually ran.
+        if (_legacyGameModeConfigured)
             StartCoroutine(InitializeEmbeddedLegacyLoader());
 
         _ = LoadCatalogInBackground(false);
@@ -351,21 +355,46 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
     private IEnumerator InitializeEmbeddedLegacyLoader()
     {
-        if (_horizonCoreRuntimeDetected || IsHorizonCoreRuntimeLoaded())
+        if (!_legacyGameModeConfigured || IsEmbeddedLegacyRuntimeClaimed)
+            yield break;
+
+        if (_embeddedLegacyLoaderStarted)
+            yield break;
+
+        // Give BepInEx and HorizonCore a small grace period, then trust only
+        // the explicit legacy bootstrap state rather than assembly presence.
+        yield return null;
+        yield return null;
+
+        var deadline = Time.unscaledTime + 6f;
+        while (Time.unscaledTime < deadline)
+        {
+            var status = GetHorizonCoreLegacyRuntimeStatus();
+            if (string.Equals(status, "Succeeded", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(status, "DelegatedToOverlay", StringComparison.OrdinalIgnoreCase))
+            {
+                _horizonCoreRuntimeDetected = true;
+                _embeddedLegacyLoaderStarted = true;
+                yield break;
+            }
+
+            if (string.Equals(status, "Failed", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(status, "Unavailable", StringComparison.OrdinalIgnoreCase))
+                break;
+
+            yield return null;
+        }
+
+        if (string.Equals(
+            GetHorizonCoreLegacyRuntimeStatus(),
+            "Succeeded",
+            StringComparison.OrdinalIgnoreCase))
         {
             _horizonCoreRuntimeDetected = true;
             _embeddedLegacyLoaderStarted = true;
             yield break;
         }
 
-        if (_embeddedLegacyLoaderStarted)
-            yield break;
-
-        // Let BepInEx finish its chainloader and give the TLDLoader component
-        // time to complete Unity's Awake/Start lifecycle before any legacy
-        // mod receives OnLoad().
-        yield return null;
-        yield return null;
         LoadEmbeddedLegacyMods();
     }
 
@@ -607,6 +636,39 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         else
         {
             CompleteModProgressToast(0, 0);
+        }
+    }
+
+    private static string GetHorizonCoreLegacyRuntimeStatus()
+    {
+        try
+        {
+            var assembly = AppDomain.CurrentDomain.GetAssemblies()
+                .FirstOrDefault(candidate =>
+                {
+                    try
+                    {
+                        return string.Equals(
+                            candidate.GetName().Name,
+                            "HorizonCore.Runtime",
+                            StringComparison.OrdinalIgnoreCase);
+                    }
+                    catch
+                    {
+                        return false;
+                    }
+                });
+
+            var type = assembly?.GetType("HorizonCompatibility.HorizonCorePlugin", false);
+            var property = type?.GetProperty(
+                "LegacyRuntimeStatus",
+                BindingFlags.Public | BindingFlags.Static);
+
+            return property?.GetValue(null)?.ToString() ?? "Unavailable";
+        }
+        catch
+        {
+            return "Unavailable";
         }
     }
 
@@ -2734,8 +2796,25 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
     private void LoadEmbeddedLegacyMods()
     {
-        if (_embeddedLegacyLoaderStarted || _embeddedLegacyAssemblyScanRunning)
+        if (!_legacyGameModeConfigured)
             return;
+
+        if (_embeddedLegacyLoaderStarted ||
+            _embeddedLegacyAssemblyScanRunning ||
+            _embeddedLegacyRuntimeOwnerClaimed)
+            return;
+
+        var coreStatus = GetHorizonCoreLegacyRuntimeStatus();
+        if (string.Equals(coreStatus, "Succeeded", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(coreStatus, "DelegatedToOverlay", StringComparison.OrdinalIgnoreCase))
+        {
+            _horizonCoreRuntimeDetected = true;
+            _embeddedLegacyLoaderStarted = true;
+            return;
+        }
+
+        _embeddedLegacyRuntimeOwnerClaimed = true;
+        _logger?.LogInfo("HorizonLoader: claiming embedded 2023 Legacy TLDLoader runtime ownership.");
 
         // Do not block classic DLL discovery on the game's menu object graph.
         // Some 2023 builds create mainscript/menu/language after post-chain startup.
@@ -2783,6 +2862,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             }
 
             var modsRoot = GetLegacyTldModsDirectory();
+            _logger?.LogInfo("HorizonLoader: classic Mods folder: " + modsRoot);
+
             if (!Directory.Exists(modsRoot))
             {
                 _logger?.LogInfo("HorizonLoader: legacy Mods directory does not exist: " + modsRoot);
@@ -2863,6 +2944,28 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     Path.Combine(Paths.GameRootPath, "HorizonMods", "plugins")
                 };
 
+                var classicActiveDlls = Directory.EnumerateFiles(
+                        modsRoot,
+                        "*.dll",
+                        SearchOption.AllDirectories)
+                    .Where(path => !string.Equals(
+                        Path.GetFileName(path),
+                        "TLDLoader.dll",
+                        StringComparison.OrdinalIgnoreCase))
+                    .ToArray();
+
+                var classicDisabledDlls = Directory.EnumerateFiles(
+                        modsRoot,
+                        "*.dll.disabled",
+                        SearchOption.AllDirectories)
+                    .Count();
+
+                _logger?.LogInfo(
+                    "HorizonLoader: classic Mods folder scan found " +
+                    classicActiveDlls.Length.ToString(CultureInfo.InvariantCulture) +
+                    " active DLL(s); disabled=" +
+                    classicDisabledDlls.ToString(CultureInfo.InvariantCulture) + ".");
+
                 var discovered = scanRoots
                     .Where(root => !string.IsNullOrWhiteSpace(root) && Directory.Exists(root))
                     .SelectMany(root => Directory.EnumerateFiles(root, "*.dll", SearchOption.AllDirectories))
@@ -2876,6 +2979,10 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 dllPaths = LegacyAssemblyDependencyOrder.Sort(
                     discovered,
                     message => _logger?.LogInfo("HorizonLoader: " + message));
+
+                _logger?.LogInfo(
+                    "HorizonLoader: active classic DLL load queue contains " +
+                    dllPaths.Length.ToString(CultureInfo.InvariantCulture) + " DLL(s).");
             }
             catch (Exception ex)
             {
@@ -4287,10 +4394,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         _optimizer?.Tick();
 
         if (!_horizonCoreRuntimeDetected && IsHorizonCoreRuntimeLoaded())
-        {
             _horizonCoreRuntimeDetected = true;
-            _embeddedLegacyLoaderStarted = true;
-        }
 
         if (_horizonCoreRuntimeDetected)
         {

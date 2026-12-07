@@ -30,7 +30,8 @@
    <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
    <Setter Property="FontSize" Value="12"/>
    <Setter Property="Foreground" Value="#CBD5E1"/>
-   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Background" Value="#14FFFFFF"/>
+   <Setter Property="Opacity" Value="0.92"/>
    <Setter Property="BorderBrush" Value="Transparent"/>
    <Setter Property="BorderThickness" Value="1"/>
    <Setter Property="Cursor" Value="Hand"/>
@@ -53,7 +54,7 @@
    </Setter>
    <Style.Triggers>
     <EventTrigger RoutedEvent="Mouse.MouseEnter"><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.16"/></Storyboard></BeginStoryboard></EventTrigger>
-    <EventTrigger RoutedEvent="Mouse.MouseLeave"><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.96" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></EventTrigger>
+    <EventTrigger RoutedEvent="Mouse.MouseLeave"><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.92" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></EventTrigger>
    </Style.Triggers>
   </Style>
   <Style x:Key="WindowCloseButton" TargetType="Button" BasedOn="{StaticResource WindowControlButton}">
@@ -504,7 +505,7 @@
      </Ellipse>
     </Grid>
 
-    <Grid Grid.Row="0" Background="#0E1117">
+    <Grid Grid.Row="0" Background="#0B111A">
      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="22,0,0,0">
       <TextBlock Text="HorizonLoader" Foreground="#F3F4F6"
                  FontSize="14" FontWeight="Bold"/>

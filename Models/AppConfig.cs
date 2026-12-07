@@ -46,6 +46,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     public const string ManualLaunchParametersMode = "Manual";
     public const string DefaultCatalogUrl = "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/catalog.json";
     public const string DefaultPresenceEndpointUrl = "https://horizon-online.moshakm.workers.dev";
+    public const bool DefaultShowOnlineCounterInHeader = true;
     public const string GitHubUrl = "https://github.com/m11735394-beep/HorizonLoader";
 
     private string _modsPath = string.Empty;
@@ -74,7 +75,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     private bool _performanceHighProcessPriority;
     private int _renderScalePercent = 100;
     private bool _horizonOnlineEnabled = true;
-    private bool _showOnlineCounterInHeader = true;
+    private bool _showOnlineCounterInHeader = DefaultShowOnlineCounterInHeader;
     private string _horizonOnlineSmoothing = "Medium";
     private string _onlinePresenceEndpoint = DefaultPresenceEndpointUrl;
     private string _clientSessionId = string.Empty;
