@@ -1760,12 +1760,33 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
         foreach (var name in new[] { "Mods", "LoadedMods" })
         {
-            var staticCollection = EnsureLegacyCollectionMember(_tldLoaderLoaderType, null, name);
-            var instanceCollection = EnsureLegacyCollectionMember(_tldLoaderLoaderType, _tldLoaderLoaderInstance, name);
+            var staticCollection = EnsureLegacyCollectionMember(
+                _tldLoaderLoaderType,
+                null,
+                name);
+            var instanceCollection = EnsureLegacyCollectionMember(
+                _tldLoaderLoaderType,
+                _tldLoaderLoaderInstance,
+                name);
+
             if (staticCollection is not null)
-                AddToLegacyCollection(staticCollection, instance, name, _tldLoaderLoaderType, null);
-            if (instanceCollection is not null && !ReferenceEquals(staticCollection, instanceCollection))
-                AddToLegacyCollection(instanceCollection, instance, name, _tldLoaderLoaderType, _tldLoaderLoaderInstance);
+                AddToLegacyCollection(
+                    staticCollection,
+                    instance,
+                    name,
+                    _tldLoaderLoaderType,
+                    null);
+
+            if (instanceCollection is not null &&
+                !ReferenceEquals(staticCollection, instanceCollection))
+            {
+                AddToLegacyCollection(
+                    instanceCollection,
+                    instance,
+                    name,
+                    _tldLoaderLoaderType,
+                    _tldLoaderLoaderInstance);
+            }
         }
     }
 
@@ -1785,16 +1806,79 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     return;
 
                 for (var i = 0; i < array.Length; i++)
+                {
                     if (Equals(array.GetValue(i), instance))
                         return;
+                }
 
                 var expanded = Array.CreateInstance(elementType, array.Length + 1);
                 Array.Copy(array, expanded, array.Length);
                 expanded.SetValue(instance, array.Length);
-                if (!TrySetLegacyCollectionMember(ownerType, ownerInstance, name, expanded))
-                    _logger?.LogWarning(
+
+                if (!TrySetLegacyCollectionMember(
+                        ownerType,
+                        ownerInstance,
+                        name,
+                        expanded))
+                {
+                    _logger?.LogError(
                         "HorizonLoader: TLDLoader.ModLoader." + name +
-                        " is an array but its owner does not expose a    private void InitializeTldLoaderModCollections()
+                        " is an array but its owner does not expose a writable member.");
+                }
+
+                return;
+            }
+
+            if (collection is IList list)
+            {
+                if (!list.IsReadOnly &&
+                    !list.IsFixedSize &&
+                    !list.Contains(instance))
+                {
+                    list.Add(instance);
+                }
+
+                return;
+            }
+
+            var contains = collection.GetType().GetMethods(
+                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .FirstOrDefault(method =>
+                    method.Name == "Contains" &&
+                    method.GetParameters().Length == 1 &&
+                    method.GetParameters()[0].ParameterType.IsInstanceOfType(instance));
+
+            if (contains?.Invoke(collection, new[] { instance }) is true)
+                return;
+
+            var add = collection.GetType().GetMethods(
+                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .FirstOrDefault(method =>
+                    method.Name == "Add" &&
+                    method.GetParameters().Length == 1 &&
+                    method.GetParameters()[0].ParameterType.IsInstanceOfType(instance));
+
+            if (add is null)
+            {
+                _logger?.LogError(
+                    "HorizonLoader: TLDLoader.ModLoader." + name +
+                    " collection " + collection.GetType().FullName +
+                    " has no compatible Add(instance) method.");
+                return;
+            }
+
+            add.Invoke(collection, new[] { instance });
+        }
+        catch (Exception ex)
+        {
+            var realEx = UnwrapLegacyException(ex);
+            _logger?.LogError(
+                "HorizonLoader: could not add legacy mod to TLDLoader.ModLoader." +
+                name + ".\n" + realEx.ToString());
+        }
+    }
+
+    private void InitializeTldLoaderModCollections()
     {
         var loaderType = _tldLoaderLoaderType;
         if (loaderType is null)
@@ -1818,7 +1902,10 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     "; property=" + (property?.PropertyType.FullName ?? "none") +
                     "; static=" + (field?.IsStatic.ToString() ?? "n/a") + ".");
 
-                var staticCollection = EnsureLegacyCollectionMember(loaderType, null, collectionName);
+                var staticCollection = EnsureLegacyCollectionMember(
+                    loaderType,
+                    null,
+                    collectionName);
                 var instanceCollection = EnsureLegacyCollectionMember(
                     loaderType,
                     _tldLoaderLoaderInstance,
@@ -1870,7 +1957,10 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     }
                 }
 
-                staticCollection = GetMemberValue(loaderType, null, collectionName);
+                staticCollection = GetMemberValue(
+                    loaderType,
+                    null,
+                    collectionName);
                 instanceCollection = GetMemberValue(
                     loaderType,
                     _tldLoaderLoaderInstance,
@@ -1892,8 +1982,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 var realEx = UnwrapLegacyException(ex);
                 _logger?.LogError(
                     "HorizonLoader: exception while initializing TLDLoader.ModLoader." +
-                    collectionName + ".\n" +
-                    realEx.ToString());
+                    collectionName + ".\n" + realEx.ToString());
             }
         }
 
@@ -1927,7 +2016,6 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             "; loadedInstances=" +
             _embeddedLegacyMods.Count.ToString(CultureInfo.InvariantCulture) + ".");
     }
-
 
     private static Type? FindLegacyLoaderType(Assembly assembly)
     {
