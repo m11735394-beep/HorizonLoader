@@ -1997,7 +1997,17 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             _tldLoaderLoaderInstance,
             "LoadedMods");
 
-        if (staticMods is null && instanceMods is null)
+        var modsFieldDeclared = FindField(loaderType, "Mods") is not null;
+        var modsPropertyDeclared = FindProperty(loaderType, "Mods") is not null;
+        var modsDeclared = modsFieldDeclared || modsPropertyDeclared;
+
+        if (!modsDeclared)
+        {
+            _logger?.LogInfo(
+                "HorizonLoader: TLDLoader.ModLoader has no Mods field/property declaration; " +
+                "LoadedMods is the available mod collection for this TLDLoader version.");
+        }
+        else if (staticMods is null && instanceMods is null)
         {
             _logger?.LogError(
                 "HorizonLoader: TLDLoader.ModLoader.Mods is STILL null after explicit initialization attempts.");
@@ -2990,13 +3000,43 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
     private void LoadEmbeddedLegacyMods()
     {
+        _logger?.LogInfo(
+            "HorizonLoader: ENTER LoadEmbeddedLegacyMods() " +
+            "legacyGameModeConfigured=" + _legacyGameModeConfigured +
+            "; loaderStarted=" + _embeddedLegacyLoaderStarted +
+            "; scanRunning=" + _embeddedLegacyAssemblyScanRunning +
+            "; ownerClaimed=" + _embeddedLegacyRuntimeOwnerClaimed +
+            "; bootstrapComplete=" + _embeddedLegacyLoaderBootstrapComplete +
+            "; subsystemsInitialized=" + _embeddedLegacySubsystemsInitialized + ".");
+
         if (!_legacyGameModeConfigured)
+        {
+            _logger?.LogInfo("HorizonLoader: LoadEmbeddedLegacyMods() returning: 2023 Legacy mode is not configured.");
             return;
+        }
 
         if (_embeddedLegacyLoaderStarted ||
-            _embeddedLegacyAssemblyScanRunning ||
-            _embeddedLegacyRuntimeOwnerClaimed)
+            _embeddedLegacyAssemblyScanRunning)
+        {
+            _logger?.LogInfo(
+                "HorizonLoader: LoadEmbeddedLegacyMods() returning because " +
+                (_embeddedLegacyLoaderStarted
+                    ? "_embeddedLegacyLoaderStarted=true"
+                    : "_embeddedLegacyAssemblyScanRunning=true") + ".");
             return;
+        }
+
+        // Ownership is claimed during the first bootstrap frame. Once the
+        // persistent host has been created, the next frame must continue into
+        // subsystem setup and the actual DLL scan.
+        if (_embeddedLegacyRuntimeOwnerClaimed &&
+            !_embeddedLegacyLoaderBootstrapComplete)
+        {
+            _logger?.LogInfo(
+                "HorizonLoader: LoadEmbeddedLegacyMods() returning because legacy runtime ownership is claimed " +
+                "but the persistent TLDLoader host bootstrap is not complete yet.");
+            return;
+        }
 
         var coreStatus = GetHorizonCoreLegacyRuntimeStatus();
         if (string.Equals(coreStatus, "Succeeded", StringComparison.OrdinalIgnoreCase) ||
@@ -3149,6 +3189,10 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 _logger?.LogInfo(
                     "HorizonLoader: starting full classic ModsFolder enumeration with Directory.GetFiles: " +
                     GetLegacyTldModsDirectory());
+
+                _logger?.LogInfo("HorizonLoader: repairing duplicate .disabled suffixes before classic DLL scan.");
+                RepairDuplicateDisabledSuffixesInClassicModsFolder(GetLegacyTldModsDirectory());
+                _logger?.LogInfo("HorizonLoader: duplicate .disabled suffix repair completed.");
 
                 var classicActiveDlls = ScanClassicModsFolder(
                     GetLegacyTldModsDirectory(),
@@ -3312,45 +3356,278 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         disabledOrQuarantinedCount = 0;
         skippedNonDllCount = 0;
 
-        var allFiles = Directory.GetFiles(modsRoot, "*", SearchOption.AllDirectories);
-        allFileCount = allFiles.Length;
+        _logger?.LogInfo("HorizonLoader: ENTER ScanClassicModsFolder(): " + modsRoot);
 
-        _logger?.LogInfo(
-            "HorizonLoader: Directory.GetFiles returned " +
-            allFileCount.ToString(CultureInfo.InvariantCulture) +
-            " file(s) from ModsFolder.");
-
-        var activeDlls = new List<string>();
-        foreach (var path in allFiles.OrderBy(value => value, StringComparer.OrdinalIgnoreCase))
+        try
         {
-            var fileName = Path.GetFileName(path);
-
-            if (fileName.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase))
+            if (!Directory.Exists(modsRoot))
             {
-                disabledOrQuarantinedCount++;
+                _logger?.LogInfo("HorizonLoader: ScanClassicModsFolder() returning: directory does not exist: " + modsRoot);
+                return Array.Empty<string>();
+            }
+
+            _logger?.LogInfo("HorizonLoader: ScanClassicModsFolder() calling Directory.GetFiles()...");
+            var allFiles = Directory.GetFiles(modsRoot, "*", SearchOption.AllDirectories);
+            allFileCount = allFiles.Length;
+
+            _logger?.LogInfo(
+                "HorizonLoader: Directory.GetFiles returned " +
+                allFileCount.ToString(CultureInfo.InvariantCulture) +
+                " file(s) from ModsFolder.");
+
+            var activeDlls = new List<string>();
+            foreach (var path in allFiles.OrderBy(value => value, StringComparer.OrdinalIgnoreCase))
+            {
+                _logger?.LogInfo("HorizonLoader: scanning classic file entry: " + path);
+
+                try
+                {
+                    var fileName = Path.GetFileName(path);
+
+                    if (fileName.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase))
+                    {
+                        disabledOrQuarantinedCount++;
+                        _logger?.LogInfo(
+                            "HorizonLoader: skipping disabled/quarantined classic file: " +
+                            path + " (ends with .disabled).");
+                        continue;
+                    }
+
+                    if (!fileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                    {
+                        skippedNonDllCount++;
+                        _logger?.LogInfo("HorizonLoader: skipping non-DLL classic file: " + path);
+                        continue;
+                    }
+
+                    if (string.Equals(fileName, "TLDLoader.dll", StringComparison.OrdinalIgnoreCase))
+                    {
+                        _logger?.LogInfo("HorizonLoader: skipping TLDLoader loader binary: " + path);
+                        continue;
+                    }
+
+                    activeDlls.Add(path);
+                    _logger?.LogInfo("HorizonLoader: active classic .dll candidate: " + path);
+                }
+                catch (Exception ex)
+                {
+                    var realEx = UnwrapLegacyException(ex);
+                    _logger?.LogError(
+                        "HorizonLoader: exception while processing classic scan entry: " + path + "\n" +
+                        realEx.ToString());
+                }
+            }
+
+            _logger?.LogInfo(
+                "HorizonLoader: EXIT ScanClassicModsFolder(): activeDlls=" +
+                activeDlls.Count.ToString(CultureInfo.InvariantCulture) + ".");
+
+            return activeDlls.ToArray();
+        }
+        catch (Exception ex)
+        {
+            var realEx = UnwrapLegacyException(ex);
+            _logger?.LogError(
+                "HorizonLoader: ScanClassicModsFolder() FAILED for " + modsRoot + "\n" +
+                realEx.ToString());
+            throw;
+        }
+    }
+
+    private void RepairDuplicateDisabledSuffixesInClassicModsFolder(string modsRoot)
+    {
+        _logger?.LogInfo("HorizonLoader: ENTER RepairDuplicateDisabledSuffixesInClassicModsFolder(): " + modsRoot);
+
+        try
+        {
+            if (!Directory.Exists(modsRoot))
+            {
                 _logger?.LogInfo(
-                    "HorizonLoader: skipping disabled/quarantined classic file: " +
-                    path + " (ends with .disabled).");
-                continue;
+                    "HorizonLoader: duplicate .disabled repair skipped because Mods directory does not exist: " +
+                    modsRoot);
+                return;
             }
 
-            if (!fileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            var allFiles = Directory.GetFiles(modsRoot, "*", SearchOption.AllDirectories);
+            _logger?.LogInfo(
+                "HorizonLoader: duplicate .disabled repair inspecting " +
+                allFiles.Length.ToString(CultureInfo.InvariantCulture) + " file(s).");
+
+            var configuredEnabledPaths = LoadLauncherEnabledLegacyModPaths();
+            var repaired = 0;
+
+            foreach (var sourcePath in allFiles)
             {
-                skippedNonDllCount++;
-                continue;
+                if (CountTrailingDisabledSuffixes(sourcePath) < 2)
+                    continue;
+
+                try
+                {
+                    var activePath = RemoveTrailingDisabledSuffixes(sourcePath);
+                    var canonicalDisabledPath = activePath + ".disabled";
+                    var configuredEnabled = configuredEnabledPaths.Contains(
+                        Path.GetFullPath(activePath));
+
+                    _logger?.LogInfo(
+                        "HorizonLoader: repairing duplicated .disabled file: " +
+                        sourcePath + "; canonical=" + canonicalDisabledPath +
+                        "; configEnabled=" + configuredEnabled + ".");
+
+                    if (configuredEnabled)
+                    {
+                        if (File.Exists(activePath))
+                        {
+                            _logger?.LogWarning(
+                                "HorizonLoader: cannot remove duplicated .disabled suffix automatically because active file already exists: " +
+                                activePath);
+                            continue;
+                        }
+
+                        File.Move(sourcePath, activePath);
+                        repaired++;
+                        _logger?.LogInfo(
+                            "HorizonLoader: restored active legacy DLL from config-enabled duplicate: " +
+                            activePath);
+                    }
+                    else
+                    {
+                        if (File.Exists(canonicalDisabledPath))
+                        {
+                            _logger?.LogWarning(
+                                "HorizonLoader: canonical disabled file already exists; leaving duplicate untouched: " +
+                                sourcePath);
+                            continue;
+                        }
+
+                        File.Move(sourcePath, canonicalDisabledPath);
+                        repaired++;
+                        _logger?.LogInfo(
+                            "HorizonLoader: collapsed duplicate disabled suffixes to: " +
+                            canonicalDisabledPath);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    var realEx = UnwrapLegacyException(ex);
+                    _logger?.LogError(
+                        "HorizonLoader: failed to repair duplicated .disabled file: " +
+                        sourcePath + "\n" + realEx.ToString());
+                }
             }
 
-            if (string.Equals(fileName, "TLDLoader.dll", StringComparison.OrdinalIgnoreCase))
+            _logger?.LogInfo(
+                "HorizonLoader: EXIT RepairDuplicateDisabledSuffixesInClassicModsFolder(); repaired=" +
+                repaired.ToString(CultureInfo.InvariantCulture) + ".");
+        }
+        catch (Exception ex)
+        {
+            var realEx = UnwrapLegacyException(ex);
+            _logger?.LogError(
+                "HorizonLoader: duplicate .disabled repair scan failed for " + modsRoot + "\n" +
+                realEx.ToString());
+        }
+    }
+
+    private HashSet<string> LoadLauncherEnabledLegacyModPaths()
+    {
+        var enabled = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        try
+        {
+            var configPath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "HorizonLoader",
+                "config.json");
+
+            if (!File.Exists(configPath))
             {
-                _logger?.LogInfo("HorizonLoader: skipping TLDLoader loader binary: " + path);
-                continue;
+                _logger?.LogInfo("HorizonLoader: launcher config.json not found for duplicate .disabled state repair: " + configPath);
+                return enabled;
             }
 
-            activeDlls.Add(path);
-            _logger?.LogInfo("HorizonLoader: active classic .dll candidate: " + path);
+            using var stream = new FileStream(
+                configPath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
+
+            var serializer = new DataContractJsonSerializer(typeof(LegacyLauncherConfigSnapshot));
+            if (serializer.ReadObject(stream) is not LegacyLauncherConfigSnapshot config ||
+                config.InstalledModsMeta is null)
+            {
+                return enabled;
+            }
+
+            foreach (var entry in config.InstalledModsMeta)
+            {
+                var meta = entry.Value;
+                if (meta is null || !meta.IsEnabled || string.IsNullOrWhiteSpace(meta.InstallPath))
+                    continue;
+
+                enabled.Add(Path.GetFullPath(RemoveTrailingDisabledSuffixes(meta.InstallPath)));
+
+                var key = entry.Key ?? string.Empty;
+                if (key.StartsWith("local:", StringComparison.OrdinalIgnoreCase))
+                {
+                    var localPath = key.Substring("local:".Length).Trim();
+                    if (!string.IsNullOrWhiteSpace(localPath))
+                        enabled.Add(Path.GetFullPath(RemoveTrailingDisabledSuffixes(localPath)));
+                }
+            }
+
+            _logger?.LogInfo(
+                "HorizonLoader: loaded " +
+                enabled.Count.ToString(CultureInfo.InvariantCulture) +
+                " config-enabled legacy mod path(s) for duplicate .disabled repair.");
+        }
+        catch (Exception ex)
+        {
+            var realEx = UnwrapLegacyException(ex);
+            _logger?.LogError(
+                "HorizonLoader: failed to read launcher config.json for duplicate .disabled repair.\n" +
+                realEx.ToString());
         }
 
-        return activeDlls.ToArray();
+        return enabled;
+    }
+
+    private static int CountTrailingDisabledSuffixes(string value)
+    {
+        var count = 0;
+        var current = value ?? string.Empty;
+        while (current.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase))
+        {
+            count++;
+            current = current[..^".disabled".Length];
+        }
+
+        return count;
+    }
+
+    private static string RemoveTrailingDisabledSuffixes(string value)
+    {
+        var result = value ?? string.Empty;
+        while (result.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase))
+            result = result[..^".disabled".Length];
+
+        return result;
+    }
+
+    [DataContract]
+    private sealed class LegacyLauncherConfigSnapshot
+    {
+        [DataMember(Name = "InstalledModsMeta")]
+        public Dictionary<string, LegacyLauncherModMetaSnapshot>? InstalledModsMeta { get; set; }
+    }
+
+    [DataContract]
+    private sealed class LegacyLauncherModMetaSnapshot
+    {
+        [DataMember(Name = "InstallPath")]
+        public string? InstallPath { get; set; }
+
+        [DataMember(Name = "IsEnabled")]
+        public bool IsEnabled { get; set; }
     }
 
     private IEnumerator LoadEmbeddedLegacyAssembliesCore(string[] dllPaths)
