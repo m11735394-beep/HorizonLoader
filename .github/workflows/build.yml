@@ -3,6 +3,7 @@ name: Build HorizonLoader
 # Final audited-main build trigger: mirror sync is complete.
 # Final HorizonCore catalog verification trigger
 # BepInEx 5 preloader reference is prepared from the bundled backend archive before restore.
+# Rebuild trigger for M-ultiTool config reflection/Harmony path diagnostics.
 
 on:
   push:
