@@ -2910,11 +2910,12 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
     private static string NormalizeLegacyModFolderKey(string? value)
     {
-        if (string.IsNullOrWhiteSpace(value))
+        var normalizedValue = value ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(normalizedValue))
             return string.Empty;
 
-        var builder = new StringBuilder(value.Length);
-        foreach (var character in value)
+        var builder = new StringBuilder(normalizedValue.Length);
+        foreach (var character in normalizedValue)
             if (char.IsLetterOrDigit(character))
                 builder.Append(char.ToLowerInvariant(character));
 
@@ -3106,13 +3107,14 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 ? modType.Assembly.GetName().Name ?? modType.Name
                 : Path.GetFileNameWithoutExtension(dllPath);
 
-        if (string.IsNullOrWhiteSpace(dllPath))
-            dllPath = Path.Combine(LegacyModsRoot, id + ".dll");
+        var resolvedDllPath = string.IsNullOrWhiteSpace(dllPath)
+            ? Path.Combine(LegacyModsRoot, id + ".dll")
+            : dllPath!;
 
         return PrepareLegacyModConfigPaths(
             modType,
             modInstance,
-            dllPath,
+            resolvedDllPath,
             id!,
             modType.Assembly.GetName().Name);
     }
