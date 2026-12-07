@@ -397,7 +397,19 @@ public partial class MainWindow : Window
             info.Children.Add(new TextBlock { Text = $"{release.DisplayVersion}  •  {release.DisplayCompatibility}", Foreground = Brushes.White, FontSize = 11, FontWeight = FontWeights.SemiBold });
             info.Children.Add(new TextBlock { Text = $"{release.DisplayDate}  •  {release.FileSizeText}  •  {release.InstallMode}", Foreground = new SolidColorBrush(Color.FromRgb(145, 157, 177)), FontSize = 9, Margin = new Thickness(0, 3, 0, 0) });
             grid.Children.Add(info);
-            var button = new Button { Content = "Встановити цю версію", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(10, 0, 0, 0), Tag = mod, DataContext = release, IsEnabled = !string.IsNullOrWhiteSpace(release.DownloadUrl) };
+            var button = new Button
+            {
+                Content = "Встановити цю версію",
+                Padding = new Thickness(10, 6, 10, 6),
+                Margin = new Thickness(12, 0, 0, 0),
+                MinHeight = 34,
+                VerticalAlignment = VerticalAlignment.Center,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                Tag = mod,
+                DataContext = release,
+                IsEnabled = !string.IsNullOrWhiteSpace(release.DownloadUrl)
+            };
             button.Click += ModReleaseInstall_Click;
             Grid.SetColumn(button, 1);
             grid.Children.Add(button);
@@ -475,8 +487,39 @@ public partial class MainWindow : Window
     private void LightboxZoomIn_Click(object sender, RoutedEventArgs e) => SetLightboxZoom(_lightboxZoom + 0.25);
     private void LightboxZoomOut_Click(object sender, RoutedEventArgs e) => SetLightboxZoom(_lightboxZoom - 0.25);
     private void LightboxZoomReset_Click(object sender, RoutedEventArgs e) => ResetLightbox();
-    private void LightboxClose_Click(object sender, RoutedEventArgs e) => ModDetailsLightbox.Visibility = Visibility.Collapsed;
-    private void Lightbox_BackgroundMouseLeftButtonDown(object sender, MouseButtonEventArgs e) { if (ReferenceEquals(e.OriginalSource, ModDetailsLightbox)) ModDetailsLightbox.Visibility = Visibility.Collapsed; }
+
+    private void CloseLightbox()
+    {
+        ModDetailsLightbox.Visibility = Visibility.Collapsed;
+        ResetLightbox();
+    }
+
+    private void LightboxClose_Click(object sender, RoutedEventArgs e) => CloseLightbox();
+
+    private void Lightbox_BackgroundMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (ReferenceEquals(e.OriginalSource, ModDetailsLightbox))
+            CloseLightbox();
+    }
+
+    private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape)
+            return;
+
+        if (ModDetailsLightbox.Visibility == Visibility.Visible)
+        {
+            CloseLightbox();
+            e.Handled = true;
+            return;
+        }
+
+        if (ModDetailsOverlay.Visibility == Visibility.Visible)
+        {
+            CloseModDetails();
+            e.Handled = true;
+        }
+    }
     private void LightboxImage_MouseWheel(object sender, MouseWheelEventArgs e) { SetLightboxZoom(_lightboxZoom + (e.Delta > 0 ? 0.2 : -0.2)); e.Handled = true; }
     private void LightboxImage_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) { _lightboxDragging = true; _lightboxLastPoint = e.GetPosition(this); LightboxImage.CaptureMouse(); }
     private void LightboxImage_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) { _lightboxDragging = false; LightboxImage.ReleaseMouseCapture(); }
