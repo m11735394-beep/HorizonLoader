@@ -1473,9 +1473,17 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         if (string.IsNullOrWhiteSpace(id))
             id = GetLegacyModMetadataValue(modType, "ID", "Id", "Guid", "GUID", "Identifier");
         if (string.IsNullOrWhiteSpace(id))
-            id = assemblyName.Name ?? fileId;
+            id = fileId;
+        if (string.IsNullOrWhiteSpace(id))
+            id = assemblyName.Name ?? modType.Name;
 
         var modsRoot = GetLegacyTldModsDirectory();
+        var modSettingsFolder = PrepareLegacyModConfigPaths(
+            modType,
+            instance,
+            dllPath,
+            id!,
+            assemblyName.Name);
         var assetsFolder = Path.Combine(modsRoot, "Assets", SanitizeLegacyAssetFolderName(id!));
         var configFolder = Path.Combine(modsRoot, "Config");
         Directory.CreateDirectory(assetsFolder);
@@ -1538,8 +1546,374 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         foreach (var memberName in new[] { "ConfigFolder", "ConfigPath", "configFolder", "configPath" })
             TrySetStringMember(modType, instance, memberName, configFolder);
 
-        EnsureLegacyMemberInitialized(modType, instance, "Settings", configFolder);
+        foreach (var memberName in new[]
+        {
+            "ModSettingsFolder", "SettingsFolder", "SettingsPath",
+            "modSettingsFolder", "settingsFolder", "settingsPath"
+        })
+            TrySetStringMember(modType, instance, memberName, modSettingsFolder);
+
+        EnsureLegacyMemberInitialized(modType, instance, "Settings", modSettingsFolder);
         EnsureLegacyMemberInitialized(modType, instance, "Config", configFolder);
+    }
+
+    private string PrepareLegacyModConfigPaths(
+        Type modType,
+        object instance,
+        string dllPath,
+        string modId,
+        string? assemblySimpleName)
+    {
+        var modsRoot = GetLegacyTldModsDirectory();
+        var configRoot = Path.Combine(modsRoot, "Config");
+        var settingsRoot = Path.Combine(configRoot, "Mod Settings");
+        Directory.CreateDirectory(modsRoot);
+        Directory.CreateDirectory(configRoot);
+        Directory.CreateDirectory(settingsRoot);
+
+        var modFolder = Path.GetDirectoryName(dllPath) ?? modsRoot;
+        var fileId = Path.GetFileNameWithoutExtension(dllPath);
+        var idCandidates = new[]
+        {
+            modId,
+            fileId,
+            assemblySimpleName ?? string.Empty,
+            Path.GetFileName(modFolder)
+        }
+        .Where(value => !string.IsNullOrWhiteSpace(value))
+        .Select(value => value.Trim())
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToArray();
+
+        var folderName = ResolveLegacyModSettingsFolderName(settingsRoot, idCandidates);
+        var destination = Path.Combine(settingsRoot, SanitizeLegacyAssetFolderName(folderName));
+        Directory.CreateDirectory(destination);
+
+        var source = FindLegacyModConfigDefaultsFolder(modFolder, settingsRoot, idCandidates, folderName);
+        var copied = source is null
+            ? 0
+            : CopyLegacyConfigDefaults(source, destination);
+
+        _logger?.LogInfo(
+            "HorizonLoader: legacy per-mod config path prepared: mod=" +
+            (modType.FullName ?? modType.Name) +
+            "; ID=" + modId +
+            "; DLL=" + dllPath +
+            "; settings=" + destination +
+            "; sourceDefaults=" + (source ?? "not found") +
+            "; copiedDefaults=" + copied.ToString(CultureInfo.InvariantCulture) + ".");
+
+        return destination;
+    }
+
+    private static string ResolveLegacyModSettingsFolderName(
+        string settingsRoot,
+        IEnumerable<string> idCandidates)
+    {
+        var candidates = idCandidates
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .ToArray();
+
+        if (Directory.Exists(settingsRoot))
+        {
+            var existing = Directory.GetDirectories(settingsRoot)
+                .Select(path => new
+                {
+                    Path = path,
+                    Name = Path.GetFileName(path)
+                })
+                .ToArray();
+
+            foreach (var candidate in candidates)
+            {
+                var exact = existing.FirstOrDefault(item =>
+                    string.Equals(item.Name, candidate, StringComparison.OrdinalIgnoreCase));
+                if (exact is not null)
+                    return exact.Name;
+            }
+
+            foreach (var candidate in candidates)
+            {
+                var normalized = NormalizeLegacyModFolderKey(candidate);
+                if (normalized.Length == 0)
+                    continue;
+
+                var match = existing.FirstOrDefault(item =>
+                    string.Equals(
+                        NormalizeLegacyModFolderKey(item.Name),
+                        normalized,
+                        StringComparison.OrdinalIgnoreCase));
+                if (match is not null)
+                    return match.Name;
+            }
+        }
+
+        return candidates.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)) ?? "UnknownMod";
+    }
+
+    private static string NormalizeLegacyModFolderKey(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return string.Empty;
+
+        var builder = new StringBuilder(value.Length);
+        foreach (var character in value)
+        {
+            if (char.IsLetterOrDigit(character))
+                builder.Append(char.ToLowerInvariant(character));
+        }
+
+        return builder.ToString();
+    }
+
+    private static string? FindLegacyModConfigDefaultsFolder(
+        string modFolder,
+        string settingsRoot,
+        IEnumerable<string> idCandidates,
+        string resolvedFolderName)
+    {
+        var names = idCandidates
+            .Concat(new[] { resolvedFolderName })
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Select(NormalizeLegacyModFolderKey)
+            .Where(value => value.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        var searchRoots = new[]
+        {
+            Path.Combine(modFolder, "Config", "Mod Settings"),
+            Path.Combine(modFolder, "config", "Mod Settings"),
+            Path.Combine(modFolder, "Config"),
+            Path.Combine(modFolder, "config")
+        };
+
+        foreach (var root in searchRoots.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!Directory.Exists(root))
+                continue;
+
+            var rootName = NormalizeLegacyModFolderKey(Path.GetFileName(root));
+            if (rootName == NormalizeLegacyModFolderKey(resolvedFolderName) &&
+                !string.Equals(Path.GetFullPath(root), Path.GetFullPath(settingsRoot),
+                    StringComparison.OrdinalIgnoreCase) &&
+                DirectoryContainsLegacyConfigDefaults(root))
+                return root;
+
+            foreach (var child in Directory.GetDirectories(root, "*", SearchOption.TopDirectoryOnly))
+            {
+                var childName = NormalizeLegacyModFolderKey(Path.GetFileName(child));
+                if (names.Contains(childName, StringComparer.OrdinalIgnoreCase) &&
+                    !string.Equals(Path.GetFullPath(child), Path.GetFullPath(settingsRoot),
+                        StringComparison.OrdinalIgnoreCase) &&
+                    DirectoryContainsLegacyConfigDefaults(child))
+                    return child;
+            }
+
+            if (DirectoryContainsLegacyConfigDefaults(root) &&
+                rootName != "config" &&
+                rootName != "modsettings")
+                return root;
+        }
+
+        // Some packages nest Config/Mod Settings deeper than the DLL directory.
+        // Only inspect folders named "Mod Settings" and their immediate children.
+        try
+        {
+            foreach (var directory in Directory.GetDirectories(
+                modFolder,
+                "Mod Settings",
+                SearchOption.AllDirectories))
+            {
+                if (string.Equals(
+                    Path.GetFullPath(directory),
+                    Path.GetFullPath(settingsRoot),
+                    StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                foreach (var child in Directory.GetDirectories(directory))
+                {
+                    if (names.Contains(
+                        NormalizeLegacyModFolderKey(Path.GetFileName(child)),
+                        StringComparer.OrdinalIgnoreCase) &&
+                        DirectoryContainsLegacyConfigDefaults(child))
+                        return child;
+                }
+            }
+        }
+        catch
+        {
+            // An optional nested defaults folder may be inaccessible.
+        }
+
+        return null;
+    }
+
+    private static bool DirectoryContainsLegacyConfigDefaults(string directory)
+    {
+        try
+        {
+            return File.Exists(Path.Combine(directory, "Config.json")) ||
+                   File.Exists(Path.Combine(directory, "config.json")) ||
+                   Directory.Exists(Path.Combine(directory, "Translations"));
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private int CopyLegacyConfigDefaults(string sourceRoot, string destinationRoot)
+    {
+        var copied = 0;
+        try
+        {
+            Directory.CreateDirectory(destinationRoot);
+            foreach (var sourceFile in Directory.GetFiles(
+                sourceRoot,
+                "*",
+                SearchOption.AllDirectories))
+            {
+                var relative = sourceFile.Substring(
+                    sourceRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Length)
+                    .TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                if (string.IsNullOrWhiteSpace(relative))
+                    continue;
+
+                var destinationFile = Path.Combine(destinationRoot, relative);
+                if (File.Exists(destinationFile))
+                    continue;
+
+                var destinationDirectory = Path.GetDirectoryName(destinationFile);
+                if (!string.IsNullOrWhiteSpace(destinationDirectory))
+                    Directory.CreateDirectory(destinationDirectory);
+
+                File.Copy(sourceFile, destinationFile, false);
+                copied++;
+                _logger?.LogInfo(
+                    "HorizonLoader: copied legacy config default " +
+                    relative + " -> " + destinationFile);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(
+                "HorizonLoader: copying legacy config defaults failed from " +
+                sourceRoot + " to " + destinationRoot + ": " +
+                UnwrapLegacyException(ex));
+        }
+
+        return copied;
+    }
+
+    private string? FindLegacyDllPathForInstance(object modInstance)
+    {
+        var runtime = _embeddedLegacyMods.FirstOrDefault(entry =>
+            ReferenceEquals(entry.Instance, modInstance));
+        if (runtime is not null && !string.IsNullOrWhiteSpace(runtime.DllPath))
+            return runtime.DllPath;
+
+        try
+        {
+            var modFolder = GetMemberValue(modInstance.GetType(), modInstance, "ModFolder")?.ToString() ??
+                            GetMemberValue(modInstance.GetType(), modInstance, "ModPath")?.ToString();
+            var assemblyLocation = modInstance.GetType().Assembly.Location;
+            if (!string.IsNullOrWhiteSpace(assemblyLocation) && File.Exists(assemblyLocation))
+                return assemblyLocation;
+
+            if (!string.IsNullOrWhiteSpace(modFolder) && Directory.Exists(modFolder))
+            {
+                var candidate = Directory.GetFiles(modFolder, "*.dll", SearchOption.TopDirectoryOnly)
+                    .FirstOrDefault(path =>
+                        string.Equals(
+                            Path.GetFileNameWithoutExtension(path),
+                            modInstance.GetType().Assembly.GetName().Name,
+                            StringComparison.OrdinalIgnoreCase));
+                if (candidate is not null)
+                    return candidate;
+            }
+        }
+        catch
+        {
+        }
+
+        return null;
+    }
+
+    private string ResolveEmbeddedLegacyModConfigFolder(
+        object modInstance,
+        bool settingsFolder,
+        string? requestedIdentifier = null)
+    {
+        var modType = modInstance.GetType();
+        var dllPath = FindLegacyDllPathForInstance(modInstance) ??
+                      modType.Assembly.Location;
+        var id = GetMemberValue(modType, modInstance, "ID")?.ToString();
+        if (string.IsNullOrWhiteSpace(id))
+            id = requestedIdentifier;
+        if (string.IsNullOrWhiteSpace(id))
+            id = Path.GetFileNameWithoutExtension(dllPath);
+        if (string.IsNullOrWhiteSpace(id))
+            id = modType.Assembly.GetName().Name ?? modType.Name;
+
+        var resolved = PrepareLegacyModConfigPaths(
+            modType,
+            modInstance,
+            dllPath,
+            id!,
+            modType.Assembly.GetName().Name);
+
+        if (!settingsFolder)
+            return resolved;
+
+        return resolved;
+    }
+
+    private void SetEmbeddedLegacyModLoaderBasePaths()
+    {
+        var loaderType = _tldLoaderLoaderType;
+        if (loaderType is null)
+            return;
+
+        var modsRoot = GetLegacyTldModsDirectory();
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["ModsFolder"] = modsRoot,
+            ["ModsDirectory"] = modsRoot,
+            ["ModFolder"] = modsRoot,
+            ["AssetsFolder"] = Path.Combine(modsRoot, "Assets"),
+            ["AssetsDirectory"] = Path.Combine(modsRoot, "Assets"),
+            ["ConfigFolder"] = Path.Combine(modsRoot, "Config"),
+            ["ConfigDirectory"] = Path.Combine(modsRoot, "Config"),
+            ["SettingsFolder"] = Path.Combine(modsRoot, "Config", "Mod Settings"),
+            ["SettingsDirectory"] = Path.Combine(modsRoot, "Config", "Mod Settings"),
+            ["ModSettingsFolder"] = Path.Combine(modsRoot, "Config", "Mod Settings")
+        };
+
+        foreach (var value in values.Values.Distinct(StringComparer.OrdinalIgnoreCase))
+            Directory.CreateDirectory(value);
+
+        foreach (var pair in values)
+        {
+            if (GetMemberType(loaderType, pair.Key) != typeof(string))
+                continue;
+
+            TrySetMember(loaderType, null, pair.Key, pair.Value);
+            if (_tldLoaderLoaderInstance is not null)
+                TrySetMember(loaderType, _tldLoaderLoaderInstance, pair.Key, pair.Value);
+        }
+
+        foreach (var pair in values)
+        {
+            var staticValue = GetMemberValue(loaderType, null, pair.Key)?.ToString();
+            var instanceValue = GetMemberValue(loaderType, _tldLoaderLoaderInstance, pair.Key)?.ToString();
+            _logger?.LogInfo(
+                "HorizonLoader: TLDLoader.ModLoader." + pair.Key +
+                ": static=" + (staticValue ?? "not exposed") +
+                " (exists=" + (!string.IsNullOrWhiteSpace(staticValue) && Directory.Exists(staticValue)) + ")" +
+                "; instance=" + (instanceValue ?? "not exposed") +
+                " (exists=" + (!string.IsNullOrWhiteSpace(instanceValue) && Directory.Exists(instanceValue)) + ").");
+        }
     }
 
     private string ResolveLegacyModAssetsFolder(Type modType, object instance, string modId)
@@ -2097,6 +2471,20 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 TrySetStringMember(loaderType, loaderInstance, memberName, configRoot);
         }
 
+        var settingsRoot = Path.Combine(configRoot, "Mod Settings");
+        Directory.CreateDirectory(settingsRoot);
+        foreach (var memberName in new[]
+        {
+            "SettingsFolder", "SettingsDirectory", "ModSettingsFolder",
+            "settingsFolder", "settingsDirectory", "modSettingsFolder"
+        })
+        {
+            if (GetMemberType(loaderType, memberName) == typeof(string))
+                TrySetMember(loaderType, null, memberName, settingsRoot);
+            if (loaderInstance is not null)
+                TrySetStringMember(loaderType, loaderInstance, memberName, settingsRoot);
+        }
+
         foreach (var collectionName in new[] { "Mods", "LoadedMods" })
         {
             EnsureLegacyCollectionMember(loaderType, null, collectionName);
@@ -2140,6 +2528,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         }
 
         InitializeTldLoaderStaticFields(loaderType, modsRoot, loaderInstance, skin);
+        SetEmbeddedLegacyModLoaderBasePaths();
 
         if (!modsFolderSet && loaderInstance is null)
             _logger?.LogWarning("HorizonLoader: TLDLoader.ModLoader.ModsFolder will be filled on its created loader instance.");
@@ -2520,8 +2909,48 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             var postfix = GetType().GetMethod(
                 nameof(EmbeddedSaveLoadPostfix),
                 BindingFlags.Static | BindingFlags.NonPublic);
-            if (_tldLoaderHarmony is null || prefix is null || postfix is null)
+            var configFolderPostfix = GetType().GetMethod(
+                nameof(EmbeddedModConfigFolderPostfix),
+                BindingFlags.Static | BindingFlags.NonPublic);
+            if (_tldLoaderHarmony is null || prefix is null || postfix is null ||
+                configFolderPostfix is null)
                 return;
+
+            var configFolderPatchCount = 0;
+            foreach (var type in GetLoadableTypesForLegacyAssembly(loaderAssembly)
+                .Where(type =>
+                    type.Name.Equals("ModLoader", StringComparison.OrdinalIgnoreCase) ||
+                    (type.FullName ?? string.Empty).EndsWith(".ModLoader", StringComparison.OrdinalIgnoreCase)))
+            {
+                foreach (var method in type.GetMethods(
+                    BindingFlags.Public | BindingFlags.NonPublic |
+                    BindingFlags.Static | BindingFlags.Instance))
+                {
+                    if (method.ReturnType != typeof(string) ||
+                        (method.Name != "GetModConfigFolder" &&
+                         method.Name != "GetModSettingsFolder"))
+                        continue;
+
+                    ApplyEmbeddedHarmonyPatch(
+                        harmonyType,
+                        harmonyMethodType,
+                        method,
+                        null,
+                        configFolderPostfix);
+                    configFolderPatchCount++;
+
+                    _logger?.LogInfo(
+                        "HorizonLoader: Harmony config-folder postfix installed for " +
+                        method.DeclaringType?.FullName + "." + method.Name +
+                        "(" + string.Join(", ", method.GetParameters()
+                            .Select(parameter => parameter.ParameterType.FullName ?? parameter.ParameterType.Name)) +
+                        ") -> string.");
+                }
+            }
+
+            _logger?.LogInfo(
+                "HorizonLoader: TLDLoader GetModConfigFolder/GetModSettingsFolder overloads patched=" +
+                configFolderPatchCount.ToString(CultureInfo.InvariantCulture) + ".");
 
             foreach (var type in GetLoadableTypesForLegacyAssembly(loaderAssembly)
                 .Where(type => type.Name.Equals("LoadAssets", StringComparison.OrdinalIgnoreCase)))
@@ -2608,6 +3037,64 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 "HorizonLoader: TLDLoader Harmony patch skipped for " +
                 original.DeclaringType?.FullName + "." + original.Name + ": " +
                 UnwrapLegacyException(ex).Message);
+        }
+    }
+
+    private static void EmbeddedModConfigFolderPostfix(
+        MethodBase __originalMethod,
+        object[] __args,
+        ref string __result)
+    {
+        try
+        {
+            var overlay = _activeLegacyOverlay;
+            if (overlay is null)
+                return;
+
+            var isSettingsFolder = __originalMethod.Name.IndexOf(
+                "Settings",
+                StringComparison.OrdinalIgnoreCase) >= 0;
+            var mod = (__args ?? Array.Empty<object>())
+                .FirstOrDefault(argument =>
+                    argument is not null && IsLegacyTldModType(argument.GetType()));
+
+            string? requestedIdentifier = null;
+            if (mod is null)
+                requestedIdentifier = (__args ?? Array.Empty<object>())
+                    .OfType<string>()
+                    .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
+
+            if (mod is null)
+            {
+                if (string.IsNullOrWhiteSpace(requestedIdentifier))
+                    return;
+
+                var root = Path.Combine(
+                    GetLegacyTldModsDirectory(),
+                    "Config",
+                    "Mod Settings");
+                Directory.CreateDirectory(root);
+                var folderName = ResolveLegacyModSettingsFolderName(
+                    root,
+                    new[] { requestedIdentifier! });
+                __result = Path.Combine(
+                    root,
+                    SanitizeLegacyAssetFolderName(folderName));
+                Directory.CreateDirectory(__result);
+                return;
+            }
+
+            __result = overlay.ResolveEmbeddedLegacyModConfigFolder(
+                mod,
+                isSettingsFolder,
+                requestedIdentifier);
+        }
+        catch (Exception ex)
+        {
+            _activeLegacyOverlay?._logger?.LogError(
+                "HorizonLoader: TLDLoader." + __originalMethod.Name +
+                " config-folder postfix failed.\n" +
+                UnwrapLegacyException(ex));
         }
     }
 
@@ -3812,6 +4299,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
                     var runtime = new LegacyTldModRuntime(
                         Path.GetFileNameWithoutExtension(dllPath),
+                        fullPath,
                         type.FullName ?? type.Name,
                         instance,
                         CreateLegacyActions(
@@ -4086,6 +4574,27 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         }
     }
 
+    private void EnsureEmbeddedLegacyModConfigReady(LegacyTldModRuntime mod)
+    {
+        try
+        {
+            PrepareLegacyModConfigPaths(
+                mod.Instance.GetType(),
+                mod.Instance,
+                mod.DllPath,
+                GetMemberValue(mod.Instance.GetType(), mod.Instance, "ID")?.ToString() ??
+                    Path.GetFileNameWithoutExtension(mod.DllPath),
+                mod.Instance.GetType().Assembly.GetName().Name);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogError(
+                "HorizonLoader: config folder preparation failed for " +
+                mod.TypeName + " from " + mod.DllPath + ".\n" +
+                UnwrapLegacyException(ex));
+        }
+    }
+
     private void DispatchEmbeddedLegacyDatabaseLoadCallbacks()
     {
         var pending = _embeddedLegacyMods
@@ -4107,6 +4616,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
         foreach (var mod in pending)
         {
+            EnsureEmbeddedLegacyModConfigReady(mod);
+
             // A database callback is a one-shot lifecycle stage. Do not retry a
             // partially executed callback every frame after a mod exception.
             mod.DatabaseLoadInvoked = true;
@@ -4461,6 +4972,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         for (var i = 0; i < total; i++)
         {
             var mod = readyMods[i];
+            EnsureEmbeddedLegacyModConfigReady(mod);
             if (isMenu)
             {
                 _logger?.LogInfo(
@@ -7835,6 +8347,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     private sealed class LegacyTldModRuntime
     {
         public string AssemblyName { get; }
+        public string DllPath { get; }
         public string TypeName { get; }
         public object Instance { get; }
         public Action[] DbLoadActions { get; }
@@ -7854,6 +8367,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
         public LegacyTldModRuntime(
             string assemblyName,
+            string dllPath,
             string typeName,
             object instance,
             Action[] dbLoadActions,
@@ -7870,6 +8384,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             Action<int>[] onLevelWasLoadedActions)
         {
             AssemblyName = assemblyName;
+            DllPath = dllPath;
             TypeName = typeName;
             Instance = instance;
             DbLoadActions = dbLoadActions;
