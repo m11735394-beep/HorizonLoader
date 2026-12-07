@@ -26,7 +26,8 @@ namespace HorizonInGameMenu;
 public sealed class Plugin : BaseUnityPlugin
 {
     public static bool IsEmbeddedLegacyRuntimeClaimed =>
-        _activeLegacyOverlay?._embeddedLegacyRuntimeOwnerClaimed == true;
+        HorizonOverlayBehaviour.IsEmbeddedLegacyRuntimeClaimed;
+
 
     private void Awake()
     {
@@ -81,6 +82,9 @@ public sealed class Plugin : BaseUnityPlugin
 
 public sealed class HorizonOverlayBehaviour : MonoBehaviour
 {
+    public static bool IsEmbeddedLegacyRuntimeClaimed =>
+        _activeLegacyOverlay?._embeddedLegacyRuntimeOwnerClaimed == true;
+
     private const int WindowId = 73194;
     private const float WindowTextureWidth = 760f;
     private const float WindowTextureHeight = 520f;
