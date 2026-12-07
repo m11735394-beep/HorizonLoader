@@ -1938,24 +1938,85 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         object? modInstance = null)
     {
         var configFile = Path.Combine(configDirectory, "Config.json");
-        var pathMembers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["ConfigPath"] = configFile,
-            ["ConfigFile"] = configFile,
-            ["ConfigFilePath"] = configFile,
-            ["ConfigDirectory"] = configDirectory,
-            ["ConfigFolder"] = configDirectory,
-            ["SettingsDirectory"] = configDirectory,
-            ["SettingsFolder"] = configDirectory
-        };
+        var types = GetLoadableTypesForLegacyAssembly(multiToolAssembly);
+        var discoveredInstances = new List<object>();
 
-        foreach (var type in GetLoadableTypesForLegacyAssembly(multiToolAssembly))
+        // Resolve static singleton references from every type first. A ConfigManager
+        // instance is often held by a separate bootstrap/module class.
+        foreach (var ownerType in types)
+        {
+            const BindingFlags flags =
+                BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic |
+                BindingFlags.FlattenHierarchy;
+
+            foreach (var field in ownerType.GetFields(flags))
+            {
+                var normalized = NormalizeLegacyFieldName(field.Name);
+                if (!normalized.Contains("instance") &&
+                    !normalized.Contains("current") &&
+                    !normalized.Contains("manager") &&
+                    !normalized.Contains("config") &&
+                    !normalized.Contains("settings"))
+                    continue;
+
+                try
+                {
+                    var value = field.GetValue(null);
+                    if (value is not null && multiToolAssembly == value.GetType().Assembly)
+                        discoveredInstances.Add(value);
+                }
+                catch (Exception ex)
+                {
+                    _logger?.LogDebug(
+                        "HorizonLoader: M-ultiTool singleton field read skipped for " +
+                        ownerType.FullName + "." + field.Name + ": " +
+                        UnwrapLegacyException(ex).Message);
+                }
+            }
+
+            foreach (var property in ownerType.GetProperties(flags))
+            {
+                var getter = property.GetGetMethod(true);
+                if (getter is null || !getter.IsStatic || getter.GetParameters().Length != 0)
+                    continue;
+
+                var normalized = NormalizeLegacyFieldName(property.Name);
+                if (!normalized.Contains("instance") &&
+                    !normalized.Contains("current") &&
+                    !normalized.Contains("manager") &&
+                    !normalized.Contains("config") &&
+                    !normalized.Contains("settings"))
+                    continue;
+
+                try
+                {
+                    var value = getter.Invoke(null, null);
+                    if (value is not null && multiToolAssembly == value.GetType().Assembly)
+                        discoveredInstances.Add(value);
+                }
+                catch (Exception ex)
+                {
+                    _logger?.LogDebug(
+                        "HorizonLoader: M-ultiTool singleton property read skipped for " +
+                        ownerType.FullName + "." + property.Name + ": " +
+                        UnwrapLegacyException(ex).Message);
+                }
+            }
+        }
+
+        foreach (var type in types)
         {
             var targets = new List<object?> { null };
             if (modInstance is not null && type.IsInstanceOfType(modInstance))
                 targets.Add(modInstance);
 
-            foreach (var singletonName in new[] { "Instance", "Current", "CurrentInstance", "Manager", "ConfigManager" })
+            targets.AddRange(discoveredInstances.Where(type.IsInstanceOfType));
+
+            foreach (var singletonName in new[]
+            {
+                "Instance", "Current", "CurrentInstance", "Manager",
+                "ConfigManager", "SettingsManager", "Configuration"
+            })
             {
                 var singleton = GetMemberValue(type, null, singletonName);
                 if (singleton is not null && type.IsInstanceOfType(singleton))
@@ -1964,20 +2025,118 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
             foreach (var target in targets.Distinct())
             {
-                foreach (var member in pathMembers)
+                const BindingFlags flags =
+                    BindingFlags.Instance | BindingFlags.Static |
+                    BindingFlags.Public | BindingFlags.NonPublic |
+                    BindingFlags.DeclaredOnly;
+
+                foreach (var field in type.GetFields(flags))
                 {
-                    if (GetMemberType(type, member.Key) != typeof(string))
+                    if (field.FieldType != typeof(string) ||
+                        !IsMultiToolConfigPathMember(field.Name, type))
                         continue;
 
-                    if (TrySetMember(type, target, member.Key, member.Value))
+                    var fieldTarget = field.IsStatic ? null : target;
+                    if (!field.IsStatic && fieldTarget is null)
+                        continue;
+
+                    var value = GetMultiToolConfigPathMemberValue(field.Name, type, configDirectory, configFile);
+                    if (value is null)
+                        continue;
+
+                    try
+                    {
+                        if (field.IsInitOnly)
+                            continue;
+
+                        field.SetValue(fieldTarget, value);
+                        _logger?.LogInfo(
+                            "HorizonLoader: M-ultiTool config field seeded: " +
+                            type.FullName + "." + field.Name + " -> " + value);
+                    }
+                    catch (Exception ex)
                     {
                         _logger?.LogDebug(
-                            "HorizonLoader: seeded M-ultiTool config member " +
-                            type.FullName + "." + member.Key + " -> " + member.Value);
+                            "HorizonLoader: M-ultiTool config field seed skipped for " +
+                            type.FullName + "." + field.Name + ": " +
+                            UnwrapLegacyException(ex).Message);
+                    }
+                }
+
+                foreach (var property in type.GetProperties(flags))
+                {
+                    if (property.PropertyType != typeof(string) ||
+                        !IsMultiToolConfigPathMember(property.Name, type))
+                        continue;
+
+                    var setter = property.GetSetMethod(true);
+                    var getter = property.GetGetMethod(true);
+                    var isStatic = setter?.IsStatic ?? getter?.IsStatic ?? false;
+                    var propertyTarget = isStatic ? null : target;
+                    if (!isStatic && propertyTarget is null)
+                        continue;
+
+                    var value = GetMultiToolConfigPathMemberValue(
+                        property.Name,
+                        type,
+                        configDirectory,
+                        configFile);
+                    if (value is null)
+                        continue;
+
+                    if (TrySetMember(type, propertyTarget, property.Name, value))
+                    {
+                        _logger?.LogInfo(
+                            "HorizonLoader: M-ultiTool config property seeded: " +
+                            type.FullName + "." + property.Name + " -> " + value);
                     }
                 }
             }
         }
+    }
+
+    private static bool IsMultiToolConfigPathMember(string memberName, Type declaringType)
+    {
+        var normalized = NormalizeLegacyFieldName(memberName);
+        var typeName = NormalizeLegacyFieldName(declaringType.FullName ?? declaringType.Name);
+        var hasConfigContext =
+            normalized.IndexOf("config", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            normalized.IndexOf("settings", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            typeName.IndexOf("config", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            typeName.IndexOf("settings", StringComparison.OrdinalIgnoreCase) >= 0;
+        var hasPathShape =
+            normalized.IndexOf("path", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            normalized.IndexOf("folder", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            normalized.IndexOf("directory", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            normalized.IndexOf("file", StringComparison.OrdinalIgnoreCase) >= 0;
+        return hasConfigContext && hasPathShape;
+    }
+
+    private static string? GetMultiToolConfigPathMemberValue(
+        string memberName,
+        Type declaringType,
+        string configDirectory,
+        string configFile)
+    {
+        var normalized = NormalizeLegacyFieldName(memberName);
+        if (normalized.IndexOf("folder", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            normalized.IndexOf("directory", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            (normalized.IndexOf("settings", StringComparison.OrdinalIgnoreCase) >= 0 &&
+             normalized.IndexOf("config", StringComparison.OrdinalIgnoreCase) < 0 &&
+             normalized.IndexOf("file", StringComparison.OrdinalIgnoreCase) < 0))
+            return configDirectory;
+
+        if (normalized.IndexOf("file", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            normalized.IndexOf("configpath", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            normalized.Equals("path", StringComparison.OrdinalIgnoreCase))
+            return configFile;
+
+        var typeName = NormalizeLegacyFieldName(declaringType.FullName ?? declaringType.Name);
+        if (normalized.IndexOf("path", StringComparison.OrdinalIgnoreCase) >= 0 &&
+            typeName.IndexOf("config", StringComparison.OrdinalIgnoreCase) >= 0)
+            return configFile;
+
+        return null;
     }
 
     private static string ResolveLegacyModSettingsFolderName(
@@ -3471,6 +3630,17 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         Assembly multiToolAssembly,
         string dllPath)
     {
+        var multiToolTypes = GetLoadableTypesForLegacyAssembly(multiToolAssembly);
+        LogMultiToolConfigurationMembers(multiToolTypes, dllPath);
+
+        var configDirectory = Path.Combine(
+            GetLegacyTldModsDirectory(),
+            "Config",
+            "Mod Settings",
+            "M-ultiTool");
+        EnsureMultiToolConfigMirrors(dllPath, null, null);
+        SeedMultiToolConfigurationPathMembers(multiToolAssembly, configDirectory);
+
         var harmonyType = AppDomain.CurrentDomain.GetAssemblies()
             .Select(assembly => assembly.GetType("HarmonyLib.Harmony", false))
             .FirstOrDefault(type => type is not null);
@@ -3506,7 +3676,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             var pathPatchCount = 0;
             var operationPatchCount = 0;
             var candidateCount = 0;
-            foreach (var type in GetLoadableTypesForLegacyAssembly(multiToolAssembly))
+            foreach (var type in multiToolTypes)
             {
                 MethodInfo[] methods;
                 try
@@ -3571,6 +3741,122 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         }
     }
 
+    private void LogMultiToolConfigurationMembers(
+        IEnumerable<Type> types,
+        string dllPath)
+    {
+        var loggedTypeCount = 0;
+        var loggedMethodCount = 0;
+        var loggedFieldCount = 0;
+        var loggedPropertyCount = 0;
+
+        _logger?.LogInfo(
+            "HorizonLoader: M-ultiTool reflection scan started for " + dllPath + ".");
+
+        foreach (var type in types)
+        {
+            const BindingFlags flags =
+                BindingFlags.Instance | BindingFlags.Static |
+                BindingFlags.Public | BindingFlags.NonPublic |
+                BindingFlags.DeclaredOnly;
+
+            FieldInfo[] fields;
+            PropertyInfo[] properties;
+            MethodInfo[] methods;
+            try
+            {
+                fields = type.GetFields(flags);
+                properties = type.GetProperties(flags);
+                methods = type.GetMethods(flags);
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning(
+                    "HorizonLoader: M-ultiTool reflection member enumeration failed for " +
+                    type.FullName + ": " + UnwrapLegacyException(ex).Message);
+                continue;
+            }
+
+            var normalizedTypeName = NormalizeLegacyFieldName(type.FullName ?? type.Name);
+            var typeLooksLikeConfiguration =
+                normalizedTypeName.IndexOf("config", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                normalizedTypeName.IndexOf("settings", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                normalizedTypeName.IndexOf("preference", StringComparison.OrdinalIgnoreCase) >= 0;
+
+            var hasConfigurationMembers =
+                fields.Any(field => IsMultiToolConfigDiagnosticName(field.Name)) ||
+                properties.Any(property => IsMultiToolConfigDiagnosticName(property.Name)) ||
+                methods.Any(method => IsMultiToolConfigDiagnosticName(method.Name));
+
+            if (!typeLooksLikeConfiguration && !hasConfigurationMembers)
+                continue;
+
+            loggedTypeCount++;
+            _logger?.LogInfo(
+                "HorizonLoader: [M-ultiTool REFLECTION] TYPE " +
+                (type.FullName ?? type.Name) + " (assembly=" +
+                (type.Assembly.GetName().Name ?? "unknown") + ").");
+
+            foreach (var field in fields)
+            {
+                loggedFieldCount++;
+                _logger?.LogInfo(
+                    "HorizonLoader: [M-ultiTool REFLECTION] FIELD " +
+                    (field.IsStatic ? "static " : "instance ") +
+                    (field.IsInitOnly ? "readonly " : string.Empty) +
+                    (field.FieldType.FullName ?? field.FieldType.Name) + " " +
+                    type.FullName + "." + field.Name + ".");
+            }
+
+            foreach (var property in properties)
+            {
+                loggedPropertyCount++;
+                var getter = property.GetGetMethod(true);
+                var setter = property.GetSetMethod(true);
+                _logger?.LogInfo(
+                    "HorizonLoader: [M-ultiTool REFLECTION] PROPERTY " +
+                    (property.PropertyType.FullName ?? property.PropertyType.Name) + " " +
+                    type.FullName + "." + property.Name +
+                    "; get=" + (getter is null ? "no" : (getter.IsStatic ? "static" : "instance")) +
+                    "; set=" + (setter is null ? "no" : (setter.IsStatic ? "static" : "instance")) +
+                    "; indexParameters=" + property.GetIndexParameters().Length.ToString(CultureInfo.InvariantCulture) +
+                    ".");
+            }
+
+            foreach (var method in methods)
+            {
+                loggedMethodCount++;
+                _logger?.LogInfo(
+                    "HorizonLoader: [M-ultiTool REFLECTION] METHOD " +
+                    (method.IsStatic ? "static " : "instance ") +
+                    (method.ReturnType.FullName ?? method.ReturnType.Name) + " " +
+                    type.FullName + "." + method.Name + "(" +
+                    string.Join(", ", method.GetParameters().Select(parameter =>
+                        parameter.ParameterType.FullName ?? parameter.ParameterType.Name)) +
+                    ")" + (method.IsSpecialName ? " [special-name]" : string.Empty) + ".");
+            }
+        }
+
+        _logger?.LogInfo(
+            "HorizonLoader: M-ultiTool reflection scan completed: configTypes=" +
+            loggedTypeCount.ToString(CultureInfo.InvariantCulture) +
+            "; methods=" + loggedMethodCount.ToString(CultureInfo.InvariantCulture) +
+            "; fields=" + loggedFieldCount.ToString(CultureInfo.InvariantCulture) +
+            "; properties=" + loggedPropertyCount.ToString(CultureInfo.InvariantCulture) +
+            ". Full member list is written to BepInEx LogOutput.log.");
+    }
+
+    private static bool IsMultiToolConfigDiagnosticName(string name)
+    {
+        var normalized = NormalizeLegacyFieldName(name);
+        return normalized.IndexOf("config", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               normalized.IndexOf("settings", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               normalized.IndexOf("preference", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               normalized.IndexOf("path", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               normalized.IndexOf("directory", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               normalized.IndexOf("folder", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
     private static bool IsMultiToolConfigPathGetter(MethodInfo method)
     {
         var normalized = NormalizeLegacyFieldName(method.Name);
@@ -3583,8 +3869,17 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         var hasPathShape =
             normalized.IndexOf("path", StringComparison.OrdinalIgnoreCase) >= 0 ||
             normalized.IndexOf("folder", StringComparison.OrdinalIgnoreCase) >= 0 ||
-            normalized.IndexOf("directory", StringComparison.OrdinalIgnoreCase) >= 0;
-        return hasConfigContext && hasPathShape && method.ReturnType == typeof(string);
+            normalized.IndexOf("directory", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            normalized.IndexOf("file", StringComparison.OrdinalIgnoreCase) >= 0;
+        var explicitConfigGetter =
+            normalized == "getconfig" ||
+            normalized == "getsettings" ||
+            normalized == "getconfiguration" ||
+            normalized == "getsettingspath" ||
+            normalized == "getconfigfile";
+        return hasConfigContext &&
+               (hasPathShape || explicitConfigGetter) &&
+               method.ReturnType == typeof(string);
     }
 
     private static bool IsMultiToolConfigOperationMethod(MethodInfo method)
@@ -3634,11 +3929,15 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 "M-ultiTool");
             var configFile = Path.Combine(configDirectory, "Config.json");
             var normalized = NormalizeLegacyFieldName(__originalMethod.Name);
+            var returnsDirectory =
+                normalized.IndexOf("folder", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                normalized.IndexOf("directory", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                normalized == "getsettings";
             var returnsFilePath =
-                normalized.IndexOf("file", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                (normalized.IndexOf("path", StringComparison.OrdinalIgnoreCase) >= 0 &&
-                 normalized.IndexOf("folder", StringComparison.OrdinalIgnoreCase) < 0 &&
-                 normalized.IndexOf("directory", StringComparison.OrdinalIgnoreCase) < 0);
+                !returnsDirectory &&
+                (normalized.IndexOf("file", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 normalized.IndexOf("path", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 normalized.IndexOf("config", StringComparison.OrdinalIgnoreCase) >= 0);
 
             __result = returnsFilePath ? configFile : configDirectory;
         }
@@ -3651,7 +3950,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         }
     }
 
-    private static void EmbeddedMultiToolConfigOperationPrefix(MethodBase __originalMethod)
+    private static void EmbeddedMultiToolConfigOperationPrefix(
+        MethodBase __originalMethod,
+        object __instance)
     {
         try
         {
@@ -3669,7 +3970,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 "Config",
                 "Mod Settings",
                 "M-ultiTool");
-            overlay.SeedMultiToolConfigurationPathMembers(assembly, configDirectory);
+            overlay.SeedMultiToolConfigurationPathMembers(assembly, configDirectory, __instance);
         }
         catch (Exception ex)
         {
