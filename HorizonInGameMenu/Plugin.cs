@@ -195,7 +195,6 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private bool _embeddedLegacyLoaderBootstrapComplete;
     private bool _embeddedLegacySubsystemsInitialized;
     private bool _tldLoaderBootstrapped;
-    private bool _tldLoaderModsWarningLogged;
     private bool _embeddedLegacyWorldStarted;
     private bool _legacyGameModeConfigured;
     private int _legacyStartupProbeFrame = -1;
@@ -1819,7 +1818,6 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
         if (staticMods is null && instanceMods is null)
         {
-            _tldLoaderModsWarningLogged = true;
             _logger?.LogWarning(
                 "HorizonLoader: TLDLoader.ModLoader.Mods is still null after reflection initialization; rebuilding it from the loaded classic mod instances.");
 
