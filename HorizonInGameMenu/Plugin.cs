@@ -5076,6 +5076,256 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         return client;
     }
 
+    private bool ShouldDriveEmbeddedLegacyCallbacks()
+    {
+        if (!_embeddedLegacyRuntimeOwnerClaimed || !_embeddedLegacyLoaderStarted)
+            return false;
+
+        var status = GetHorizonCoreLegacyRuntimeStatus();
+        return !string.Equals(status, "Succeeded", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void EnsureEmbeddedLegacyTldLoaderHostsActive()
+    {
+        try
+        {
+            if (_tldLoaderLoaderHost is not null && !_tldLoaderLoaderHost.activeSelf)
+            {
+                _tldLoaderLoaderHost.SetActive(true);
+                _logger?.LogInfo("HorizonLoader: reactivated TLDLoader host GameObject for legacy callbacks.");
+            }
+
+            if (_tldLoaderLoaderInstance is Behaviour loaderBehaviour &&
+                !loaderBehaviour.enabled)
+            {
+                loaderBehaviour.enabled = true;
+                _logger?.LogInfo("HorizonLoader: re-enabled TLDLoader ModLoader component for legacy callbacks.");
+            }
+
+            if (_tldLoaderSubsystemHost is not null && !_tldLoaderSubsystemHost.activeSelf)
+            {
+                _tldLoaderSubsystemHost.SetActive(true);
+                _logger?.LogInfo("HorizonLoader: reactivated TLDLoader Keybind/ModSettings/ModUI subsystem host.");
+            }
+
+            if (_tldLoaderLoaderType is not null &&
+                _legacySubsystemDiagnosticKeys.Add("loader-state"))
+            {
+                LogLegacyLoaderLifecycleDiagnostics();
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogError(
+                "HorizonLoader: failed to maintain TLDLoader callback hosts.\n" +
+                UnwrapLegacyException(ex));
+        }
+    }
+
+    private void PatchEmbeddedLegacyModLifecycleMethods(Type modType)
+    {
+        if (_tldLoaderHarmony is null)
+            return;
+
+        var harmonyType = AppDomain.CurrentDomain.GetAssemblies()
+            .Select(assembly => assembly.GetType("HarmonyLib.Harmony", false))
+            .FirstOrDefault(type => type is not null);
+        var harmonyMethodType = AppDomain.CurrentDomain.GetAssemblies()
+            .Select(assembly => assembly.GetType("HarmonyLib.HarmonyMethod", false))
+            .FirstOrDefault(type => type is not null);
+        var prefix = GetType().GetMethod(
+            nameof(EmbeddedLegacyModLifecyclePrefix),
+            BindingFlags.Static | BindingFlags.NonPublic);
+
+        if (harmonyType is null || harmonyMethodType is null || prefix is null)
+            return;
+
+        var patched = 0;
+        foreach (var methodName in new[]
+        {
+            "Update", "OnUpdate", "FixedUpdate", "LateUpdate", "OnGUI"
+        })
+        {
+            foreach (var method in GetLegacyModMethods(
+                modType,
+                methodName,
+                Type.EmptyTypes))
+            {
+                if (!_legacyLifecyclePatchMethods.Add(method))
+                    continue;
+
+                ApplyEmbeddedHarmonyPatch(
+                    harmonyType,
+                    harmonyMethodType,
+                    method,
+                    prefix,
+                    null);
+                patched++;
+            }
+        }
+
+        if (patched > 0)
+        {
+            _logger?.LogInfo(
+                "HorizonLoader: lifecycle ownership patch installed for " +
+                modType.FullName + ": " +
+                patched.ToString(CultureInfo.InvariantCulture) +
+                " recurring method(s). Native TLDLoader callback calls are suppressed; Horizon callback pump is the single owner.");
+        }
+    }
+
+    private static bool EmbeddedLegacyModLifecyclePrefix(
+        object __instance,
+        MethodBase __originalMethod)
+    {
+        var overlay = _activeLegacyOverlay;
+        if (overlay is null)
+            return true;
+
+        return overlay._legacyExplicitCallbackDepth > 0;
+    }
+
+    private void LogLegacyLoaderLifecycleDiagnostics()
+    {
+        try
+        {
+            if (_tldLoaderLoaderType is not null)
+            {
+                var loaderComponent = _tldLoaderLoaderInstance as Behaviour;
+                _logger?.LogInfo(
+                    "HorizonLoader: TLDLoader ModLoader lifecycle state: " +
+                    "type=" + _tldLoaderLoaderType.FullName +
+                    "; hostActive=" + (_tldLoaderLoaderHost?.activeSelf.ToString() ?? "null") +
+                    "; enabled=" + (loaderComponent?.enabled.ToString() ?? "n/a") + ".");
+
+                foreach (var methodName in new[] { "Update", "FixedUpdate", "LateUpdate", "OnGUI" })
+                {
+                    var method = _tldLoaderLoaderType.GetMethods(
+                            BindingFlags.Instance | BindingFlags.Static |
+                            BindingFlags.Public | BindingFlags.NonPublic)
+                        .FirstOrDefault(candidate =>
+                            string.Equals(candidate.Name, methodName, StringComparison.Ordinal) &&
+                            candidate.GetParameters().Length == 0);
+
+                    _logger?.LogInfo(
+                        "HorizonLoader: TLDLoader.ModLoader." + methodName +
+                        " declaration=" + (method?.DeclaringType?.FullName ?? "none") +
+                        "; virtual=" + (method?.IsVirtual.ToString() ?? "n/a") + ".");
+                }
+            }
+
+            var subsystemTypes = _tldLoaderAssembly?.GetTypes()
+                .Where(type =>
+                    type.Name.Equals("Keybind", StringComparison.OrdinalIgnoreCase) ||
+                    type.Name.Equals("ModSettings", StringComparison.OrdinalIgnoreCase) ||
+                    type.Name.Equals("ModUI", StringComparison.OrdinalIgnoreCase) ||
+                    type.Name.Equals("SettingsUI", StringComparison.OrdinalIgnoreCase))
+                .ToArray() ?? Array.Empty<Type>();
+
+            foreach (var type in subsystemTypes)
+            {
+                var component = _tldLoaderSubsystemHost?.GetComponent(type);
+                var methods = type.GetMethods(
+                        BindingFlags.Instance | BindingFlags.Static |
+                        BindingFlags.Public | BindingFlags.NonPublic)
+                    .Where(method =>
+                        (method.Name == "Update" || method.Name == "OnGUI") &&
+                        method.GetParameters().Length == 0)
+                    .Select(method =>
+                        (method.DeclaringType?.FullName ?? type.FullName ?? type.Name) +
+                        "." + method.Name)
+                    .Distinct()
+                    .ToArray();
+
+                _logger?.LogInfo(
+                    "HorizonLoader: TLDLoader UI subsystem " + type.FullName +
+                    ": MonoBehaviour=" + typeof(MonoBehaviour).IsAssignableFrom(type) +
+                    "; hostActive=" + (_tldLoaderSubsystemHost?.activeSelf.ToString() ?? "null") +
+                    "; componentEnabled=" + ((component as Behaviour)?.enabled.ToString() ?? "n/a") +
+                    "; Update/OnGUI=" + (methods.Length == 0 ? "none" : string.Join(" | ", methods)) + ".");
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(
+                "HorizonLoader: TLDLoader lifecycle reflection diagnostics failed: " +
+                UnwrapLegacyException(ex));
+        }
+    }
+
+    private void LogLegacyModLifecycleReflection(
+        Type modType,
+        object instance,
+        string assemblyFileName)
+    {
+        try
+        {
+            var interesting =
+                assemblyFileName.IndexOf("ultiTool", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                (modType.FullName ?? string.Empty).IndexOf(
+                    "MultiTool",
+                    StringComparison.OrdinalIgnoreCase) >= 0;
+
+            if (!interesting)
+                return;
+
+            _logger?.LogInfo(
+                "HorizonLoader: reflection diagnostics for suspected M-ultiTool type " +
+                modType.FullName + " from " + assemblyFileName + ".");
+
+            foreach (var name in new[]
+            {
+                "OnLoad", "OnMenuLoad", "Update", "FixedUpdate", "LateUpdate", "OnGUI"
+            })
+            {
+                var methods = GetLegacyModMethods(modType, name, Type.EmptyTypes)
+                    .Select(method =>
+                        (method.DeclaringType?.FullName ?? "<unknown>") + "." +
+                        method.Name +
+                        "; virtual=" + method.IsVirtual +
+                        "; override=" + (method.GetBaseDefinition() != method))
+                    .Distinct()
+                    .ToArray();
+
+                _logger?.LogInfo(
+                    "HorizonLoader: M-ultiTool " + name +
+                    " methods=" +
+                    (methods.Length == 0 ? "none" : string.Join(" | ", methods)) + ".");
+            }
+
+            if (instance is Component component)
+            {
+                _logger?.LogInfo(
+                    "HorizonLoader: M-ultiTool is a Unity Component; " +
+                    "enabled=" + component.enabled +
+                    "; gameObjectActive=" + component.gameObject.activeSelf +
+                    "; objectName=" + component.gameObject.name + ".");
+            }
+            else
+            {
+                _logger?.LogInfo("HorizonLoader: M-ultiTool instance is not a Unity Component.");
+            }
+
+            var nestedObjects = modType.GetNestedTypes(
+                    BindingFlags.Public | BindingFlags.NonPublic)
+                .Where(type => typeof(MonoBehaviour).IsAssignableFrom(type))
+                .Select(type => type.FullName ?? type.Name)
+                .ToArray();
+
+            _logger?.LogInfo(
+                "HorizonLoader: M-ultiTool nested MonoBehaviours=" +
+                (nestedObjects.Length == 0
+                    ? "none"
+                    : string.Join(", ", nestedObjects)) + ".");
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(
+                "HorizonLoader: M-ultiTool reflection diagnostics failed: " +
+                UnwrapLegacyException(ex));
+        }
+    }
+
     private void Update()
     {
         _optimizer?.Tick();
@@ -5128,8 +5378,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         if (!_horizonCoreRuntimeDetected && !_embeddedLegacyLoaderStarted)
             LoadEmbeddedLegacyMods();
 
-        if (!_horizonCoreRuntimeDetected)
-            UpdateEmbeddedLegacyMods();
+        UpdateEmbeddedLegacyMods();
 
         if (!_isOpen)
         {
@@ -5308,12 +5557,22 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private void FixedUpdate()
     {
-        if (!_horizonCoreRuntimeDetected)
-            FixedUpdateEmbeddedLegacyMods();
+        FixedUpdateEmbeddedLegacyMods();
     }
 
     private void LateUpdate()
     {
+        if (ShouldDriveEmbeddedLegacyCallbacks())
+        {
+            EnsureEmbeddedLegacyTldLoaderHostsActive();
+            for (var i = 0; i < _embeddedLegacyMods.Count; i++)
+            {
+                var mod = _embeddedLegacyMods[i];
+                if (IsEmbeddedLegacyModReadyForRuntimeCallbacks(mod))
+                    InvokeLegacyActions(mod, mod.LateUpdateActions, "LateUpdate");
+            }
+        }
+
         if (!_isOpen)
             return;
 
@@ -5471,7 +5730,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             return;
         }
 
-        if (!_horizonCoreRuntimeDetected)
+        if (ShouldDriveEmbeddedLegacyCallbacks())
         {
             try
             {
