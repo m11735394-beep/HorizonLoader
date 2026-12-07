@@ -3591,24 +3591,24 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         return enabled;
     }
 
-    private static int CountTrailingDisabledSuffixes(string value)
+    private static int CountTrailingDisabledSuffixes(string? value)
     {
         var count = 0;
         var current = value ?? string.Empty;
         while (current.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase))
         {
             count++;
-            current = current[..^".disabled".Length];
+            current = current.Remove(current.Length - ".disabled".Length);
         }
 
         return count;
     }
 
-    private static string RemoveTrailingDisabledSuffixes(string value)
+    private static string RemoveTrailingDisabledSuffixes(string? value)
     {
         var result = value ?? string.Empty;
         while (result.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase))
-            result = result[..^".disabled".Length];
+            result = result.Remove(result.Length - ".disabled".Length);
 
         return result;
     }
