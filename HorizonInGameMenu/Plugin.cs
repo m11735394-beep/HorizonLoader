@@ -1633,7 +1633,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         EnsureLegacyConfigPathVariant(
             configRoot,
             settingsRoot,
-            modSettingsFolder,
+            destination,
             idCandidates);
 
         return destination;
