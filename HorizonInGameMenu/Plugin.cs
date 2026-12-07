@@ -1586,13 +1586,23 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         .ToArray();
 
         var folderName = ResolveLegacyModSettingsFolderName(settingsRoot, idCandidates);
-        var destination = Path.Combine(settingsRoot, SanitizeLegacyAssetFolderName(folderName));
-        Directory.CreateDirectory(destination);
+        var source = FindLegacyModConfigDefaultsFolder(
+            modFolder,
+            settingsRoot,
+            idCandidates,
+            folderName);
 
-        var source = FindLegacyModConfigDefaultsFolder(modFolder, settingsRoot, idCandidates, folderName);
-        var copied = source is null
-            ? 0
-            : CopyLegacyConfigDefaults(source, destination);
+        var destination = Path.Combine(settingsRoot, SanitizeLegacyAssetFolderName(folderName));
+        if (!Directory.Exists(destination) && !string.IsNullOrWhiteSpace(source))
+        {
+            var sourceFolderName = Path.GetFileName(source);
+            if (!string.IsNullOrWhiteSpace(sourceFolderName))
+                folderName = sourceFolderName;
+            destination = Path.Combine(settingsRoot, SanitizeLegacyAssetFolderName(folderName));
+        }
+
+        Directory.CreateDirectory(destination);
+        var copied = source is null ? 0 : CopyLegacyConfigDefaults(source, destination);
 
         _logger?.LogInfo(
             "HorizonLoader: legacy per-mod config path prepared: mod=" +
