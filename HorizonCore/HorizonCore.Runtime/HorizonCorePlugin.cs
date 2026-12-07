@@ -477,6 +477,8 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
         foreach (var mod in pending)
         {
+            EnsureLegacyModConfigReady(mod);
+
             // Mark before invocation: a failing mod must not execute a partial database
             // augmentation repeatedly on every Unity frame.
             mod.DatabaseLoadInvoked = true;
@@ -651,6 +653,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         for (var i = 0; i < total; i++)
         {
             var mod = readyMods[i];
+            EnsureLegacyModConfigReady(mod);
             if (isMenu)
                 InvokeLegacyActions(mod.OnMenuLoadActions, mod, "OnMenuLoad");
             else if (enteringGameWorld)
@@ -1193,6 +1196,19 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 TrySetString(loaderType, loaderInstance, memberName, configRoot);
         }
 
+        var settingsRoot = Path.Combine(configRoot, "Mod Settings");
+        Directory.CreateDirectory(settingsRoot);
+        foreach (var memberName in new[]
+        {
+            "SettingsFolder", "SettingsDirectory", "ModSettingsFolder",
+            "settingsFolder", "settingsDirectory", "modSettingsFolder"
+        })
+        {
+            TrySetString(loaderType, null, memberName, settingsRoot);
+            if (loaderInstance is not null)
+                TrySetString(loaderType, loaderInstance, memberName, settingsRoot);
+        }
+
         foreach (var collectionName in new[] { "Mods", "LoadedMods" })
         {
             EnsureLegacyCollectionMember(loaderType, null, collectionName);
@@ -1233,6 +1249,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         }
 
         InitializeLegacyLoaderStaticFields(loaderType, modsRoot, loaderInstance, skin);
+        SetLegacyModLoaderBasePaths();
     }
 
     private object? CreateLegacyLoaderHost(Type loaderType, string modsRoot)
@@ -1488,8 +1505,47 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             var postfix = GetType().GetMethod(
                 nameof(SaveLoadPostfix),
                 BindingFlags.Static | BindingFlags.NonPublic);
-            if (prefix is null || postfix is null)
+            var configFolderPostfix = GetType().GetMethod(
+                nameof(LegacyModConfigFolderPostfix),
+                BindingFlags.Static | BindingFlags.NonPublic);
+            if (prefix is null || postfix is null || configFolderPostfix is null)
                 return;
+
+            var configFolderPatchCount = 0;
+            foreach (var type in GetLoadableTypes(loaderAssembly)
+                .Where(type =>
+                    type.Name.Equals("ModLoader", StringComparison.OrdinalIgnoreCase) ||
+                    (type.FullName ?? string.Empty).EndsWith(".ModLoader", StringComparison.OrdinalIgnoreCase)))
+            {
+                foreach (var method in type.GetMethods(
+                    BindingFlags.Public | BindingFlags.NonPublic |
+                    BindingFlags.Static | BindingFlags.Instance))
+                {
+                    if (method.ReturnType != typeof(string) ||
+                        (method.Name != "GetModConfigFolder" &&
+                         method.Name != "GetModSettingsFolder"))
+                        continue;
+
+                    ApplyLegacyHarmonyPatch(
+                        harmonyType,
+                        harmonyMethodType,
+                        method,
+                        null,
+                        configFolderPostfix);
+                    configFolderPatchCount++;
+
+                    Logger.LogInfo(
+                        "HorizonCore: Harmony config-folder postfix installed for " +
+                        method.DeclaringType?.FullName + "." + method.Name +
+                        "(" + string.Join(", ", method.GetParameters()
+                            .Select(parameter => parameter.ParameterType.FullName ?? parameter.ParameterType.Name)) +
+                        ") -> string.");
+                }
+            }
+
+            Logger.LogInfo(
+                "HorizonCore: TLDLoader GetModConfigFolder/GetModSettingsFolder overloads patched=" +
+                configFolderPatchCount.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".");
 
             var loadAssetsTypes = GetLoadableTypes(loaderAssembly)
                 .Where(type => type.Name.Equals("LoadAssets", StringComparison.OrdinalIgnoreCase) ||
@@ -2452,6 +2508,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
                 var runtime = new LegacyModRuntime(
                     Path.GetFileNameWithoutExtension(dllPath),
+                    dllPath,
                     type.FullName ?? type.Name,
                     instance,
                     CreateLegacyActions(
@@ -2626,8 +2683,16 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         if (string.IsNullOrWhiteSpace(id))
             id = GetLegacyModMetadataValue(type, "ID", "Id", "Guid", "GUID", "Identifier");
         if (string.IsNullOrWhiteSpace(id))
-            id = assemblyName.Name ?? fileId;
+            id = fileId;
+        if (string.IsNullOrWhiteSpace(id))
+            id = assemblyName.Name ?? type.Name;
 
+        var modSettingsFolder = PrepareLegacyModConfigPaths(
+            type,
+            instance,
+            dllPath,
+            id!,
+            assemblyName.Name);
         var assets = Path.Combine(LegacyModsRoot, "Assets", SanitizeName(id!));
         var configFolder = Path.Combine(LegacyModsRoot, "Config");
         try
@@ -2686,7 +2751,14 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         foreach (var member in new[] { "ConfigFolder", "ConfigPath", "configFolder", "configPath" })
             TrySetString(type, instance, member, configFolder);
 
-        EnsureMember(type, instance, "Settings", configFolder);
+        foreach (var member in new[]
+        {
+            "ModSettingsFolder", "SettingsFolder", "SettingsPath",
+            "modSettingsFolder", "settingsFolder", "settingsPath"
+        })
+            TrySetString(type, instance, member, modSettingsFolder);
+
+        EnsureMember(type, instance, "Settings", modSettingsFolder);
         EnsureMember(type, instance, "Config", configFolder);
     }
 
@@ -3452,6 +3524,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private sealed class LegacyModRuntime
     {
         public string AssemblyName { get; }
+        public string DllPath { get; }
         public string TypeName { get; }
         public object Instance { get; }
         public Action[] DbLoadActions { get; }
@@ -3471,6 +3544,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
         public LegacyModRuntime(
             string assemblyName,
+            string dllPath,
             string typeName,
             object instance,
             Action[] dbLoadActions,
@@ -3487,6 +3561,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             Action<int>[] onLevelWasLoadedActions)
         {
             AssemblyName = assemblyName;
+            DllPath = dllPath;
             TypeName = typeName;
             Instance = instance;
             DbLoadActions = dbLoadActions;
