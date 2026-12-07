@@ -1543,8 +1543,22 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         })
             TrySetStringMember(modType, instance, memberName, assetsFolder);
 
-        foreach (var memberName in new[] { "ConfigFolder", "ConfigPath", "configFolder", "configPath" })
-            TrySetStringMember(modType, instance, memberName, configFolder);
+        // Legacy TLDLoader builds differ in how they expose per-mod config paths.
+        // Keep the loader-wide Config root intact, but expose the actual per-mod folder
+        // through Mod.ConfigFolder/ConfigPath as well. This is the shape used by several
+        // 2023 mods (including M-ultiTool).
+        foreach (var memberName in new[]
+        {
+            "ConfigFolder", "ConfigDirectory", "configFolder", "configDirectory"
+        })
+            TrySetStringMember(modType, instance, memberName, modSettingsFolder);
+
+        foreach (var memberName in new[] { "ConfigPath", "configPath" })
+            TrySetStringMember(
+                modType,
+                instance,
+                memberName,
+                Path.Combine(modSettingsFolder, "Config.json"));
 
         foreach (var memberName in new[]
         {
@@ -1613,7 +1627,94 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             "; sourceDefaults=" + (source ?? "not found") +
             "; copiedDefaults=" + copied.ToString(CultureInfo.InvariantCulture) + ".");
 
+        // Some historical TLDLoader packages use a slightly different spelling
+        // for the same mod folder. Materialize both spellings so Directory.Exists(...)
+        // succeeds regardless of which identity the DLL uses.
+        EnsureLegacyConfigPathVariant(
+            configRoot,
+            settingsRoot,
+            modSettingsFolder,
+            idCandidates);
+
         return destination;
+    }
+
+    private void EnsureLegacyConfigPathVariant(
+        string configRoot,
+        string settingsRoot,
+        string primaryFolder,
+        IEnumerable<string> idCandidates)
+    {
+        var names = idCandidates
+            .Concat(new[]
+            {
+                "M-ultiTool",
+                "MultiTool",
+                "M-ultiTool_v4.0.0",
+                "M-ultiTool_v4.0.1"
+            })
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Select(value => value.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        foreach (var name in names)
+        {
+            if (NormalizeLegacyModFolderKey(name) != "multitool")
+                continue;
+
+            foreach (var folder in new[]
+            {
+                name,
+                "M-ultiTool",
+                "MultiTool"
+            }.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                var settingsVariant = Path.Combine(settingsRoot, SanitizeLegacyAssetFolderName(folder));
+                Directory.CreateDirectory(settingsVariant);
+                EnsureLegacyConfigJson(settingsVariant, primaryFolder);
+
+                // A few legacy releases look directly under Config\\<mod name>
+                // rather than Config\\Mod Settings\\<mod name>.
+                var configVariant = Path.Combine(configRoot, SanitizeLegacyAssetFolderName(folder));
+                Directory.CreateDirectory(configVariant);
+                EnsureLegacyConfigJson(configVariant, primaryFolder);
+            }
+
+            break;
+        }
+
+        EnsureLegacyConfigJson(primaryFolder, null);
+    }
+
+    private static void EnsureLegacyConfigJson(string directory, string? sourceFolder)
+    {
+        try
+        {
+            Directory.CreateDirectory(directory);
+            var destination = Path.Combine(directory, "Config.json");
+            if (File.Exists(destination))
+                return;
+
+            if (!string.IsNullOrWhiteSpace(sourceFolder))
+            {
+                var source = Path.Combine(sourceFolder, "Config.json");
+                if (File.Exists(source))
+                {
+                    File.Copy(source, destination, false);
+                    return;
+                }
+            }
+
+            // The file is deliberately minimal: old mods normally populate it with
+            // their own settings on first save. Its presence is enough for the legacy
+            // loader's path existence checks.
+            File.WriteAllText(destination, "{}");
+        }
+        catch
+        {
+            // Config materialization is best-effort; the caller still gets the folder.
+        }
     }
 
     private static string ResolveLegacyModSettingsFolderName(
@@ -2938,8 +3039,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     BindingFlags.Static | BindingFlags.Instance))
                 {
                     if (method.ReturnType != typeof(string) ||
-                        (method.Name != "GetModConfigFolder" &&
-                         method.Name != "GetModSettingsFolder"))
+                        !IsLegacyConfigPathMethod(method))
                         continue;
 
                     ApplyEmbeddedHarmonyPatch(
@@ -2951,7 +3051,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     configFolderPatchCount++;
 
                     _logger?.LogInfo(
-                        "HorizonLoader: Harmony config-folder postfix installed for " +
+                        "HorizonLoader: Harmony config-path postfix installed for " +
                         method.DeclaringType?.FullName + "." + method.Name +
                         "(" + string.Join(", ", method.GetParameters()
                             .Select(parameter => parameter.ParameterType.FullName ?? parameter.ParameterType.Name)) +
@@ -2959,9 +3059,38 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 }
             }
 
+            var modPathPatchCount = 0;
+            var modTypeForPathPatch = loaderAssembly.GetType("TLDLoader.Mod", throwOnError: false);
+            if (modTypeForPathPatch is not null)
+            {
+                foreach (var method in modTypeForPathPatch.GetMethods(
+                    BindingFlags.Public | BindingFlags.NonPublic |
+                    BindingFlags.Static | BindingFlags.Instance))
+                {
+                    if (method.ReturnType != typeof(string) ||
+                        !IsLegacyConfigPathMethod(method))
+                        continue;
+
+                    ApplyEmbeddedHarmonyPatch(
+                        harmonyType,
+                        harmonyMethodType,
+                        method,
+                        null,
+                        GetType().GetMethod(
+                            nameof(EmbeddedLegacyModConfigPathPostfix),
+                            BindingFlags.Static | BindingFlags.NonPublic));
+                    modPathPatchCount++;
+                    _logger?.LogInfo(
+                        "HorizonLoader: Harmony Mod config-path postfix installed for " +
+                        method.DeclaringType?.FullName + "." + method.Name + ".");
+                }
+            }
+
             _logger?.LogInfo(
                 "HorizonLoader: TLDLoader GetModConfigFolder/GetModSettingsFolder overloads patched=" +
-                configFolderPatchCount.ToString(CultureInfo.InvariantCulture) + ".");
+                configFolderPatchCount.ToString(CultureInfo.InvariantCulture) +
+                "; Mod config-path members patched=" +
+                modPathPatchCount.ToString(CultureInfo.InvariantCulture) + ".");
 
             foreach (var type in GetLoadableTypesForLegacyAssembly(loaderAssembly)
                 .Where(type => type.Name.Equals("LoadAssets", StringComparison.OrdinalIgnoreCase)))
@@ -3047,6 +3176,84 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             _logger?.LogDebug(
                 "HorizonLoader: TLDLoader Harmony patch skipped for " +
                 original.DeclaringType?.FullName + "." + original.Name + ": " +
+                UnwrapLegacyException(ex).Message);
+        }
+    }
+
+    private static bool IsLegacyConfigPathMethod(MethodInfo method)
+    {
+        var name = method.Name ?? string.Empty;
+        var normalized = NormalizeLegacyFieldName(name);
+        if (normalized == "getconfigfolder" ||
+            normalized == "getconfigpath" ||
+            normalized == "getconfigdirectory" ||
+            normalized == "getsettingsfolder" ||
+            normalized == "getsettingspath" ||
+            normalized == "getsettingsdirectory" ||
+            normalized == "getmodconfigfolder" ||
+            normalized == "getmodsettingsfolder")
+            return true;
+
+        var hasConfigOrSettings =
+            normalized.IndexOf("config", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            normalized.IndexOf("settings", StringComparison.OrdinalIgnoreCase) >= 0;
+        var hasPathShape =
+            normalized.IndexOf("folder", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            normalized.IndexOf("directory", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            normalized.IndexOf("path", StringComparison.OrdinalIgnoreCase) >= 0;
+        return hasConfigOrSettings && hasPathShape;
+    }
+
+    private static void EmbeddedLegacyModConfigPathPostfix(
+        MethodBase __originalMethod,
+        object __instance,
+        object[] __args,
+        ref string __result)
+    {
+        try
+        {
+            var overlay = _activeLegacyOverlay;
+            if (overlay is null)
+                return;
+
+            object? mod = null;
+            if (__instance is not null && IsLegacyTldModType(__instance.GetType()))
+                mod = __instance;
+
+            if (mod is null)
+                mod = (__args ?? Array.Empty<object>())
+                    .FirstOrDefault(argument =>
+                        argument is not null && IsLegacyTldModType(argument.GetType()));
+
+            if (mod is null)
+                return;
+
+            var isSettingsFolder =
+                __originalMethod.Name.IndexOf("Settings", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                __originalMethod.Name.IndexOf("ModConfig", StringComparison.OrdinalIgnoreCase) >= 0;
+
+            var resolved = overlay.ResolveEmbeddedLegacyModConfigFolder(
+                mod,
+                isSettingsFolder,
+                (__args ?? Array.Empty<object>())
+                    .OfType<string>()
+                    .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)));
+
+            if (!string.IsNullOrWhiteSpace(resolved))
+            {
+                var normalizedName = NormalizeLegacyFieldName(__originalMethod.Name);
+                if (normalizedName.IndexOf("configpath", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    normalizedName.IndexOf("path", StringComparison.OrdinalIgnoreCase) >= 0)
+                    __result = Path.Combine(resolved, "Config.json");
+                else
+                    __result = resolved;
+            }
+        }
+        catch (Exception ex)
+        {
+            _activeLegacyOverlay?._logger?.LogDebug(
+                "HorizonLoader: generic TLDLoader config-path postfix skipped for " +
+                __originalMethod.DeclaringType?.FullName + "." + __originalMethod.Name + ": " +
                 UnwrapLegacyException(ex).Message);
         }
     }
