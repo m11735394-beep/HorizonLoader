@@ -748,6 +748,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
             if (!string.IsNullOrWhiteSpace(Config.ModsPath))
                 Directory.CreateDirectory(Config.ModsPath);
 
+            var repairedLegacyDisabledFiles =
+                await _modService.RepairLegacyDisabledSuffixesAsync(Config, _shutdown.Token);
+
+            if (repairedLegacyDisabledFiles > 0)
+            {
+                StatusText = Language == "EN"
+                    ? $"Repaired {repairedLegacyDisabledFiles} legacy mod filename(s)"
+                    : $"Виправлено імен модів: {repairedLegacyDisabledFiles}";
+            }
+
             _modService.RefreshRuntimeStatus(Config);
 
             var cachedCatalog = await _modService.LoadCatalogCacheAsync(_shutdown.Token);
