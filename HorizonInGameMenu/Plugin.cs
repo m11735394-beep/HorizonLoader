@@ -3337,6 +3337,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             _tldLoaderLoaderInstance = component;
             _tldLoaderLoaderHost = component.gameObject;
             _tldLoaderBootstrapped = true;
+            SetEmbeddedLegacyModLoaderBasePaths();
             UnityEngine.Object.DontDestroyOnLoad(component.gameObject);
             InitializeTldLoaderModCollections();
 
@@ -3362,6 +3363,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             _tldLoaderLoaderType = loaderType;
             _tldLoaderLoaderInstance = instance;
             _tldLoaderBootstrapped = true;
+            SetEmbeddedLegacyModLoaderBasePaths();
             InitializeTldLoaderModCollections();
             return instance;
         }
