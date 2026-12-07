@@ -3823,8 +3823,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                         CreateLegacyActions(GetLegacyModMethods(type, "Update", Type.EmptyTypes), instance),
                         CreateLegacyActions(GetLegacyModMethods(type, "OnUpdate", Type.EmptyTypes), instance),
                         CreateLegacyActions(GetLegacyModMethods(type, "FixedUpdate", Type.EmptyTypes), instance),
-                        CreateLegacyActions(GetLegacyModMethods(type, "OnGUI", Type.EmptyTypes), instance),
-                        CreateLegacyActions(GetLegacyModMethods(type, "OnSceneLoaded", Type.EmptyTypes), instance),
+                        CreateLegacyActions(GetLegacyModMethods(type, "LateUpdate", Type.EmptyTypes), instance),
+                        CreateLegacyActions(GetLegacyModMethods(type, "OnGUI", Type.EmptyTypes), instance),                        CreateLegacyActions(GetLegacyModMethods(type, "OnSceneLoaded", Type.EmptyTypes), instance),
                         CreateLegacyActions(GetLegacyModMethods(type, "OnMenuLoad", Type.EmptyTypes), instance),
                         CreateLegacyActions(GetLegacyModMethods(type, "OnNewGame", Type.EmptyTypes), instance),
                         CreateLegacyActions(GetLegacyModMethods(type, "OnSave", Type.EmptyTypes), instance),
@@ -5361,7 +5361,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             {
                 _logger?.LogInfo(
                     "HorizonLoader: M-ultiTool is a Unity Component; " +
-                    "enabled=" + component.enabled +
+                    "enabled=" + ((component as Behaviour)?.enabled.ToString() ?? "n/a") +
                     "; gameObjectActive=" + component.gameObject.activeSelf +
                     "; objectName=" + component.gameObject.name + ".");
             }
