@@ -1819,9 +1819,13 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     "; static=" + (field?.IsStatic.ToString() ?? "n/a") + ".");
 
                 var staticCollection = EnsureLegacyCollectionMember(loaderType, null, collectionName);
-                var instanceCollection = EnsureLegacyCollectionMember(loaderType, _tldLoaderLoaderInstance, collectionName);
+                var instanceCollection = EnsureLegacyCollectionMember(
+                    loaderType,
+                    _tldLoaderLoaderInstance,
+                    collectionName);
 
-                if (staticCollection is null && instanceCollection is null &&
+                if (staticCollection is null &&
+                    instanceCollection is null &&
                     memberType is not null &&
                     string.Equals(collectionName, "Mods", StringComparison.OrdinalIgnoreCase))
                 {
@@ -1831,14 +1835,21 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     var fallback = CreatePreferredLegacyModsCollection(memberType);
                     if (fallback is not null)
                     {
-                        var getter = property?.GetGetMethod(true);
-                        var setter = property?.GetSetMethod(true);
-                        var isStaticProperty = setter?.IsStatic ?? getter?.IsStatic ?? false;
+                        var propertyGetter = property?.GetGetMethod(true);
+                        var propertySetter = property?.GetSetMethod(true);
+                        var isStaticProperty =
+                            propertySetter?.IsStatic ??
+                            propertyGetter?.IsStatic ??
+                            false;
                         var target = field?.IsStatic == true || isStaticProperty
                             ? null
                             : _tldLoaderLoaderInstance;
 
-                        if (TrySetLegacyCollectionMember(loaderType, target, collectionName, fallback))
+                        if (TrySetLegacyCollectionMember(
+                                loaderType,
+                                target,
+                                collectionName,
+                                fallback))
                         {
                             _logger?.LogInfo(
                                 "HorizonLoader: explicit List<TLDLoader.Mod> fallback assigned to Mods: " +
@@ -1860,21 +1871,29 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 }
 
                 staticCollection = GetMemberValue(loaderType, null, collectionName);
-                instanceCollection = GetMemberValue(loaderType, _tldLoaderLoaderInstance, collectionName);
+                instanceCollection = GetMemberValue(
+                    loaderType,
+                    _tldLoaderLoaderInstance,
+                    collectionName);
 
                 _logger?.LogInfo(
                     "HorizonLoader: TLDLoader.ModLoader." + collectionName +
                     " final state: static=" +
-                    (staticCollection is null ? "null" : staticCollection.GetType().FullName) +
+                    (staticCollection is null
+                        ? "null"
+                        : staticCollection.GetType().FullName) +
                     "; instance=" +
-                    (instanceCollection is null ? "null" : instanceCollection.GetType().FullName) + ".");
+                    (instanceCollection is null
+                        ? "null"
+                        : instanceCollection.GetType().FullName) + ".");
             }
             catch (Exception ex)
             {
                 var realEx = UnwrapLegacyException(ex);
                 _logger?.LogError(
                     "HorizonLoader: exception while initializing TLDLoader.ModLoader." +
-                    collectionName + ".\n" + realEx.ToString());
+                    collectionName + ".\n" +
+                    realEx.ToString());
             }
         }
 
@@ -1884,7 +1903,10 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         var staticMods = GetMemberValue(loaderType, null, "Mods");
         var instanceMods = GetMemberValue(loaderType, _tldLoaderLoaderInstance, "Mods");
         var staticLoadedMods = GetMemberValue(loaderType, null, "LoadedMods");
-        var instanceLoadedMods = GetMemberValue(loaderType, _tldLoaderLoaderInstance, "LoadedMods");
+        var instanceLoadedMods = GetMemberValue(
+            loaderType,
+            _tldLoaderLoaderInstance,
+            "LoadedMods");
 
         if (staticMods is null && instanceMods is null)
         {
@@ -1895,40 +1917,17 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         _logger?.LogInfo(
             "HorizonLoader: TLDLoader collections synchronized. " +
             "Mods=" +
-            ((staticMods is not null || instanceMods is not null) ? "initialized" : "null") +
+            ((staticMods is not null || instanceMods is not null)
+                ? "initialized"
+                : "null") +
             "; LoadedMods=" +
-            ((staticLoadedMods is not null || instanceLoadedMods is not null) ? "initialized" : "null") +
+            ((staticLoadedMods is not null || instanceLoadedMods is not null)
+                ? "initialized"
+                : "null") +
             "; loadedInstances=" +
             _embeddedLegacyMods.Count.ToString(CultureInfo.InvariantCulture) + ".");
     }
 
-t initialized the loader.
-        foreach (var mod in _embeddedLegacyMods)
-            AddLegacyModToLoader(mod.Instance);
-
-        var staticMods = GetMemberValue(loaderType, null, "Mods");
-        var instanceMods = GetMemberValue(loaderType, _tldLoaderLoaderInstance, "Mods");
-        var staticLoadedMods = GetMemberValue(loaderType, null, "LoadedMods");
-        var instanceLoadedMods = GetMemberValue(loaderType, _tldLoaderLoaderInstance, "LoadedMods");
-
-        if (staticMods is null && instanceMods is null)
-        {
-            _logger?.LogWarning(
-                "HorizonLoader: TLDLoader.ModLoader.Mods is still null after reflection initialization; rebuilding it from the loaded classic mod instances.");
-
-            foreach (var mod in _embeddedLegacyMods)
-                AddLegacyModToLoader(mod.Instance);
-
-            staticMods = GetMemberValue(loaderType, null, "Mods");
-            instanceMods = GetMemberValue(loaderType, _tldLoaderLoaderInstance, "Mods");
-        }
-
-        _logger?.LogInfo(
-            "HorizonLoader: TLDLoader collections synchronized. " +
-            "Mods=" + ((staticMods is not null || instanceMods is not null) ? "initialized" : "null") +
-            "; LoadedMods=" + ((staticLoadedMods is not null || instanceLoadedMods is not null) ? "initialized" : "null") +
-            "; loadedInstances=" + _embeddedLegacyMods.Count.ToString(CultureInfo.InvariantCulture) + ".");
-    }
 
     private static Type? FindLegacyLoaderType(Assembly assembly)
     {
