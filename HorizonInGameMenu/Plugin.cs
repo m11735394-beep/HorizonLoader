@@ -1237,6 +1237,44 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
         return null;
     }
+    private object? CreatePreferredLegacyModsCollection(Type memberType)
+    {
+        var modType = _tldLoaderModType;
+        if (modType is null)
+            return CreateCollectionForMember(memberType);
+
+        try
+        {
+            var modListType = typeof(List<>).MakeGenericType(modType);
+            if (memberType.IsAssignableFrom(modListType))
+                return Activator.CreateInstance(modListType);
+
+            if (memberType.IsGenericType)
+            {
+                var definition = memberType.GetGenericTypeDefinition();
+                var arguments = memberType.GetGenericArguments();
+                if (arguments.Length == 1 &&
+                    arguments[0] == modType &&
+                    (definition == typeof(IList<>) ||
+                     definition == typeof(ICollection<>) ||
+                     definition == typeof(IEnumerable<>) ||
+                     definition == typeof(IReadOnlyList<>) ||
+                     definition == typeof(IReadOnlyCollection<>)))
+                {
+                    return Activator.CreateInstance(modListType);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogError(
+                "HorizonLoader: explicit List<TLDLoader.Mod> construction failed for " +
+                memberType.FullName + ".\n" + ex.ToString());
+        }
+
+        return CreateCollectionForMember(memberType);
+    }
+
 
     private static object? EnsureLegacyCollectionMember(Type ownerType, object? ownerInstance, string memberName)
     {
@@ -1756,58 +1794,115 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 if (!TrySetLegacyCollectionMember(ownerType, ownerInstance, name, expanded))
                     _logger?.LogWarning(
                         "HorizonLoader: TLDLoader.ModLoader." + name +
-                        " is an array but its owner does not expose a writable member.");
-                return;
-            }
-
-            if (collection is IList list)
-            {
-                if (!list.IsReadOnly && !list.IsFixedSize && !list.Contains(instance))
-                    list.Add(instance);
-                return;
-            }
-
-            var contains = collection.GetType().GetMethods(
-                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-                .FirstOrDefault(method =>
-                    method.Name == "Contains" &&
-                    method.GetParameters().Length == 1 &&
-                    method.GetParameters()[0].ParameterType.IsInstanceOfType(instance));
-            if (contains?.Invoke(collection, new[] { instance }) is true)
-                return;
-
-            var add = collection.GetType().GetMethods(
-                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-                .FirstOrDefault(method =>
-                    method.Name == "Add" &&
-                    method.GetParameters().Length == 1 &&
-                    method.GetParameters()[0].ParameterType.IsInstanceOfType(instance));
-            add?.Invoke(collection, new[] { instance });
-        }
-        catch (Exception ex)
-        {
-            _logger?.LogWarning(
-                "HorizonLoader: could not add legacy mod to TLDLoader.ModLoader." +
-                name + ": " + ex.Message);
-        }
-    }
-
-    private void InitializeTldLoaderModCollections()
+                        " is an array but its owner does not expose a    private void InitializeTldLoaderModCollections()
     {
         var loaderType = _tldLoaderLoaderType;
         if (loaderType is null)
             return;
 
+        _logger?.LogInfo(
+            "HorizonLoader: initializing TLDLoader.ModLoader collections for " +
+            loaderType.FullName + ".");
+
         foreach (var collectionName in new[] { "Mods", "LoadedMods" })
         {
-            // TLDLoader releases differ: one may expose a static collection while
-            // another exposes a property on the ModLoader component instance.
-            EnsureLegacyCollectionMember(loaderType, null, collectionName);
-            EnsureLegacyCollectionMember(loaderType, _tldLoaderLoaderInstance, collectionName);
+            try
+            {
+                var field = FindField(loaderType, collectionName);
+                var property = FindProperty(loaderType, collectionName);
+                var memberType = field?.FieldType ?? property?.PropertyType;
+
+                _logger?.LogInfo(
+                    "HorizonLoader: " + collectionName +
+                    " declaration: field=" + (field?.FieldType.FullName ?? "none") +
+                    "; property=" + (property?.PropertyType.FullName ?? "none") +
+                    "; static=" + (field?.IsStatic.ToString() ?? "n/a") + ".");
+
+                var staticCollection = EnsureLegacyCollectionMember(loaderType, null, collectionName);
+                var instanceCollection = EnsureLegacyCollectionMember(loaderType, _tldLoaderLoaderInstance, collectionName);
+
+                if (staticCollection is null && instanceCollection is null &&
+                    memberType is not null &&
+                    string.Equals(collectionName, "Mods", StringComparison.OrdinalIgnoreCase))
+                {
+                    _logger?.LogError(
+                        "HorizonLoader: TLDLoader.ModLoader.Mods collection could not be initialized by the generic reflection path; trying explicit List<TLDLoader.Mod> fallback.");
+
+                    var fallback = CreatePreferredLegacyModsCollection(memberType);
+                    if (fallback is not null)
+                    {
+                        var getter = property?.GetGetMethod(true);
+                        var setter = property?.GetSetMethod(true);
+                        var isStaticProperty = setter?.IsStatic ?? getter?.IsStatic ?? false;
+                        var target = field?.IsStatic == true || isStaticProperty
+                            ? null
+                            : _tldLoaderLoaderInstance;
+
+                        if (TrySetLegacyCollectionMember(loaderType, target, collectionName, fallback))
+                        {
+                            _logger?.LogInfo(
+                                "HorizonLoader: explicit List<TLDLoader.Mod> fallback assigned to Mods: " +
+                                fallback.GetType().FullName + ".");
+                        }
+                        else
+                        {
+                            _logger?.LogError(
+                                "HorizonLoader: explicit List<TLDLoader.Mod> fallback could not be assigned to Mods. DeclaredType=" +
+                                memberType.FullName + ".");
+                        }
+                    }
+                    else
+                    {
+                        _logger?.LogError(
+                            "HorizonLoader: explicit List<TLDLoader.Mod> fallback construction returned null for " +
+                            memberType.FullName + ".");
+                    }
+                }
+
+                staticCollection = GetMemberValue(loaderType, null, collectionName);
+                instanceCollection = GetMemberValue(loaderType, _tldLoaderLoaderInstance, collectionName);
+
+                _logger?.LogInfo(
+                    "HorizonLoader: TLDLoader.ModLoader." + collectionName +
+                    " final state: static=" +
+                    (staticCollection is null ? "null" : staticCollection.GetType().FullName) +
+                    "; instance=" +
+                    (instanceCollection is null ? "null" : instanceCollection.GetType().FullName) + ".");
+            }
+            catch (Exception ex)
+            {
+                var realEx = UnwrapLegacyException(ex);
+                _logger?.LogError(
+                    "HorizonLoader: exception while initializing TLDLoader.ModLoader." +
+                    collectionName + ".\n" + realEx.ToString());
+            }
         }
 
-        // Re-add the successfully started instances in case native InitMainMenu()
-        // replaced a collection while it initialized the loader.
+        foreach (var mod in _embeddedLegacyMods)
+            AddLegacyModToLoader(mod.Instance);
+
+        var staticMods = GetMemberValue(loaderType, null, "Mods");
+        var instanceMods = GetMemberValue(loaderType, _tldLoaderLoaderInstance, "Mods");
+        var staticLoadedMods = GetMemberValue(loaderType, null, "LoadedMods");
+        var instanceLoadedMods = GetMemberValue(loaderType, _tldLoaderLoaderInstance, "LoadedMods");
+
+        if (staticMods is null && instanceMods is null)
+        {
+            _logger?.LogError(
+                "HorizonLoader: TLDLoader.ModLoader.Mods is STILL null after explicit initialization attempts.");
+        }
+
+        _logger?.LogInfo(
+            "HorizonLoader: TLDLoader collections synchronized. " +
+            "Mods=" +
+            ((staticMods is not null || instanceMods is not null) ? "initialized" : "null") +
+            "; LoadedMods=" +
+            ((staticLoadedMods is not null || instanceLoadedMods is not null) ? "initialized" : "null") +
+            "; loadedInstances=" +
+            _embeddedLegacyMods.Count.ToString(CultureInfo.InvariantCulture) + ".");
+    }
+
+t initialized the loader.
         foreach (var mod in _embeddedLegacyMods)
             AddLegacyModToLoader(mod.Instance);
 
@@ -2934,14 +3029,28 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
             if (!_embeddedLegacySubsystemsInitialized && _tldLoaderAssembly is not null)
             {
+                _logger?.LogInfo("HorizonLoader: legacy stage: InitializeEmbeddedTldLoaderSubsystems() starting.");
                 InitializeEmbeddedTldLoaderSubsystems(_tldLoaderAssembly);
+                _logger?.LogInfo("HorizonLoader: legacy stage: InitializeEmbeddedTldLoaderSubsystems() completed.");
+
+                _logger?.LogInfo("HorizonLoader: legacy stage: PatchEmbeddedTldLoaderMethods() starting.");
                 PatchEmbeddedTldLoaderMethods(_tldLoaderAssembly);
+                _logger?.LogInfo("HorizonLoader: legacy stage: PatchEmbeddedTldLoaderMethods() completed.");
 
                 if (_tldLoaderLoaderType is not null && _tldLoaderLoaderInstance is not null)
+                {
+                    _logger?.LogInfo("HorizonLoader: legacy stage: InvokeExplicitLoaderInitializer() starting.");
                     InvokeExplicitLoaderInitializer(_tldLoaderLoaderType, _tldLoaderLoaderInstance);
-                if (_tldLoaderLoaderHost is not null && !_tldLoaderLoaderHost.activeSelf)
-                    _tldLoaderLoaderHost.SetActive(true);
+                    _logger?.LogInfo("HorizonLoader: legacy stage: InvokeExplicitLoaderInitializer() completed.");
+                }
 
+                if (_tldLoaderLoaderHost is not null && !_tldLoaderLoaderHost.activeSelf)
+                {
+                    _logger?.LogInfo("HorizonLoader: activating persistent TLDLoader host GameObject.");
+                    _tldLoaderLoaderHost.SetActive(true);
+                }
+
+                InitializeTldLoaderModCollections();
                 _embeddedLegacySubsystemsInitialized = true;
                 _logger?.LogInfo(
                     "HorizonLoader: persistent Update() frame reached after TLDLoader host creation; continuing classic mod scan.");
@@ -2950,52 +3059,76 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             string[] dllPaths;
             try
             {
+                _logger?.LogInfo(
+                    "HorizonLoader: starting full classic ModsFolder enumeration with Directory.GetFiles: " +
+                    GetLegacyTldModsDirectory());
+
+                var classicActiveDlls = ScanClassicModsFolder(
+                    GetLegacyTldModsDirectory(),
+                    out var allFileCount,
+                    out var disabledFileCount,
+                    out var skippedNonDllCount);
+
+                _logger?.LogInfo(
+                    "HorizonLoader: classic Mods folder enumeration completed. " +
+                    "allFiles=" + allFileCount.ToString(CultureInfo.InvariantCulture) +
+                    "; activeDlls=" + classicActiveDlls.Length.ToString(CultureInfo.InvariantCulture) +
+                    "; disabledOrQuarantined=" + disabledFileCount.ToString(CultureInfo.InvariantCulture) +
+                    "; nonDllSkipped=" + skippedNonDllCount.ToString(CultureInfo.InvariantCulture) + ".");
+
                 var scanRoots = new[]
                 {
-                    modsRoot,
+                    GetLegacyTldModsDirectory(),
                     Paths.PluginPath,
                     Path.Combine(Paths.GameRootPath, "HorizonMods", "plugins")
                 };
 
-                var classicActiveDlls = Directory.EnumerateFiles(
-                        modsRoot,
-                        "*.dll",
-                        SearchOption.AllDirectories)
-                    .Where(path => !string.Equals(
-                        Path.GetFileName(path),
-                        "TLDLoader.dll",
-                        StringComparison.OrdinalIgnoreCase))
-                    .ToArray();
+                var discoveredSet = new HashSet<string>(classicActiveDlls, StringComparer.OrdinalIgnoreCase);
 
-                var classicDisabledDlls = Directory.EnumerateFiles(
-                        modsRoot,
-                        "*.dll.disabled",
-                        SearchOption.AllDirectories)
-                    .Count();
-
-                _logger?.LogInfo(
-                    "HorizonLoader: classic Mods folder scan found " +
-                    classicActiveDlls.Length.ToString(CultureInfo.InvariantCulture) +
-                    " active DLL(s); disabled=" +
-                    classicDisabledDlls.ToString(CultureInfo.InvariantCulture) + ".");
-
-                foreach (var classicDll in classicActiveDlls.OrderBy(
-                    path => path,
-                    StringComparer.OrdinalIgnoreCase))
+                foreach (var root in scanRoots.Skip(1))
                 {
-                    _logger?.LogInfo(
-                        "HorizonLoader: classic mod DLL found: " + classicDll);
+                    if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
+                    {
+                        _logger?.LogInfo("HorizonLoader: secondary legacy scan root unavailable: " + root);
+                        continue;
+                    }
+
+                    try
+                    {
+                        var rootFiles = Directory.GetFiles(root, "*", SearchOption.AllDirectories);
+                        var rootDlls = rootFiles
+                            .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                            .Where(path => !path.EndsWith(".dll.disabled", StringComparison.OrdinalIgnoreCase))
+                            .Where(path => !string.Equals(Path.GetFileName(path), "HorizonInGameMenu.dll", StringComparison.OrdinalIgnoreCase))
+                            .Where(path => !string.Equals(Path.GetFileName(path), "TLDLoader.dll", StringComparison.OrdinalIgnoreCase))
+                            .ToArray();
+
+                        _logger?.LogInfo(
+                            "HorizonLoader: secondary legacy scan root " + root +
+                            " contains allFiles=" + rootFiles.Length.ToString(CultureInfo.InvariantCulture) +
+                            "; activeDlls=" + rootDlls.Length.ToString(CultureInfo.InvariantCulture) + ".");
+
+                        foreach (var path in rootDlls)
+                            discoveredSet.Add(path);
+                    }
+                    catch (Exception ex)
+                    {
+                        var rootEx = UnwrapLegacyException(ex);
+                        _logger?.LogError(
+                            "HorizonLoader: secondary legacy scan root failed: " + root + "\n" +
+                            rootEx.ToString());
+                    }
                 }
 
-                var discovered = scanRoots
-                    .Where(root => !string.IsNullOrWhiteSpace(root) && Directory.Exists(root))
-                    .SelectMany(root => Directory.EnumerateFiles(root, "*.dll", SearchOption.AllDirectories))
-                    .Where(path => !string.Equals(
-                        Path.GetFileName(path),
-                        "HorizonInGameMenu.dll",
-                        StringComparison.OrdinalIgnoreCase))
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                var discovered = discoveredSet
+                    .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                    .Where(path => !path.EndsWith(".dll.disabled", StringComparison.OrdinalIgnoreCase))
                     .ToArray();
+
+                _logger?.LogInfo(
+                    "HorizonLoader: legacy discovery produced " +
+                    discovered.Length.ToString(CultureInfo.InvariantCulture) +
+                    " candidate DLL(s) before dependency ordering.");
 
                 dllPaths = LegacyAssemblyDependencyOrder.Sort(
                     discovered,
@@ -3004,11 +3137,15 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 _logger?.LogInfo(
                     "HorizonLoader: active classic DLL load queue contains " +
                     dllPaths.Length.ToString(CultureInfo.InvariantCulture) + " DLL(s).");
+
+                foreach (var path in dllPaths)
+                    _logger?.LogInfo("HorizonLoader: queued classic DLL: " + path);
             }
             catch (Exception ex)
             {
                 var realEx = UnwrapLegacyException(ex);
-                _logger?.LogWarning("HorizonLoader: cannot enumerate legacy mods: " + realEx.Message);
+                _logger?.LogError(
+                    "HorizonLoader: classic DLL discovery failed.\n" + realEx.ToString());
                 QueueModFailure("TLDLoader", "Перелік модів: " + GetLegacyExceptionHeadline(realEx));
                 _embeddedLegacyLoaderStarted = true;
                 return;
@@ -3028,6 +3165,108 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     }
 
     private IEnumerator LoadEmbeddedLegacyAssemblies(string[] dllPaths)
+    {
+        IEnumerator? inner = null;
+        try
+        {
+            inner = LoadEmbeddedLegacyAssembliesCore(dllPaths);
+        }
+        catch (Exception ex)
+        {
+            var realEx = UnwrapLegacyException(ex);
+            _logger?.LogError("HorizonLoader: classic DLL coroutine could not be created.\n" + realEx.ToString());
+            QueueModFailure("TLDLoader", "Coroutine: " + GetLegacyExceptionHeadline(realEx));
+        }
+
+        if (inner is null)
+        {
+            _embeddedLegacyLoaderStarted = true;
+            _embeddedLegacyAssemblyScanRunning = false;
+            yield break;
+        }
+
+        while (true)
+        {
+            bool hasNext;
+            object? current = null;
+            try
+            {
+                hasNext = inner.MoveNext();
+                if (hasNext)
+                    current = inner.Current;
+            }
+            catch (Exception ex)
+            {
+                var realEx = UnwrapLegacyException(ex);
+                _logger?.LogError(
+                    "HorizonLoader: unhandled exception while scanning/starting classic DLL mods.\n" +
+                    realEx.ToString());
+                QueueModFailure("TLDLoader", "Сканування/запуск: " + GetLegacyExceptionHeadline(realEx));
+                break;
+            }
+
+            if (!hasNext)
+                break;
+
+            yield return current;
+        }
+
+        _embeddedLegacyLoaderStarted = true;
+        _embeddedLegacyAssemblyScanRunning = false;
+    }
+
+    private string[] ScanClassicModsFolder(
+        string modsRoot,
+        out int allFileCount,
+        out int disabledOrQuarantinedCount,
+        out int skippedNonDllCount)
+    {
+        allFileCount = 0;
+        disabledOrQuarantinedCount = 0;
+        skippedNonDllCount = 0;
+
+        var allFiles = Directory.GetFiles(modsRoot, "*", SearchOption.AllDirectories);
+        allFileCount = allFiles.Length;
+
+        _logger?.LogInfo(
+            "HorizonLoader: Directory.GetFiles returned " +
+            allFileCount.ToString(CultureInfo.InvariantCulture) +
+            " file(s) from ModsFolder.");
+
+        var activeDlls = new List<string>();
+        foreach (var path in allFiles.OrderBy(value => value, StringComparer.OrdinalIgnoreCase))
+        {
+            var fileName = Path.GetFileName(path);
+
+            if (fileName.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase))
+            {
+                disabledOrQuarantinedCount++;
+                _logger?.LogInfo(
+                    "HorizonLoader: skipping disabled/quarantined classic file: " +
+                    path + " (ends with .disabled).");
+                continue;
+            }
+
+            if (!fileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            {
+                skippedNonDllCount++;
+                continue;
+            }
+
+            if (string.Equals(fileName, "TLDLoader.dll", StringComparison.OrdinalIgnoreCase))
+            {
+                _logger?.LogInfo("HorizonLoader: skipping TLDLoader loader binary: " + path);
+                continue;
+            }
+
+            activeDlls.Add(path);
+            _logger?.LogInfo("HorizonLoader: active classic .dll candidate: " + path);
+        }
+
+        return activeDlls.ToArray();
+    }
+
+    private IEnumerator LoadEmbeddedLegacyAssembliesCore(string[] dllPaths)
     {
         var loadedAssemblies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var paths = dllPaths ?? Array.Empty<string>();
@@ -3108,6 +3347,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 return;
             }
 
+            _logger?.LogInfo("HorizonLoader: loading classic mod assembly: " + fullPath);
+
             Assembly assembly;
             var loadedThroughEmulator = ShouldUseLegacyCompatibilityEmulator();
             var rewrittenReferenceCount = 0;
@@ -3131,7 +3372,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                 }
                 else
                 {
+                    _logger?.LogInfo("HorizonLoader: Assembly.LoadFrom(" + fullPath + ") starting.");
                     assembly = Assembly.LoadFrom(fullPath);
+                    _logger?.LogInfo("HorizonLoader: Assembly.LoadFrom(" + fullPath + ") completed.");
                 }
             }
             catch (Exception ex)
@@ -3187,11 +3430,16 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             {
                 try
                 {
+                    _logger?.LogInfo(
+                        "HorizonLoader: creating TLDLoader.Mod instance " +
+                        type.FullName + " from " + Path.GetFileName(dllPath) + ".");
                     var instance = Activator.CreateInstance(type);
                     if (instance is null)
                         throw new InvalidOperationException("Activator.CreateInstance returned null.");
+                    _logger?.LogInfo("HorizonLoader: TLDLoader.Mod instance created: " + type.FullName + ".");
 
                     PrepareLegacyModInstance(type, instance, fullPath);
+                    _logger?.LogInfo("HorizonLoader: adding " + type.FullName + " to TLDLoader.ModLoader.Mods/LoadedMods.");
                     AddLegacyModToLoader(instance);
 
                     var runtime = new LegacyTldModRuntime(
@@ -3213,6 +3461,12 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                         CreateLegacyActions(GetLegacyModMethods(type, "OnNewGame", Type.EmptyTypes), instance),
                         CreateLegacyActions(GetLegacyModMethods(type, "OnSave", Type.EmptyTypes), instance),
                         CreateLegacyIntActions(GetLegacyModMethods(type, "OnLevelWasLoaded", typeof(int)), instance));
+
+                    _logger?.LogInfo(
+                        "HorizonLoader: lifecycle hooks for " + type.FullName +
+                        ": dbLoad=" + runtime.DbLoadActions.Length.ToString(CultureInfo.InvariantCulture) +
+                        "; OnMenuLoad=" + runtime.OnMenuLoadActions.Length.ToString(CultureInfo.InvariantCulture) +
+                        "; OnLoad=" + runtime.OnLoadActions.Length.ToString(CultureInfo.InvariantCulture) + ".");
 
                     var startupSucceeded = InvokeLegacyStartupHooks(
                         type,
@@ -3328,7 +3582,16 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         {
             foreach (var method in GetLegacyModMethods(type, methodName, Type.EmptyTypes))
             {
-                try { method.Invoke(instance, null); }
+                try
+                {
+                    _logger?.LogInfo(
+                        "HorizonLoader: invoking " + methodName + "() for TLDLoader.Mod " +
+                        type.FullName + ".");
+                    method.Invoke(instance, null);
+                    _logger?.LogInfo(
+                        "HorizonLoader: " + methodName + "() completed for TLDLoader.Mod " +
+                        type.FullName + ".");
+                }
                 catch (Exception ex)
                 {
                     succeeded = false;
@@ -3466,6 +3729,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             // A database callback is a one-shot lifecycle stage. Do not retry a
             // partially executed callback every frame after a mod exception.
             mod.DatabaseLoadInvoked = true;
+            _logger?.LogInfo(
+                "HorizonLoader: TLDLoader.Mod dbLoad() readiness reached for " +
+                mod.TypeName + " from " + mod.AssemblyName + ".");
             if (!LegacyTldDatabaseBridge.ShouldLoadInDatabase(
                 mod.Instance.GetType(),
                 mod.Instance,
@@ -3741,9 +4007,19 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         {
             var mod = readyMods[i];
             if (isMenu)
+            {
+                _logger?.LogInfo(
+                    "HorizonLoader: invoking TLDLoader.Mod OnMenuLoad() for " +
+                    mod.TypeName + " from " + mod.AssemblyName + ".");
                 InvokeLegacyActions(mod, mod.OnMenuLoadActions, "OnMenuLoad");
+            }
             else if (enteringGameWorld)
+            {
+                _logger?.LogInfo(
+                    "HorizonLoader: invoking TLDLoader.Mod OnLoad() for " +
+                    mod.TypeName + " from " + mod.AssemblyName + ".");
                 InvokeLegacyActions(mod, mod.OnLoadActions, "OnLoad");
+            }
 
             InvokeLegacyIntActions(mod, mod.OnLevelWasLoadedActions, buildIndex, "OnLevelWasLoaded");
             InvokeLegacyActions(mod, mod.OnSceneLoadedActions, "OnSceneLoaded");
