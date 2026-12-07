@@ -3804,6 +3804,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     if (instance is null)
                         throw new InvalidOperationException("Activator.CreateInstance returned null.");
                     _logger?.LogInfo("HorizonLoader: TLDLoader.Mod instance created: " + type.FullName + ".");
+                    LogLegacyModLifecycleReflection(type, instance, Path.GetFileName(dllPath));
 
                     PrepareLegacyModInstance(type, instance, fullPath);
                     _logger?.LogInfo("HorizonLoader: adding " + type.FullName + " to TLDLoader.ModLoader.Mods/LoadedMods.");
@@ -3834,6 +3835,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                         ": dbLoad=" + runtime.DbLoadActions.Length.ToString(CultureInfo.InvariantCulture) +
                         "; OnMenuLoad=" + runtime.OnMenuLoadActions.Length.ToString(CultureInfo.InvariantCulture) +
                         "; OnLoad=" + runtime.OnLoadActions.Length.ToString(CultureInfo.InvariantCulture) + ".");
+
+                    PatchEmbeddedLegacyModLifecycleMethods(type);
 
                     var startupSucceeded = InvokeLegacyStartupHooks(
                         type,
@@ -4017,7 +4020,11 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         var succeeded = true;
         foreach (var action in actions)
         {
-            try { action(); }
+            try
+            {
+                _legacyExplicitCallbackDepth++;
+                action();
+            }
             catch (Exception ex)
             {
                 succeeded = false;
@@ -4026,6 +4033,12 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     mod.TypeName,
                     methodName,
                     UnwrapLegacyException(ex));
+            }
+            finally
+            {
+                _legacyExplicitCallbackDepth = Math.Max(
+                    0,
+                    _legacyExplicitCallbackDepth - 1);
             }
         }
 
@@ -4138,6 +4151,10 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
     private void UpdateEmbeddedLegacyMods()
     {
+        if (!ShouldDriveEmbeddedLegacyCallbacks())
+            return;
+
+        EnsureEmbeddedLegacyTldLoaderHostsActive();
         DispatchEmbeddedLegacyDatabaseLoadCallbacks();
         for (var i = 0; i < _embeddedLegacyMods.Count; i++)
         {
@@ -4152,6 +4169,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
     private void FixedUpdateEmbeddedLegacyMods()
     {
+        if (!ShouldDriveEmbeddedLegacyCallbacks())
+            return;
+
         for (var i = 0; i < _embeddedLegacyMods.Count; i++)
         {
             var mod = _embeddedLegacyMods[i];
@@ -4162,8 +4182,11 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
     private void OnGUIEmbeddedLegacyMods()
     {
-        if (Event.current is null)
+        if (!ShouldDriveEmbeddedLegacyCallbacks() || Event.current is null)
             return;
+
+        EnsureEmbeddedLegacyTldLoaderHostsActive();
+        DispatchEmbeddedTldLoaderModUiOnGui();
 
         GUISkin? previousSkin = null;
         var skinCaptured = false;
