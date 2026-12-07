@@ -175,13 +175,33 @@ public partial class MainWindow : Window
         ModDetailsCompatibility.Text = mod.CompatibilityText;
         ModDetailsStars.Text = mod.StarsText;
         ModDetailsUpdated.Text = $"Оновлено: {mod.LastUpdatedText}";
-        ModDetailsStatus.Text = mod.CompatibilityStatus;
-        ModDetailsStatusBadge.Background = mod.CompatibilityStatusKind switch
+        var releaseInfo = (mod.Releases ?? [])
+            .Where(r => !string.IsNullOrWhiteSpace(r.Version))
+            .OrderByDescending(r => ParseReleaseVersion(r.Version))
+            .ThenByDescending(r => r.ReleaseDate ?? DateTimeOffset.MinValue)
+            .FirstOrDefault();
+
+        if (releaseInfo is not null || (!mod.IsMissingRelease && !string.IsNullOrWhiteSpace(mod.Version)))
         {
-            "Current" => new SolidColorBrush(Color.FromArgb(0xCC, 0x16, 0x80, 0x3C)),
-            "Legacy" => new SolidColorBrush(Color.FromArgb(0xCC, 0xA6, 0x6A, 0x00)),
-            _ => new SolidColorBrush(Color.FromArgb(0xCC, 0x4B, 0x55, 0x63))
-        };
+            var displayVersion = releaseInfo?.DisplayVersion;
+            if (string.IsNullOrWhiteSpace(displayVersion))
+                displayVersion = string.IsNullOrWhiteSpace(mod.Version) ? "latest" : mod.Version;
+
+            ModDetailsStatus.Text = vm.Language == "EN"
+                ? $"{displayVersion} • Ready to install"
+                : $"{displayVersion} • Готовий до встановлення";
+            ModDetailsStatusBadge.Background = new SolidColorBrush(Color.FromArgb(0xCC, 0x16, 0x80, 0x3C));
+        }
+        else
+        {
+            ModDetailsStatus.Text = mod.CompatibilityStatus;
+            ModDetailsStatusBadge.Background = mod.CompatibilityStatusKind switch
+            {
+                "Current" => new SolidColorBrush(Color.FromArgb(0xCC, 0x16, 0x80, 0x3C)),
+                "Legacy" => new SolidColorBrush(Color.FromArgb(0xCC, 0xA6, 0x6A, 0x00)),
+                _ => new SolidColorBrush(Color.FromArgb(0xCC, 0x4B, 0x55, 0x63))
+            };
+        }
         ModDetailsInstallButton.IsEnabled = mod.CanInstall || mod.IsExternalInstallOnly;
         ModDetailsInstallButton.Content = mod.IsExternalInstallOnly
             ? "Відкрити на Nexus Mods"
@@ -209,6 +229,32 @@ public partial class MainWindow : Window
         ModDetailsVideoStatus.Text = "Пошук відео в README…";
         ModDetailsVideoButton.IsEnabled = false;
         ModDetailsOverlay.Visibility = Visibility.Visible;
+        ModDetailsOverlay.Opacity = 0;
+        ModDetailsScale.ScaleX = 0.96;
+        ModDetailsScale.ScaleY = 0.96;
+
+        var detailsIn = new Storyboard();
+        var opacityAnimation = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180));
+        Storyboard.SetTarget(opacityAnimation, ModDetailsOverlay);
+        Storyboard.SetTargetProperty(opacityAnimation, new PropertyPath("Opacity"));
+        detailsIn.Children.Add(opacityAnimation);
+
+        var scaleX = new DoubleAnimation(0.96, 1, TimeSpan.FromMilliseconds(180))
+        {
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+        };
+        Storyboard.SetTarget(scaleX, ModDetailsScale);
+        Storyboard.SetTargetProperty(scaleX, new PropertyPath("ScaleX"));
+        detailsIn.Children.Add(scaleX);
+
+        var scaleY = new DoubleAnimation(0.96, 1, TimeSpan.FromMilliseconds(180))
+        {
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+        };
+        Storyboard.SetTarget(scaleY, ModDetailsScale);
+        Storyboard.SetTargetProperty(scaleY, new PropertyPath("ScaleY"));
+        detailsIn.Children.Add(scaleY);
+        detailsIn.Begin();
 
         try
         {
@@ -242,16 +288,34 @@ public partial class MainWindow : Window
             }
 
             BitmapSource? bannerImage = null;
-            if (!string.IsNullOrWhiteSpace(bannerUrl))
-                bannerImage = await vm.GetImageAsync(bannerUrl, 960, ct);
+            string? selectedBannerUrl = null;
+
+            foreach (var candidate in new[] { mod.ImageUrl, mod.BannerUrl, bannerUrl }
+                .Where(url => Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+                              (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp))
+                .Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                bannerImage = await vm.GetImageAsync(candidate, 960, ct);
+                if (bannerImage is not null)
+                {
+                    selectedBannerUrl = candidate;
+                    break;
+                }
+            }
+
             if (bannerImage is null)
+            {
                 bannerImage = await vm.GetImageAsync(DefaultTldBannerUrl, 960, ct);
+                selectedBannerUrl = DefaultTldBannerUrl;
+            }
+
             if (bannerImage is not null)
             {
                 ModDetailsBanner.Source = bannerImage;
                 ModDetailsBannerHost.Visibility = Visibility.Visible;
                 ModDetailsTextHeader.Visibility = Visibility.Collapsed;
-                if (string.IsNullOrWhiteSpace(mod.ImageUrl)) mod.ImageUrl = DefaultTldBannerUrl;
+                if (!string.IsNullOrWhiteSpace(selectedBannerUrl))
+                    mod.ImageUrl = selectedBannerUrl;
             }
 
             await PopulateDetailsMediaAsync(mod, bannerImage, vm, ct);

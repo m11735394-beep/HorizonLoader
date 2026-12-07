@@ -74,6 +74,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     private bool _performanceHighProcessPriority;
     private int _renderScalePercent = 100;
     private bool _horizonOnlineEnabled = true;
+    private bool _showOnlineCounterInHeader = true;
     private string _horizonOnlineSmoothing = "Medium";
     private string _onlinePresenceEndpoint = DefaultPresenceEndpointUrl;
     private string _clientSessionId = string.Empty;
@@ -82,7 +83,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     private string _accentColor = "#F59E0B";
     private double _accentHue = 38.4d;
     private bool _tileDashboardMode;
-    private bool _liveAnimatedBackground;
+    private bool _liveAnimatedBackground = true;
     private string _buildProfile = "За замовчуванням";
     private string _accentGradientColor1 = "#F59E0B";
     private string _accentGradientColor2 = "#EF4444";
@@ -117,6 +118,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     public bool AutoCheckForUpdates { get => _autoCheckForUpdates; set => Set(ref _autoCheckForUpdates, value); }
     public bool EnableInGameMenu { get => _enableInGameMenu; set => Set(ref _enableInGameMenu, value); }
     public bool EnableLegacyCompatibilityEmulator { get => _enableLegacyCompatibilityEmulator; set => Set(ref _enableLegacyCompatibilityEmulator, value); }
+    public bool ShowOnlineCounterInHeader { get => _showOnlineCounterInHeader; set => Set(ref _showOnlineCounterInHeader, value); }
     public string Language { get => _language; set => Set(ref _language, string.Equals(value, "EN", StringComparison.OrdinalIgnoreCase) ? "EN" : "UA"); }
 
     public bool AutoTranslateDescriptions { get => _autoTranslateDescriptions; set => Set(ref _autoTranslateDescriptions, value); }

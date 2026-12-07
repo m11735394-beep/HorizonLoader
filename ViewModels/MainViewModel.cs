@@ -246,8 +246,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         File.Exists(Path.Combine(Config.GamePath, "HorizonCore", "HorizonCore.Runtime.dll"));
 
     private int LauncherPresenceCount => HasLivePresence
-        ? Math.Max(0, _onlinePresence!.OnlineCount - _onlinePresence.InGameCount)
-        : 0;
+        ? Math.Max(1, _onlinePresence!.OnlineCount - _onlinePresence.InGameCount)
+        : 1;
 
     public string HorizonOnlinePresenceText
     {
@@ -300,7 +300,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     public string HorizonOnlineEnabledText => Language == "EN" ? "Enable HorizonOnline networking module" : "Увімкнути мережевий модуль HorizonOnline";
-    public string HorizonOnlineCompactText => HasLivePresence ? $"● {_onlinePresence!.InGameCount:N0}" : "● 0";
+    public string HorizonOnlineCompactText
+    {
+        get
+        {
+            var launcherCount = LauncherPresenceCount;
+            var gameCount = HasLivePresence ? Math.Max(0, _onlinePresence!.InGameCount) : 0;
+            return Language == "EN"
+                ? $"• Launcher: {launcherCount:N0} • Game: {gameCount:N0}"
+                : $"• Лаунчер: {launcherCount:N0} • Гра: {gameCount:N0}";
+        }
+    }
 
     public string HorizonOnlineDescriptionText => Language == "EN"
         ? "Smooths remote players and vehicles only when a multiplayer session is detected. The module remains idle in single-player."
@@ -2569,6 +2579,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (dispatcher is null || dispatcher.CheckAccess())
         {
             OnPropertyChanged(nameof(HorizonOnlinePresenceText));
+            OnPropertyChanged(nameof(HorizonOnlineCompactText));
             OnPropertyChanged(nameof(GameModeStatusText));
             return;
         }
@@ -2578,6 +2589,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             _ = dispatcher.BeginInvoke(new Action(() =>
             {
                 OnPropertyChanged(nameof(HorizonOnlinePresenceText));
+                OnPropertyChanged(nameof(HorizonOnlineCompactText));
                 OnPropertyChanged(nameof(GameModeStatusText));
             }));
         }

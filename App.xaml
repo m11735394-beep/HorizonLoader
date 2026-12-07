@@ -155,7 +155,11 @@
      </ControlTemplate>
     </Setter.Value>
    </Setter>
-  </Style>
+     <Style.Triggers>
+    <EventTrigger RoutedEvent="Mouse.MouseEnter"><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.98" Duration="0:0:0.16"/></Storyboard></BeginStoryboard></EventTrigger>
+    <EventTrigger RoutedEvent="Mouse.MouseLeave"><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></EventTrigger>
+   </Style.Triggers>
+</Style>
 
   <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
    <Setter Property="Background" Value="#2A1216"/>
@@ -196,7 +200,11 @@
      </ControlTemplate>
     </Setter.Value>
    </Setter>
-  </Style>
+     <Style.Triggers>
+    <EventTrigger RoutedEvent="Mouse.MouseEnter"><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.16"/></Storyboard></BeginStoryboard></EventTrigger>
+    <EventTrigger RoutedEvent="Mouse.MouseLeave"><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.96" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></EventTrigger>
+   </Style.Triggers>
+</Style>
 
   <Style TargetType="ToggleButton">
    <Setter Property="Foreground" Value="#B7C4D8"/>
@@ -312,7 +320,7 @@
                       SnapsToDevicePixels="True"/>
         <TextBlock x:Name="PlaceholderText"
                    Text="{Binding (local:TextBoxHelper.Placeholder), RelativeSource={RelativeSource TemplatedParent}}"
-                   Foreground="#687992"
+                   Foreground="#CBD5E1"
                    FontSize="12"
                    IsHitTestVisible="False"
                    Margin="{TemplateBinding Padding}"
