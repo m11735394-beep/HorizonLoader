@@ -224,6 +224,9 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private readonly HashSet<string> _embeddedLegacyModDlls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _legacyModErrorKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _legacyGuiErrorKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<MethodBase> _legacyLifecyclePatchMethods = new HashSet<MethodBase>();
+    private readonly HashSet<string> _legacySubsystemDiagnosticKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private int _legacyExplicitCallbackDepth;
     private const BindingFlags LegacyModMethodBindingFlags =
         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.FlattenHierarchy;
     private const float PluginToastLifetime = 7.2f;
@@ -2312,7 +2315,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     {
         var subsystemNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "ModSettings", "Keybind", "ModConsole", "LoadAssets", "SaveLoad"
+            "ModSettings", "Keybind", "ModConsole", "LoadAssets", "SaveLoad", "ModUI", "SettingsUI"
         };
         var subsystemHost = new GameObject("TLDLoaderSubsystemHost")
         {
@@ -7494,6 +7497,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         public Action[] UpdateActions { get; }
         public Action[] OnUpdateActions { get; }
         public Action[] FixedUpdateActions { get; }
+        public Action[] LateUpdateActions { get; }
         public Action[] OnGUIActions { get; }
         public Action[] OnSceneLoadedActions { get; }
         public Action[] OnMenuLoadActions { get; }
@@ -7510,6 +7514,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             Action[] updateActions,
             Action[] onUpdateActions,
             Action[] fixedUpdateActions,
+            Action[] lateUpdateActions,
             Action[] onGuiActions,
             Action[] onSceneLoadedActions,
             Action[] onMenuLoadActions,
@@ -7525,6 +7530,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             UpdateActions = updateActions;
             OnUpdateActions = onUpdateActions;
             FixedUpdateActions = fixedUpdateActions;
+            LateUpdateActions = lateUpdateActions;
             OnGUIActions = onGuiActions;
             OnSceneLoadedActions = onSceneLoadedActions;
             OnMenuLoadActions = onMenuLoadActions;
