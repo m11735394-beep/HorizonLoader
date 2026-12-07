@@ -87,7 +87,12 @@ public sealed class ModService
     private static readonly object _githubCacheLock = new();
     private static string _githubToken = string.Empty;
     public sealed record ModLoaderInfo(bool IsInstalled, string Status, string DetectedFile, bool IsBepInEx);
-    public sealed record LauncherUpdateInfo(string CurrentVersion, string LatestVersion, string DownloadUrl, bool IsUpdateAvailable);
+    public sealed record LauncherUpdateInfo(
+        string CurrentVersion,
+        string LatestVersion,
+        string DownloadUrl,
+        string ExpectedSha256,
+        bool IsUpdateAvailable);
     public sealed record LauncherUpdateProgress(double Percent, string Status);
 
     public sealed record AutoPerformanceProfile(
@@ -5521,6 +5526,7 @@ public sealed class ModService
             FormatLauncherVersion(currentVersion),
             latestVersionText,
             asset?.BrowserDownloadUrl ?? string.Empty,
+            UpdateService.NormalizeSha256Digest(asset?.Digest) ?? string.Empty,
             isUpdateAvailable);
     }
 
@@ -5568,24 +5574,24 @@ public sealed class ModService
         foreach (var rawLine in checksumText.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
         {
             var line = rawLine.Trim();
-            if (line.Length < 64)
+            var match = Regex.Match(
+                line,
+                @"^(?<hash>[0-9a-fA-F]{64})\s+(?<name>.+)$",
+                RegexOptions.CultureInvariant);
+            if (!match.Success)
                 continue;
 
-            var separator = line.IndexOf("  ", StringComparison.Ordinal);
-            if (separator < 0)
-                separator = line.IndexOf(' ');
+            var fileName = match.Groups["name"].Value
+                .Trim()
+                .TrimStart('*', ' ', '\t')
+                .Trim('"');
 
-            if (separator <= 0)
-                continue;
+            var normalizedFileName = Path.GetFileName(
+                fileName.Replace('/', Path.DirectorySeparatorChar)
+                        .Replace('\\', Path.DirectorySeparatorChar));
 
-            var expected = line[..separator].Trim();
-            var fileName = line[(separator + 1)..].Trim().TrimStart('*');
-            if (expected.Length == 64 &&
-                expected.All(Uri.IsHexDigit) &&
-                string.Equals(Path.GetFileName(fileName), archiveFileName, StringComparison.OrdinalIgnoreCase))
-            {
-                return expected.ToLowerInvariant();
-            }
+            if (string.Equals(normalizedFileName, archiveFileName, StringComparison.OrdinalIgnoreCase))
+                return match.Groups["hash"].Value.ToLowerInvariant();
         }
 
         throw new InvalidDataException("SHA256SUMS.txt does not contain a checksum for the launcher archive.");
@@ -5594,19 +5600,43 @@ public sealed class ModService
     private static async Task VerifyLauncherArchiveChecksumAsync(
         string downloadUrl,
         string archivePath,
+        string? releaseDigest,
         CancellationToken ct)
     {
-        var checksumUrl = GetLauncherChecksumUrl(downloadUrl);
-        using var response = await SendGitHubGetAsync(
-            checksumUrl,
-            HttpCompletionOption.ResponseContentRead,
-            ct);
-        response.EnsureSuccessStatusCode();
+        var expected = string.Empty;
+        try
+        {
+            var checksumUrl = GetLauncherChecksumUrl(downloadUrl);
+            using var response = await SendGitHubGetAsync(
+                checksumUrl,
+                HttpCompletionOption.ResponseContentRead,
+                ct);
+            response.EnsureSuccessStatusCode();
 
-        var checksumText = await response.Content.ReadAsStringAsync(ct);
-        var expected = ExtractExpectedLauncherHash(
-            checksumText,
-            Path.GetFileName(archivePath));
+            var checksumText = await response.Content.ReadAsStringAsync(ct);
+            try
+            {
+                expected = ExtractExpectedLauncherHash(
+                    checksumText,
+                    Path.GetFileName(archivePath));
+            }
+            catch (InvalidDataException)
+            {
+                expected = string.Empty;
+            }
+        }
+        catch (HttpRequestException)
+        {
+            // GitHub release asset digest is the authoritative fallback when
+            // SHA256SUMS.txt is absent or temporarily unavailable.
+        }
+
+        if (string.IsNullOrWhiteSpace(expected))
+            expected = UpdateService.NormalizeSha256Digest(releaseDigest) ?? string.Empty;
+
+        if (string.IsNullOrWhiteSpace(expected))
+            throw new InvalidDataException(
+                "SHA256SUMS.txt does not contain a checksum for the launcher archive and the GitHub release asset has no usable SHA-256 digest.");
 
         await using var archiveStream = new FileStream(
             archivePath, FileMode.Open, FileAccess.Read, FileShare.Read,
@@ -5696,7 +5726,11 @@ public sealed class ModService
                 }
             }
 
-            await VerifyLauncherArchiveChecksumAsync(update.DownloadUrl, archivePath, ct);
+            await VerifyLauncherArchiveChecksumAsync(
+                update.DownloadUrl,
+                archivePath,
+                update.ExpectedSha256,
+                ct);
             progress?.Report(new LauncherUpdateProgress(70, "Unpacking: validating release archive..."));
 
             using (var archive = ZipFile.OpenRead(archivePath))
@@ -7833,7 +7867,12 @@ public sealed class ModService
         [JsonPropertyName("path")] public string Path { get; set; } = string.Empty;
         [JsonPropertyName("type")] public string Type { get; set; } = string.Empty;
     }
-    private sealed class GitHubAsset { [JsonPropertyName("name")] public string Name { get; set; } = string.Empty; [JsonPropertyName("browser_download_url")] public string? BrowserDownloadUrl { get; set; } }
+    private sealed class GitHubAsset
+    {
+        [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
+        [JsonPropertyName("browser_download_url")] public string? BrowserDownloadUrl { get; set; }
+        [JsonPropertyName("digest")] public string? Digest { get; set; }
+    }
     private const string FallbackCatalog = """
 [
   {

@@ -187,6 +187,11 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     private bool _embeddedLegacyLoaderStarted;
     private bool _embeddedLegacyAssemblyScanRunning;
     private bool _embeddedLegacyRuntimeOwnerClaimed;
+    private bool _legacyCoreBootstrapProbePending;
+    private int _legacyCoreBootstrapProbeFrame = -1;
+    private float _legacyCoreBootstrapDeadline;
+    private bool _pendingLegacyModStart;
+    private int _pendingLegacyModStartFrame = -1;
     private bool _embeddedLegacyLoaderBootstrapComplete;
     private bool _embeddedLegacySubsystemsInitialized;
     private bool _tldLoaderBootstrapped;
@@ -327,10 +332,15 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         _legacyGuiReadyAt = Time.unscaledTime + 2f;
         _statusFallbackAt = Time.unscaledTime + 8f;
 
-        // HorizonCore is the preferred owner, but simply loading its DLL does
-        // not prove that its legacy bootstrap actually ran.
+        // Do not use a coroutine for the legacy bootstrap hand-off. The overlay
+        // host is a permanent DontDestroyOnLoad object, so Update() is the
+        // authoritative frame boundary for starting the embedded loader.
         if (_legacyGameModeConfigured)
-            StartCoroutine(InitializeEmbeddedLegacyLoader());
+        {
+            _legacyCoreBootstrapProbePending = true;
+            _legacyCoreBootstrapProbeFrame = Time.frameCount;
+            _legacyCoreBootstrapDeadline = Time.unscaledTime + 30f;
+        }
 
         _ = LoadCatalogInBackground(false);
     }
@@ -355,51 +365,6 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             _embeddedLegacyWorldStarted = false;
             StartPluginStatusCheck();
         }
-    }
-
-    private IEnumerator InitializeEmbeddedLegacyLoader()
-    {
-        if (!_legacyGameModeConfigured || IsEmbeddedLegacyRuntimeClaimed)
-            yield break;
-
-        if (_embeddedLegacyLoaderStarted)
-            yield break;
-
-        // Give BepInEx and HorizonCore a small grace period, then trust only
-        // the explicit legacy bootstrap state rather than assembly presence.
-        yield return null;
-        yield return null;
-
-        var deadline = Time.unscaledTime + 30f;
-        while (Time.unscaledTime < deadline)
-        {
-            var status = GetHorizonCoreLegacyRuntimeStatus();
-            if (string.Equals(status, "Succeeded", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(status, "DelegatedToOverlay", StringComparison.OrdinalIgnoreCase))
-            {
-                _horizonCoreRuntimeDetected = true;
-                _embeddedLegacyLoaderStarted = true;
-                yield break;
-            }
-
-            if (string.Equals(status, "Failed", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(status, "Unavailable", StringComparison.OrdinalIgnoreCase))
-                break;
-
-            yield return null;
-        }
-
-        if (string.Equals(
-            GetHorizonCoreLegacyRuntimeStatus(),
-            "Succeeded",
-            StringComparison.OrdinalIgnoreCase))
-        {
-            _horizonCoreRuntimeDetected = true;
-            _embeddedLegacyLoaderStarted = true;
-            yield break;
-        }
-
-        LoadEmbeddedLegacyMods();
     }
 
     private void StartPluginStatusCheck()
@@ -1102,12 +1067,16 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     {
         for (var current = type; current is not null; current = current.BaseType)
         {
-            var field = current.GetField(
-                name,
-                BindingFlags.Instance |
-                BindingFlags.Static |
-                BindingFlags.Public |
-                BindingFlags.NonPublic);
+            var flags = BindingFlags.Instance |
+                        BindingFlags.Static |
+                        BindingFlags.Public |
+                        BindingFlags.NonPublic |
+                        BindingFlags.DeclaredOnly;
+
+            var field = current.GetField(name, flags) ??
+                        current.GetFields(flags)
+                            .FirstOrDefault(candidate =>
+                                string.Equals(candidate.Name, name, StringComparison.OrdinalIgnoreCase));
             if (field is not null)
                 return field;
         }
@@ -1119,18 +1088,26 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
     {
         for (var current = type; current is not null; current = current.BaseType)
         {
-            var property = current.GetProperty(
-                name,
-                BindingFlags.Instance |
-                BindingFlags.Static |
-                BindingFlags.Public |
-                BindingFlags.NonPublic);
+            var flags = BindingFlags.Instance |
+                        BindingFlags.Static |
+                        BindingFlags.Public |
+                        BindingFlags.NonPublic |
+                        BindingFlags.DeclaredOnly;
+
+            var property = current.GetProperty(name, flags) ??
+                           current.GetProperties(flags)
+                               .FirstOrDefault(candidate =>
+                                   string.Equals(candidate.Name, name, StringComparison.OrdinalIgnoreCase));
             if (property is not null)
                 return property;
         }
 
         return null;
     }
+
+    private static bool IsLegacyCollectionMemberName(string memberName) =>
+        string.Equals(memberName, "Mods", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(memberName, "LoadedMods", StringComparison.OrdinalIgnoreCase);
 
     private static bool TrySetMember(
         Type type,
@@ -1236,6 +1213,24 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
             if (memberType.IsArray)
                 return Array.CreateInstance(memberType.GetElementType()!, 0);
+
+            if (memberType == typeof(IList) ||
+                memberType == typeof(ICollection) ||
+                memberType == typeof(IEnumerable))
+            {
+                return new ArrayList();
+            }
+
+            if (!memberType.IsAbstract && !memberType.IsInterface)
+            {
+                try
+                {
+                    return Activator.CreateInstance(memberType, nonPublic: true);
+                }
+                catch
+                {
+                }
+            }
         }
         catch
         {
@@ -1309,7 +1304,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
             {
                 try
                 {
-                    if (!field.IsInitOnly)
+                    if (!field.IsInitOnly || IsLegacyCollectionMemberName(memberName))
                     {
                         field.SetValue(target, value);
                         return true;
@@ -1819,12 +1814,27 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
         var staticMods = GetMemberValue(loaderType, null, "Mods");
         var instanceMods = GetMemberValue(loaderType, _tldLoaderLoaderInstance, "Mods");
-        if (staticMods is null && instanceMods is null && !_tldLoaderModsWarningLogged)
+        var staticLoadedMods = GetMemberValue(loaderType, null, "LoadedMods");
+        var instanceLoadedMods = GetMemberValue(loaderType, _tldLoaderLoaderInstance, "LoadedMods");
+
+        if (staticMods is null && instanceMods is null)
         {
             _tldLoaderModsWarningLogged = true;
             _logger?.LogWarning(
-                "HorizonLoader: TLDLoader.ModLoader.Mods is not exposed as a writable static or host collection; loaded mods remain available through LoadedMods.");
+                "HorizonLoader: TLDLoader.ModLoader.Mods is still null after reflection initialization; rebuilding it from the loaded classic mod instances.");
+
+            foreach (var mod in _embeddedLegacyMods)
+                AddLegacyModToLoader(mod.Instance);
+
+            staticMods = GetMemberValue(loaderType, null, "Mods");
+            instanceMods = GetMemberValue(loaderType, _tldLoaderLoaderInstance, "Mods");
         }
+
+        _logger?.LogInfo(
+            "HorizonLoader: TLDLoader collections synchronized. " +
+            "Mods=" + ((staticMods is not null || instanceMods is not null) ? "initialized" : "null") +
+            "; LoadedMods=" + ((staticLoadedMods is not null || instanceLoadedMods is not null) ? "initialized" : "null") +
+            "; loadedInstances=" + _embeddedLegacyMods.Count.ToString(CultureInfo.InvariantCulture) + ".");
     }
 
     private static Type? FindLegacyLoaderType(Assembly assembly)
@@ -1940,10 +1950,10 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
 
         if (!modsFolderSet && loaderInstance is null)
             _logger?.LogWarning("HorizonLoader: TLDLoader.ModLoader.ModsFolder will be filled on its created loader instance.");
-        if (modsCollection is null && loaderInstance is not null && !_tldLoaderModsWarningLogged)
+        if (modsCollection is null && loaderInstance is not null)
         {
-            _tldLoaderModsWarningLogged = true;
-            _logger?.LogWarning("HorizonLoader: TLDLoader.ModLoader.Mods collection could not be initialized on the host instance.");
+            _logger?.LogDebug(
+                "HorizonLoader: TLDLoader.ModLoader.Mods is not initialized before host Awake/Start; collection initialization will be retried after the next persistent Update() frame.");
         }
 
         _logger?.LogInfo(
@@ -2907,9 +2917,11 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                         UnityEngine.Object.DontDestroyOnLoad(loaderComponent.gameObject);
 
                     _embeddedLegacyLoaderBootstrapComplete = true;
+                    _pendingLegacyModStart = true;
+                    _pendingLegacyModStartFrame = Time.frameCount;
                     _logger?.LogInfo(
-                        "HorizonLoader: TLDLoader host created. Waiting one Unity frame " +
-                        "for Awake/Start before calling legacy mod OnLoad().");
+                        "HorizonLoader: TLDLoader host created. Legacy mod startup queued for the next persistent Update() frame " +
+                        "(host frame " + Time.frameCount.ToString(CultureInfo.InvariantCulture) + ").");
                     return;
                 }
                 catch (Exception ex)
@@ -2933,9 +2945,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     _tldLoaderLoaderHost.SetActive(true);
 
                 _embeddedLegacySubsystemsInitialized = true;
-                // Give the now-active loader one Unity frame to run Start before
-                // any legacy mod observes its collections and settings.
-                return;
+                _logger?.LogInfo(
+                    "HorizonLoader: persistent Update() frame reached after TLDLoader host creation; continuing classic mod scan.");
             }
 
             string[] dllPaths;
@@ -2969,6 +2980,14 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
                     classicActiveDlls.Length.ToString(CultureInfo.InvariantCulture) +
                     " active DLL(s); disabled=" +
                     classicDisabledDlls.ToString(CultureInfo.InvariantCulture) + ".");
+
+                foreach (var classicDll in classicActiveDlls.OrderBy(
+                    path => path,
+                    StringComparer.OrdinalIgnoreCase))
+                {
+                    _logger?.LogInfo(
+                        "HorizonLoader: classic mod DLL found: " + classicDll);
+                }
 
                 var discovered = scanRoots
                     .Where(root => !string.IsNullOrWhiteSpace(root) && Directory.Exists(root))
@@ -4396,6 +4415,42 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     private void Update()
     {
         _optimizer?.Tick();
+
+        if (_legacyCoreBootstrapProbePending &&
+            Time.frameCount > _legacyCoreBootstrapProbeFrame)
+        {
+            var status = GetHorizonCoreLegacyRuntimeStatus();
+            var coreSucceeded =
+                string.Equals(status, "Succeeded", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(status, "DelegatedToOverlay", StringComparison.OrdinalIgnoreCase);
+            var coreUnavailable =
+                string.Equals(status, "Failed", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(status, "Unavailable", StringComparison.OrdinalIgnoreCase);
+
+            if (coreSucceeded)
+            {
+                _legacyCoreBootstrapProbePending = false;
+                _horizonCoreRuntimeDetected = true;
+                _embeddedLegacyLoaderStarted = true;
+            }
+            else if (coreUnavailable || Time.unscaledTime >= _legacyCoreBootstrapDeadline)
+            {
+                _legacyCoreBootstrapProbePending = false;
+                _logger?.LogInfo(
+                    "HorizonLoader: HorizonCore legacy bootstrap did not complete; falling back to embedded TLDLoader in persistent Update().");
+                LoadEmbeddedLegacyMods();
+            }
+        }
+
+        if (_pendingLegacyModStart &&
+            Time.frameCount > _pendingLegacyModStartFrame)
+        {
+            _pendingLegacyModStart = false;
+            _pendingLegacyModStartFrame = -1;
+            _logger?.LogInfo(
+                "HorizonLoader: persistent Update() frame reached after TLDLoader host creation; starting classic DLL scan now.");
+            LoadEmbeddedLegacyMods();
+        }
 
         if (!_horizonCoreRuntimeDetected && IsHorizonCoreRuntimeLoaded())
             _horizonCoreRuntimeDetected = true;

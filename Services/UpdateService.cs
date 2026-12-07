@@ -9,6 +9,17 @@ public sealed class UpdateService
 {
     private static readonly TimeSpan ProcessLaunchGrace = TimeSpan.FromMilliseconds(150);
 
+    public static string? NormalizeSha256Digest(string? value)
+    {
+        var normalized = value?.Trim() ?? string.Empty;
+        if (normalized.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
+            normalized = normalized.Substring("sha256:".Length).Trim();
+
+        return normalized.Length == 64 && normalized.All(Uri.IsHexDigit)
+            ? normalized.ToLowerInvariant()
+            : null;
+    }
+
     public string StartLauncherUpdate(string stagingDirectory)
     {
         if (string.IsNullOrWhiteSpace(stagingDirectory))
