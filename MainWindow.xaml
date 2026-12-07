@@ -6,7 +6,8 @@
  Title="HorizonLoader"
  Width="1440" Height="900" MinWidth="1120" MinHeight="700"
  WindowStyle="None" ResizeMode="CanResize"
- Background="{StaticResource Bg}">
+ Background="{StaticResource Bg}"
+ PreviewKeyDown="MainWindow_PreviewKeyDown">
  <shell:WindowChrome.WindowChrome>
   <shell:WindowChrome CaptionHeight="62"
                      ResizeBorderThickness="6"
@@ -343,7 +344,11 @@
                 Checked="Toggle_Checked" Unchecked="Toggle_Unchecked"
                 VerticalAlignment="Center"
                 ToolTip="{Binding EnabledText}"/>
-      <Button Style="{StaticResource DangerButton}" Content="{Binding DeleteModText}" Padding="11,6" Margin="10,0,0,0"
+      <Button Style="{StaticResource DangerButton}" Content="×"
+              Width="32" Height="30" Padding="0" Margin="10,0,0,0"
+              FontSize="13" Foreground="#FCA5A5"
+              HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+              ToolTip="Видалити мод" AutomationProperties.Name="Видалити мод"
               Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=Window}}"
               CommandParameter="{Binding}"/>
      </StackPanel>
@@ -1670,11 +1675,72 @@
     </Border>
    </Grid>
 
- <Grid x:Name="ModDetailsLightbox" Visibility="Collapsed" Panel.ZIndex="2000" Background="#F007090E" MouseLeftButtonDown="Lightbox_BackgroundMouseLeftButtonDown">
-  <Border Background="#121722" BorderBrush="#394355" BorderThickness="1" CornerRadius="14" Padding="10" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="1200" MaxHeight="820">
+ <Grid x:Name="ModDetailsLightbox"
+       Grid.ColumnSpan="3"
+       Visibility="Collapsed"
+       Panel.ZIndex="2000"
+       Background="#CC090E17"
+       HorizontalAlignment="Stretch"
+       VerticalAlignment="Stretch"
+       MouseLeftButtonDown="Lightbox_BackgroundMouseLeftButtonDown">
+  <Border Background="#121722"
+          BorderBrush="#394355"
+          BorderThickness="1"
+          CornerRadius="14"
+          Padding="12"
+          Margin="24"
+          HorizontalAlignment="Center"
+          VerticalAlignment="Center"
+          MaxWidth="1280"
+          MaxHeight="820">
    <Grid>
-    <Image x:Name="LightboxImage" Stretch="Uniform" MaxWidth="1160" MaxHeight="760" RenderTransformOrigin="0.5,0.5" MouseWheel="LightboxImage_MouseWheel" MouseLeftButtonDown="LightboxImage_MouseLeftButtonDown" MouseLeftButtonUp="LightboxImage_MouseLeftButtonUp" MouseMove="LightboxImage_MouseMove"><Image.RenderTransform><TransformGroup><ScaleTransform x:Name="LightboxScale"/><TranslateTransform x:Name="LightboxTranslate"/></TransformGroup></Image.RenderTransform></Image>
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,8"><Button Content="−" Click="LightboxZoomOut_Click" Padding="14,8" Margin="3"/><Button Content="100%" Click="LightboxZoomReset_Click" Padding="14,8" Margin="3"/><Button Content="+" Click="LightboxZoomIn_Click" Padding="14,8" Margin="3"/><Button Content="Закрити" Click="LightboxClose_Click" Padding="14,8" Margin="10,3,3,3"/></StackPanel>
+    <Grid.RowDefinitions>
+     <RowDefinition Height="*"/>
+     <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+
+    <Image x:Name="LightboxImage"
+           Grid.Row="0"
+           Stretch="Uniform"
+           MaxWidth="1180"
+           MaxHeight="730"
+           RenderTransformOrigin="0.5,0.5"
+           MouseWheel="LightboxImage_MouseWheel"
+           MouseLeftButtonDown="LightboxImage_MouseLeftButtonDown"
+           MouseLeftButtonUp="LightboxImage_MouseLeftButtonUp"
+           MouseMove="LightboxImage_MouseMove">
+     <Image.RenderTransform>
+      <TransformGroup>
+       <ScaleTransform x:Name="LightboxScale"/>
+       <TranslateTransform x:Name="LightboxTranslate"/>
+      </TransformGroup>
+     </Image.RenderTransform>
+    </Image>
+
+    <StackPanel Grid.Row="1"
+                Orientation="Horizontal"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Margin="0,12,0,0">
+     <Button Content="−" Click="LightboxZoomOut_Click" Padding="14,8" Margin="3"/>
+     <Button Content="100%" Click="LightboxZoomReset_Click" Padding="14,8" Margin="3"/>
+     <Button Content="+" Click="LightboxZoomIn_Click" Padding="14,8" Margin="3"/>
+    </StackPanel>
+
+    <Button Content="×"
+            Width="34"
+            Height="34"
+            Padding="0"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Top"
+            FontSize="20"
+            Foreground="#E2E8F0"
+            Background="#331B2330"
+            BorderBrush="#4B5563"
+            BorderThickness="1"
+            Click="LightboxClose_Click"
+            ToolTip="Закрити"
+            Panel.ZIndex="2"/>
    </Grid>
   </Border>
  </Grid>
