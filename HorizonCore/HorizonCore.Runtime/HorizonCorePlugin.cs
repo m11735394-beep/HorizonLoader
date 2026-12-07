@@ -38,6 +38,9 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private int _lastLegacySaveFrame = -1;
     private readonly HashSet<string> _legacyGuiErrorKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _legacyModErrorKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<MethodBase> _legacyLifecyclePatchMethods = new HashSet<MethodBase>();
+    private bool _legacyCallbackHostsDiagnosticLogged;
+    private int _legacyExplicitCallbackDepth;
     private readonly Dictionary<string, string> _legacyBundlePathCache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<int> _legacySceneHandlesDispatched = new HashSet<int>();
     private readonly object _legacyBundleCacheLock = new object();
@@ -288,9 +291,148 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         }
     }
 
+    private void EnsureLegacyTldLoaderCallbackHostsActive()
+    {
+        try
+        {
+            if (_legacyLoaderHost is not null && !_legacyLoaderHost.activeSelf)
+            {
+                _legacyLoaderHost.SetActive(true);
+                Logger.LogInfo("HorizonCore: reactivated TLDLoader host for legacy callback servicing.");
+            }
+
+            if (_legacyLoaderInstance is Behaviour loaderBehaviour &&
+                !loaderBehaviour.enabled)
+            {
+                loaderBehaviour.enabled = true;
+                Logger.LogInfo("HorizonCore: re-enabled TLDLoader ModLoader component.");
+            }
+
+            if (_legacySubsystemHost is not null && !_legacySubsystemHost.activeSelf)
+            {
+                _legacySubsystemHost.SetActive(true);
+                Logger.LogInfo(
+                    "HorizonCore: reactivated TLDLoader Keybind/ModSettings/ModUI subsystem host.");
+            }
+
+            if (!_legacyCallbackHostsDiagnosticLogged)
+            {
+                _legacyCallbackHostsDiagnosticLogged = true;
+                LogLegacyLoaderLifecycleDiagnostics();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(
+                "HorizonCore: legacy TLDLoader callback host maintenance failed: " +
+                Unwrap(ex));
+        }
+    }
+
+    private void PatchLegacyModLifecycleMethods(Type modType)
+    {
+        if (_legacyHarmony is null)
+            return;
+
+        var harmonyType = AppDomain.CurrentDomain.GetAssemblies()
+            .Select(assembly => assembly.GetType("HarmonyLib.Harmony", false))
+            .FirstOrDefault(type => type is not null);
+        var harmonyMethodType = AppDomain.CurrentDomain.GetAssemblies()
+            .Select(assembly => assembly.GetType("HarmonyLib.HarmonyMethod", false))
+            .FirstOrDefault(type => type is not null);
+        var prefix = GetType().GetMethod(
+            nameof(LegacyModLifecyclePrefix),
+            BindingFlags.Static | BindingFlags.NonPublic);
+
+        if (harmonyType is null || harmonyMethodType is null || prefix is null)
+            return;
+
+        var patched = 0;
+        foreach (var methodName in new[]
+        {
+            "Update", "OnUpdate", "FixedUpdate", "LateUpdate", "OnGUI"
+        })
+        {
+            foreach (var method in FindLegacyMethods(
+                modType,
+                methodName,
+                Type.EmptyTypes))
+            {
+                if (!_legacyLifecyclePatchMethods.Add(method))
+                    continue;
+
+                ApplyLegacyHarmonyPatch(
+                    harmonyType,
+                    harmonyMethodType,
+                    method,
+                    prefix,
+                    null);
+                patched++;
+            }
+        }
+
+        if (patched > 0)
+        {
+            Logger.LogInfo(
+                "HorizonCore: lifecycle ownership patch installed for " +
+                modType.FullName + ": " +
+                patched.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+                " recurring method(s). Native TLDLoader callbacks are suppressed; HorizonCore is the single owner.");
+        }
+    }
+
+    private static bool LegacyModLifecyclePrefix(
+        object __instance,
+        MethodBase __originalMethod)
+    {
+        var runtime = _activeRuntime;
+        if (runtime is null)
+            return true;
+
+        return runtime._legacyExplicitCallbackDepth > 0;
+    }
+
+    private void LogLegacyLoaderLifecycleDiagnostics()
+    {
+        try
+        {
+            if (_legacyLoaderType is not null)
+            {
+                var loaderComponent = _legacyLoaderInstance as Behaviour;
+                Logger.LogInfo(
+                    "HorizonCore: TLDLoader ModLoader lifecycle state: " +
+                    "type=" + _legacyLoaderType.FullName +
+                    "; hostActive=" + (_legacyLoaderHost?.activeSelf.ToString() ?? "null") +
+                    "; enabled=" + (loaderComponent?.enabled.ToString() ?? "n/a") + ".");
+
+                foreach (var methodName in new[] { "Update", "FixedUpdate", "LateUpdate", "OnGUI" })
+                {
+                    var method = _legacyLoaderType.GetMethods(
+                            BindingFlags.Instance | BindingFlags.Static |
+                            BindingFlags.Public | BindingFlags.NonPublic)
+                        .FirstOrDefault(candidate =>
+                            candidate.Name == methodName &&
+                            candidate.GetParameters().Length == 0);
+
+                    Logger.LogInfo(
+                        "HorizonCore: TLDLoader.ModLoader." + methodName +
+                        " declaration=" + (method?.DeclaringType?.FullName ?? "none") +
+                        "; virtual=" + (method?.IsVirtual.ToString() ?? "n/a") + ".");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(
+                "HorizonCore: TLDLoader lifecycle reflection diagnostics failed: " +
+                Unwrap(ex));
+        }
+    }
+
     private void Update()
     {
         _optimizer?.Tick();
+        EnsureLegacyTldLoaderCallbackHostsActive();
 
         // Classic DLL discovery must never depend on the game's menu object graph.
         // Retry only the optional native menu/keybind bridge after the game creates it.
@@ -370,11 +512,22 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
     private void FixedUpdate()
     {
+        EnsureLegacyTldLoaderCallbackHostsActive();
         for (var i = 0; i < _legacyMods.Count; i++)
         {
             var mod = _legacyMods[i];
             if (IsLegacyModReadyForRuntimeCallbacks(mod))
                 InvokeLegacyActions(mod.FixedUpdateActions, mod, "FixedUpdate");
+        }
+    }
+
+    private void LateUpdate()
+    {
+        for (var i = 0; i < _legacyMods.Count; i++)
+        {
+            var mod = _legacyMods[i];
+            if (IsLegacyModReadyForRuntimeCallbacks(mod))
+                InvokeLegacyActions(mod.LateUpdateActions, mod, "LateUpdate");
         }
     }
 
@@ -387,6 +540,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
     private void OnGUI()
     {
+        EnsureLegacyTldLoaderCallbackHostsActive();
         var activeScene = SceneManager.GetActiveScene();
         if (Time.unscaledTime < _legacyGuiReadyAt ||
             !activeScene.IsValid() ||
@@ -1125,7 +1279,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     {
         var subsystemNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "ModSettings", "Keybind", "ModConsole", "LoadAssets", "SaveLoad"
+            "ModSettings", "Keybind", "ModConsole", "LoadAssets", "SaveLoad", "ModUI", "SettingsUI"
         };
 
         _legacySubsystemHost = new GameObject("TLDLoaderSubsystemHost")
@@ -2316,6 +2470,8 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                     CreateLegacyActions(FindLegacyMethods(type, "OnSave", Type.EmptyTypes), instance),
                     CreateLegacyIntActions(FindLegacyMethods(type, "OnLevelWasLoaded", typeof(int)), instance));
 
+                PatchLegacyModLifecycleMethods(type);
+
                 AddLegacyModToLoader(instance);
 
                 // TLDLoader.Mod is not a MonoBehaviour. Invoke its conventional hooks explicitly.
@@ -2783,11 +2939,45 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         var succeeded = true;
         foreach (var action in actions)
         {
-            if (!InvokeLegacyAction(mod, action, name))
+            if (!InvokeLegacyActionWithOwnership(mod, action, name))
                 succeeded = false;
         }
 
         return succeeded;
+    }
+
+    private bool InvokeLegacyActionWithOwnership(LegacyModRuntime mod, Action action, string name)
+    {
+        try
+        {
+            _legacyExplicitCallbackDepth++;
+            action();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            var real = Unwrap(ex);
+            if (string.Equals(name, "OnGUI", StringComparison.OrdinalIgnoreCase))
+            {
+                var key = mod.AssemblyName + "|" + mod.TypeName + "|OnGUI";
+                if (!_legacyGuiErrorKeys.Add(key))
+                    return false;
+            }
+
+            _legacyModErrorKeys.Add(mod.AssemblyName + "|" + mod.TypeName + "|" + name);
+            WriteEngineStatus(mod.AssemblyName, false, name + ": " + real);
+            Logger.LogError(
+                "HorizonCore: TLDLoader.Mod " + mod.TypeName +
+                " from " + mod.AssemblyName + " threw from " + name + ".\n" +
+                real.ToString());
+            return false;
+        }
+        finally
+        {
+            _legacyExplicitCallbackDepth = Math.Max(
+                0,
+                _legacyExplicitCallbackDepth - 1);
+        }
     }
 
     private void InvokeLegacyIntActions(IEnumerable<Action<int>> actions, LegacyModRuntime mod, int value, string name)
@@ -3270,6 +3460,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         public Action[] UpdateActions { get; }
         public Action[] OnUpdateActions { get; }
         public Action[] FixedUpdateActions { get; }
+        public Action[] LateUpdateActions { get; }
         public Action[] OnGUIActions { get; }
         public Action[] OnSceneLoadedActions { get; }
         public Action[] OnMenuLoadActions { get; }
@@ -3286,6 +3477,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             Action[] updateActions,
             Action[] onUpdateActions,
             Action[] fixedUpdateActions,
+            Action[] lateUpdateActions,
             Action[] onGuiActions,
             Action[] onSceneLoadedActions,
             Action[] onMenuLoadActions,
@@ -3301,6 +3493,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             UpdateActions = updateActions;
             OnUpdateActions = onUpdateActions;
             FixedUpdateActions = fixedUpdateActions;
+            LateUpdateActions = lateUpdateActions;
             OnGUIActions = onGuiActions;
             OnSceneLoadedActions = onSceneLoadedActions;
             OnMenuLoadActions = onMenuLoadActions;
