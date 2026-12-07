@@ -472,6 +472,42 @@ public sealed class ModService
     /// It ignores known file extensions and trailing versions such as
     /// "(v2.5.0)" or "_2.5.0".
     /// </summary>
+    private static string RemoveTrailingDisabledSuffixes(string? value)
+    {
+        var result = value?.Trim() ?? string.Empty;
+        while (result.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase))
+            result = result[..^".disabled".Length];
+        return result;
+    }
+
+    private static bool HasDisabledVariant(string activePath)
+    {
+        var candidate = activePath + ".disabled";
+        while (File.Exists(candidate))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private static string? FindDisabledVariant(string activePath)
+    {
+        var canonical = activePath + ".disabled";
+        if (File.Exists(canonical))
+            return canonical;
+
+        var candidate = canonical + ".disabled";
+        string? found = null;
+        while (File.Exists(candidate))
+        {
+            found = candidate;
+            candidate += ".disabled";
+        }
+
+        return found;
+    }
+
     public static string NormalizeModKey(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -2790,11 +2826,9 @@ public sealed class ModService
             {
                 ct.ThrowIfCancellationRequested();
 
-                var activePath = file.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase)
-                    ? file[..^".disabled".Length]
-                    : file;
+                var activePath = RemoveTrailingDisabledSuffixes(file);
                 var fileName = Path.GetFileName(activePath);
-                var disabled = File.Exists(activePath + ".disabled");
+                var disabled = HasDisabledVariant(activePath);
 
                 result.Add(new ModItem
                 {
@@ -2853,9 +2887,10 @@ public sealed class ModService
                     continue;
                 }
 
-                var target = ResolveInstallFilePath(mod, modsPath, gamePath, targetGameVersion);
+                var target = RemoveTrailingDisabledSuffixes(
+                    ResolveInstallFilePath(mod, modsPath, gamePath, targetGameVersion));
                     var active = File.Exists(target);
-                    var disabled = File.Exists(target + ".disabled");
+                    var disabled = HasDisabledVariant(target);
                     result.Add((mod, active || disabled, active && !disabled));
                 }
                 catch
@@ -4705,11 +4740,22 @@ public sealed class ModService
                 return;
             }
 
-            var active = ResolveInstallFilePath(mod, modsPath, gamePath, targetGameVersion);
+            var active = RemoveTrailingDisabledSuffixes(
+                ResolveInstallFilePath(mod, modsPath, gamePath, targetGameVersion));
             if (IsProtectedBepInExCoreFile(gamePath, active))
                 throw new InvalidOperationException("BepInEx core files are protected and cannot be toggled as ordinary mods.");
 
             var disabled = active + ".disabled";
+            var existingDisabled = FindDisabledVariant(active);
+            if (existingDisabled is not null &&
+                !string.Equals(existingDisabled, disabled, StringComparison.OrdinalIgnoreCase))
+            {
+                if (File.Exists(disabled))
+                    throw new IOException("Multiple disabled copies exist for this mod. Remove the duplicate .disabled files before toggling it.");
+
+                File.Move(existingDisabled, disabled);
+            }
+
             var hasActive = File.Exists(active);
             var hasDisabled = File.Exists(disabled);
 
@@ -6645,7 +6691,7 @@ public sealed class ModService
         string? targetGameVersion)
     {
         if (mod.IsLocalOnly && !string.IsNullOrWhiteSpace(mod.InstallPath))
-            return Path.GetFullPath(mod.InstallPath);
+            return Path.GetFullPath(RemoveTrailingDisabledSuffixes(mod.InstallPath));
 
         if (IsDllMod(mod))
         {
@@ -6655,12 +6701,17 @@ public sealed class ModService
             var fileName = !string.IsNullOrWhiteSpace(mod.FileName)
                 ? SanitizeFileName(mod.FileName)
                 : SanitizeFileName(Path.GetFileName(new Uri(mod.DownloadUrl).AbsolutePath));
+            fileName = RemoveTrailingDisabledSuffixes(fileName);
 
             var trackedInstallPath = TryResolveTrackedInstallPath(gamePath, mod.InstallPath);
-            if (trackedInstallPath is not null &&
-                (File.Exists(trackedInstallPath) || File.Exists(trackedInstallPath + ".disabled")))
+            if (trackedInstallPath is not null)
             {
-                return trackedInstallPath;
+                var normalizedTrackedInstallPath = RemoveTrailingDisabledSuffixes(trackedInstallPath);
+                if (File.Exists(normalizedTrackedInstallPath) ||
+                    HasDisabledVariant(normalizedTrackedInstallPath))
+                {
+                    return normalizedTrackedInstallPath;
+                }
             }
 
             var pluginPath = Path.Combine(
@@ -6699,6 +6750,7 @@ public sealed class ModService
         if (string.IsNullOrWhiteSpace(relative))
             throw new InvalidOperationException($"Mod \"{mod.Name}\" has no install path.");
         var target = Path.GetFullPath(Path.Combine(root, relative));
+        target = RemoveTrailingDisabledSuffixes(target);
         var safeRoot = root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
         if (!target.StartsWith(safeRoot, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Invalid mod install path.");
