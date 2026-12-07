@@ -1541,7 +1541,11 @@
     <Border Width="920" MaxHeight="780" Background="#10141D"
             BorderBrush="#303849" BorderThickness="1" CornerRadius="20" Padding="22"
             HorizontalAlignment="Center" VerticalAlignment="Center"
+            RenderTransformOrigin="0.5,0.5"
             MouseLeftButtonUp="ModDetailsPanel_MouseLeftButtonUp">
+     <Border.RenderTransform>
+      <ScaleTransform x:Name="ModDetailsScale" ScaleX="1" ScaleY="1"/>
+     </Border.RenderTransform>
      <Grid>
       <Grid.RowDefinitions>
        <RowDefinition Height="Auto"/>
