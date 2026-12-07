@@ -4222,6 +4222,70 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         }
     }
 
+    private void DispatchEmbeddedTldLoaderModUiOnGui()
+    {
+        if (_tldLoaderAssembly is null || Event.current is null)
+            return;
+
+        try
+        {
+            var modUiType = _tldLoaderAssembly.GetTypes()
+                .FirstOrDefault(type =>
+                    string.Equals(type.Name, "ModUI", StringComparison.OrdinalIgnoreCase) ||
+                    (type.FullName ?? string.Empty).EndsWith(
+                        ".ModUI",
+                        StringComparison.OrdinalIgnoreCase));
+
+            if (modUiType is null)
+                return;
+
+            var instance = _tldLoaderSubsystemHost?.GetComponent(modUiType);
+            var methods = modUiType.GetMethods(
+                    BindingFlags.Static | BindingFlags.Instance |
+                    BindingFlags.Public | BindingFlags.NonPublic)
+                .Where(method =>
+                    method.ReturnType == typeof(void) &&
+                    method.GetParameters().Length == 0 &&
+                    (method.Name == "OnGUI" ||
+                     method.Name == "Draw" ||
+                     method.Name == "Show" ||
+                     method.Name == "Menu" ||
+                     method.Name == "Render"))
+                .ToArray();
+
+            foreach (var method in methods)
+            {
+                if (!method.IsStatic && instance is null)
+                    continue;
+
+                try
+                {
+                    _legacyExplicitCallbackDepth++;
+                    method.Invoke(method.IsStatic ? null : instance, null);
+                }
+                catch (Exception ex)
+                {
+                    _logger?.LogError(
+                        "HorizonLoader: TLDLoader ModUI." + method.Name +
+                        "() failed during delegated OnGUI.\n" +
+                        UnwrapLegacyException(ex));
+                }
+                finally
+                {
+                    _legacyExplicitCallbackDepth = Math.Max(
+                        0,
+                        _legacyExplicitCallbackDepth - 1);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogDebug(
+                "HorizonLoader: delegated TLDLoader ModUI OnGUI bridge failed: " +
+                UnwrapLegacyException(ex).Message);
+        }
+    }
+
     private static bool HasUsableLegacyGuiSkin(GUISkin? skin)
     {
         try
