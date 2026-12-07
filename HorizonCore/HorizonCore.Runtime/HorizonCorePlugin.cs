@@ -2464,6 +2464,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                     CreateLegacyActions(FindLegacyMethods(type, "OnUpdate", Type.EmptyTypes), instance),
                     CreateLegacyActions(FindLegacyMethods(type, "FixedUpdate", Type.EmptyTypes), instance),
                     CreateLegacyActions(FindLegacyMethods(type, "OnGUI", Type.EmptyTypes), instance),
+                    CreateLegacyActions(FindLegacyMethods(type, "LateUpdate", Type.EmptyTypes), instance),
                     CreateLegacyActions(FindLegacyMethods(type, "OnSceneLoaded", Type.EmptyTypes), instance),
                     CreateLegacyActions(FindLegacyMethods(type, "OnMenuLoad", Type.EmptyTypes), instance),
                     CreateLegacyActions(FindLegacyMethods(type, "OnNewGame", Type.EmptyTypes), instance),
