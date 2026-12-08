@@ -359,7 +359,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string HomeTitleText => Loc.T("HomeTitle", Language);
     public string HomeSubtitleText => Loc.T("HomeSubtitle", Language);
     public string LaunchGameText => Loc.T("LaunchGame", Language);
-    public string LoaderStatusTitle => Language == "EN" ? "MOD LOADER STATUS" : "СТАН ЗАВАНТАЖУВАЧА МОДІВ";
+    public string LoaderStatusTitle => Loc.T("LoaderStatusTitle", Language);
     public string InstalledModsLabel => Loc.T("InstalledModsLabel", Language);
     public string ActiveLibraryText => Loc.T("ActiveLibrary", Language);
     public string CatalogLabel => Loc.T("CatalogLabel", Language);
@@ -391,7 +391,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string InstalledSubtitleText => Loc.T("InstalledSubtitle", Language);
     public string NoModsText => Loc.T("NoMods", Language);
     public string SettingsTitleText => Loc.T("SettingsTitle", Language);
-    public string SettingsSubtitleText => Loc.T("SettingsSubtitle", Language); paths are only used to install and launch your game." : "Усе зберігається локально; шляхи потрібні лише для встановлення та запуску гри.";
+    public string SettingsSubtitleText => Loc.T("SettingsSubtitle", Language);
     public string PathsTitleText => Loc.T("PathsTitle", Language);
     public string PathsDescText => Loc.T("PathsDesc", Language);
     public string GameDirectoryText => Loc.T("GameDirectory", Language);
@@ -408,15 +408,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string CatalogUrlText => Loc.T("CatalogUrl", Language);
     public string RefreshCatalogText => Loc.T("RefreshCatalog", Language);
     public bool IsCatalogRefreshEnabled => !IsCatalogRefreshing;
-    public string ImageCacheText => Language == "EN" ? "Image cache: " : "Кеш зображень: ";
+    public string ImageCacheText => Loc.T("ImageCache", Language);
     public string ClearCacheText => Loc.T("ClearCache", Language);
     public string BackupText => Loc.T("Backup", Language);
     public string AboutTitleText => Loc.T("AboutTitle", Language);
     public string AboutDescText => Loc.T("AboutDesc", Language);
     public string GitHubText => Loc.T("GitHub", Language);
-    public string CurrentLauncherVersionText => Language == "EN"
-        ? $"Current version: {CurrentLauncherVersion}"
-        : $"Поточна версія: {CurrentLauncherVersion}";
+    public string CurrentLauncherVersionText => string.Format(
+        Loc.T("CurrentLauncherVersion", Language),
+        CurrentLauncherVersion);
     public string CheckLauncherUpdateText => Loc.T("CheckLauncherUpdate", Language);
     public string UpdateLauncherNowText => Loc.T("UpdateLauncherNow", Language);
     public string OpenLauncherUpdateFolderText => Loc.T("OpenLauncherUpdateFolder", Language);
@@ -432,9 +432,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string HorizonCoreInstallText => Loc.T("HorizonCoreInstall", Language);
     public string HorizonCoreInstallDescription => Loc.T("HorizonCoreInstallDescription", Language);
     public string IntegrityCheckTitleText => Loc.T("IntegrityCheckTitle", Language);
-    public string IntegrityCheckDescriptionText => Language == "EN"
-        ? "Checks HorizonLoader, HorizonCore, BepInEx/Doorstop and enabled mods by size + SHA-256, then repairs missing or damaged files."
-        : "Перевіряє HorizonLoader, HorizonCore, BepInEx/Doorstop та увімкнені моди за розміром + SHA-256 і відновлює відсутні або пошкоджені файли.";
+    public string IntegrityCheckDescriptionText => Loc.T("IntegrityCheckDescription", Language);
     public string VerifyIntegrityText => Loc.T("VerifyIntegrity", Language);
 
     public MainViewModel()
