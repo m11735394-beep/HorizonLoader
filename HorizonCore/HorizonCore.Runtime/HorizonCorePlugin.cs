@@ -21,6 +21,8 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 {
     private const string EngineVersion = "1.2.0";
     private readonly List<LegacyModRuntime> _legacyMods = new List<LegacyModRuntime>();
+    private readonly HashSet<string> _legacyConfigPreparationKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _legacyConfigPreparationPaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _loadedHorizonPluginGuids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
     private GameObject? _host;
@@ -592,6 +594,122 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         return !looksLikeMenu;
     }
 
+    private bool EnsureMultiToolOnLoadPrerequisites(Assembly assembly, object? modInstance)
+    {
+        try
+        {
+            var multiToolType = assembly.GetType("MultiTool.MultiTool", false);
+            if (multiToolType is null)
+                return false;
+
+            if (GetMemberValue(multiToolType, null, "mod") is null &&
+                modInstance is not null &&
+                GetMemberType(multiToolType, "mod") is Type modMemberType &&
+                modMemberType.IsInstanceOfType(modInstance))
+            {
+                TrySetMember(multiToolType, null, "mod", modInstance);
+            }
+
+            EnsureMultiToolReferenceMember(multiToolType, modInstance, "Renderer");
+            EnsureMultiToolReferenceMember(multiToolType, modInstance, "Configuration");
+            EnsureMultiToolReferenceMember(multiToolType, modInstance, "Binds");
+
+            var renderer = GetMemberValue(multiToolType, null, "Renderer") ??
+                           GetMemberValue(multiToolType, modInstance, "Renderer");
+            var rendererType = assembly.GetType("MultiTool.Modules.GUIRenderer", false) ??
+                               renderer?.GetType();
+
+            if (renderer is null && rendererType is not null &&
+                typeof(UnityEngine.Object).IsAssignableFrom(rendererType))
+            {
+                try
+                {
+                    renderer = UnityEngine.Object.FindObjectOfType(rendererType);
+                    if (renderer is not null)
+                    {
+                        TrySetMember(multiToolType, null, "Renderer", renderer);
+                        TrySetMember(multiToolType, modInstance, "Renderer", renderer);
+                    }
+                }
+                catch { }
+            }
+
+            if (rendererType is not null)
+            {
+                EnsureMultiToolReferenceMember(rendererType, renderer, "Tabs");
+                EnsureMultiToolReferenceMember(rendererType, renderer, "Styling");
+            }
+
+            var checks = new[]
+            {
+                ("MultiTool.MultiTool.Renderer", GetMemberValue(multiToolType, null, "Renderer") ?? GetMemberValue(multiToolType, modInstance, "Renderer")),
+                ("MultiTool.MultiTool.Configuration", GetMemberValue(multiToolType, null, "Configuration") ?? GetMemberValue(multiToolType, modInstance, "Configuration")),
+                ("MultiTool.MultiTool.Binds", GetMemberValue(multiToolType, null, "Binds") ?? GetMemberValue(multiToolType, modInstance, "Binds")),
+                ("MultiTool.MultiTool.mod", GetMemberValue(multiToolType, null, "mod")),
+                ("MultiTool.Modules.GUIRenderer.Tabs", rendererType is null ? null : GetMemberValue(rendererType, renderer, "Tabs")),
+                ("MultiTool.Modules.GUIRenderer.Styling", rendererType is null ? null : GetMemberValue(rendererType, renderer, "Styling"))
+            };
+
+            var allReady = true;
+            foreach (var check in checks)
+            {
+                var ready = check.Item2 is not null;
+                if (!ready)
+                    allReady = false;
+                Logger.LogInfo(
+                    "HorizonCore: M-ultiTool prerequisite " + check.Item1 +
+                    "=" + (ready ? "ready" : "NULL") + ".");
+            }
+
+            return allReady;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(
+                "HorizonCore: M-ultiTool OnLoad prerequisite reflection failed: " + Unwrap(ex));
+            return false;
+        }
+    }
+
+    private static bool EnsureMultiToolReferenceMember(Type ownerType, object? owner, string memberName)
+    {
+        try
+        {
+            if (GetMemberValue(ownerType, owner, memberName) is not null)
+                return true;
+
+            var memberType = GetMemberType(ownerType, memberName);
+            if (memberType is null)
+                return false;
+
+            if (memberName.Equals("mod", StringComparison.OrdinalIgnoreCase) &&
+                owner is not null &&
+                memberType.IsInstanceOfType(owner))
+            {
+                if (TrySetMember(ownerType, null, memberName, owner))
+                    return true;
+            }
+
+            if (typeof(UnityEngine.Object).IsAssignableFrom(memberType))
+            {
+                try
+                {
+                    var existing = UnityEngine.Object.FindObjectOfType(memberType);
+                    if (existing is not null && TrySetMember(ownerType, owner, memberName, existing))
+                        return true;
+                }
+                catch { }
+            }
+
+            object? value = CreateLegacyDefaultValue(memberType, string.Empty);
+            return value is not null && TrySetMember(ownerType, owner, memberName, value);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     private void EnsureLegacyMultiToolRuntimeState(LegacyModRuntime mod)
     {
         try
@@ -720,8 +838,11 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 mod.OnLoadInvoked || mod.OnLoadActions.Length == 0)
                 continue;
 
+            EnsureLegacyMenuLoadBeforeWorldLoad(mod);
             mod.OnLoadInvoked = true;
             EnsureLegacyModConfigReady(mod);
+            if (IsMultiToolAssemblyIdentity(mod.AssemblyName, mod.TypeName))
+                EnsureMultiToolOnLoadPrerequisites(mod.Instance.GetType().Assembly, mod.Instance);
             Logger.LogInfo(
                 "HorizonCore: invoking TLDLoader.Mod OnLoad() for " +
                 mod.TypeName + " from " + mod.AssemblyName +
@@ -729,6 +850,22 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             InvokeLegacyActions(mod.OnLoadActions, mod, "OnLoad");
             EnsureLegacyMultiToolRuntimeState(mod);
         }
+    }
+
+    private bool EnsureLegacyMenuLoadBeforeWorldLoad(LegacyModRuntime mod)
+    {
+        if (mod.OnMenuLoadInvoked || mod.OnMenuLoadActions.Length == 0)
+        {
+            mod.OnMenuLoadInvoked = true;
+            return true;
+        }
+
+        mod.OnMenuLoadInvoked = true;
+        EnsureLegacyModConfigReady(mod);
+        Logger.LogInfo(
+            "HorizonCore: invoking TLDLoader.Mod OnMenuLoad() before OnLoad() for " +
+            mod.TypeName + " from " + mod.AssemblyName + ".");
+        return InvokeLegacyActions(mod.OnMenuLoadActions, mod, "OnMenuLoad");
     }
 
     private void DispatchLegacyDatabaseLoadCallbacks()
@@ -957,10 +1094,13 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             var mod = readyMods[i];
             EnsureLegacyModConfigReady(mod);
             if (isMenu)
-                InvokeLegacyActions(mod.OnMenuLoadActions, mod, "OnMenuLoad");
+                EnsureLegacyMenuLoadBeforeWorldLoad(mod);
             else if (enteringGameWorld && !mod.OnLoadInvoked)
             {
+                EnsureLegacyMenuLoadBeforeWorldLoad(mod);
                 mod.OnLoadInvoked = true;
+                if (IsMultiToolAssemblyIdentity(mod.AssemblyName, mod.TypeName))
+                    EnsureMultiToolOnLoadPrerequisites(mod.Instance.GetType().Assembly, mod.Instance);
                 InvokeLegacyActions(mod.OnLoadActions, mod, "OnLoad");
                 EnsureLegacyMultiToolRuntimeState(mod);
             }
@@ -3186,6 +3326,25 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         string modId,
         string? assemblySimpleName)
     {
+        var preparationKey = BuildLegacyConfigPreparationKey(
+            modType.FullName ?? modType.Name,
+            dllPath,
+            modId,
+            assemblySimpleName);
+
+        if (_legacyConfigPreparationKeys.Contains(preparationKey))
+        {
+            if (_legacyConfigPreparationPaths.TryGetValue(preparationKey, out var cachedPath))
+                return cachedPath;
+
+            return Path.Combine(
+                LegacyModsRoot,
+                "Config",
+                "Mod Settings",
+                SanitizeName(modId));
+        }
+
+        _legacyConfigPreparationKeys.Add(preparationKey);
         var configRoot = Path.Combine(LegacyModsRoot, "Config");
         var settingsRoot = Path.Combine(configRoot, "Mod Settings");
         Directory.CreateDirectory(LegacyModsRoot);
@@ -3222,6 +3381,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         }
 
         Directory.CreateDirectory(destination);
+        _legacyConfigPreparationPaths[preparationKey] = destination;
         var copied = source is null ? 0 : CopyLegacyConfigDefaults(source, destination);
 
         Logger.LogInfo(
@@ -3235,6 +3395,31 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             copied.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".");
 
         return destination;
+    }
+
+    private static string BuildLegacyConfigPreparationKey(
+        string typeName,
+        string dllPath,
+        string modId,
+        string? assemblySimpleName)
+    {
+        static string NormalizePath(string value)
+        {
+            try
+            {
+                return Path.GetFullPath(value)
+                    .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            }
+            catch
+            {
+                return value ?? string.Empty;
+            }
+        }
+
+        return typeName.Trim() + "|" +
+               NormalizePath(dllPath) + "|" +
+               (assemblySimpleName ?? string.Empty).Trim() + "|" +
+               (modId ?? string.Empty).Trim();
     }
 
     private static string ResolveLegacyModSettingsFolderName(
@@ -3798,6 +3983,9 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
     private bool InvokeLegacyActions(IEnumerable<Action> actions, LegacyModRuntime mod, string name)
     {
+        if (mod.RuntimePaused || mod.IsCallbackPaused(name))
+            return false;
+
         var succeeded = true;
         foreach (var action in actions)
         {
@@ -3807,6 +3995,13 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
         return succeeded;
     }
+
+    private static bool IsRecurringLegacyCallback(string name) =>
+        string.Equals(name, "Update", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(name, "OnUpdate", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(name, "FixedUpdate", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(name, "LateUpdate", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(name, "OnGUI", StringComparison.OrdinalIgnoreCase);
 
     private bool InvokeLegacyActionWithOwnership(LegacyModRuntime mod, Action action, string name)
     {
@@ -3836,7 +4031,14 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                     " from " + mod.AssemblyName + " threw from " + name + ".\n" + real.ToString());
             }
 
-            if (streak > 10)
+            if (IsRecurringLegacyCallback(name) && streak >= 5)
+            {
+                mod.PauseCallback(name);
+                Logger.LogWarning(
+                    "HorizonCore: paused only " + name + " callback(s) for TLDLoader.Mod " +
+                    mod.TypeName + " from " + mod.AssemblyName + " after 5 consecutive failures.");
+            }
+            else if (!IsRecurringLegacyCallback(name) && streak > 10)
             {
                 mod.RuntimePaused = true;
                 Logger.LogWarning(
@@ -3912,7 +4114,14 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                     "HorizonCore: TLDLoader.Mod " + mod.TypeName +
                     " from " + mod.AssemblyName + " threw from " + name + ".\n" + real.ToString());
             }
-            if (streak > 10)
+            if (IsRecurringLegacyCallback(name) && streak >= 5)
+            {
+                mod.PauseCallback(name);
+                Logger.LogWarning(
+                    "HorizonCore: paused only " + name + " callback(s) for TLDLoader.Mod " +
+                    mod.TypeName + " from " + mod.AssemblyName + " after 5 consecutive failures.");
+            }
+            else if (!IsRecurringLegacyCallback(name) && streak > 10)
             {
                 mod.RuntimePaused = true;
                 Logger.LogWarning(
@@ -4350,7 +4559,12 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private sealed class LegacyModRuntime
     {
         private readonly Dictionary<string, int> _callbackFailureStreaks = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _pausedCallbacks = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public bool RuntimePaused { get; set; }
+        public bool OnMenuLoadInvoked { get; set; }
+
+        public bool IsCallbackPaused(string methodName) => _pausedCallbacks.Contains(methodName);
+        public void PauseCallback(string methodName) => _pausedCallbacks.Add(methodName);
 
         public int RecordCallbackFailure(string methodName)
         {
