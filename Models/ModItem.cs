@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Windows.Media;
+using Brush = System.Windows.Media.Brush;
 using HorizonLoader.Models;
 
 namespace HorizonLoader.Models;
