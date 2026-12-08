@@ -930,8 +930,14 @@
         </ListBox.ItemTemplate>
        </ListBox>
        <ListBox Grid.Row="1" ItemsSource="{Binding ModsView}" Background="Transparent" BorderThickness="0"
-                ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                ScrollViewer.CanContentScroll="True"
+                ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                VirtualizingPanel.IsVirtualizing="True"
+                VirtualizingPanel.VirtualizationMode="Recycling">
         <ListBox.Style><Style TargetType="{x:Type ListBox}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding CatalogViewMode}" Value="Компактний список"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></ListBox.Style>
+        <ListBox.ItemsPanel>
+         <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
+        </ListBox.ItemsPanel>
         <ListBox.ItemTemplate>
          <DataTemplate>
           <Border Background="#111823" BorderBrush="#242F3E" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,0,7">
@@ -997,11 +1003,32 @@
          <Button Content="+ Новий профіль" Padding="8,4" Margin="12,0,0,0" ToolTip="Створення власного профілю буде доступне у наступному редакторі профілів"/>
         </StackPanel>
        </Border>
-       <ItemsControl ItemsSource="{Binding InstalledModsView}"
-                     ItemTemplate="{StaticResource InstalledModTemplate}"
-                     VirtualizingPanel.IsVirtualizing="True"
-                     VirtualizingPanel.VirtualizationMode="Recycling"
-                     ScrollViewer.CanContentScroll="True"/>
+       <ListBox ItemsSource="{Binding InstalledModsView}"
+                Background="Transparent" BorderThickness="0"
+                ScrollViewer.CanContentScroll="True"
+                ScrollViewer.VerticalScrollBarVisibility="Auto"
+                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                VirtualizingPanel.IsVirtualizing="True"
+                VirtualizingPanel.VirtualizationMode="Recycling">
+        <ListBox.ItemsPanel>
+         <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
+        </ListBox.ItemsPanel>
+        <ListBox.ItemContainerStyle>
+         <Style TargetType="{x:Type ListBoxItem}">
+          <Setter Property="Background" Value="Transparent"/>
+          <Setter Property="BorderThickness" Value="0"/>
+          <Setter Property="Padding" Value="0"/>
+          <Setter Property="Margin" Value="0"/>
+          <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+          <Setter Property="Focusable" Value="False"/>
+         </Style>
+        </ListBox.ItemContainerStyle>
+        <ListBox.ItemTemplate>
+         <DataTemplate>
+          <ContentControl Content="{Binding}" ContentTemplate="{StaticResource InstalledModTemplate}"/>
+         </DataTemplate>
+        </ListBox.ItemTemplate>
+       </ListBox>
        <Border Style="{StaticResource SectionCard}" Padding="18" Margin="0,12,0,0">
         <StackPanel>
          <TextBlock Text="ОБМІН ЗБІРКАМИ МОДІВ" Foreground="#F59E0B" FontSize="9" FontWeight="Bold"/>
