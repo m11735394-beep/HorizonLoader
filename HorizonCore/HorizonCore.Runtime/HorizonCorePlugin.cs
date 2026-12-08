@@ -605,6 +605,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         _multiToolBootstrapped = true;
         try
         {
+            SeedMultiToolConfigPath(assembly, modInstance);
             EnsureMultiToolOnLoadPrerequisites(assembly, modInstance);
             return true;
         }
@@ -613,6 +614,49 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             Logger.LogDebug(
                 "HorizonCore: M-ultiTool one-time bootstrap failed: " + Unwrap(ex).Message);
             return false;
+        }
+    }
+
+    private void SeedMultiToolConfigPath(Assembly assembly, object? modInstance)
+    {
+        try
+        {
+            var configType = assembly.GetType("MultiTool.Modules.Config", false);
+            if (configType is null)
+                return;
+
+            var configDirectory = Path.Combine(
+                LegacyModsRoot,
+                "Config",
+                "Mod Settings",
+                "M-ultiTool");
+            Directory.CreateDirectory(configDirectory);
+
+            var field = configType.GetField(
+                "configPath",
+                BindingFlags.Static | BindingFlags.Instance |
+                BindingFlags.Public | BindingFlags.NonPublic);
+
+            if (field is null || field.FieldType != typeof(string))
+                return;
+
+            object? target = field.IsStatic
+                ? null
+                : (modInstance is not null && configType.IsInstanceOfType(modInstance) ? modInstance : null);
+
+            if (!field.IsStatic && target is null)
+                return;
+
+            var current = field.GetValue(target) as string;
+            if (!string.Equals(current, configDirectory, StringComparison.OrdinalIgnoreCase))
+            {
+                field.SetValue(target, configDirectory);
+                Logger.LogInfo("HorizonCore: M-ultiTool configPath seeded once: " + configDirectory);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogDebug("HorizonCore: M-ultiTool configPath seed skipped: " + Unwrap(ex).Message);
         }
     }
 
