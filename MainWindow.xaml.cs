@@ -23,6 +23,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Media.Media3D;
 using System.Windows.Threading;
 using System.Windows.Documents;
+using HorizonLoader.Localization;
 using HorizonLoader.Models;
 using HorizonLoader.Services;
 using HorizonLoader.ViewModels;
