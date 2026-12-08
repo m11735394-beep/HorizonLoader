@@ -16,7 +16,7 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
 {
     private const string HostName = "HorizonLegacyBugfixes";
     private const float SceneLockSeconds = 1.25f;
-    private const float ScanInterval = 0.75f;
+    private const float ScanInterval = 2f;
     private const float PartSpeedLimit = 28f;
     private const float PartAngularLimit = 18f;
 
@@ -25,6 +25,10 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
     private readonly Dictionary<int, Vector3> _safePositions = new Dictionary<int, Vector3>();
     private readonly Dictionary<int, Quaternion> _safeRotations = new Dictionary<int, Quaternion>();
     private readonly Dictionary<int, float> _fuelMasses = new Dictionary<int, float>();
+    private readonly Dictionary<int, bool> _fuelContainerCache = new Dictionary<int, bool>();
+    private readonly Dictionary<string, int> _fixFailureStreaks = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _loggedFixFailures = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private bool _sceneScanPaused;
     private readonly Dictionary<string, CollisionWindow> _collisionWindows =
         new Dictionary<string, CollisionWindow>(StringComparer.Ordinal);
     private readonly HashSet<int> _isolatedRadioComponents = new HashSet<int>();
@@ -112,35 +116,61 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
 
     private void Update()
     {
-        if (Time.unscaledTime >= _nextScanAt)
+        if (!_sceneScanPaused && Time.unscaledTime >= _nextScanAt)
         {
             _nextScanAt = Time.unscaledTime + ScanInterval;
-            RefreshSceneObjects();
+            RunFixSafely("Scene scan", RefreshSceneObjects, () => _sceneScanPaused = true);
         }
 
         if (_antiFallThroughMapEnabled && Time.unscaledTime >= _nextFallCheckAt)
         {
             _nextFallCheckAt = Time.unscaledTime + 0.25f;
-            TrackSafePositions();
-            RecoverFallenActors();
+            RunFixSafely("Anti-fall tracking", TrackSafePositions, () => _antiFallThroughMapEnabled = false);
+            if (_antiFallThroughMapEnabled)
+                RunFixSafely("Anti-fall recovery", RecoverFallenActors, () => _antiFallThroughMapEnabled = false);
         }
 
-        if (_steeringInputRecoveryEnabled &&
-            Time.unscaledTime >= _nextAutomaticInputRecoveryAt &&
-            HasInputLockOnLocalTargets())
+        if (_steeringInputRecoveryEnabled && Time.unscaledTime >= _nextAutomaticInputRecoveryAt)
         {
             _nextAutomaticInputRecoveryAt = Time.unscaledTime + 1.5f;
-            RecoverSteeringInputInternal();
+            RunFixSafely("Steering input recovery", () =>
+            {
+                if (HasInputLockOnLocalTargets())
+                    RecoverSteeringInputInternal();
+            }, () => _steeringInputRecoveryEnabled = false);
         }
     }
 
     private void FixedUpdate()
     {
         if (_antiPartExplosionEnabled)
-            ClampVehiclePartImpulses();
+            RunFixSafely("Anti-part explosion", ClampVehiclePartImpulses, () => _antiPartExplosionEnabled = false);
 
         if (_antiTrailerWhipEnabled)
-            DampenTrailerWhip();
+            RunFixSafely("Anti-trailer whip", DampenTrailerWhip, () => _antiTrailerWhipEnabled = false);
+    }
+
+    private void RunFixSafely(string name, Action action, Action pauseFix)
+    {
+        try
+        {
+            action();
+            _fixFailureStreaks[name] = 0;
+        }
+        catch (Exception ex)
+        {
+            _fixFailureStreaks.TryGetValue(name, out var streak);
+            streak++;
+            _fixFailureStreaks[name] = streak;
+            if (_loggedFixFailures.Add(name))
+                _log?.Invoke("2023 bugfix '" + name + "' failed: " + ex.Message);
+
+            if (streak > 10)
+            {
+                pauseFix();
+                _log?.Invoke("2023 bugfix '" + name + "' was paused after more than 10 consecutive failures.");
+            }
+        }
     }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -150,6 +180,8 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
         _safePositions.Clear();
         _safeRotations.Clear();
         _collisionWindows.Clear();
+        _fuelMasses.Clear();
+        _fuelContainerCache.Clear();
 
         if (_antiFallThroughMapEnabled && scene.IsValid() && scene.isLoaded)
             StartCoroutine(StabilizeAfterSceneLoad());
@@ -186,8 +218,9 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
         }
         _spawnLocks.Clear();
 
-        TrackSafePositions();
-        RecoverFallenActors();
+        RunFixSafely("Anti-fall tracking", TrackSafePositions, () => _antiFallThroughMapEnabled = false);
+        if (_antiFallThroughMapEnabled)
+            RunFixSafely("Anti-fall recovery", RecoverFallenActors, () => _antiFallThroughMapEnabled = false);
     }
 
     private void RefreshSceneObjects()
@@ -225,6 +258,13 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
             {
                 if (body != null)
                     record.Bodies.Add(body);
+            }
+
+            foreach (var body in record.Bodies)
+            {
+                foreach (var joint in body.GetComponents<Joint>())
+                    if (joint != null)
+                        record.Joints.Add(joint);
             }
 
             record.RootBody = root.GetComponent<Rigidbody>();
@@ -496,10 +536,17 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
     {
         foreach (var body in bodies)
         {
-            if (body == null || !IsFuelContainer(body.gameObject))
+            if (body == null)
                 continue;
 
             var id = body.GetInstanceID();
+            if (!_fuelContainerCache.TryGetValue(id, out var isFuelContainer))
+            {
+                isFuelContainer = IsFuelContainer(body.gameObject);
+                _fuelContainerCache[id] = isFuelContainer;
+            }
+            if (!isFuelContainer)
+                continue;
             if (body.mass > 1.1f && body.mass < 2000f)
             {
                 _fuelMasses[id] = body.mass;
@@ -543,7 +590,7 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
                 if (body == null)
                     continue;
 
-                foreach (var joint in body.GetComponents<Joint>())
+                foreach (var joint in vehicle.Joints)
                 {
                     if (joint == null || joint.connectedBody == null ||
                         joint.connectedBody.velocity.magnitude < 16f)
@@ -972,32 +1019,13 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
 
     private static MonoBehaviour[] FindSceneBehaviours()
     {
-        var all = Resources.FindObjectsOfTypeAll<MonoBehaviour>();
-        var result = new List<MonoBehaviour>();
-        foreach (var behaviour in all)
-        {
-            if (behaviour == null || behaviour.gameObject == null)
-                continue;
-            var scene = behaviour.gameObject.scene;
-            if (scene.IsValid() && scene.isLoaded && behaviour.gameObject.activeInHierarchy)
-                result.Add(behaviour);
-        }
-        return result.ToArray();
+        // Scene-only query avoids scanning prefab/assets from Resources on every refresh.
+        return UnityEngine.Object.FindObjectsOfType<MonoBehaviour>();
     }
 
     private static Rigidbody[] FindSceneRigidbodies()
     {
-        var all = Resources.FindObjectsOfTypeAll<Rigidbody>();
-        var result = new List<Rigidbody>();
-        foreach (var body in all)
-        {
-            if (body == null || body.gameObject == null)
-                continue;
-            var scene = body.gameObject.scene;
-            if (scene.IsValid() && scene.isLoaded && body.gameObject.activeInHierarchy)
-                result.Add(body);
-        }
-        return result.ToArray();
+        return UnityEngine.Object.FindObjectsOfType<Rigidbody>();
     }
 
     private static bool IsMirrorCamera(Camera camera)
@@ -1039,6 +1067,7 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
         public GameObject Root { get; }
         public Rigidbody? RootBody { get; set; }
         public List<Rigidbody> Bodies { get; } = new List<Rigidbody>();
+        public List<Joint> Joints { get; } = new List<Joint>();
         public VehicleRecord(GameObject root) { Root = root; }
     }
 

@@ -749,8 +749,9 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     }
 
     private static bool IsLegacyModReadyForRuntimeCallbacks(LegacyModRuntime mod) =>
-        mod.DbLoadActions.Length == 0 ||
-        (mod.DatabaseLoadInvoked && mod.DatabaseLoadSucceeded);
+        !mod.RuntimePaused &&
+        (mod.DbLoadActions.Length == 0 ||
+         (mod.DatabaseLoadInvoked && mod.DatabaseLoadSucceeded));
 
     private bool HasPendingLegacyDatabaseCallbacks() =>
         _legacyMods.Any(mod => mod.DbLoadActions.Length > 0 && !mod.DatabaseLoadInvoked);
@@ -770,11 +771,8 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             try { _legacyGuiSkin = GUI.skin; }
             catch { }
         }
-        if (_legacyLoaderType is not null)
-        {
-            PrepareLegacyLoader(_legacyLoaderType, LegacyModsRoot, _legacyLoaderInstance);
+        if (_legacyLoaderType is not null && _legacyGuiSkin is null)
             EnsureLegacyLoaderGuiSkin();
-        }
 
         for (var i = 0; i < _legacyMods.Count; i++)
         {
@@ -2472,6 +2470,9 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
     private void EnsureLegacyLoaderGuiSkin()
     {
+        if (_legacyGuiSkin is not null && HasUsableLegacyGuiSkin(_legacyGuiSkin))
+            return;
+
         var loaderType = _legacyLoaderType;
         if (loaderType is null)
             return;
@@ -3665,78 +3666,115 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
     private bool InvokeLegacyActionWithOwnership(LegacyModRuntime mod, Action action, string name)
     {
+        if (mod.RuntimePaused)
+            return false;
+
         try
         {
             _legacyExplicitCallbackDepth++;
             action();
+            mod.RecordCallbackSuccess(name);
             return true;
         }
         catch (Exception ex)
         {
             var real = Unwrap(ex);
+            var streak = mod.RecordCallbackFailure(name);
             if (string.Equals(name, "OnGUI", StringComparison.OrdinalIgnoreCase))
+                _legacyGuiErrorKeys.Add(mod.AssemblyName + "|" + mod.TypeName + "|OnGUI");
+
+            var key = mod.AssemblyName + "|" + mod.TypeName + "|" + name;
+            if (_legacyModErrorKeys.Add(key))
             {
-                var key = mod.AssemblyName + "|" + mod.TypeName + "|OnGUI";
-                if (!_legacyGuiErrorKeys.Add(key))
-                    return false;
+                WriteEngineStatus(mod.AssemblyName, false, name + ": " + real);
+                Logger.LogError(
+                    "HorizonCore: TLDLoader.Mod " + mod.TypeName +
+                    " from " + mod.AssemblyName + " threw from " + name + ".\n" + real.ToString());
             }
 
-            _legacyModErrorKeys.Add(mod.AssemblyName + "|" + mod.TypeName + "|" + name);
-            WriteEngineStatus(mod.AssemblyName, false, name + ": " + real);
-            Logger.LogError(
-                "HorizonCore: TLDLoader.Mod " + mod.TypeName +
-                " from " + mod.AssemblyName + " threw from " + name + ".\n" +
-                real.ToString());
+            if (streak > 10)
+            {
+                mod.RuntimePaused = true;
+                Logger.LogWarning(
+                    "HorizonCore: paused TLDLoader.Mod " + mod.TypeName + " from " +
+                    mod.AssemblyName + " after more than 10 consecutive " + name + " failures.");
+            }
             return false;
         }
         finally
         {
-            _legacyExplicitCallbackDepth = Math.Max(
-                0,
-                _legacyExplicitCallbackDepth - 1);
+            _legacyExplicitCallbackDepth = Math.Max(0, _legacyExplicitCallbackDepth - 1);
         }
     }
 
     private void InvokeLegacyIntActions(IEnumerable<Action<int>> actions, LegacyModRuntime mod, int value, string name)
     {
+        if (mod.RuntimePaused)
+            return;
+
         foreach (var action in actions)
         {
-            try { action(value); }
+            try
+            {
+                action(value);
+                mod.RecordCallbackSuccess(name);
+            }
             catch (Exception ex)
             {
                 var real = Unwrap(ex);
-                _legacyModErrorKeys.Add(mod.AssemblyName + "|" + mod.TypeName + "|" + name);
-                WriteEngineStatus(mod.AssemblyName, false, name + ": " + real);
-                Logger.LogError(
-                    "HorizonCore: TLDLoader.Mod " + mod.TypeName +
-                    " from " + mod.AssemblyName + " threw from " + name + ".\n" +
-                    real.ToString());
+                var streak = mod.RecordCallbackFailure(name);
+                var key = mod.AssemblyName + "|" + mod.TypeName + "|" + name;
+                if (_legacyModErrorKeys.Add(key))
+                {
+                    WriteEngineStatus(mod.AssemblyName, false, name + ": " + real);
+                    Logger.LogError(
+                        "HorizonCore: TLDLoader.Mod " + mod.TypeName +
+                        " from " + mod.AssemblyName + " threw from " + name + ".\n" + real.ToString());
+                }
+                if (streak > 10)
+                {
+                    mod.RuntimePaused = true;
+                    Logger.LogWarning(
+                        "HorizonCore: paused TLDLoader.Mod " + mod.TypeName + " from " +
+                        mod.AssemblyName + " after more than 10 consecutive " + name + " failures.");
+                }
+                return;
             }
         }
     }
 
     private bool InvokeLegacyAction(LegacyModRuntime mod, Action action, string name)
     {
+        if (mod.RuntimePaused)
+            return false;
+
         try
         {
             action();
+            mod.RecordCallbackSuccess(name);
             return true;
         }
         catch (Exception ex)
         {
             var real = Unwrap(ex);
+            var streak = mod.RecordCallbackFailure(name);
             if (string.Equals(name, "OnGUI", StringComparison.OrdinalIgnoreCase))
+                _legacyGuiErrorKeys.Add(mod.AssemblyName + "|" + mod.TypeName + "|OnGUI");
+            var key = mod.AssemblyName + "|" + mod.TypeName + "|" + name;
+            if (_legacyModErrorKeys.Add(key))
             {
-                var key = mod.AssemblyName + "|" + mod.TypeName + "|OnGUI";
-                if (!_legacyGuiErrorKeys.Add(key))
-                    return false;
+                WriteEngineStatus(mod.AssemblyName, false, name + ": " + real);
+                Logger.LogError(
+                    "HorizonCore: TLDLoader.Mod " + mod.TypeName +
+                    " from " + mod.AssemblyName + " threw from " + name + ".\n" + real.ToString());
             }
-            _legacyModErrorKeys.Add(mod.AssemblyName + "|" + mod.TypeName + "|" + name);
-            WriteEngineStatus(mod.AssemblyName, false, name + ": " + real);
-            Logger.LogError(
-                "HorizonCore: TLDLoader.Mod " + mod.TypeName +
-                " from " + mod.AssemblyName + " threw from " + name + ".\n" +
-                real.ToString());
+            if (streak > 10)
+            {
+                mod.RuntimePaused = true;
+                Logger.LogWarning(
+                    "HorizonCore: paused TLDLoader.Mod " + mod.TypeName + " from " +
+                    mod.AssemblyName + " after more than 10 consecutive " + name + " failures.");
+            }
             return false;
         }
     }
@@ -4167,6 +4205,19 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
     private sealed class LegacyModRuntime
     {
+        private readonly Dictionary<string, int> _callbackFailureStreaks = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        public bool RuntimePaused { get; set; }
+
+        public int RecordCallbackFailure(string methodName)
+        {
+            _callbackFailureStreaks.TryGetValue(methodName, out var count);
+            count++;
+            _callbackFailureStreaks[methodName] = count;
+            return count;
+        }
+
+        public void RecordCallbackSuccess(string methodName) => _callbackFailureStreaks[methodName] = 0;
+
         public string AssemblyName { get; }
         public string DllPath { get; }
         public string TypeName { get; }

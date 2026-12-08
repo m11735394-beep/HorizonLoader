@@ -124,6 +124,14 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
     private float _nextCoreStatusPollAt;
     private string _lastCoreProgressSignature = string.Empty;
     private DateTimeOffset _coreStatusPollStartedUtc = DateTimeOffset.UtcNow;
+    private float _nextCoreRuntimeStatusRefreshAt;
+    private string _cachedCoreRuntimeStatus = "Unavailable";
+    private PropertyInfo? _coreRuntimeStatusProperty;
+    private float _nextTldLoaderModUiResolveAt;
+    private Action[] _tldLoaderModUiActions = Array.Empty<Action>();
+    private int _tldLoaderModUiFailureStreak;
+    private bool _tldLoaderModUiPaused;
+    private float _nextTldLoaderGuiSkinRetryAt;
 
     private ManualLogSource? _logger;
     private HorizonOptimizer? _optimizer;
@@ -635,37 +643,36 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         }
     }
 
-    private static string GetHorizonCoreLegacyRuntimeStatus()
+    private string GetHorizonCoreLegacyRuntimeStatus()
     {
+        if (Time.unscaledTime < _nextCoreRuntimeStatusRefreshAt)
+            return _cachedCoreRuntimeStatus;
+
+        _nextCoreRuntimeStatusRefreshAt = Time.unscaledTime + 0.5f;
         try
         {
-            var assembly = AppDomain.CurrentDomain.GetAssemblies()
-                .FirstOrDefault(candidate =>
-                {
-                    try
+            if (_coreRuntimeStatusProperty is null)
+            {
+                var assembly = AppDomain.CurrentDomain.GetAssemblies()
+                    .FirstOrDefault(candidate =>
                     {
-                        return string.Equals(
-                            candidate.GetName().Name,
-                            "HorizonCore.Runtime",
-                            StringComparison.OrdinalIgnoreCase);
-                    }
-                    catch
-                    {
-                        return false;
-                    }
-                });
+                        try { return string.Equals(candidate.GetName().Name, "HorizonCore.Runtime", StringComparison.OrdinalIgnoreCase); }
+                        catch { return false; }
+                    });
+                var type = assembly?.GetType("HorizonCompatibility.HorizonCorePlugin", false);
+                _coreRuntimeStatusProperty = type?.GetProperty("LegacyRuntimeStatus", BindingFlags.Public | BindingFlags.Static);
+            }
 
-            var type = assembly?.GetType("HorizonCompatibility.HorizonCorePlugin", false);
-            var property = type?.GetProperty(
-                "LegacyRuntimeStatus",
-                BindingFlags.Public | BindingFlags.Static);
-
-            return property?.GetValue(null)?.ToString() ?? "Unavailable";
+            if (_coreRuntimeStatusProperty is not null)
+                _cachedCoreRuntimeStatus = _coreRuntimeStatusProperty.GetValue(null)?.ToString() ?? "Unavailable";
         }
-        catch
+        catch (Exception ex)
         {
-            return "Unavailable";
+            _logger?.LogDebug("HorizonLoader: cached HorizonCore status refresh failed: " + ex.Message);
+            _cachedCoreRuntimeStatus = "Unavailable";
         }
+
+        return _cachedCoreRuntimeStatus;
     }
 
     private bool IsHorizonCoreRuntimeLoaded()
@@ -4767,6 +4774,10 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
 
     private void EnsureTldLoaderNativeGuiSkin()
     {
+        if (_tldLoaderGuiSkin != null || Time.unscaledTime < _nextTldLoaderGuiSkinRetryAt)
+            return;
+        _nextTldLoaderGuiSkinRetryAt = Time.unscaledTime + 1.5f;
+
         var loaderType = _tldLoaderLoaderType;
         if (loaderType is null)
             return;
@@ -5824,32 +5835,37 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
 
     private bool InvokeLegacyActions(LegacyTldModRuntime mod, IEnumerable<Action> actions, string methodName)
     {
-        var succeeded = true;
+        if (mod.RuntimePaused)
+            return false;
+
         foreach (var action in actions)
         {
             try
             {
                 _legacyExplicitCallbackDepth++;
                 action();
+                mod.RecordCallbackSuccess(methodName);
             }
             catch (Exception ex)
             {
-                succeeded = false;
-                LogLegacyModError(
-                    mod.AssemblyName,
-                    mod.TypeName,
-                    methodName,
-                    UnwrapLegacyException(ex));
+                var streak = mod.RecordCallbackFailure(methodName);
+                LogLegacyModError(mod.AssemblyName, mod.TypeName, methodName, UnwrapLegacyException(ex));
+                if (streak > 10)
+                {
+                    mod.RuntimePaused = true;
+                    _logger?.LogWarning(
+                        "HorizonLoader: paused TLDLoader.Mod " + mod.TypeName +
+                        " from " + mod.AssemblyName + " after more than 10 consecutive " + methodName + " failures.");
+                }
+                return false;
             }
             finally
             {
-                _legacyExplicitCallbackDepth = Math.Max(
-                    0,
-                    _legacyExplicitCallbackDepth - 1);
+                _legacyExplicitCallbackDepth = Math.Max(0, _legacyExplicitCallbackDepth - 1);
             }
         }
 
-        return succeeded;
+        return true;
     }
 
     private void InvokeLegacyIntActions(
@@ -5858,16 +5874,28 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         int value,
         string methodName)
     {
+        if (mod.RuntimePaused)
+            return;
+
         foreach (var action in actions)
         {
-            try { action(value); }
+            try
+            {
+                action(value);
+                mod.RecordCallbackSuccess(methodName);
+            }
             catch (Exception ex)
             {
-                LogLegacyModError(
-                    mod.AssemblyName,
-                    mod.TypeName,
-                    methodName,
-                    UnwrapLegacyException(ex));
+                var streak = mod.RecordCallbackFailure(methodName);
+                LogLegacyModError(mod.AssemblyName, mod.TypeName, methodName, UnwrapLegacyException(ex));
+                if (streak > 10)
+                {
+                    mod.RuntimePaused = true;
+                    _logger?.LogWarning(
+                        "HorizonLoader: paused TLDLoader.Mod " + mod.TypeName +
+                        " from " + mod.AssemblyName + " after more than 10 consecutive " + methodName + " failures.");
+                }
+                return;
             }
         }
     }
@@ -5879,6 +5907,9 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         if (string.Equals(methodName, "OnGUI", StringComparison.OrdinalIgnoreCase))
             _legacyGuiErrorKeys.Add(key);
         var firstOccurrence = _legacyModErrorKeys.Add(key);
+        if (!firstOccurrence)
+            return;
+
         QueueModFailure(
             assemblyName,
             methodName + ": " + GetLegacyExceptionHeadline(realEx));
@@ -5973,8 +6004,9 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
     }
 
     private static bool IsEmbeddedLegacyModReadyForRuntimeCallbacks(LegacyTldModRuntime mod) =>
-        mod.DbLoadActions.Length == 0 ||
-        (mod.DatabaseLoadInvoked && mod.DatabaseLoadSucceeded);
+        !mod.RuntimePaused &&
+        (mod.DbLoadActions.Length == 0 ||
+         (mod.DatabaseLoadInvoked && mod.DatabaseLoadSucceeded));
 
     private bool HasPendingEmbeddedLegacyDatabaseCallbacks() =>
         _embeddedLegacyMods.Any(mod => mod.DbLoadActions.Length > 0 && !mod.DatabaseLoadInvoked);
@@ -6155,64 +6187,100 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
 
     private void DispatchEmbeddedTldLoaderModUiOnGui()
     {
-        if (_tldLoaderAssembly is null || Event.current is null)
+        if (_tldLoaderAssembly is null || Event.current is null || _tldLoaderModUiPaused)
             return;
 
+        if (_tldLoaderModUiActions.Length == 0)
+        {
+            ResolveEmbeddedTldLoaderModUiActions();
+            if (_tldLoaderModUiActions.Length == 0)
+                return;
+        }
+
+        foreach (var action in _tldLoaderModUiActions)
+        {
+            try
+            {
+                _legacyExplicitCallbackDepth++;
+                action();
+                _tldLoaderModUiFailureStreak = 0;
+            }
+            catch (Exception ex)
+            {
+                _tldLoaderModUiFailureStreak++;
+                if (_tldLoaderModUiFailureStreak == 1)
+                {
+                    _logger?.LogError(
+                        "HorizonLoader: cached TLDLoader ModUI callback failed.\n" +
+                        UnwrapLegacyException(ex));
+                }
+
+                if (_tldLoaderModUiFailureStreak > 10)
+                {
+                    _tldLoaderModUiPaused = true;
+                    _logger?.LogWarning(
+                        "HorizonLoader: TLDLoader ModUI callbacks paused after more than 10 consecutive failures.");
+                }
+                break;
+            }
+            finally
+            {
+                _legacyExplicitCallbackDepth = Math.Max(0, _legacyExplicitCallbackDepth - 1);
+            }
+        }
+    }
+
+    private void ResolveEmbeddedTldLoaderModUiActions()
+    {
+        if (Time.unscaledTime < _nextTldLoaderModUiResolveAt || _tldLoaderAssembly is null)
+            return;
+
+        _nextTldLoaderModUiResolveAt = Time.unscaledTime + 2f;
         try
         {
-            var modUiType = _tldLoaderAssembly.GetTypes()
+            var modUiType = GetLoadableTypesForLegacyAssembly(_tldLoaderAssembly)
                 .FirstOrDefault(type =>
                     string.Equals(type.Name, "ModUI", StringComparison.OrdinalIgnoreCase) ||
-                    (type.FullName ?? string.Empty).EndsWith(
-                        ".ModUI",
-                        StringComparison.OrdinalIgnoreCase));
+                    (type.FullName ?? string.Empty).EndsWith(".ModUI", StringComparison.OrdinalIgnoreCase));
 
             if (modUiType is null)
                 return;
 
-            var instance = _tldLoaderSubsystemHost?.GetComponent(modUiType);
-            var methods = modUiType.GetMethods(
-                    BindingFlags.Static | BindingFlags.Instance |
-                    BindingFlags.Public | BindingFlags.NonPublic)
-                .Where(method =>
-                    method.ReturnType == typeof(void) &&
-                    method.GetParameters().Length == 0 &&
-                    (method.Name == "OnGUI" ||
-                     method.Name == "Draw" ||
-                     method.Name == "Show" ||
-                     method.Name == "Menu" ||
-                     method.Name == "Render"))
-                .ToArray();
-
-            foreach (var method in methods)
+            var instance = _tldLoaderSubsystemHost != null
+                ? _tldLoaderSubsystemHost.GetComponent(modUiType)
+                : null;
+            var actions = new List<Action>();
+            foreach (var method in modUiType.GetMethods(
+                BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
             {
+                if (method.ReturnType != typeof(void) || method.GetParameters().Length != 0 ||
+                    !(method.Name == "OnGUI" || method.Name == "Draw" || method.Name == "Show" ||
+                      method.Name == "Menu" || method.Name == "Render"))
+                    continue;
+
                 if (!method.IsStatic && instance is null)
                     continue;
 
                 try
                 {
-                    _legacyExplicitCallbackDepth++;
-                    method.Invoke(method.IsStatic ? null : instance, null);
+                    var action = (method.IsStatic
+                        ? method.CreateDelegate(typeof(Action))
+                        : method.CreateDelegate(typeof(Action), instance)) as Action;
+                    if (action != null)
+                        actions.Add(action);
                 }
                 catch (Exception ex)
                 {
-                    _logger?.LogError(
-                        "HorizonLoader: TLDLoader ModUI." + method.Name +
-                        "() failed during delegated OnGUI.\n" +
-                        UnwrapLegacyException(ex));
-                }
-                finally
-                {
-                    _legacyExplicitCallbackDepth = Math.Max(
-                        0,
-                        _legacyExplicitCallbackDepth - 1);
+                    _logger?.LogDebug("HorizonLoader: could not cache ModUI." + method.Name + ": " + ex.Message);
                 }
             }
+
+            if (actions.Count > 0)
+                _tldLoaderModUiActions = actions.ToArray();
         }
         catch (Exception ex)
         {
-            _logger?.LogDebug(
-                "HorizonLoader: delegated TLDLoader ModUI OnGUI bridge failed: " +
+            _logger?.LogDebug("HorizonLoader: TLDLoader ModUI reflection cache failed: " +
                 UnwrapLegacyException(ex).Message);
         }
     }
@@ -8003,10 +8071,16 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         DrawSidebarTab(new Rect(buttonX, buttonY + 4f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "Нотатки", OverlayTab.Notes);
         DrawSidebarTab(new Rect(buttonX, buttonY + 5f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "Фікси багів 2023", OverlayTab.LegacyBugfixes);
         DrawSidebarTab(new Rect(buttonX, buttonY + 6f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "Персонаж", OverlayTab.Character);
-        DrawSidebarTab(
-            new Rect(buttonX, buttonY + 7f * (buttonHeight + buttonGap), buttonWidth, buttonHeight),
-            _creatorVerified ? "★ Creator Studio" : "Creator Studio (тест)",
-            OverlayTab.CreatorStudio);
+        if (IsCreatorStudioAvailable)
+        {
+            var creatorLabel = _creatorVerified
+                ? "★ " + (string.IsNullOrWhiteSpace(_creatorDisplayName) ? "Creator Studio" : _creatorDisplayName)
+                : "Creator Studio (тест)";
+            DrawSidebarTab(
+                new Rect(buttonX, buttonY + 7f * (buttonHeight + buttonGap), buttonWidth, buttonHeight),
+                creatorLabel,
+                OverlayTab.CreatorStudio);
+        }
     }
 
     private void DrawSidebarTab(Rect rect, string title, OverlayTab tab)
@@ -9815,6 +9889,18 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         public Action[] OnNewGameActions { get; }
         public Action[] OnSaveActions { get; }
         public Action<int>[] OnLevelWasLoadedActions { get; }
+        public bool RuntimePaused { get; set; }
+        private readonly Dictionary<string, int> _callbackFailureStreaks = new(StringComparer.OrdinalIgnoreCase);
+
+        public int RecordCallbackFailure(string methodName)
+        {
+            _callbackFailureStreaks.TryGetValue(methodName, out var count);
+            count++;
+            _callbackFailureStreaks[methodName] = count;
+            return count;
+        }
+
+        public void RecordCallbackSuccess(string methodName) => _callbackFailureStreaks[methodName] = 0;
 
         public LegacyTldModRuntime(
             string assemblyName,

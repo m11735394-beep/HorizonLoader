@@ -26,6 +26,7 @@ public sealed partial class HorizonOverlayBehaviour
     private float _creatorOriginalFixedDeltaTime = 0.02f;
     private float _creatorTimeOfDay = 12f;
     private float _creatorAppliedTimeOfDay = float.NaN;
+    private bool _creatorTimeOfDayEnabled;
     private float _creatorConfigRefreshAt;
     private float _creatorNextTimeApplyAt;
     private int _creatorSceneHandle = -1;
@@ -326,6 +327,7 @@ public sealed partial class HorizonOverlayBehaviour
             selected ? _tabSelectedStyle : _buttonStyle))
         {
             _creatorTimeOfDay = Mathf.Repeat(hour, 24f);
+            _creatorTimeOfDayEnabled = true;
             EnsureCreatorTimeBindings();
         }
     }
@@ -752,6 +754,9 @@ public sealed partial class HorizonOverlayBehaviour
 
     private void UpdateCreatorTimeOfDay()
     {
+        if (!_creatorTimeOfDayEnabled)
+            return;
+
         EnsureCreatorTimeBindings();
 
         if (float.IsNaN(_creatorAppliedTimeOfDay))
@@ -1113,6 +1118,7 @@ public sealed partial class HorizonOverlayBehaviour
             Cursor.lockState = _creatorOriginalCursorLockState;
             _creatorSunSnapshotTaken = false;
             _creatorAppliedTimeOfDay = float.NaN;
+            _creatorTimeOfDayEnabled = false;
         }
         catch (Exception ex)
         {
