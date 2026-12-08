@@ -1212,6 +1212,14 @@
          <TextBlock Text="Unity створить потрібні тимчасові файли знову." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
          <StackPanel Orientation="Horizontal" Margin="0,12,0,0"><Button Content="{Binding CheckLauncherUpdateText}" Padding="12,8" Command="{Binding CheckForLauncherUpdateCommand}" IsEnabled="{Binding IsLauncherUpdateActionEnabled}"/><Button Style="{StaticResource AccentButton}" Content="{Binding UpdateLauncherNowText}" Padding="12,8" Margin="8,0,0,0" Command="{Binding UpdateLauncherNowCommand}" IsEnabled="{Binding IsLauncherUpdateActionEnabled}" Visibility="{Binding HasLauncherUpdate,Converter={StaticResource BoolToVis}}"/></StackPanel>
          <TextBlock Text="{Binding LauncherUpdateStatus}" Foreground="#FBBF24" FontSize="11.5" Margin="0,5,0,0" TextWrapping="Wrap"/>
+         <TextBlock Text="{Binding CurrentLauncherVersionText}" Foreground="#AEB7C7" FontSize="11.5" Margin="0,4,0,0"/>
+         <TextBlock Text="{Binding HasStagedLauncherUpdate}" Foreground="#94A3B8" FontSize="10" Margin="0,3,0,0"/>
+         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+          <Button Style="{StaticResource AccentButton}" Content="{Binding CheckLauncherUpdateText}" Padding="12,8" Command="{Binding CheckForLauncherUpdateCommand}" IsEnabled="{Binding IsLauncherUpdateActionEnabled}"/>
+          <Button Content="{Binding OpenLauncherUpdateFolderText}" Padding="12,8" Margin="8,0,0,0" Command="{Binding OpenLauncherUpdateFolderCommand}"/>
+         </StackPanel>
+         <TextBlock Text="Перевірка та оновлення використовують офіційний механізм HorizonLoader; папка оновлення потрібна лише для діагностики або ручної перевірки."
+                    Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
         </StackPanel>
        </Border>
 
