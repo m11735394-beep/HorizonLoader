@@ -6162,7 +6162,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
 
     private void OnGUIEmbeddedLegacyMods()
     {
-        if (!ShouldDriveEmbeddedLegacyCallbacks() || Event.current is null)
+        if (_creatorHideHud || !ShouldDriveEmbeddedLegacyCallbacks() || Event.current is null)
             return;
 
         EnsureEmbeddedLegacyTldLoaderHostsActive();

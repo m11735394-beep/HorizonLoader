@@ -72,7 +72,14 @@ public static class CreatorService
             var verified = ReadBoolean(
                 data,
                 "verified", "isVerified", "isCreatorVerified", "is_creator_verified",
-                "success", "valid", "status");
+                "success", "ok", "valid", "is_valid", "status");
+            if (!verified && !data.Equals(root))
+            {
+                // Some Workers wrap creator metadata in { creator: ... } and keep
+                // the verification flag on the outer response object.
+                verified = ReadBoolean(root, "verified", "isVerified", "isCreatorVerified",
+                    "is_creator_verified", "success", "ok", "valid", "is_valid", "status");
+            }
 
             return new CreatorVerificationResult
             {

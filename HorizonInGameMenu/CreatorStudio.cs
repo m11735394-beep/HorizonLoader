@@ -158,8 +158,15 @@ public sealed partial class HorizonOverlayBehaviour
             _creatorConfigRefreshAt = Time.unscaledTime + 2f;
             LoadCreatorConfiguration();
 
-            if (!IsCreatorStudioAvailable && _tab == OverlayTab.CreatorStudio)
-                _tab = OverlayTab.MyMods;
+            if (!IsCreatorStudioAvailable)
+            {
+                if (_creatorFreecam || _creatorHideHud || _creatorTimeOfDayEnabled ||
+                    !Mathf.Approximately(Time.timeScale, _creatorOriginalTimeScale))
+                    ResetCreatorStudioRuntimeState();
+
+                if (_tab == OverlayTab.CreatorStudio)
+                    _tab = OverlayTab.MyMods;
+            }
         }
 
         var activeScene = SceneManager.GetActiveScene();
@@ -715,20 +722,16 @@ public sealed partial class HorizonOverlayBehaviour
         if (canvas == null)
             return false;
 
-        var name = canvas.gameObject != null ? canvas.gameObject.name : string.Empty;
-        if (name.IndexOf("horizon", StringComparison.OrdinalIgnoreCase) >= 0)
-            return false;
+        // Photo Mode hides every game Canvas, including canvases with generic names.
+        // Keep any Canvas nested under Horizon's own hierarchy untouched.
+        for (var current = canvas.transform; current != null; current = current.parent)
+        {
+            var name = current.name ?? string.Empty;
+            if (name.IndexOf("horizon", StringComparison.OrdinalIgnoreCase) >= 0)
+                return false;
+        }
 
-        return ContainsCreatorToken(
-            name,
-            "hud",
-            "crosshair",
-            "reticle",
-            "notification",
-            "tooltip",
-            "hint",
-            "interact",
-            "prompt");
+        return true;
     }
 
     private void UpdateCreatorTimeScale()
@@ -821,7 +824,7 @@ public sealed partial class HorizonOverlayBehaviour
         {
             "timeOfDay", "TimeOfDay", "currentTimeOfDay", "CurrentTimeOfDay",
             "currentHour", "CurrentHour", "hour", "Hour", "dayTime", "DayTime",
-            "time", "Time", "normalizedTime", "NormalizedTime"
+            "normalizedTime", "NormalizedTime"
         };
 
         foreach (var memberName in memberNames)
