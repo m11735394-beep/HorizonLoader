@@ -1042,7 +1042,7 @@ public sealed class ModService
                 try
                 {
                     await GetNexusModMetadataAsync(mod, ct);
-                    if (config.Language != "EN" &&
+                    if (config.Language != "en" &&
                         config.AutoTranslateDescriptions &&
                         !string.IsNullOrWhiteSpace(mod.Description))
                     {
@@ -3861,10 +3861,10 @@ public sealed class ModService
         mod.IsDownloading = true;
         mod.DownloadProgress = 0;
         mod.HasKnownDownloadSize = false;
-        mod.DownloadStatus = mod.Language == "EN" ? "Preparing download..." : "Підготовка завантаження...";
+        mod.DownloadStatus = mod.Language == "en" ? "Preparing download..." : "Підготовка завантаження...";
         try
         {
-            mod.DownloadStatus = mod.Language == "EN" ? "Downloading files..." : "Завантаження файлів...";
+            mod.DownloadStatus = mod.Language == "en" ? "Downloading files..." : "Завантаження файлів...";
             var downloadResponse = await GetModDownloadResponseAsync(downloadUrl, mod, ct);
             using var response = downloadResponse.Response;
             downloadUrl = downloadResponse.Url;
@@ -3899,7 +3899,7 @@ public sealed class ModService
                             response.Content.Headers.ContentType?.MediaType?.Contains("zip", StringComparison.OrdinalIgnoreCase) == true;
                 if (isZip)
                 {
-                    mod.DownloadStatus = mod.Language == "EN" ? "Extracting archive..." : "Розпакування архіву...";
+                    mod.DownloadStatus = mod.Language == "en" ? "Extracting archive..." : "Розпакування архіву...";
                     mod.HasKnownDownloadSize = false;
                     var archiveReferences = GetArchiveAssemblyReferences(temp);
                     var legacyTldTarget =
@@ -3925,7 +3925,7 @@ public sealed class ModService
                     await InstallArchiveAsync(temp, archiveRoot, mod, ct);
                     if (legacyTldTarget)
                     {
-                        mod.DownloadStatus = mod.Language == "EN"
+                        mod.DownloadStatus = mod.Language == "en"
                             ? "Preparing legacy mod assets..."
                             : "Підготовка ресурсів класичного мода...";
                         await EnsureLegacyAssetLayoutAsync(archiveRoot, mod, ct);
@@ -3934,7 +3934,7 @@ public sealed class ModService
                 }
                 else
                 {
-                    mod.DownloadStatus = mod.Language == "EN" ? "Installing DLL..." : "Встановлення DLL...";
+                    mod.DownloadStatus = mod.Language == "en" ? "Installing DLL..." : "Встановлення DLL...";
                     await InstallDllForDetectedLoaderAsync(temp, mod, gamePath, modsPath, targetGameVersion, ct);
                     if (AppConfig.IsLegacyGameVersion(installedBranch) ||
                         AppConfig.IsLegacyGameVersion(targetGameVersion) ||
@@ -3964,21 +3964,21 @@ public sealed class ModService
                         ct);
 
                     mod.DownloadStatus = installedDependencies.Count > 0
-                        ? (mod.Language == "EN"
+                        ? (mod.Language == "en"
                             ? "Completed • dependencies repaired"
                             : "Завершено • залежності встановлено")
-                        : (mod.Language == "EN" ? "Completed" : "Завершено");
+                        : (mod.Language == "en" ? "Completed" : "Завершено");
                 }
                 else
                 {
-                    mod.DownloadStatus = mod.Language == "EN" ? "Completed" : "Завершено";
+                    mod.DownloadStatus = mod.Language == "en" ? "Completed" : "Завершено";
                 }
             }
             finally { try { File.Delete(temp); } catch { } }
         }
         catch
         {
-            mod.DownloadStatus = mod.Language == "EN" ? "Installation failed" : "Помилка встановлення";
+            mod.DownloadStatus = mod.Language == "en" ? "Installation failed" : "Помилка встановлення";
             throw;
         }
         finally { mod.IsDownloading = false; }
