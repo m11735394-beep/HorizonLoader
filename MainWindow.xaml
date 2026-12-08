@@ -1063,7 +1063,7 @@
          <TextBlock Text="1. Гра та версія рушія" Foreground="White" FontSize="16" FontWeight="Bold"/>
          <TextBlock Text="Шлях до папки The Long Drive" Foreground="#AEB7C7" FontSize="10" Margin="0,14,0,0"/>
          <Grid Margin="0,4,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-          <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" Text="{Binding Config.GamePath,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+          <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch" Text="{Binding Config.GamePath,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
           <Button Grid.Column="1" Content="{Binding BrowseText}" Margin="8,6,0,0" Padding="12,8" Click="BrowseGame_Click"/>
          </Grid>
          <TextBlock Text="Основна папка гри: лаунчер використовує її для HorizonCore, оверлею та запуску." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
@@ -1075,7 +1075,7 @@
          <TextBlock Text="Рекомендовано для більшості популярних модів: турбін, рюкзака, поліції, нітро та Attach Everything — 2023 Legacy." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
          <TextBlock Text="Папка модів" Foreground="#AEB7C7" FontSize="10" Margin="0,12,0,0"/>
          <Grid Margin="0,4,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-          <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" Text="{Binding Config.ModsPath,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+          <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch" Text="{Binding Config.ModsPath,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
           <Button Grid.Column="1" Content="{Binding BrowseText}" Margin="8,6,0,0" Padding="12,8" Click="BrowseMods_Click"/>
          </Grid>
          <TextBlock Text="2024+ зазвичай використовує BepInEx\plugins, 2023 Legacy — Documents\TheLongDrive\Mods." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
@@ -1117,7 +1117,7 @@
          <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.HorizonOnlineSmoothing}" Content="Плавний онлайн-лічильник" Margin="0,10,0,0"/>
          <TextBlock Text="Зменшує різкі стрибки числа онлайн-гравців." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
          <TextBlock Text="Presence Endpoint URL" Foreground="#AEB7C7" FontSize="10" Margin="0,12,0,0"/>
-         <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" Text="{Binding Config.OnlinePresenceEndpoint,Mode=TwoWay,UpdateSourceTrigger=LostFocus}"/>
+         <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch" Text="{Binding Config.OnlinePresenceEndpoint,Mode=TwoWay,UpdateSourceTrigger=LostFocus}"/>
          <TextBlock Text="Адреса сервісу онлайн-статусу. Звичайному гравцю змінювати її не потрібно." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
          <StackPanel Orientation="Horizontal" Margin="0,9,0,0"><Button Content="{Binding CheckPresenceConnectionText}" Style="{StaticResource AccentButton}" Padding="12,8" Command="{Binding CheckPresenceConnectionCommand}"/><TextBlock Text="{Binding PresenceConnectionTestStatus}" Foreground="#AEB7C7" FontSize="10" VerticalAlignment="Center" Margin="10,0,0,0" MaxWidth="420" TextWrapping="Wrap"/></StackPanel>
          <StackPanel Orientation="Horizontal" Margin="0,12,0,0"><Button Content="{Binding ClearCacheText}" Padding="11,7" Command="{Binding ClearCacheCommand}"/><Button Content="{Binding BackupText}" Padding="11,7" Margin="8,0,0,0" Click="OpenBackupFolder_Click"/></StackPanel>
@@ -1130,7 +1130,7 @@
          <TextBlock Text="4. Партнерська програма (Контент-креатор)" Foreground="#FBBF24" FontSize="16" FontWeight="Bold"/>
          <TextBlock Text="Підтверджений ключ відкриває Creator Studio. Базовий тестовий режим можна вмикати без ключа." Foreground="#94A3B8" FontSize="11.5" Margin="0,5,0,12" TextWrapping="Wrap"/>
          <TextBlock Text="{Binding CreatorVerificationText}" Foreground="#FBBF24" FontSize="11.5" FontWeight="SemiBold"/>
-         <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" Margin="0,7,0,0" Text="{Binding Config.CreatorKey,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+         <PasswordBox x:Name="CreatorKeyPasswordBox" Style="{StaticResource DarkPasswordBoxStyle}" Foreground="#F3F4F6" Height="38" PasswordChanged="CreatorKeyPasswordChanged" HorizontalAlignment="Stretch" Margin="0,7,0,0"/>
          <TextBlock Text="Ключ креатора перевіряється локально перед активацією." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
          <StackPanel Orientation="Horizontal" Margin="0,10,0,0"><Button Style="{StaticResource AccentButton}" Content="Активувати" Padding="13,8" Command="{Binding ActivateCreatorKeyCommand}"/><Button Content="Скинути" Padding="13,8" Margin="8,0,0,0" Command="{Binding ResetCreatorKeyCommand}"/></StackPanel>
          <TextBlock Text="Активація/скидання змінюють локальний статус у config.json." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
@@ -1146,13 +1146,13 @@
          <TextBlock Text="GitHub Token" Foreground="#AEB7C7" FontSize="10"/>
          <Grid Margin="0,4,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
           <PasswordBox x:Name="GitHubTokenPasswordBox" Grid.Column="0" Style="{StaticResource DarkPasswordBoxStyle}" Foreground="#F3F4F6" Height="38" PasswordChanged="GitHubTokenPasswordChanged"/>
-          <TextBox x:Name="GitHubTokenVisibleTextBox" Grid.Column="0" Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" TextChanged="GitHubTokenVisibleTextChanged" Visibility="Collapsed"/>
+          <TextBox x:Name="GitHubTokenVisibleTextBox" Grid.Column="0" Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch" TextChanged="GitHubTokenVisibleTextChanged" Visibility="Collapsed"/>
           <Button Grid.Column="1" Content="Показати" Padding="10,6" Margin="8,0,0,0" Click="ToggleGitHubTokenVisibility_Click"/>
           <Button Grid.Column="2" Content="Очистити" Padding="10,6" Margin="8,0,0,0" Click="ClearGitHubToken_Click"/>
          </Grid>
          <TextBlock Text="Звичайним гравцям GitHub Token не потрібен." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
          <TextBlock Text="Catalog URL" Foreground="#AEB7C7" FontSize="10" Margin="0,12,0,0"/>
-         <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" Text="{Binding Config.CatalogUrl,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+         <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch" Text="{Binding Config.CatalogUrl,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
          <TextBlock Text="Залишай стандартне джерело каталогу, якщо не тестуєш власне дзеркало." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
          <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.EnableLegacyCompatibilityEmulator}" Content="Емулятор сумісності 2023 → 2024" Margin="0,10,0,0"/>
          <TextBlock Text="Пробує переписувати старі API-посилання модів перед завантаженням 2024+." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
@@ -1160,6 +1160,13 @@
          <TextBlock Text="Допомагає швидше читати описи модів у каталозі." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
          <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.EnableUnityPerformanceMode}" Content="FPS Boost" Margin="0,10,0,0"/>
          <TextBlock Text="Вмикає профіль оптимізації гри під час запуску." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
+         <TextBlock Text="Accent Gradient — колір 1" Foreground="#AEB7C7" FontSize="10" Margin="0,12,0,0"/>
+         <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch" Text="{Binding Config.AccentGradientColor1,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+         <TextBlock Text="Перший колір градієнта шапки лаунчера. Формат: #RRGGBB." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
+         <TextBlock Text="Accent Gradient — колір 2" Foreground="#AEB7C7" FontSize="10" Margin="0,10,0,0"/>
+         <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch" Text="{Binding Config.AccentGradientColor2,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+         <TextBlock Text="Другий колір градієнта шапки. Змінюй лише для власної теми оформлення." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
+
          <TextBlock Text="Native Render Scale" Foreground="#AEB7C7" FontSize="10" Margin="0,12,0,0"/>
          <ComboBox Foreground="#F3F4F6" SelectedValue="{Binding Config.RenderScalePercent,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" SelectedValuePath="Tag" Width="360" Height="36" Margin="0,4,0,0"><ComboBoxItem Tag="100" Content="100% — Нативний"/><ComboBoxItem Tag="85" Content="85% — Ultra Quality"/><ComboBoxItem Tag="77" Content="77% — Quality"/><ComboBoxItem Tag="67" Content="67% — Balanced"/><ComboBoxItem Tag="59" Content="59% — Performance"/></ComboBox>
          <TextBlock Text="Зменшує 3D-рендер Unity, але не масштабує M-оверлей." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
@@ -1169,7 +1176,7 @@
          <TextBlock Text="Режим параметрів запуску" Foreground="#AEB7C7" FontSize="10" Margin="0,10,0,0"/>
          <ComboBox Foreground="#F3F4F6" SelectedValue="{Binding Config.LaunchParametersMode,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" SelectedValuePath="Tag" Width="380" Height="38" Margin="0,4,0,0"><ComboBoxItem Tag="Auto" Content="Автопідбір (Рекомендовано)"/><ComboBoxItem Tag="Manual" Content="Ручні параметри"/></ComboBox>
          <TextBlock Text="Авто-режим запускає гру без зайвих аргументів; ручний передає саме введений тобою текст." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
-         <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" Margin="0,7,0,0" Text="{Binding Config.ManualLaunchArguments,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding IsManualLaunchParameters,Converter={StaticResource BoolToVis}}"/>
+         <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch" Margin="0,7,0,0" Text="{Binding Config.ManualLaunchArguments,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding IsManualLaunchParameters,Converter={StaticResource BoolToVis}}"/>
          <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.LiveAnimatedBackground}" Content="Живий анімований фон" Margin="0,10,0,0"/>
          <TextBlock Text="Можна вимкнути для слабшого ПК або під час стріму." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
          <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.TileDashboardMode}" Content="Плитковий дашборд" Margin="0,10,0,0"/>

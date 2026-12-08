@@ -67,6 +67,8 @@ public partial class MainWindow : Window
                 vm.PropertyChanged += ViewModel_PropertyChanged;
                 vm.ModDetailsRequested += Vm_ModDetailsRequested;
                 SyncGitHubTokenInput();
+                if (CreatorKeyPasswordBox is not null)
+                    CreatorKeyPasswordBox.Password = vm.Config.CreatorKey ?? string.Empty;
                 _gameLogTimer.Start();
             }
         };
@@ -1119,6 +1121,15 @@ public partial class MainWindow : Window
             GitHubTokenVisibleTextBox.Text = GitHubTokenPasswordBox.Password;
             GitHubTokenPasswordBox.Visibility = Visibility.Collapsed;
             GitHubTokenVisibleTextBox.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void CreatorKeyPasswordChanged(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm &&
+            !string.Equals(vm.Config.CreatorKey, CreatorKeyPasswordBox?.Password, StringComparison.Ordinal))
+        {
+            vm.Config.CreatorKey = CreatorKeyPasswordBox?.Password ?? string.Empty;
         }
     }
 
