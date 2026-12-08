@@ -275,10 +275,6 @@ public sealed class ModService
         else
             config.ClientSessionId = clientSessionId.ToString("N");
 
-        // Repair old, blank, null or malformed presence URLs before WPF binds
-        // the settings and before the canonical config is written back to disk.
-        config.OnlinePresenceEndpoint = AppConfig.NormalizePresenceEndpoint(config.OnlinePresenceEndpoint);
-
         if (string.IsNullOrWhiteSpace(config.CatalogUrl) ||
             config.CatalogUrl.Contains("HorizonLoaderCatalog", StringComparison.OrdinalIgnoreCase) ||
             config.CatalogUrl.Contains("HorizonLoader-/main", StringComparison.OrdinalIgnoreCase))
