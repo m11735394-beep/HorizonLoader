@@ -30,6 +30,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     public const string CurrentTestBuild = "V2024.11.26b_test";
     public const string LegacyBuild = "2023 Legacy";
     public const string LegacyMultiplayerBuild = "v2023.05.02d_nonVR_Multi";
+    public const bool DefaultMinimizeToTrayOnClose = true;
 
     public static bool IsLegacyGameVersion(string? version) =>
         !string.IsNullOrWhiteSpace(version) &&
@@ -83,7 +84,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     private double _accentHue = 38.4d;
     private bool _tileDashboardMode;
     private bool _liveAnimatedBackground = true;
-    private bool _minimizeToTrayOnClose = true;
+    private bool _minimizeToTrayOnClose = DefaultMinimizeToTrayOnClose;
     private string _buildProfile = "За замовчуванням";
     private string _accentGradientColor1 = "#F59E0B";
     private string _accentGradientColor2 = "#EF4444";
