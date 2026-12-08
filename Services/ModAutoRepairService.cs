@@ -132,8 +132,7 @@ public sealed class ModAutoRepairService
 
         var lookup=BuildModLookup(mods);var found=new Dictionary<string,(string Name,ModItem Mod,HashSet<string> Reasons)>(StringComparer.OrdinalIgnoreCase);
         foreach(var log in logs)
-        foreach(var line in ReadLogTail(log).Split(new[]{'','
-'},StringSplitOptions.RemoveEmptyEntries))
+        foreach(var line in ReadLogTail(log).Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries))
         {
             var plugin=ExtractPluginName(line);
             if(!ContainsRepairSignal(line))continue;
