@@ -6073,7 +6073,8 @@ public sealed class ModService
         bool isLegacyGame = false,
         bool enableInGameMenu = true,
         CancellationToken ct = default,
-        string performanceProfile = "Standard")
+        string performanceProfile = "Standard",
+        HorizonLoader.Models.AppConfig? config = null)
     {
         LastLoaderPreparationWarning = string.Empty;
         var hasGameDirectory = !string.IsNullOrWhiteSpace(gamePath) && Directory.Exists(gamePath);
@@ -6259,6 +6260,17 @@ public sealed class ModService
                 startInfo.Arguments = manualArguments;
 
             var process = Process.Start(startInfo);
+            if (process is not null && config is not null)
+            {
+                LauncherService.AttachPostGameAutoRepair(
+                    process,
+                    this,
+                    config,
+                    availableMods,
+                    gamePath,
+                    ResolveModsPath(gamePath));
+            }
+
             if (process is not null && performanceModeActive)
             {
                 try
@@ -6278,6 +6290,15 @@ public sealed class ModService
         }
 
         LaunchThroughSteam(manualArguments);
+        if (config is not null)
+        {
+            LauncherService.MonitorSteamGameForAutoRepair(
+                this,
+                config,
+                availableMods,
+                gamePath,
+                ResolveModsPath(gamePath));
+        }
         return;
     }
 

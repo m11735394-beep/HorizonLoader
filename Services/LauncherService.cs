@@ -1,4 +1,7 @@
+using System.Diagnostics;
 using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -17,6 +20,72 @@ public static class LauncherService
     private static readonly Regex TargetValueRegex =
         new(@"^\s*target_(?:assembly|Assembly)\s*=\s*(?<value>.*)$|^\s*targetAssembly\s*=\s*(?<value2>.*)$",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    public static void AttachPostGameAutoRepair(
+        Process process,
+        ModService modService,
+        AppConfig config,
+        IEnumerable<ModItem>? mods,
+        string gamePath,
+        string modsPath)
+    {
+        if (!config.AutoRepairEnabled || process is null)
+            return;
+
+        var snapshot = (mods ?? Enumerable.Empty<ModItem>()).ToArray();
+        try
+        {
+            process.EnableRaisingEvents = true;
+            process.Exited += (_, _) => _ = RunPostGameAutoRepairAsync(
+                modService, config, snapshot, gamePath, modsPath);
+        }
+        catch { }
+    }
+
+    public static void MonitorSteamGameForAutoRepair(
+        ModService modService,
+        AppConfig config,
+        IEnumerable<ModItem>? mods,
+        string gamePath,
+        string modsPath)
+    {
+        if (!config.AutoRepairEnabled)
+            return;
+
+        var snapshot = (mods ?? Enumerable.Empty<ModItem>()).ToArray();
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                for (var attempt = 0; attempt < 120; attempt++)
+                {
+                    await Task.Delay(1000).ConfigureAwait(false);
+                    foreach (var process in Process.GetProcessesByName("TheLongDrive"))
+                    {
+                        if (process.HasExited) { process.Dispose(); continue; }
+                        AttachPostGameAutoRepair(process, modService, config, snapshot, gamePath, modsPath);
+                        return;
+                    }
+                }
+            }
+            catch { }
+        });
+    }
+
+    private static async Task RunPostGameAutoRepairAsync(
+        ModService modService,
+        AppConfig config,
+        IReadOnlyList<ModItem> mods,
+        string gamePath,
+        string modsPath)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+            await new ModAutoRepairService(modService).AnalyzeAndRepairAsync(config, mods);
+        }
+        catch { }
+    }
 
     public static bool IsValidBepInExDoorstopConfig(string path)
     {

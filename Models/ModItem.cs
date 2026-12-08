@@ -50,6 +50,36 @@ public partial class ModItem : ObservableObject
     [ObservableProperty] private bool isVerifiedInGame;
     [ObservableProperty] private bool isFreshRelease;
 
+    [JsonIgnore]
+    private int _autoRepairAttempts;
+
+    [JsonIgnore]
+    public int AutoRepairAttempts
+    {
+        get => _autoRepairAttempts;
+        set
+        {
+            var normalized = Math.Clamp(value, 0, 2);
+            if (_autoRepairAttempts == normalized)
+                return;
+            _autoRepairAttempts = normalized;
+            OnPropertyChanged(nameof(AutoRepairAttempts));
+            OnPropertyChanged(nameof(IsAutoRepairBlocked));
+            OnPropertyChanged(nameof(AutoRepairStatusText));
+        }
+    }
+
+    [JsonIgnore]
+    public bool IsAutoRepairBlocked => AutoRepairAttempts >= 2;
+
+    [JsonIgnore]
+    public string AutoRepairStatusText =>
+        AutoRepairAttempts >= 2
+            ? "Не вдалося відновити (можливо, для іншої версії гри)"
+            : AutoRepairAttempts == 1
+                ? "Авто-лікар: виконано спробу 1/2"
+                : string.Empty;
+
     public string VerifiedBadgeText => Language == "EN" ? "Working (Verified)" : "Робочий (Перевірено)";
     public string FreshReleaseText => Language == "EN" ? "Fresh release" : "Свіжий реліз";
 

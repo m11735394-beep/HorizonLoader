@@ -80,7 +80,7 @@ public sealed class Plugin : BaseUnityPlugin
     }
 }
 
-public sealed class HorizonOverlayBehaviour : MonoBehaviour
+public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
 {
     public static bool IsEmbeddedLegacyRuntimeClaimed =>
         _activeLegacyOverlay?._embeddedLegacyRuntimeOwnerClaimed == true;
@@ -285,7 +285,8 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         Optimization,
         HorizonOnline,
         LegacyBugfixes,
-        Character
+        Character,
+        CreatorStudio
     }
 
     internal void Initialize(ManualLogSource logger)
@@ -320,6 +321,7 @@ public sealed class HorizonOverlayBehaviour : MonoBehaviour
         _horizonOnline = new HorizonOnlineModule();
         _legacyBugfixes = new HorizonLegacyBugfixesProxy();
         _characterCustomization = new CharacterCustomizationService(_logger);
+        InitializeCreatorStudio();
         _legacyBugfixes.Refresh();
         _cachedLegacyBugfixesStatus = _legacyBugfixes.Status;
         _onlinePresence = new OnlinePresenceService("game");
@@ -6908,6 +6910,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private void Update()
     {
+        UpdateCreatorStudioRuntime();
         _optimizer?.Tick();
 
         if (_legacyCoreBootstrapProbePending &&
@@ -7464,6 +7467,10 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                         case OverlayTab.Character:
                             _characterCustomization?.Draw();
                             break;
+
+                        case OverlayTab.CreatorStudio:
+                            DrawCreatorStudio(contentWidth, virtualHeight);
+                            break;
                     }
                 }
                 finally
@@ -7511,6 +7518,9 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             case OverlayTab.Character:
                 return Mathf.Max(viewportHeight, 920f);
 
+            case OverlayTab.CreatorStudio:
+                return Mathf.Max(viewportHeight, 1050f);
+
             default:
                 return viewportHeight;
         }
@@ -7522,6 +7532,13 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUI.Label(new Rect(_window.width - 420f, 14f, 60f, 30f), _cachedClockText, _clockStyle!);
         GUI.Label(new Rect(_window.width - 350f, 14f, 100f, 30f), _cachedSessionText, _sessionStyle!);
         GUI.Label(new Rect(_window.width - 242f, 14f, 190f, 30f), _cachedTelemetryText, _fpsStyle!);
+        if (_creatorVerified)
+        {
+            var previousHeaderColor = GUI.color;
+            GUI.color = YellowColor;
+            GUI.Label(new Rect(_window.width - 600f, 14f, 120f, 30f), "★ Creator", _bodyStyle!);
+            GUI.color = previousHeaderColor;
+        }
 
         if (GUI.Button(
             new Rect(_window.width - 48f, 12f, 32f, 30f),
@@ -7562,6 +7579,10 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         DrawSidebarTab(new Rect(buttonX, buttonY + 4f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "Нотатки", OverlayTab.Notes);
         DrawSidebarTab(new Rect(buttonX, buttonY + 5f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "Фікси багів 2023", OverlayTab.LegacyBugfixes);
         DrawSidebarTab(new Rect(buttonX, buttonY + 6f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "Персонаж", OverlayTab.Character);
+        DrawSidebarTab(
+            new Rect(buttonX, buttonY + 7f * (buttonHeight + buttonGap), buttonWidth, buttonHeight),
+            _creatorVerified ? "★ Creator Studio" : "Creator Studio (тест)",
+            OverlayTab.CreatorStudio);
     }
 
     private void DrawSidebarTab(Rect rect, string title, OverlayTab tab)
@@ -9272,6 +9293,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     private void OnDisable()
     {
         SetOverlayVisible(false);
+        ResetCreatorStudioRuntimeState();
     }
 
     private void OnApplicationQuit()
@@ -9282,6 +9304,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     private void OnDestroy()
     {
         SetOverlayVisible(false);
+        ResetCreatorStudioRuntimeState();
         _optimizer?.Dispose();
         _onlinePresence?.Dispose();
         _onlinePresence = null;

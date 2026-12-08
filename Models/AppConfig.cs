@@ -111,6 +111,12 @@ public sealed class AppConfig : INotifyPropertyChanged
     };
     private List<CustomDashboardTileConfig> _customDashboardTiles = new();
     private Dictionary<string, InstalledModMeta> _installedModsMeta = new(StringComparer.OrdinalIgnoreCase);
+    private bool _autoRepairEnabled = true;
+    private Dictionary<string, int> _modRepairAttempts = new(StringComparer.OrdinalIgnoreCase);
+    private bool _streamerMode;
+    private string _creatorKey = string.Empty;
+    private bool _isCreatorVerified;
+    private bool _creatorTestMode;
 
     public string ModsPath { get => _modsPath; set => Set(ref _modsPath, value ?? string.Empty); }
     public string GamePath { get => _gamePath; set => Set(ref _gamePath, value ?? string.Empty); }
@@ -120,6 +126,31 @@ public sealed class AppConfig : INotifyPropertyChanged
     public bool EnableInGameMenu { get => _enableInGameMenu; set => Set(ref _enableInGameMenu, value); }
     public bool EnableLegacyCompatibilityEmulator { get => _enableLegacyCompatibilityEmulator; set => Set(ref _enableLegacyCompatibilityEmulator, value); }
     public bool ShowOnlineCounterInHeader { get => _showOnlineCounterInHeader; set => Set(ref _showOnlineCounterInHeader, value); }
+    public bool AutoRepairEnabled { get => _autoRepairEnabled; set => Set(ref _autoRepairEnabled, value); }
+    public bool StreamerMode { get => _streamerMode; set => Set(ref _streamerMode, value); }
+    public string CreatorKey { get => _creatorKey; set => Set(ref _creatorKey, value?.Trim() ?? string.Empty); }
+    public bool IsCreatorVerified { get => _isCreatorVerified; set => Set(ref _isCreatorVerified, value); }
+    public bool CreatorTestMode { get => _creatorTestMode; set => Set(ref _creatorTestMode, value); }
+
+    public Dictionary<string, int> ModRepairAttempts
+    {
+        get => _modRepairAttempts;
+        set
+        {
+            var normalized = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            if (value is not null)
+            {
+                foreach (var item in value)
+                {
+                    if (!string.IsNullOrWhiteSpace(item.Key))
+                        normalized[item.Key.Trim()] = Math.Clamp(item.Value, 0, 2);
+                }
+            }
+
+            _modRepairAttempts = normalized;
+            OnPropertyChanged();
+        }
+    }
     public string Language { get => _language; set => Set(ref _language, string.Equals(value, "EN", StringComparison.OrdinalIgnoreCase) ? "EN" : "UA"); }
 
     public bool AutoTranslateDescriptions { get => _autoTranslateDescriptions; set => Set(ref _autoTranslateDescriptions, value); }
@@ -482,6 +513,50 @@ public sealed class AppConfig : INotifyPropertyChanged
 
     public static string DocumentsModsPath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "TheLongDrive", "Mods");
+
+    public int GetModRepairAttempts(string? modId)
+    {
+        var key = modId?.Trim() ?? string.Empty;
+        return string.IsNullOrWhiteSpace(key) || !_modRepairAttempts.TryGetValue(key, out var attempts)
+            ? 0
+            : Math.Clamp(attempts, 0, 2);
+    }
+
+    public int RecordModRepairAttempt(string? modId)
+    {
+        var key = modId?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(key))
+            return 0;
+        var next = Math.Min(2, GetModRepairAttempts(key) + 1);
+        _modRepairAttempts[key] = next;
+        OnPropertyChanged(nameof(ModRepairAttempts));
+        return next;
+    }
+
+    public void ResetModRepairAttempts()
+    {
+        if (_modRepairAttempts.Count == 0)
+            return;
+        _modRepairAttempts.Clear();
+        OnPropertyChanged(nameof(ModRepairAttempts));
+    }
+
+    public void ResetModRepairAttempt(string? modId)
+    {
+        var key = modId?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(key))
+            return;
+        if (_modRepairAttempts.Remove(key))
+            OnPropertyChanged(nameof(ModRepairAttempts));
+    }
+
+    public static bool IsCreatorKeyFormatValid(string? key)
+    {
+        var normalized = key?.Trim() ?? string.Empty;
+        return (normalized.StartsWith("HZN-CREATOR-", StringComparison.OrdinalIgnoreCase) ||
+                normalized.StartsWith("HORIZON-CREATOR-", StringComparison.OrdinalIgnoreCase)) &&
+               normalized.Length >= 20;
+    }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 

@@ -20,6 +20,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 {
     private readonly ModService _modService = new();
     private readonly IntegrityCheckService _integrityCheckService;
+    private readonly ModAutoRepairService _modAutoRepairService;
     private readonly ImageCacheService _imageCache;
     private readonly CancellationTokenSource _shutdown = new();
     private readonly SemaphoreSlim _downloadOperationGate = new(1, 1);
@@ -37,12 +38,29 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public ObservableCollection<IntegrityCheckService.IntegrityCheckItem> IntegrityResults { get; } = [];
     private bool _isIntegrityCheckRunning;
     private string _integritySummaryText = "Перевірку ще не запускали.";
+    private bool _isAutoRepairRunning;
+    private string _autoRepairSummaryText = "Авто-лікар ще не запускався.";
 
     public bool IsIntegrityCheckRunning
     {
         get => _isIntegrityCheckRunning;
         private set => SetProperty(ref _isIntegrityCheckRunning, value);
     }
+
+    public bool IsAutoRepairRunning
+    {
+        get => _isAutoRepairRunning;
+        private set => SetProperty(ref _isAutoRepairRunning, value);
+    }
+
+    public string AutoRepairSummaryText
+    {
+        get => _autoRepairSummaryText;
+        private set => SetProperty(ref _autoRepairSummaryText, value);
+    }
+
+    public string CreatorVerificationText =>
+        Config.IsCreatorVerified ? "★ Ключ креатора підтверджено" : "Ключ креатора не підтверджено";
 
     public string IntegritySummaryText
     {
@@ -427,6 +445,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public MainViewModel()
     {
         _integrityCheckService = new IntegrityCheckService(_modService);
+        _modAutoRepairService = new ModAutoRepairService(_modService);
         _imageCache = new ImageCacheService(
             ModService.SharedHttpClient, AppConfig.CacheDirectory);
 
@@ -468,6 +487,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             ApplyAccentBrush();
         }
+
+        if (e.PropertyName is nameof(AppConfig.IsCreatorVerified) or nameof(AppConfig.CreatorTestMode))
+            OnPropertyChanged(nameof(CreatorVerificationText));
+
+        if (e.PropertyName == nameof(AppConfig.ModRepairAttempts))
+            RefreshModRepairStatuses();
 
         if (e.PropertyName == nameof(AppConfig.TileDashboardMode))
             OnPropertyChanged(nameof(IsClassicDashboard));
@@ -1457,10 +1482,98 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         ModsView.Refresh();
         InstalledModsView.Refresh();
+        RefreshModRepairStatuses();
         RebuildCatalogRows();
         RebuildDashboardTiles();
         OnPropertyChanged(nameof(HorizonOnlinePresenceText));
         OnPropertyChanged(nameof(GameModeStatusText));
+    }
+
+    private void RefreshModRepairStatuses()
+    {
+        foreach (var mod in Mods)
+        {
+            var key = ModAutoRepairService.GetRepairKey(mod);
+            mod.AutoRepairAttempts = string.IsNullOrWhiteSpace(key) ? 0 : Config.GetModRepairAttempts(key);
+        }
+    }
+
+    [RelayCommand]
+    private void ResetModRepairAttempts()
+    {
+        Config.ResetModRepairAttempts();
+        RefreshModRepairStatuses();
+        AutoRepairSummaryText = "Лічильник спроб авто-відновлення скинуто.";
+        _ = _modService.SaveConfigAsync(Config);
+    }
+
+    [RelayCommand]
+    private void ResetModRepairAttempt(ModItem? mod)
+    {
+        if (mod is null) return;
+        Config.ResetModRepairAttempt(ModAutoRepairService.GetRepairKey(mod));
+        mod.AutoRepairAttempts = 0;
+        AutoRepairSummaryText = "Лічильник для \"" + mod.Name + "\" скинуто.";
+        _ = _modService.SaveConfigAsync(Config);
+    }
+
+    [RelayCommand]
+    private async Task AutoRepairMods()
+    {
+        if (IsAutoRepairRunning) return;
+        IsAutoRepairRunning = true;
+        AutoRepairSummaryText = "Аналізую BepInEx\\LogOutput.log та логи модів...";
+        try
+        {
+            var report = await _modAutoRepairService.AnalyzeAndRepairAsync(Config, Mods.ToList(), _shutdown.Token);
+            RefreshModRepairStatuses();
+            await _modService.RefreshInstallationStateAsync(
+                Mods, Config.ModsPath, Config.GamePath, _shutdown.Token,
+                targetGameVersion: Config.TargetGameVersion);
+            RebuildDerivedLists();
+            AutoRepairSummaryText = "Авто-лікар: " + report.RepairedCount + " відновлено • " + report.ErrorCount +
+                " помилок • " + report.BlockedCount + " зупинено після ліміту";
+            StatusText = AutoRepairSummaryText;
+            _ = ShowToastAsync(AutoRepairSummaryText);
+        }
+        catch (OperationCanceledException) { AutoRepairSummaryText = "Перевірку та відновлення скасовано."; }
+        catch (Exception ex)
+        {
+            AutoRepairSummaryText = "Авто-лікар: помилка • " + ex.Message;
+            StatusText = AutoRepairSummaryText;
+            _ = ShowToastAsync(StatusText);
+        }
+        finally { IsAutoRepairRunning = false; }
+    }
+
+    [RelayCommand]
+    private async Task ActivateCreatorKey()
+    {
+        var key = Config.CreatorKey?.Trim() ?? string.Empty;
+        if (!AppConfig.IsCreatorKeyFormatValid(key))
+        {
+            Config.IsCreatorVerified = false;
+            await _modService.SaveConfigAsync(Config);
+            StatusText = "Невірний формат ключа креатора.";
+            _ = ShowToastAsync(StatusText);
+            return;
+        }
+        Config.IsCreatorVerified = true;
+        Config.CreatorTestMode = false;
+        await _modService.SaveConfigAsync(Config);
+        StatusText = "★ Creator підтверджено. Creator Studio активовано.";
+        _ = ShowToastAsync(StatusText);
+    }
+
+    [RelayCommand]
+    private async Task ResetCreatorKey()
+    {
+        Config.CreatorKey = string.Empty;
+        Config.IsCreatorVerified = false;
+        Config.CreatorTestMode = false;
+        await _modService.SaveConfigAsync(Config);
+        StatusText = "Ключ креатора скинуто. Тестовий режим Creator Studio залишено доступним.";
+        _ = ShowToastAsync(StatusText);
     }
 
     [RelayCommand]
@@ -1766,7 +1879,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 AppConfig.IsLegacyGameVersion(Config.TargetGameVersion),
                 Config.EnableInGameMenu,
                 ct: _shutdown.Token,
-                performanceProfile: Config.PerformanceProfile);
+                performanceProfile: Config.PerformanceProfile,
+                config: Config);
 
             var launchStatus = backupCreated
                 ? (Language == "EN" ? "Save backup created • launching game" : "Бекап сейвів створено • запускаю гру")
@@ -2201,6 +2315,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 Config,
                 Mods.ToList(),
                 _shutdown.Token);
+
+            var autoRepairReport = await _modAutoRepairService.AnalyzeAndRepairAsync(
+                Config,
+                Mods.ToList(),
+                _shutdown.Token);
+            RefreshModRepairStatuses();
 
             foreach (var item in report.Items)
                 IntegrityResults.Add(item);
