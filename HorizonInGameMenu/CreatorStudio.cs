@@ -41,7 +41,6 @@ public sealed partial class HorizonOverlayBehaviour
     private Vector3 _creatorCheckpointVehiclePosition;
     private Quaternion _creatorCheckpointVehicleRotation;
     private bool _creatorCheckpointSaved;
-    private bool _creatorHudStateCaptured;
     private GUIStyle? _creatorSectionStyle;
 
     private static readonly string CreatorConfigPath=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"HorizonLoader","config.json");
@@ -256,7 +255,6 @@ public sealed partial class HorizonOverlayBehaviour
             {
                 try{if(!IsCreatorHudCanvas(c))continue;_creatorCanvasStates[c]=c.enabled;c.enabled=false;}catch{}
             }
-            _creatorHudStateCaptured=true;
         }
         else
         {
