@@ -402,6 +402,9 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
 
             if (multiToolAssembly is not null)
                 EnsureMultiToolF1MenuState(multiToolAssembly);
+
+            if (_optimizer?.Enabled == true)
+                ApplyImmediateOptimizationSettings();
         }
         catch (Exception ex)
         {
