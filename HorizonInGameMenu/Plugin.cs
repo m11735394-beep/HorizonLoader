@@ -209,6 +209,8 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
     private bool _legacyStartupProbeReady;
     private Type? _legacyPlayerControllerType;
     private bool _legacyPlayerControllerTypeResolved;
+    private float _nextLegacyPlayerControllerProbeAt;
+    private bool _cachedLegacyPlayerControllerPresent;
     private float _nextLegacyStartupProbeLogAt;
     private float _nextEmbeddedLegacyDatabaseWaitLogAt;
     private int _lastEmbeddedLegacySaveFrame = -1;
@@ -6013,6 +6015,10 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
 
     private bool HasLegacyPlayerController()
     {
+        if (Time.unscaledTime < _nextLegacyPlayerControllerProbeAt)
+            return _cachedLegacyPlayerControllerPresent;
+
+        _nextLegacyPlayerControllerProbeAt = Time.unscaledTime + 0.75f;
         if (!_legacyPlayerControllerTypeResolved)
         {
             _legacyPlayerControllerTypeResolved = true;
@@ -6053,19 +6059,24 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         }
 
         if (_legacyPlayerControllerType is null)
+        {
+            _cachedLegacyPlayerControllerPresent = false;
             return false;
+        }
 
         try
         {
             var controller = UnityEngine.Object.FindObjectOfType(_legacyPlayerControllerType);
-            return controller is UnityEngine.Object unityController && unityController != null;
+            _cachedLegacyPlayerControllerPresent = controller is UnityEngine.Object unityController && unityController != null;
         }
         catch (Exception ex)
         {
             _logger?.LogDebug("HorizonLoader: player-controller probe failed: " +
                 UnwrapLegacyException(ex).Message);
-            return false;
+            _cachedLegacyPlayerControllerPresent = false;
         }
+
+        return _cachedLegacyPlayerControllerPresent;
     }
 
     private void UpdateEmbeddedLegacyWorldOnLoadCallbacks()

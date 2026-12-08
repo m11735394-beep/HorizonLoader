@@ -67,6 +67,8 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private bool _legacyLoaderInitializerInvoked;
     private Type? _legacyPlayerControllerType;
     private bool _legacyPlayerControllerTypeResolved;
+    private float _nextLegacyPlayerControllerProbeAt;
+    private bool _cachedLegacyPlayerControllerPresent;
     private float _nextLegacyMenuBootstrapRetryAt;
     private int _legacyPauseUiFrame = -1;
 
@@ -462,6 +464,10 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
     private bool HasLegacyPlayerController()
     {
+        if (Time.unscaledTime < _nextLegacyPlayerControllerProbeAt)
+            return _cachedLegacyPlayerControllerPresent;
+
+        _nextLegacyPlayerControllerProbeAt = Time.unscaledTime + 0.75f;
         if (!_legacyPlayerControllerTypeResolved)
         {
             _legacyPlayerControllerTypeResolved = true;
@@ -501,18 +507,23 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         }
 
         if (_legacyPlayerControllerType is null)
+        {
+            _cachedLegacyPlayerControllerPresent = false;
             return false;
+        }
 
         try
         {
             var controller = UnityEngine.Object.FindObjectOfType(_legacyPlayerControllerType);
-            return controller is UnityEngine.Object unityController && unityController != null;
+            _cachedLegacyPlayerControllerPresent = controller is UnityEngine.Object unityController && unityController != null;
         }
         catch (Exception ex)
         {
             Logger.LogDebug("HorizonCore: player-controller probe failed: " + Unwrap(ex).Message);
-            return false;
+            _cachedLegacyPlayerControllerPresent = false;
         }
+
+        return _cachedLegacyPlayerControllerPresent;
     }
 
     private bool IsLegacyWorldActive(Scene activeScene)
