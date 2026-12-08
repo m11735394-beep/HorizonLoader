@@ -1098,6 +1098,7 @@ public sealed partial class HorizonOverlayBehaviour
 
             Time.timeScale = _creatorOriginalTimeScale;
             Time.fixedDeltaTime = _creatorOriginalFixedDeltaTime;
+            _creatorTargetTimeScale = 1f;
 
             if (_creatorSunSnapshotTaken && _creatorSun != null)
             {

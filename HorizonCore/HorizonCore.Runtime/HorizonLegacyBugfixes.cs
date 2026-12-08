@@ -266,8 +266,10 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
             foreach (var body in record.Bodies)
             {
                 foreach (var joint in body.GetComponents<Joint>())
+                {
                     if (joint != null)
-                        record.Joints.Add(joint);
+                        record.Joints.Add(new VehicleJoint(joint, body));
+                }
             }
 
             record.RootBody = root.GetComponent<Rigidbody>();
@@ -588,25 +590,23 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
             if (!IsTrailer(vehicle.Root))
                 continue;
 
-            foreach (var body in vehicle.Bodies)
+            // Each Joint is paired with the Rigidbody it belongs to during the
+            // 2-second scene scan. Process each connection once per physics tick.
+            foreach (var link in vehicle.Joints)
             {
-                if (body == null)
+                var joint = link.Joint;
+                var body = link.TrailerBody;
+                var towingBody = joint != null ? joint.connectedBody : null;
+                if (body == null || towingBody == null || towingBody.velocity.sqrMagnitude < 256f)
                     continue;
 
-                foreach (var joint in vehicle.Joints)
-                {
-                    if (joint == null || joint.connectedBody == null ||
-                        joint.connectedBody.velocity.magnitude < 16f)
-                        continue;
-
-                    var towingBody = joint.connectedBody;
-                    var relativeVelocity = body.velocity - towingBody.velocity;
-                    var lateralVelocity = Vector3.Project(relativeVelocity, towingBody.transform.right);
-                    var speedFactor = Mathf.Clamp01((towingBody.velocity.magnitude - 16f) / 45f);
-                    body.velocity -= lateralVelocity * Mathf.Lerp(0.025f, 0.09f, speedFactor);
-                    if (lateralVelocity.magnitude > 12f)
-                        body.velocity -= lateralVelocity * 0.08f;
-                }
+                var towingSpeed = towingBody.velocity.magnitude;
+                var relativeVelocity = body.velocity - towingBody.velocity;
+                var lateralVelocity = Vector3.Project(relativeVelocity, towingBody.transform.right);
+                var speedFactor = Mathf.Clamp01((towingSpeed - 16f) / 45f);
+                body.velocity -= lateralVelocity * Mathf.Lerp(0.025f, 0.09f, speedFactor);
+                if (lateralVelocity.sqrMagnitude > 144f)
+                    body.velocity -= lateralVelocity * 0.08f;
             }
         }
     }
@@ -1086,8 +1086,20 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
         public GameObject Root { get; }
         public Rigidbody? RootBody { get; set; }
         public List<Rigidbody> Bodies { get; } = new List<Rigidbody>();
-        public List<Joint> Joints { get; } = new List<Joint>();
+        public List<VehicleJoint> Joints { get; } = new List<VehicleJoint>();
         public VehicleRecord(GameObject root) { Root = root; }
+    }
+
+    private sealed class VehicleJoint
+    {
+        public Joint Joint { get; }
+        public Rigidbody TrailerBody { get; }
+
+        public VehicleJoint(Joint joint, Rigidbody trailerBody)
+        {
+            Joint = joint;
+            TrailerBody = trailerBody;
+        }
     }
 
     private struct CollisionWindow
