@@ -68,6 +68,63 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Inspect M-ultiTool GUIRenderer Update and ToggleMenu IL
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $archive = "mods_mirror/m-ultitool-v3-0-2/M-ultiTool_v4.0.1.zip"
+          $extract = "artifacts/multitool-inspection"
+          $reportPath = "artifacts/M-ultiTool.inspection.txt"
+          if (-not (Test-Path $archive)) {
+            throw "M-ultiTool archive is missing: $archive"
+          }
+          New-Item -ItemType Directory -Force -Path $extract | Out-Null
+          Expand-Archive -Path $archive -DestinationPath $extract -Force
+          $dll = Join-Path $extract "M-ultiTool.dll"
+          if (-not (Test-Path $dll)) {
+            $dll = Get-ChildItem -Path $extract -Recurse -Filter "M-ultiTool.dll" | Select-Object -First 1 -ExpandProperty FullName
+          }
+          if ([string]::IsNullOrWhiteSpace($dll) -or -not (Test-Path $dll)) {
+            throw "M-ultiTool.dll was not found after extracting $archive."
+          }
+          dotnet run --project tools/KuriAttachInspector/KuriAttachInspector.csproj --configuration Release -- "$dll" "$reportPath"
+          if ($LASTEXITCODE -ne 0) { throw "M-ultiTool Mono.Cecil inspection failed." }
+          if (-not (Test-Path $reportPath)) { throw "M-ultiTool inspection report was not produced." }
+
+          $lines = Get-Content $reportPath
+          function Show-MethodWindow([string]$header, [string]$needle) {
+            $index = -1
+            for ($i = 0; $i -lt $lines.Count; $i++) {
+              if ($lines[$i] -like "*$header*") { $index = $i; break }
+            }
+            if ($index -lt 0) {
+              Write-Host "=== $header NOT FOUND ==="
+              return
+            }
+            $end = [Math]::Min($lines.Count - 1, $index + 500)
+            $offsetIndex = -1
+            for ($i = $index; $i -le $end; $i++) {
+              if ($lines[$i] -like "*$needle*") { $offsetIndex = $i; break }
+            }
+            $start = if ($offsetIndex -ge 0) { [Math]::Max($index, $offsetIndex - 80) } else { $index }
+            $finish = if ($offsetIndex -ge 0) { [Math]::Min($end, $offsetIndex + 80) } else { [Math]::Min($end, $index + 180) }
+            Write-Host "=== $header ==="
+            for ($i = $start; $i -le $finish; $i++) { Write-Host $lines[$i] }
+          }
+
+          Show-MethodWindow "#### MultiTool.Modules.GUIRenderer::Update" "IL_011c7:"
+          Show-MethodWindow "#### MultiTool.Modules.GUIRenderer::ToggleMenu" "IL_0000:"
+          Show-MethodWindow "#### MultiTool.MultiTool::OnLoad" "IL_0000:"
+        uses: actions/checkout@v4
+
+      - name: Upload M-ultiTool IL report
+        uses: actions/upload-artifact@v4
+        with:
+          name: M-ultiTool-IL-report
+          path: artifacts/M-ultiTool.inspection.txt
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Set automatic micro-release version
         id: version
         shell: pwsh
