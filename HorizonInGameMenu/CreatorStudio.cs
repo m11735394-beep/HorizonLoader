@@ -763,7 +763,7 @@ public sealed partial class HorizonOverlayBehaviour
         EnsureCreatorTimeBindings();
 
         if (float.IsNaN(_creatorAppliedTimeOfDay))
-            _creatorAppliedTimeOfDay = _creatorTimeOfDay;
+            _creatorAppliedTimeOfDay = ReadCreatorCurrentTimeOfDay();
 
         if (Time.unscaledTime < _creatorNextTimeApplyAt)
             return;
@@ -863,6 +863,48 @@ public sealed partial class HorizonOverlayBehaviour
         }
 
         return null;
+    }
+
+    private float ReadCreatorCurrentTimeOfDay()
+    {
+        foreach (var binding in _creatorTimeBindings)
+        {
+            if (binding.Owner == null)
+                continue;
+
+            try
+            {
+                var value = binding.Member switch
+                {
+                    FieldInfo field => field.GetValue(binding.Owner),
+                    PropertyInfo property => property.GetValue(binding.Owner, null),
+                    _ => null
+                };
+                var numeric = Convert.ToSingle(value, System.Globalization.CultureInfo.InvariantCulture);
+                var hour = binding.IsNormalized ? numeric * 24f : numeric;
+                if (!float.IsNaN(hour) && !float.IsInfinity(hour))
+                    return Mathf.Repeat(hour, 24f);
+            }
+            catch
+            {
+                // Try the next detected game time controller.
+            }
+        }
+
+        var sun = RenderSettings.sun;
+        if (sun == null)
+        {
+            sun = UnityEngine.Object.FindObjectsOfType<Light>()
+                .FirstOrDefault(light => light != null && light.type == LightType.Directional);
+        }
+
+        if (sun != null)
+        {
+            var sunHour = (sun.transform.rotation.eulerAngles.y + 90f) / 15f;
+            return Mathf.Repeat(sunHour, 24f);
+        }
+
+        return _creatorTimeOfDay;
     }
 
     private void ApplyCreatorTimeBindings(float hour)
@@ -1026,7 +1068,9 @@ public sealed partial class HorizonOverlayBehaviour
                     continue;
 
                 var root = FindCreatorVehicleRoot(body.transform);
-                if (root == null || root == player || root.IsChildOf(player) || player.IsChildOf(root))
+                // When seated, fpscontroller is often a child of the car root;
+                // that vehicle must remain eligible as the current checkpoint vehicle.
+                if (root == null || root == player || root.IsChildOf(player))
                     continue;
 
                 var distance = (root.position - player.position).sqrMagnitude;
