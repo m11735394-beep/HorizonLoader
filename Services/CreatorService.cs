@@ -19,7 +19,6 @@ public sealed class CreatorVerificationResult
 
 public static class CreatorService
 {
-    public const string FounderFallbackKey = "HORIZON-FOUNDER-2026";
     private const string VerificationEndpoint = "https://horizon-online.moshakm.workers.dev/creator/verify";
 
     public static async Task<CreatorVerificationResult> VerifyKeyAsync(
