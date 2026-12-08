@@ -107,21 +107,21 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public string[] InstalledFilters { get; } = ["All", "Enabled", "Disabled", "Legacy2023", "Test2024"];
 
-    public string AllFilterText => Language == "EN" ? "All" : "Усі";
-    public string GameplayFilterText => Language == "EN" ? "Gameplay" : "Ігровий процес";
-    public string VehiclesFilterText => Language == "EN" ? "Vehicles" : "Транспорт";
-    public string GraphicsFilterText => Language == "EN" ? "Graphics" : "Графіка";
-    public string OptimizationFilterText => Language == "EN" ? "Optimization" : "Оптимізація";
-    public string WeaponsFilterText => Language == "EN" ? "Weapons" : "Зброя";
-    public string CoreLoaderFilterText => Language == "EN" ? "Core Loader" : "Завантажувач";
-    public string AllVersionsFilterText => Language == "EN" ? "All versions" : "Усі версії";
-    public string InstalledVersionFilterText => Language == "EN" ? "Installed version" : "Встановлена версія";
+    public string AllFilterText => Language == "en" ? "All" : "Усі";
+    public string GameplayFilterText => Language == "en" ? "Gameplay" : "Ігровий процес";
+    public string VehiclesFilterText => Language == "en" ? "Vehicles" : "Транспорт";
+    public string GraphicsFilterText => Language == "en" ? "Graphics" : "Графіка";
+    public string OptimizationFilterText => Language == "en" ? "Optimization" : "Оптимізація";
+    public string WeaponsFilterText => Language == "en" ? "Weapons" : "Зброя";
+    public string CoreLoaderFilterText => Language == "en" ? "Core Loader" : "Завантажувач";
+    public string AllVersionsFilterText => Language == "en" ? "All versions" : "Усі версії";
+    public string InstalledVersionFilterText => Language == "en" ? "Installed version" : "Встановлена версія";
     public string CurrentTestVersionFilterText => AppConfig.CurrentTestBuild;
-    public string LegacyVersionFilterText => Language == "EN" ? "2023 Legacy" : "2023 Legacy";
-    public string EnabledFilterText => Language == "EN" ? "Enabled" : "Увімкнені";
-    public string DisabledFilterText => Language == "EN" ? "Disabled" : "Вимкнені";
-    public string LegacyInstalledFilterText => Language == "EN" ? "2023 Legacy" : "2023 Legacy";
-    public string CurrentInstalledFilterText => Language == "EN" ? "2024 Test" : "2024 Test";
+    public string LegacyVersionFilterText => Language == "en" ? "2023 Legacy" : "2023 Legacy";
+    public string EnabledFilterText => Language == "en" ? "Enabled" : "Увімкнені";
+    public string DisabledFilterText => Language == "en" ? "Disabled" : "Вимкнені";
+    public string LegacyInstalledFilterText => Language == "en" ? "2023 Legacy" : "2023 Legacy";
+    public string CurrentInstalledFilterText => Language == "en" ? "2024 Test" : "2024 Test";
     public string CatalogViewMode { get => _catalogViewMode; set { _catalogViewMode = value is "Компактний список" ? "Компактний список" : "Сітка"; OnPropertyChanged(nameof(CatalogViewMode)); } }
     public string[] CatalogViewModes { get; } = ["Сітка", "Компактний список"];
     public string CatalogSort { get => _catalogSort; set { _catalogSort = value is "Спочатку встановлені" ? "Спочатку встановлені" : "За назвою А–Я"; OnPropertyChanged(nameof(CatalogSort)); RebuildCatalogRows(); } }
@@ -206,12 +206,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var memory = FormatMemory(profile.TotalAvailableMemoryBytes);
             var profileName = profile.Key switch
             {
-                "HighPerformance" => Language == "EN" ? "High Performance" : "High Performance",
-                "StablePerformance" => Language == "EN" ? "Stable Performance" : "Стабільна продуктивність",
-                _ => Language == "EN" ? "Balanced" : "Збалансований"
+                "HighPerformance" => Language == "en" ? "High Performance" : "High Performance",
+                "StablePerformance" => Language == "en" ? "Stable Performance" : "Стабільна продуктивність",
+                _ => Language == "en" ? "Balanced" : "Збалансований"
             };
 
-            return Language == "EN"
+            return Language == "en"
                 ? $"Detected: {profile.ProcessorCount} CPU threads, {memory} RAM — {profileName}"
                 : $"Виявлено: {profile.ProcessorCount} потоків CPU, {memory} RAM — профіль {profileName}";
         }
@@ -230,23 +230,23 @@ public partial class MainViewModel : ObservableObject, IDisposable
         get
         {
             if (string.IsNullOrWhiteSpace(InstalledGameBranch))
-                return Language == "EN"
+                return Language == "en"
                     ? "Installed version: not detected"
                     : "Встановлена версія: не визначена";
 
             if (InstalledGameBranch.Contains("2023", StringComparison.OrdinalIgnoreCase))
-                return Language == "EN"
+                return Language == "en"
                     ? $"Installed version: {InstalledGameBranch} (2023 Legacy)"
                     : $"Встановлена версія: {InstalledGameBranch} (2023 Legacy)";
 
             if (InstalledGameBranch.Contains("2024", StringComparison.OrdinalIgnoreCase) ||
                 InstalledGameBranch.Contains("2025", StringComparison.OrdinalIgnoreCase) ||
                 InstalledGameBranch.Contains("test", StringComparison.OrdinalIgnoreCase))
-                return Language == "EN"
+                return Language == "en"
                     ? $"Installed version: {InstalledGameBranch} (Beta)"
                     : $"Встановлена версія: {InstalledGameBranch} (Beta)";
 
-            return Language == "EN"
+            return Language == "en"
                 ? $"Installed version: {InstalledGameBranch}"
                 : $"Встановлена версія: {InstalledGameBranch}";
         }
@@ -274,16 +274,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             if (HasLivePresence)
             {
-                return Language == "EN"
+                return Language == "en"
                     ? $"• Horizon online: {LauncherPresenceCount:N0} in launcher • {_onlinePresence!.InGameCount:N0} in game"
                     : $"• Онлайн у Horizon: {LauncherPresenceCount:N0} у лаунчері • {_onlinePresence!.InGameCount:N0} у грі";
             }
 
             return IsHorizonCoreInstalled
-                ? (Language == "EN"
+                ? (Language == "en"
                     ? $"• HorizonCore Ready • {ActiveOnlineModCount:N0} active mods"
                     : $"• HorizonCore Ready • {ActiveOnlineModCount:N0} модів активні")
-                : (Language == "EN"
+                : (Language == "en"
                     ? $"• HorizonCore not installed • {ActiveOnlineModCount:N0} enabled mods"
                     : $"• HorizonCore не встановлено • {ActiveOnlineModCount:N0} модів увімкнено");
         }
@@ -296,47 +296,47 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var mode = AppConfig.IsLegacyGameVersion(Config.TargetGameVersion)
                 ? "2023 Legacy"
                 : (string.IsNullOrWhiteSpace(Config.TargetGameVersion)
-                    ? (Language == "EN" ? "not selected" : "не вибрано")
+                    ? (Language == "en" ? "not selected" : "не вибрано")
                     : Config.TargetGameVersion);
             var onlineMode = Config.HorizonOnlineEnabled
-                ? (Language == "EN" ? "Active" : "Активний")
-                : (Language == "EN" ? "Disabled" : "Вимкнений");
+                ? (Language == "en" ? "Active" : "Активний")
+                : (Language == "en" ? "Disabled" : "Вимкнений");
 
             if (HasLivePresence)
             {
-                return Language == "EN"
+                return Language == "en"
                     ? $"Mode: {mode} • HorizonOnline: {onlineMode} • {LauncherPresenceCount:N0} in launcher • {_onlinePresence!.InGameCount:N0} in game"
                     : $"Режим: {mode} • HorizonOnline: {onlineMode} • {LauncherPresenceCount:N0} у лаунчері • {_onlinePresence!.InGameCount:N0} у грі";
             }
 
             var engineStatus = IsHorizonCoreInstalled
-                ? (Language == "EN" ? "HorizonCore Ready" : "HorizonCore Ready")
-                : (Language == "EN" ? "HorizonCore not installed" : "HorizonCore не встановлено");
-            return Language == "EN"
+                ? (Language == "en" ? "HorizonCore Ready" : "HorizonCore Ready")
+                : (Language == "en" ? "HorizonCore not installed" : "HorizonCore не встановлено");
+            return Language == "en"
                 ? $"Mode: {mode} • HorizonOnline: {onlineMode} • {engineStatus} • {ActiveOnlineModCount:N0} active mods"
                 : $"Режим: {mode} • HorizonOnline: {onlineMode} • {engineStatus} • {ActiveOnlineModCount:N0} модів активні";
         }
     }
 
-    public string HorizonOnlineEnabledText => Language == "EN" ? "Enable HorizonOnline networking module" : "Увімкнути мережевий модуль HorizonOnline";
+    public string HorizonOnlineEnabledText => Language == "en" ? "Enable HorizonOnline networking module" : "Увімкнути мережевий модуль HorizonOnline";
     public string HorizonOnlineCompactText
     {
         get
         {
             var launcherCount = LauncherPresenceCount;
             var gameCount = HasLivePresence ? Math.Max(0, _onlinePresence!.InGameCount) : 0;
-            return Language == "EN"
+            return Language == "en"
                 ? $"• Launcher: {launcherCount:N0} • Game: {gameCount:N0}"
                 : $"• Лаунчер: {launcherCount:N0} • Гра: {gameCount:N0}";
         }
     }
 
-    public string HorizonOnlineDescriptionText => Language == "EN"
+    public string HorizonOnlineDescriptionText => Language == "en"
         ? "Smooths remote players and vehicles only when a multiplayer session is detected. The module remains idle in single-player."
         : "Згладжує віддалених гравців і транспорт лише під час виявленої мультиплеєрної сесії. В одиночній грі модуль не втручається.";
     public string SteamPlayersText => SteamPlayers > 0
-        ? (Language == "EN" ? $"The Long Drive online: {SteamPlayers:N0} players" : $"Зараз у The Long Drive: {SteamPlayers:N0} гравців")
-        : (Language == "EN" ? "The Long Drive online: unavailable" : "Онлайн The Long Drive: дані недоступні");
+        ? (Language == "en" ? $"The Long Drive online: {SteamPlayers:N0} players" : $"Зараз у The Long Drive: {SteamPlayers:N0} гравців")
+        : (Language == "en" ? "The Long Drive online: unavailable" : "Онлайн The Long Drive: дані недоступні");
 
     private static string GetCurrentLauncherVersion()
     {
@@ -766,7 +766,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
 
             if (repairedLegacyDisabledFiles > 0)
             {
-                StatusText = Language == "EN"
+                StatusText = Language == "en"
                     ? $"Repaired {repairedLegacyDisabledFiles} legacy mod filename(s)"
                     : $"Виправлено імен модів: {repairedLegacyDisabledFiles}";
             }
@@ -793,8 +793,8 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             OnPropertyChanged(nameof(InstalledGameBranchText));
             await _modService.SaveConfigAsync(Config);
             StatusText = Config.ModLoaderDetected
-                ? (Language == "EN" ? $"Ready • {Config.ModLoaderStatus}" : $"Готовий • {Config.ModLoaderStatus}")
-                : (Language == "EN" ? "Ready • install a compatible mod loader before installing mods" : "Готовий • спочатку встанови сумісний завантажувач модів");
+                ? (Language == "en" ? $"Ready • {Config.ModLoaderStatus}" : $"Готовий • {Config.ModLoaderStatus}")
+                : (Language == "en" ? "Ready • install a compatible mod loader before installing mods" : "Готовий • спочатку встанови сумісний завантажувач модів");
         }
         catch (OperationCanceledException)
         {
@@ -891,7 +891,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         {
             await Application.Current.Dispatcher.InvokeAsync(() =>
             {
-                StatusText = Language == "EN"
+                StatusText = Language == "en"
                     ? $"Catalog refresh failed • {ex.Message}"
                     : $"Не вдалося оновити каталог • {ex.Message}";
             });
@@ -1094,59 +1094,59 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         var source = new Dictionary<string, DashboardTile>(StringComparer.OrdinalIgnoreCase)
         {
             ["GameStatus"] = new DashboardTile(
-                "GameStatus", Language == "EN" ? "Game Status" : "Статус гри",
+                "GameStatus", Language == "en" ? "Game Status" : "Статус гри",
                 Config.ModLoaderStatus,
                 string.IsNullOrWhiteSpace(Config.GamePath) ? "The Long Drive folder is not configured." : Config.GamePath,
-                Language == "EN" ? "Launch game" : "Запустити гру", "LaunchGame",
-                Language == "EN" ? "Open settings" : "Налаштування", "OpenSettings",
+                Language == "en" ? "Launch game" : "Запустити гру", "LaunchGame",
+                Language == "en" ? "Open settings" : "Налаштування", "OpenSettings",
                 false, GetDashboardTileWidth("GameStatus")),
 
             ["InstalledMods"] = new DashboardTile(
-                "InstalledMods", Language == "EN" ? "Installed Mods" : "Встановлені моди",
+                "InstalledMods", Language == "en" ? "Installed Mods" : "Встановлені моди",
                 InstalledCount.ToString(),
                 latestInstalled is null
-                    ? (Language == "EN" ? "No installed mods yet." : "Встановлених модів поки немає.")
-                    : (Language == "EN" ? $"First in library: {latestInstalled.Name}" : $"Перший у бібліотеці: {latestInstalled.Name}"),
-                Language == "EN" ? "Toggle first" : "Перемкнути перший", "ToggleLatest",
-                Language == "EN" ? "Backup saves" : "Бекап сейвів", "BackupSaves",
+                    ? (Language == "en" ? "No installed mods yet." : "Встановлених модів поки немає.")
+                    : (Language == "en" ? $"First in library: {latestInstalled.Name}" : $"Перший у бібліотеці: {latestInstalled.Name}"),
+                Language == "en" ? "Toggle first" : "Перемкнути перший", "ToggleLatest",
+                Language == "en" ? "Backup saves" : "Бекап сейвів", "BackupSaves",
                 false, GetDashboardTileWidth("InstalledMods")),
 
             ["Catalog"] = new DashboardTile(
-                "Catalog", Language == "EN" ? "Catalog" : "Каталог", Mods.Count.ToString(),
+                "Catalog", Language == "en" ? "Catalog" : "Каталог", Mods.Count.ToString(),
                 recommended.Count == 0
-                    ? (Language == "EN" ? "Recommended mods appear here." : "Тут з'являться рекомендовані моди.")
-                    : (Language == "EN" ? "Recommended: " + string.Join(", ", recommended) : "Рекомендовані: " + string.Join(", ", recommended)),
-                Language == "EN" ? "Open catalog" : "Відкрити каталог", "OpenCatalog",
-                Language == "EN" ? "Recommended mods" : "Рекомендовані", "RecommendedMods",
+                    ? (Language == "en" ? "Recommended mods appear here." : "Тут з'являться рекомендовані моди.")
+                    : (Language == "en" ? "Recommended: " + string.Join(", ", recommended) : "Рекомендовані: " + string.Join(", ", recommended)),
+                Language == "en" ? "Open catalog" : "Відкрити каталог", "OpenCatalog",
+                Language == "en" ? "Recommended mods" : "Рекомендовані", "RecommendedMods",
                 false, GetDashboardTileWidth("Catalog")),
 
             ["HorizonCore"] = new DashboardTile(
                 "HorizonCore", "HorizonCore Engine",
-                Config.ModLoaderDetected ? (Language == "EN" ? "Ready" : "Готово") : (Language == "EN" ? "Not installed" : "Не встановлено"),
+                Config.ModLoaderDetected ? (Language == "en" ? "Ready" : "Готово") : (Language == "en" ? "Not installed" : "Не встановлено"),
                 string.IsNullOrWhiteSpace(Config.DetectedLoaderFile) ? "HorizonCore" : Config.DetectedLoaderFile,
-                Language == "EN" ? "Installed mods" : "Встановлені моди", "OpenInstalled",
-                Language == "EN" ? "Open settings" : "Налаштування", "OpenSettings",
+                Language == "en" ? "Installed mods" : "Встановлені моди", "OpenInstalled",
+                Language == "en" ? "Open settings" : "Налаштування", "OpenSettings",
                 false, GetDashboardTileWidth("HorizonCore")),
 
             ["FpsBoost"] = new DashboardTile(
                 "FpsBoost", "FPS Boost",
                 Config.EnableUnityPerformanceMode ? "ON" : "OFF",
-                Language == "EN" ? "Unity Performance Pack • high priority • D3D11" : "Unity Performance Pack • високий пріоритет • D3D11",
-                Language == "EN" ? "Toggle FPS Boost" : "Перемкнути FPS Boost", "ToggleFps",
-                Language == "EN" ? "Open settings" : "Налаштування", "OpenSettings",
+                Language == "en" ? "Unity Performance Pack • high priority • D3D11" : "Unity Performance Pack • високий пріоритет • D3D11",
+                Language == "en" ? "Toggle FPS Boost" : "Перемкнути FPS Boost", "ToggleFps",
+                Language == "en" ? "Open settings" : "Налаштування", "OpenSettings",
                 false, GetDashboardTileWidth("FpsBoost")),
 
             ["Updates"] = new DashboardTile(
-                "Updates", Language == "EN" ? "Updates" : "Оновлення",
+                "Updates", Language == "en" ? "Updates" : "Оновлення",
                 HasLauncherUpdate && _availableLauncherUpdate is not null ? _availableLauncherUpdate.LatestVersion : CurrentLauncherVersion,
                 string.IsNullOrWhiteSpace(LauncherUpdateStatus)
-                    ? (Language == "EN" ? "Launcher and catalog are up to date." : "Лаунчер і каталог актуальні.")
+                    ? (Language == "en" ? "Launcher and catalog are up to date." : "Лаунчер і каталог актуальні.")
                     : LauncherUpdateStatus,
                 HasLauncherUpdate
-                    ? (Language == "EN" ? "Update now" : "Оновити зараз")
-                    : (Language == "EN" ? "Check updates" : "Перевірити оновлення"),
+                    ? (Language == "en" ? "Update now" : "Оновити зараз")
+                    : (Language == "en" ? "Check updates" : "Перевірити оновлення"),
                 HasLauncherUpdate ? "UpdateLauncher" : "CheckUpdates",
-                Language == "EN" ? "Open settings" : "Налаштування", "OpenSettings",
+                Language == "en" ? "Open settings" : "Налаштування", "OpenSettings",
                 false, GetDashboardTileWidth("Updates"))
         };
 
@@ -1198,10 +1198,10 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
     private string GetCustomActionText(string actionType) =>
         actionType switch
         {
-            "GameFolder" => Language == "EN" ? "Open game folder" : "Папка гри",
-            "ModsFolder" => Language == "EN" ? "Open mods folder" : "Папка модів",
-            "Url" => Language == "EN" ? "Open link" : "Відкрити посилання",
-            _ => Language == "EN" ? "Show note" : "Показати нотатку"
+            "GameFolder" => Language == "en" ? "Open game folder" : "Папка гри",
+            "ModsFolder" => Language == "en" ? "Open mods folder" : "Папка модів",
+            "Url" => Language == "en" ? "Open link" : "Відкрити посилання",
+            _ => Language == "en" ? "Show note" : "Показати нотатку"
         };
 
     [RelayCommand]
@@ -1270,7 +1270,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
                     break;
                 default:
                     StatusText = string.IsNullOrWhiteSpace(tile.Description)
-                        ? (Language == "EN" ? "Custom note opened." : "Власну нотатку відкрито.")
+                        ? (Language == "en" ? "Custom note opened." : "Власну нотатку відкрито.")
                         : tile.Description;
                     _ = ShowToastAsync(StatusText);
                     break;
@@ -1278,7 +1278,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         }
         catch (Exception ex)
         {
-            StatusText = Language == "EN"
+            StatusText = Language == "en"
                 ? $"Custom tile failed • {ex.Message}"
                 : $"Не вдалося виконати плитку • {ex.Message}";
             _ = ShowToastAsync(StatusText);
@@ -1290,7 +1290,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         var mod = InstalledMods.FirstOrDefault();
         if (mod is null)
         {
-            _ = ShowToastAsync(Language == "EN" ? "No installed mods to toggle." : "Немає встановлених модів для перемикання.");
+            _ = ShowToastAsync(Language == "en" ? "No installed mods to toggle." : "Немає встановлених модів для перемикання.");
             return;
         }
 
@@ -1310,7 +1310,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         }
         catch (Exception ex)
         {
-            StatusText = Language == "EN"
+            StatusText = Language == "en"
                 ? $"Could not toggle {mod.Name}: {ex.Message}"
                 : $"Не вдалося перемкнути {mod.Name}: {ex.Message}";
             _ = ShowToastAsync(StatusText);
@@ -1324,13 +1324,13 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         {
             var created = await _modService.BackupSavesAsync(_shutdown.Token);
             StatusText = created
-                ? (Language == "EN" ? "Save backup created." : "Бекап сейвів створено.")
-                : (Language == "EN" ? "No save folder found; the game has no local saves to back up." : "Папку сейвів не знайдено — локальних сейвів для копіювання немає.");
+                ? (Language == "en" ? "Save backup created." : "Бекап сейвів створено.")
+                : (Language == "en" ? "No save folder found; the game has no local saves to back up." : "Папку сейвів не знайдено — локальних сейвів для копіювання немає.");
             _ = ShowToastAsync(StatusText);
         }
         catch (Exception ex)
         {
-            StatusText = Language == "EN" ? $"Backup failed • {ex.Message}" : $"Бекап не створено • {ex.Message}";
+            StatusText = Language == "en" ? $"Backup failed • {ex.Message}" : $"Бекап не створено • {ex.Message}";
             _ = ShowToastAsync(StatusText);
         }
     }
@@ -1656,7 +1656,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         IsCheckingLauncherUpdate = true;
         HasLauncherUpdate = false;
         _availableLauncherUpdate = null;
-        LauncherUpdateStatus = Language == "EN"
+        LauncherUpdateStatus = Language == "en"
             ? "Checking the official GitHub release..."
             : "Перевіряю офіційний реліз GitHub...";
 
@@ -1667,13 +1667,13 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             {
                 _availableLauncherUpdate = update;
                 HasLauncherUpdate = true;
-                LauncherUpdateStatus = Language == "EN"
+                LauncherUpdateStatus = Language == "en"
                     ? $"Available new version: {update.LatestVersion}"
                     : $"Доступна нова версія: {update.LatestVersion}";
             }
             else
             {
-                LauncherUpdateStatus = Language == "EN"
+                LauncherUpdateStatus = Language == "en"
                     ? $"You are using the latest version ({update.CurrentVersion})."
                     : $"У тебе найновіша версія ({update.CurrentVersion}).";
             }
@@ -1684,7 +1684,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         catch (Exception ex)
         {
             HasLauncherUpdate = false;
-            LauncherUpdateStatus = Language == "EN"
+            LauncherUpdateStatus = Language == "en"
                 ? $"Update check failed: {ex.Message}"
                 : $"Не вдалося перевірити оновлення: {ex.Message}";
         }
@@ -1706,14 +1706,14 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         HasStagedLauncherUpdate = false;
         IsLauncherUpdateProgressVisible = true;
         LauncherUpdateProgress = 0;
-        LauncherUpdateProgressText = Language == "EN" ? "Preparing update..." : "Готую оновлення...";
+        LauncherUpdateProgressText = Language == "en" ? "Preparing update..." : "Готую оновлення...";
         ActiveDownloadName = $"HorizonLoader {update.LatestVersion}";
-        ActiveDownloadStatus = Language == "EN" ? "Preparing update..." : "Підготовка оновлення...";
+        ActiveDownloadStatus = Language == "en" ? "Preparing update..." : "Підготовка оновлення...";
         ActiveDownloadProgress = 0;
         ActiveDownloadProgressText = "0%";
         IsDownloadProgressIndeterminate = false;
         IsDownloadBarVisible = true;
-        LauncherUpdateStatus = Language == "EN"
+        LauncherUpdateStatus = Language == "en"
             ? $"Downloading {update.LatestVersion}..."
             : $"Завантажую {update.LatestVersion}...";
         RebuildDashboardTiles();
@@ -1731,13 +1731,13 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             HasLauncherUpdate = false;
             HasStagedLauncherUpdate = true;
             LauncherUpdateProgress = 100;
-            LauncherUpdateProgressText = Language == "EN"
+            LauncherUpdateProgressText = Language == "en"
                 ? "100% • staged; copying files..."
                 : "100% • підготовлено; копіюю файли...";
             ActiveDownloadProgress = 100;
             ActiveDownloadProgressText = "100%";
-            ActiveDownloadStatus = Language == "EN" ? "Staged • closing..." : "Підготовлено • закриваюсь...";
-            LauncherUpdateStatus = Language == "EN"
+            ActiveDownloadStatus = Language == "en" ? "Staged • closing..." : "Підготовлено • закриваюсь...";
+            LauncherUpdateStatus = Language == "en"
                 ? $"Update is being installed. HorizonLoader will close and restart automatically.{Environment.NewLine}Log: {robocopyLog}"
                 : $"Оновлення встановлюється. HorizonLoader закриється та автоматично запуститься знову.{Environment.NewLine}Журнал: {robocopyLog}";
             RebuildDashboardTiles();
@@ -1754,7 +1754,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         {
             IsLauncherUpdateProgressVisible = false;
             IsDownloadBarVisible = false;
-            LauncherUpdateStatus = Language == "EN"
+            LauncherUpdateStatus = Language == "en"
                 ? $"Launcher update failed: {ex.Message}"
                 : $"Не вдалося оновити лаунчер: {ex.Message}";
             _ = ShowToastAsync(LauncherUpdateStatus);
@@ -1794,7 +1794,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         }
         catch (Exception ex)
         {
-            LauncherUpdateStatus = Language == "EN"
+            LauncherUpdateStatus = Language == "en"
                 ? $"Could not open update folder: {ex.Message}"
                 : $"Не вдалося відкрити папку оновлення: {ex.Message}";
             _ = ShowToastAsync(LauncherUpdateStatus);
@@ -1879,7 +1879,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         }
         catch (Exception ex)
         {
-            StatusText = Language == "EN"
+            StatusText = Language == "en"
                 ? $"Could not open mods folder: {ex.Message}"
                 : $"Не вдалося відкрити папку модів: {ex.Message}";
             _ = ShowToastAsync(StatusText);
@@ -1909,8 +1909,8 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
                 config: Config);
 
             var launchStatus = backupCreated
-                ? (Language == "EN" ? "Save backup created • launching game" : "Бекап сейвів створено • запускаю гру")
-                : (Language == "EN" ? "No local saves found • launching game" : "Локальних сейвів не знайдено • запускаю гру");
+                ? (Language == "en" ? "Save backup created • launching game" : "Бекап сейвів створено • запускаю гру")
+                : (Language == "en" ? "No local saves found • launching game" : "Локальних сейвів не знайдено • запускаю гру");
 
             StatusText = string.IsNullOrWhiteSpace(_modService.LastLoaderPreparationWarning)
                 ? launchStatus
@@ -1921,7 +1921,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         }
         catch (Exception ex)
         {
-            StatusText = Language == "EN" ? $"Launch failed • {ex.Message}" : $"Не вдалося запустити • {ex.Message}";
+            StatusText = Language == "en" ? $"Launch failed • {ex.Message}" : $"Не вдалося запустити • {ex.Message}";
             _ = ShowToastAsync(StatusText);
         }
     }
@@ -1931,7 +1931,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
     {
         if (string.IsNullOrWhiteSpace(Config.GamePath))
         {
-            StatusText = Language == "EN"
+            StatusText = Language == "en"
                 ? "Set the The Long Drive game directory first."
                 : "Спочатку вкажи папку The Long Drive.";
             _ = ShowToastAsync(StatusText);
@@ -1949,7 +1949,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             OnPropertyChanged(nameof(HorizonOnlinePresenceText));
             OnPropertyChanged(nameof(GameModeStatusText));
 
-            StatusText = Language == "EN"
+            StatusText = Language == "en"
                 ? "HorizonCore Engine installed and ready."
                 : "HorizonCore Engine встановлено та готовий до роботи.";
             _ = ShowToastAsync(StatusText);
@@ -1959,7 +1959,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         }
         catch (Exception ex)
         {
-            StatusText = Language == "EN"
+            StatusText = Language == "en"
                 ? $"HorizonCore Engine installation failed • {ex.Message}"
                 : $"Не вдалося встановити HorizonCore Engine • {ex.Message}";
             _ = ShowToastAsync(StatusText);
@@ -1975,7 +1975,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         }
         catch (Exception ex)
         {
-            StatusText = Language == "EN"
+            StatusText = Language == "en"
                 ? $"Could not open backup folder: {ex.Message}"
                 : $"Не вдалося відкрити папку бекапів: {ex.Message}";
             _ = ShowToastAsync(StatusText);
@@ -2053,7 +2053,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
 
         if (!_downloadOperationGate.Wait(0))
         {
-            StatusText = Language == "EN"
+            StatusText = Language == "en"
                 ? "Another mod download is already running."
                 : "Інше завантаження мода вже виконується.";
             _ = ShowToastAsync(StatusText);
@@ -2098,14 +2098,14 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
 
         if (!_downloadOperationGate.Wait(0))
         {
-            StatusText = Language == "EN"
+            StatusText = Language == "en"
                 ? "Another mod download is already running."
                 : "Інше завантаження мода вже виконується.";
             _ = ShowToastAsync(StatusText);
             return;
         }
 
-        BeginDownloadTracking(null, Language == "EN" ? "Preparing URL download..." : "Підготовка завантаження за URL...");
+        BeginDownloadTracking(null, Language == "en" ? "Preparing URL download..." : "Підготовка завантаження за URL...");
         try
         {
             var mod = await _modService.AddModFromUrlAsync(
@@ -2125,7 +2125,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
 
             if (mod.IsExternalInstallOnly)
             {
-                StatusText = Language == "EN"
+                StatusText = Language == "en"
                     ? "Nexus Mods page added to the catalog"
                     : "Сторінку Nexus Mods додано до каталогу";
                 _ = ShowToastAsync(StatusText);
@@ -2300,7 +2300,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             await _modService.SaveConfigAsync(Config);
             RebuildDerivedLists();
 
-            var restartHint = Language == "EN"
+            var restartHint = Language == "en"
                 ? "Changes take effect after restarting the game."
                 : "Зміни набудуть чинності після перезапуску гри";
             StatusText = (requestedEnabled ? $"Enabled • {mod.Name}" : $"Disabled • {mod.Name}") +
@@ -2331,7 +2331,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
 
         IsIntegrityCheckRunning = true;
         IntegrityResults.Clear();
-        IntegritySummaryText = Language == "EN"
+        IntegritySummaryText = Language == "en"
             ? "Checking HorizonLoader, game core and enabled mods…"
             : "Перевіряю HorizonLoader, ядро гри та увімкнені моди…";
 
@@ -2351,7 +2351,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             foreach (var item in report.Items)
                 IntegrityResults.Add(item);
 
-            IntegritySummaryText = Language == "EN"
+            IntegritySummaryText = Language == "en"
                 ? $"Done • {report.OkCount} OK • {report.RestoredCount} repaired • {report.ErrorCount} errors"
                 : $"Готово • {report.OkCount} OK • {report.RestoredCount} відновлено • {report.ErrorCount} помилок";
 
@@ -2379,13 +2379,13 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         }
         catch (OperationCanceledException)
         {
-            IntegritySummaryText = Language == "EN"
+            IntegritySummaryText = Language == "en"
                 ? "Integrity check was cancelled."
                 : "Перевірку цілісності скасовано.";
         }
         catch (Exception ex)
         {
-            IntegritySummaryText = Language == "EN"
+            IntegritySummaryText = Language == "en"
                 ? $"Integrity check failed • {ex.Message}"
                 : $"Перевірка цілісності завершилась помилкою • {ex.Message}";
             StatusText = IntegritySummaryText;
@@ -2456,7 +2456,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
 
         if (string.IsNullOrWhiteSpace(Config.GamePath))
         {
-            StatusText = Language == "EN"
+            StatusText = Language == "en"
                 ? "Steam game folder not found in the default or configured Steam libraries."
                 : "Папку гри не знайдено у стандартній або додаткових бібліотеках Steam.";
             _ = ShowToastAsync(StatusText);
@@ -2467,13 +2467,13 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         {
             Directory.CreateDirectory(Config.ModsPath);
             await _modService.SaveConfigAsync(Config);
-            StatusText = Language == "EN"
+            StatusText = Language == "en"
                 ? $"The Long Drive detected and saved • {Config.ModLoaderStatus}"
                 : $"The Long Drive знайдено й шлях збережено • {Config.ModLoaderStatus}";
         }
         catch (Exception ex)
         {
-            StatusText = Language == "EN"
+            StatusText = Language == "en"
                 ? $"Game detected, but the path could not be saved: {ex.Message}"
                 : $"Гру знайдено, але шлях не вдалося зберегти: {ex.Message}";
         }
@@ -2499,7 +2499,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
     private async Task ClearGameCache()
     {
         var answer = MessageBox.Show(
-            Language == "EN"
+            Language == "en"
                 ? "Clear DirectX/Unity cache and game logs? Temporary game files will be deleted and recreated as needed."
                 : "Очистити кеш DirectX / Unity та логи гри? Тимчасові файли буде видалено й створено знову за потреби.",
             "HorizonLoader", MessageBoxButton.YesNo, MessageBoxImage.Warning);
@@ -2510,7 +2510,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         {
             var removed = await _modService.ClearGameTemporaryCacheAsync(
                 Config.GamePath, _shutdown.Token);
-            StatusText = Language == "EN"
+            StatusText = Language == "en"
                 ? $"Game cache cleaned • {removed} files removed"
                 : $"Кеш гри очищено • видалено файлів: {removed}";
             _ = ShowToastAsync(StatusText);
@@ -2527,7 +2527,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
     private async Task ClearCache()
     {
         var answer = MessageBox.Show(
-            Language == "EN"
+            Language == "en"
                 ? "Clear the image cache? Cached files will be deleted."
                 : "Очистити кеш зображень? Файли кешу буде видалено.",
             "HorizonLoader",
@@ -2538,7 +2538,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
 
         await _imageCache.ClearCacheAsync();
         Config.CacheSizeBytes = 0;
-        StatusText = Language == "EN" ? "Image cache cleared" : "Кеш зображень очищено";
+        StatusText = Language == "en" ? "Image cache cleared" : "Кеш зображень очищено";
         _ = ShowToastAsync(StatusText);
     }
 
@@ -2561,14 +2561,14 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         IsDownloadBarVisible = true;
         ActiveDownloadName = mod?.Name ??
             fallbackName ??
-            (Language == "EN" ? "Preparing download..." : "Підготовка завантаження...");
+            (Language == "en" ? "Preparing download..." : "Підготовка завантаження...");
         ActiveDownloadProgress = mod?.DownloadProgress ?? 0;
         IsDownloadProgressIndeterminate = mod is null || !mod.HasKnownDownloadSize;
         ActiveDownloadProgressText = mod?.HasKnownDownloadSize == true
             ? $"{mod.DownloadProgress:0}%"
             : "—";
         ActiveDownloadStatus = string.IsNullOrWhiteSpace(mod?.DownloadStatus)
-            ? (Language == "EN" ? "Preparing..." : "Підготовка...")
+            ? (Language == "en" ? "Preparing..." : "Підготовка...")
             : mod.DownloadStatus;
     }
 
@@ -2656,7 +2656,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             {
                 _availableLauncherUpdate = update;
                 HasLauncherUpdate = true;
-                LauncherUpdateStatus = Language == "EN"
+                LauncherUpdateStatus = Language == "en"
                     ? $"Available new version: {update.LatestVersion}"
                     : $"Доступний новий реліз: {update.LatestVersion}";
                 RebuildDashboardTiles();
