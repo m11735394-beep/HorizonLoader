@@ -236,6 +236,27 @@ public static class LocalizationService
             var original = GetOriginal(element, tooltip);
             framework.ToolTip = TranslateLiteral(original, language);
         }
+
+        if (element is TextBox textBox)
+        {
+            var placeholderType = typeof(LocalizationService).Assembly.GetType("HorizonLoader.TextBoxHelper", false);
+            var getter = placeholderType?.GetMethod(
+                "GetPlaceholder",
+                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+            var setter = placeholderType?.GetMethod(
+                "SetPlaceholder",
+                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+
+            if (getter is not null && setter is not null)
+            {
+                var placeholder = getter.Invoke(null, new object[] { textBox }) as string;
+                if (!string.IsNullOrWhiteSpace(placeholder))
+                {
+                    var originalPlaceholder = GetOriginal(textBox, placeholder);
+                    setter.Invoke(null, new object[] { textBox, TranslateLiteral(originalPlaceholder, language) });
+                }
+            }
+        }
     }
 
     private static string GetOriginal(DependencyObject element, string value)
