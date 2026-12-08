@@ -414,6 +414,7 @@ $companionPresence = Get-Content -Raw "HorizonInGameMenu/OnlinePresenceService.c
 $launcherPresence = Get-Content -Raw "Services/OnlinePresenceService.cs"
 $appConfig = Get-Content -Raw "Models/AppConfig.cs"
 $viewModel = Get-Content -Raw "ViewModels/MainViewModel.cs"
+$presenceWorker = Get-Content -Raw "docs/cloudflare-presence-worker.js"
 
 if ($companionProject -notmatch '<TargetFramework>netstandard2.0</TargetFramework>' -or
     $loaderProject -notmatch 'netstandard2.0\\HorizonInGameMenu.dll' -or
@@ -497,21 +498,29 @@ if ($companionProject -notmatch 'LegacyRuntimeSupport\.cs' -or
   throw "Classic TLDLoader dependency ordering, dbLoad gating or ambiguous reflection compatibility is incomplete."
 }
 
-if ($appConfig -notmatch 'DefaultPresenceEndpointUrl = "https://horizon-online\.moshakm\.workers\.dev"' -or
-    $appConfig -notmatch 'NormalizePresenceEndpoint' -or
-    $service -notmatch 'OnlinePresenceEndpoint = AppConfig\.NormalizePresenceEndpoint' -or
+if ($appConfig -match 'DefaultPresenceEndpointUrl|OnlinePresenceEndpoint|NormalizePresenceEndpoint' -or
+    $launcherPresence -notmatch 'DefaultEndpoint = "https://horizon-online\.moshakm\.workers\.dev"' -or
+    $launcherPresence -notmatch 'X-Horizon-Client' -or
+    $launcherPresence -notmatch 'HorizonLoader-Client-2026' -or
+    $launcherPresence -notmatch 'TryAddWithoutValidation' -or
     $launcherPresence -notmatch 'CheckConnectionAsync' -or
     $launcherPresence -notmatch 'presence\.Ok' -or
     $companionPresence -notmatch 'DefaultEndpoint = "https://horizon-online\.moshakm\.workers\.dev"' -or
-    $companionPresence -notmatch 'NormalizeBaseEndpoint' -or
+    $companionPresence -notmatch 'X-Horizon-Client' -or
+    $companionPresence -notmatch 'HorizonLoader-Client-2026' -or
+    $companionPresence -notmatch 'TryAddWithoutValidation' -or
     $viewModel -notmatch 'GameModeStatusText' -or
     $viewModel -notmatch 'LauncherPresenceCount' -or
-    $viewModel -notmatch 'CheckPresenceConnectionAsync' -or
-    $viewModel -notmatch 'HorizonCore Ready' -or
-    $main -notmatch 'CheckPresenceConnectionCommand' -or
-    $main -notmatch 'PresenceConnectionTestStatus' -or
-    $main -notmatch 'GameModeStatusText') {
-  throw "Default HorizonOnline endpoint, status fallback, live counts or manual connection test is incomplete."
+    $viewModel -match 'OnlinePresenceEndpoint|CheckPresenceConnectionAsync|PresenceConnectionTestStatus' -or
+    $viewModel -notmatch 'new OnlinePresenceService' -or
+    $main -match 'OnlinePresenceEndpoint|PresenceConnectionTestStatus|CheckPresenceConnectionCommand' -or
+    $main -notmatch 'Config\.ShowOnlineCounterInHeader' -or
+    $main -notmatch 'GameModeStatusText' -or
+    $presenceWorker -notmatch 'X-Horizon-Client' -or
+    $presenceWorker -notmatch 'HorizonLoader-Client-2026' -or
+    $presenceWorker -notmatch 'error: "forbidden"' -or
+    $presenceWorker -notmatch '}, 403\)') {
+  throw "HorizonOnline privacy hardening is incomplete: endpoint remains configurable or the required client header/403 guard is missing."
 }
 
 $searchRequests = [regex]::Matches($service, 'api\.github\.com/search/repositories\?').Count
