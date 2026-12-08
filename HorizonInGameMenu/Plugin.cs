@@ -1978,7 +1978,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         if (string.IsNullOrWhiteSpace(dllPath))
             return "M-ultiTool|unknown";
         try { return "M-ultiTool|" + Path.GetFullPath(dllPath); }
-        catch { return "M-ultiTool|" + dllPath.Trim(); }
+        catch { return "M-ultiTool|" + (dllPath ?? string.Empty).Trim(); }
     }
 
     private void EnsureMultiToolEnglishTranslation(
