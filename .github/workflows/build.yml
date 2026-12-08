@@ -115,7 +115,6 @@ jobs:
           Show-MethodWindow "#### MultiTool.Modules.GUIRenderer::Update" "IL_011c7:"
           Show-MethodWindow "#### MultiTool.Modules.GUIRenderer::ToggleMenu" "IL_0000:"
           Show-MethodWindow "#### MultiTool.MultiTool::OnLoad" "IL_0000:"
-        uses: actions/checkout@v4
 
       - name: Upload M-ultiTool IL report
         uses: actions/upload-artifact@v4
