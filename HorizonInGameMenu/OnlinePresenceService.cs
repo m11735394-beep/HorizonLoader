@@ -159,7 +159,7 @@ internal sealed class OnlinePresenceService : IDisposable
 
             var json = File.ReadAllText(path);
             using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
-            var serializer = new DataContractJsonSerializer(typeof(PresenceSettings));
+            var serializer = new DataContractJsonSerializer(typeof(ClientSessionSettings));
             return serializer.ReadObject(stream) as ClientSessionSettings;
         }
         catch
