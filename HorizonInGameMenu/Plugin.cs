@@ -7704,6 +7704,12 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
         if (visible)
         {
+            _overlayRenderPaused = false;
+            _overlayRenderFailureStreak = 0;
+            _overlayRenderFailureLogged = false;
+            _embeddedOnGuiBridgePaused = false;
+            _embeddedOnGuiBridgeFailureStreak = 0;
+            _embeddedOnGuiBridgeFailureLogged = false;
             _wasCursorVisible = Cursor.visible;
             _prevLockState = Cursor.lockState;
             _isOpen = true;

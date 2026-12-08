@@ -60,6 +60,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private HorizonOnlineModule? _horizonOnlineModule;
     private LegacyHarmonyAssemblyResolver? _legacyHarmonyResolver;
     private float _legacyGuiReadyAt;
+    private float _nextLegacyGuiSkinRetryAt;
     private float _nextStartupReadyLogAt;
     private float _nextLegacyDatabaseWaitLogAt;
     private bool _legacyMenuHarmonyInstalled;
@@ -807,6 +808,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                     GUI.skin = _legacyGuiSkin!;
 
                 InvokeLegacyActions(mod.OnGUIActions, mod, "OnGUI");
+                mod.RecordCallbackSuccess("OnGUIState");
             }
             catch (Exception ex)
             {
@@ -2496,6 +2498,9 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     {
         if (_legacyGuiSkin is not null && HasUsableLegacyGuiSkin(_legacyGuiSkin))
             return;
+        if (Time.unscaledTime < _nextLegacyGuiSkinRetryAt)
+            return;
+        _nextLegacyGuiSkinRetryAt = Time.unscaledTime + 1.5f;
 
         var loaderType = _legacyLoaderType;
         if (loaderType is null)
