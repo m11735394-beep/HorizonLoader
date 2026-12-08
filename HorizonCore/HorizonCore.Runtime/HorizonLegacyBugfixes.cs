@@ -41,6 +41,7 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
     private float _nextFallCheckAt;
     private float _nextAutomaticInputRecoveryAt;
     private float _nextCustomRadioGuardScanAt;
+    private bool _radioGuardFailureLogged;
 
     private bool _antiFallThroughMapEnabled = false;
     private bool _antiPartExplosionEnabled = false;
@@ -859,28 +860,40 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
             return;
         _nextCustomRadioGuardScanAt = Time.unscaledTime + 1f;
 
-        foreach (var behaviour in FindSceneBehaviours())
+        try
         {
-            if (behaviour == null)
-                continue;
-            var typeName = behaviour.GetType().Name;
-            if (!ContainsAny(typeName, "radio", "custommusic", "musicplayer"))
-                continue;
-            if (!_isolatedRadioComponents.Add(behaviour.GetInstanceID()))
-                continue;
-
-            foreach (var source in behaviour.GetComponentsInChildren<AudioSource>(true))
+            foreach (var behaviour in FindSceneBehaviours())
             {
-                if (source == null)
+                if (behaviour == null)
                     continue;
-                source.Stop();
-                source.mute = true;
+                var typeName = behaviour.GetType().Name;
+                if (!ContainsAny(typeName, "radio", "custommusic", "musicplayer"))
+                    continue;
+                if (!_isolatedRadioComponents.Add(behaviour.GetInstanceID()))
+                    continue;
+
+                foreach (var source in behaviour.GetComponentsInChildren<AudioSource>(true))
+                {
+                    if (source == null)
+                        continue;
+                    source.Stop();
+                    source.mute = true;
+                }
+
+                if (message.IndexOf(typeName, StringComparison.OrdinalIgnoreCase) >= 0)
+                    behaviour.enabled = false;
+
+                _log?.Invoke("Custom Radio Error Guard isolated " + typeName + " after an audio error.");
             }
-
-            if (message.IndexOf(typeName, StringComparison.OrdinalIgnoreCase) >= 0)
-                behaviour.enabled = false;
-
-            _log?.Invoke("Custom Radio Error Guard isolated " + typeName + " after an audio error.");
+        }
+        catch (Exception ex)
+        {
+            _customRadioErrorGuardEnabled = false;
+            if (!_radioGuardFailureLogged)
+            {
+                _radioGuardFailureLogged = true;
+                _log?.Invoke("Custom Radio Error Guard disabled after an internal failure: " + ex.Message);
+            }
         }
     }
 

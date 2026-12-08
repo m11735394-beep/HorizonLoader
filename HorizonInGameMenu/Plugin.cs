@@ -132,6 +132,12 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
     private int _tldLoaderModUiFailureStreak;
     private bool _tldLoaderModUiPaused;
     private float _nextTldLoaderGuiSkinRetryAt;
+    private int _overlayRenderFailureStreak;
+    private bool _overlayRenderFailureLogged;
+    private bool _overlayRenderPaused;
+    private int _embeddedOnGuiBridgeFailureStreak;
+    private bool _embeddedOnGuiBridgeFailureLogged;
+    private bool _embeddedOnGuiBridgePaused;
 
     private ManualLogSource? _logger;
     private HorizonOptimizer? _optimizer;
@@ -7734,6 +7740,12 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     {
         var overlayDrawnAtFront = false;
 
+        if (_overlayRenderPaused)
+        {
+            DrawPluginToasts();
+            return;
+        }
+
         // The Horizon overlay must never depend on the game camera, scene state,
         // TLDLoader initialization, or any legacy mod. Draw it first and isolate
         // Unity IMGUI state so a legacy mod cannot block the M overlay.
@@ -7789,6 +7801,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                     }
 
                     overlayDrawnAtFront = true;
+                    _overlayRenderFailureStreak = 0;
+                    _overlayRenderFailureLogged = false;
                 }
                 finally
                 {
@@ -7802,9 +7816,21 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             }
             catch (Exception ex)
             {
-                _logger?.LogWarning(
-                    "HorizonLoader: front overlay OnGUI render failed: " +
-                    ex.GetType().Name + ": " + ex.Message);
+                _overlayRenderFailureStreak++;
+                if (!_overlayRenderFailureLogged)
+                {
+                    _overlayRenderFailureLogged = true;
+                    _logger?.LogWarning(
+                        "HorizonLoader: front overlay OnGUI render failed: " +
+                        ex.GetType().Name + ": " + ex.Message);
+                }
+
+                if (_overlayRenderFailureStreak > 10)
+                {
+                    _overlayRenderPaused = true;
+                    _logger?.LogWarning(
+                        "HorizonLoader: front overlay drawing paused after more than 10 consecutive render failures.");
+                }
             }
         }
 
@@ -7820,7 +7846,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             return;
         }
 
-        if (ShouldDriveEmbeddedLegacyCallbacks())
+        if (!_embeddedOnGuiBridgePaused && ShouldDriveEmbeddedLegacyCallbacks())
         {
             try
             {
@@ -7835,12 +7861,25 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
                     OnGUIEmbeddedLegacyMods();
                 }
+                _embeddedOnGuiBridgeFailureStreak = 0;
+                _embeddedOnGuiBridgeFailureLogged = false;
             }
             catch (Exception ex)
             {
-                _logger?.LogWarning(
-                    "HorizonLoader: embedded legacy OnGUI pass failed: " +
-                    UnwrapLegacyException(ex));
+                _embeddedOnGuiBridgeFailureStreak++;
+                if (!_embeddedOnGuiBridgeFailureLogged)
+                {
+                    _embeddedOnGuiBridgeFailureLogged = true;
+                    _logger?.LogWarning(
+                        "HorizonLoader: embedded legacy OnGUI pass failed: " +
+                        UnwrapLegacyException(ex));
+                }
+                if (_embeddedOnGuiBridgeFailureStreak > 10)
+                {
+                    _embeddedOnGuiBridgePaused = true;
+                    _logger?.LogWarning(
+                        "HorizonLoader: embedded legacy OnGUI bridge paused after more than 10 consecutive failures.");
+                }
             }
         }
 
@@ -7897,9 +7936,20 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             }
             catch (Exception ex)
             {
-                _logger?.LogWarning(
-                    "HorizonLoader: fallback overlay OnGUI render failed: " +
-                    ex.GetType().Name + ": " + ex.Message);
+                _overlayRenderFailureStreak++;
+                if (!_overlayRenderFailureLogged)
+                {
+                    _overlayRenderFailureLogged = true;
+                    _logger?.LogWarning(
+                        "HorizonLoader: fallback overlay OnGUI render failed: " +
+                        ex.GetType().Name + ": " + ex.Message);
+                }
+                if (_overlayRenderFailureStreak > 10)
+                {
+                    _overlayRenderPaused = true;
+                    _logger?.LogWarning(
+                        "HorizonLoader: overlay render paused after more than 10 consecutive IMGUI failures.");
+                }
             }
         }
 

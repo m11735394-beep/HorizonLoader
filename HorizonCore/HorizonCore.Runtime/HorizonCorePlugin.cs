@@ -810,10 +810,23 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             }
             catch (Exception ex)
             {
-                // Keep the per-mod isolation even if state capture/rendering itself fails.
-                Logger.LogDebug(
-                    "HorizonCore: isolated legacy OnGUI state handling failed for " +
-                    mod.TypeName + ": " + Unwrap(ex).Message);
+                // State restoration can fail independently of the mod callback itself.
+                var streak = mod.RecordCallbackFailure("OnGUIState");
+                var key = mod.AssemblyName + "|" + mod.TypeName + "|OnGUIState";
+                if (_legacyModErrorKeys.Add(key))
+                {
+                    Logger.LogWarning(
+                        "HorizonCore: isolated legacy OnGUI state handling failed for " +
+                        mod.TypeName + ": " + Unwrap(ex).Message);
+                }
+
+                if (streak > 10)
+                {
+                    mod.RuntimePaused = true;
+                    Logger.LogWarning(
+                        "HorizonCore: paused TLDLoader.Mod " + mod.TypeName +
+                        " after more than 10 consecutive OnGUI state failures.");
+                }
             }
             finally
             {
