@@ -3736,7 +3736,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
                         dedicatedPatchCount++;
                         _logger?.LogInfo(
                             "HorizonLoader: M-ultiTool Harmony SetConfigPath prefix installed for " +
-                            type.FullName + "." + method.Name + "(ref string path).");
+                            configType.FullName + "." + method.Name + "(ref string path).");
                     }
                     else if (normalized == "loadfromconfigfile" &&
                              method.GetParameters().Length == 0)
@@ -3750,7 +3750,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
                         dedicatedPatchCount++;
                         _logger?.LogInfo(
                             "HorizonLoader: M-ultiTool Harmony loadFromConfigFile prefix installed for " +
-                            type.FullName + "." + method.Name + "().");
+                            configType.FullName + "." + method.Name + "().");
                     }
                 }
             }
