@@ -29,6 +29,7 @@ public sealed partial class HorizonOverlayBehaviour
     private bool _creatorTimeOfDayEnabled;
     private float _creatorConfigRefreshAt;
     private float _creatorNextTimeApplyAt;
+    private float _creatorNextSunScanAt;
     private int _creatorSceneHandle = -1;
     private CursorLockMode _creatorOriginalCursorLockState;
     private bool _creatorOriginalCursorVisible = true;
@@ -36,6 +37,7 @@ public sealed partial class HorizonOverlayBehaviour
     private readonly Dictionary<GameObject, bool> _creatorHudObjectStates = new();
     private readonly Dictionary<Behaviour, bool> _creatorHudBehaviourStates = new();
     private readonly Dictionary<Behaviour, bool> _creatorPlayerControlStates = new();
+    private readonly Dictionary<Collider, bool> _creatorPlayerColliderStates = new();
     private readonly List<CreatorTimeBinding> _creatorTimeBindings = new();
 
     private Transform? _creatorCameraOriginalParent;
@@ -184,6 +186,7 @@ public sealed partial class HorizonOverlayBehaviour
             _creatorTimeBindingsScanned = false;
             _creatorCheckpointSaved = false;
             _creatorAppliedTimeOfDay = float.NaN;
+            _creatorNextSunScanAt = 0f;
             _creatorOriginalTimeScale = Time.timeScale;
             _creatorOriginalFixedDeltaTime = Mathf.Max(Time.fixedDeltaTime, 0.0001f);
         }
@@ -452,6 +455,7 @@ public sealed partial class HorizonOverlayBehaviour
     private void DisableCreatorPlayerControls()
     {
         _creatorPlayerControlStates.Clear();
+        _creatorPlayerColliderStates.Clear();
         var player = _creatorPlayer ?? FindCreatorPlayer();
         _creatorPlayer = player;
         if (player != null)
@@ -473,6 +477,16 @@ public sealed partial class HorizonOverlayBehaviour
 
                 _creatorPlayerControlStates[behaviour] = behaviour.enabled;
                 behaviour.enabled = false;
+            }
+
+            // CharacterController is a Collider, not a Behaviour. Disable it
+            // separately so its collision solver cannot keep moving the player.
+            foreach (var collider in player.GetComponentsInChildren<CharacterController>(true))
+            {
+                if (collider == null || !collider.enabled)
+                    continue;
+                _creatorPlayerColliderStates[collider] = collider.enabled;
+                collider.enabled = false;
             }
         }
 
@@ -518,6 +532,20 @@ public sealed partial class HorizonOverlayBehaviour
         }
 
         _creatorPlayerControlStates.Clear();
+
+        foreach (var pair in _creatorPlayerColliderStates)
+        {
+            try
+            {
+                if (pair.Key != null)
+                    pair.Key.enabled = pair.Value;
+            }
+            catch
+            {
+                // Continue restoring remaining colliders after a scene change.
+            }
+        }
+        _creatorPlayerColliderStates.Clear();
     }
 
     private static Transform? FindCreatorPlayer()
@@ -750,7 +778,7 @@ public sealed partial class HorizonOverlayBehaviour
         if (!Mathf.Approximately(Time.timeScale, next))
             Time.timeScale = next;
 
-        var desiredFixedDelta = 0.02f * Mathf.Max(Time.timeScale, 0.01f);
+        var desiredFixedDelta = 0.02f * Time.timeScale;
         if (!Mathf.Approximately(Time.fixedDeltaTime, desiredFixedDelta))
             Time.fixedDeltaTime = desiredFixedDelta;
     }
@@ -891,13 +919,7 @@ public sealed partial class HorizonOverlayBehaviour
             }
         }
 
-        var sun = RenderSettings.sun;
-        if (sun == null)
-        {
-            sun = UnityEngine.Object.FindObjectsOfType<Light>()
-                .FirstOrDefault(light => light != null && light.type == LightType.Directional);
-        }
-
+        var sun = GetCreatorSun();
         if (sun != null)
         {
             var sunHour = (sun.transform.rotation.eulerAngles.y + 90f) / 15f;
@@ -933,28 +955,44 @@ public sealed partial class HorizonOverlayBehaviour
         }
     }
 
+    private Light? GetCreatorSun()
+    {
+        if (_creatorSun != null)
+            return _creatorSun;
+
+        _creatorSun = RenderSettings.sun;
+        if (_creatorSun != null)
+            return _creatorSun;
+
+        // The day/night interpolation runs at 12.5 Hz. The expensive scene-wide
+        // fallback is retried at most once every two seconds until a sun exists.
+        if (Time.unscaledTime < _creatorNextSunScanAt)
+            return null;
+
+        _creatorNextSunScanAt = Time.unscaledTime + 2f;
+        _creatorSun = UnityEngine.Object.FindObjectsOfType<Light>()
+            .FirstOrDefault(light => light != null && light.type == LightType.Directional);
+        return _creatorSun;
+    }
+
     private void ApplyCreatorSun(float hour)
     {
-        if (!_creatorSunSnapshotTaken)
-        {
-            _creatorSun = RenderSettings.sun;
-            if (_creatorSun == null)
-            {
-                _creatorSun = UnityEngine.Object.FindObjectsOfType<Light>()
-                    .FirstOrDefault(light => light != null && light.type == LightType.Directional);
-            }
+        // When the game exposes a writable clock, its own time system owns sun
+        // rotation/weather. Do not fight that controller with a second rotation.
+        if (_creatorTimeBindings.Any(binding => binding.Owner != null))
+            return;
 
-            if (_creatorSun != null)
-            {
-                _creatorOriginalSunRotation = _creatorSun.transform.rotation;
-                _creatorOriginalSunIntensity = _creatorSun.intensity;
-                _creatorOriginalSunColor = _creatorSun.color;
-                _creatorSunSnapshotTaken = true;
-            }
-        }
-
+        _creatorSun = GetCreatorSun();
         if (_creatorSun == null)
             return;
+
+        if (!_creatorSunSnapshotTaken)
+        {
+            _creatorOriginalSunRotation = _creatorSun.transform.rotation;
+            _creatorOriginalSunIntensity = _creatorSun.intensity;
+            _creatorOriginalSunColor = _creatorSun.color;
+            _creatorSunSnapshotTaken = true;
+        }
 
         var altitude = Mathf.Sin((hour - 6f) / 12f * Mathf.PI) * 60f;
         _creatorSun.transform.rotation = Quaternion.Euler(
@@ -1016,26 +1054,39 @@ public sealed partial class HorizonOverlayBehaviour
         _creatorPlayer = _creatorPlayer != null ? _creatorPlayer : FindCreatorPlayer();
         if (_creatorPlayer != null)
         {
-            var controller = _creatorPlayer.GetComponent<CharacterController>();
-            var wasEnabled = controller != null && controller.enabled;
-            if (wasEnabled)
-                controller!.enabled = false;
+            var disabledControllers = new List<CharacterController>();
+            foreach (var controller in _creatorPlayer.GetComponentsInChildren<CharacterController>(true))
+            {
+                if (controller == null || !controller.enabled)
+                    continue;
+                controller.enabled = false;
+                disabledControllers.Add(controller);
+            }
 
-            _creatorPlayer.SetPositionAndRotation(
-                _creatorCheckpointPlayerPosition,
-                _creatorCheckpointPlayerRotation);
-
-            if (controller != null && wasEnabled)
-                controller.enabled = true;
-            ZeroCreatorRigidbodies(_creatorPlayer);
+            try
+            {
+                _creatorPlayer.SetPositionAndRotation(
+                    _creatorCheckpointPlayerPosition,
+                    _creatorCheckpointPlayerRotation);
+                ZeroCreatorRigidbodies(_creatorPlayer);
+            }
+            finally
+            {
+                foreach (var controller in disabledControllers)
+                {
+                    if (controller != null)
+                        controller.enabled = true;
+                }
+            }
         }
 
         if (_creatorVehicle != null)
         {
-            if (_creatorVehicleBody != null)
+            var rootBody = _creatorVehicle.GetComponent<Rigidbody>();
+            if (rootBody != null)
             {
-                _creatorVehicleBody.position = _creatorCheckpointVehiclePosition;
-                _creatorVehicleBody.rotation = _creatorCheckpointVehicleRotation;
+                rootBody.position = _creatorCheckpointVehiclePosition;
+                rootBody.rotation = _creatorCheckpointVehicleRotation;
             }
             else
             {
@@ -1044,6 +1095,7 @@ public sealed partial class HorizonOverlayBehaviour
                     _creatorCheckpointVehicleRotation);
             }
 
+            // Zero all child rigidbodies after moving the root (wheels, doors, etc.).
             ZeroCreatorRigidbodies(_creatorVehicle);
         }
 
@@ -1166,6 +1218,8 @@ public sealed partial class HorizonOverlayBehaviour
             Cursor.visible = _creatorOriginalCursorVisible;
             Cursor.lockState = _creatorOriginalCursorLockState;
             _creatorSunSnapshotTaken = false;
+            _creatorSun = null;
+            _creatorNextSunScanAt = 0f;
             _creatorAppliedTimeOfDay = float.NaN;
             _creatorTimeOfDayEnabled = false;
         }

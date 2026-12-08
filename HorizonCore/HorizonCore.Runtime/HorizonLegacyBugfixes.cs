@@ -34,6 +34,7 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
     private readonly HashSet<int> _isolatedRadioComponents = new HashSet<int>();
     private readonly List<LockedBody> _spawnLocks = new List<LockedBody>();
     private readonly List<VehicleRecord> _vehicles = new List<VehicleRecord>();
+    private Coroutine? _stabilizationRoutine;
 
     private Action<string>? _log;
     private GameObject? _localPlayer;
@@ -50,6 +51,11 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
     private bool _steeringInputRecoveryEnabled = false;
     private bool _antiCarStickEnabled = false;
     private bool _antiTrailerWhipEnabled = false;
+
+    private bool NeedsSceneCache =>
+        _antiFallThroughMapEnabled || _antiPartExplosionEnabled ||
+        _fuelWeightCalculationEnabled || _steeringInputRecoveryEnabled ||
+        _antiCarStickEnabled || _antiTrailerWhipEnabled;
 
     public static HorizonLegacyBugfixes? Instance => _instance;
 
@@ -113,12 +119,18 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
 
         var scene = SceneManager.GetActiveScene();
         if (_antiFallThroughMapEnabled && scene.IsValid() && scene.isLoaded)
-            StartCoroutine(StabilizeAfterSceneLoad());
+            RestartStabilizationAfterSceneLoad();
     }
 
     private void Update()
     {
-        if (!_sceneScanPaused && Time.unscaledTime >= _nextScanAt)
+        if (!NeedsSceneCache)
+        {
+            if (_localPlayer != null || _vehicles.Count > 0 ||
+                _safePositions.Count > 0 || _fuelMasses.Count > 0)
+                ClearSceneCache();
+        }
+        else if (!_sceneScanPaused && Time.unscaledTime >= _nextScanAt)
         {
             _nextScanAt = Time.unscaledTime + ScanInterval;
             RunFixSafely("Scene scan", RefreshSceneObjects, () => _sceneScanPaused = true);
@@ -185,16 +197,58 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
         _collisionWindows.Clear();
         _fuelMasses.Clear();
         _fuelContainerCache.Clear();
+        _isolatedRadioComponents.Clear();
+        RestoreSpawnLocks();
+        _nextScanAt = Time.unscaledTime;
 
         if (_antiFallThroughMapEnabled && scene.IsValid() && scene.isLoaded)
-            StartCoroutine(StabilizeAfterSceneLoad());
+            RestartStabilizationAfterSceneLoad();
+        else if (!NeedsSceneCache)
+            ClearSceneCache();
+    }
+
+    private void RestartStabilizationAfterSceneLoad()
+    {
+        if (_stabilizationRoutine != null)
+        {
+            StopCoroutine(_stabilizationRoutine);
+            _stabilizationRoutine = null;
+        }
+        RestoreSpawnLocks();
+        _stabilizationRoutine = StartCoroutine(StabilizeAfterSceneLoad());
+    }
+
+    private void RestoreSpawnLocks()
+    {
+        foreach (var locked in _spawnLocks)
+        {
+            if (locked.Body != null)
+                locked.Body.constraints = locked.OriginalConstraints;
+        }
+        _spawnLocks.Clear();
+    }
+
+    private void ClearSceneCache()
+    {
+        _localPlayer = null;
+        _vehicles.Clear();
+        _safePositions.Clear();
+        _safeRotations.Clear();
+        _fuelMasses.Clear();
+        _fuelContainerCache.Clear();
+        _collisionWindows.Clear();
     }
 
     private IEnumerator StabilizeAfterSceneLoad()
     {
         yield return null;
+        if (!NeedsSceneCache)
+        {
+            _stabilizationRoutine = null;
+            yield break;
+        }
         RefreshSceneObjects();
-        _spawnLocks.Clear();
+        RestoreSpawnLocks();
 
         foreach (var target in GetLocalRecoveryTargets())
         {
@@ -214,12 +268,8 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
 
         yield return new WaitForSecondsRealtime(SceneLockSeconds);
 
-        foreach (var locked in _spawnLocks)
-        {
-            if (locked.Body != null)
-                locked.Body.constraints = locked.OriginalConstraints;
-        }
-        _spawnLocks.Clear();
+        RestoreSpawnLocks();
+        _stabilizationRoutine = null;
 
         RunFixSafely("Anti-fall tracking", TrackSafePositions, () => _antiFallThroughMapEnabled = false);
         if (_antiFallThroughMapEnabled)
@@ -244,6 +294,22 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
         }
 
         var rigidbodies = FindSceneRigidbodies();
+        var liveBodyIds = new HashSet<int>();
+        foreach (var body in rigidbodies)
+        {
+            if (body != null)
+                liveBodyIds.Add(body.GetInstanceID());
+        }
+        foreach (var staleId in _fuelContainerCache.Keys.Where(id => !liveBodyIds.Contains(id)).ToArray())
+            _fuelContainerCache.Remove(staleId);
+        foreach (var staleId in _fuelMasses.Keys.Where(id => !liveBodyIds.Contains(id)).ToArray())
+            _fuelMasses.Remove(staleId);
+        foreach (var staleKey in _collisionWindows
+            .Where(pair => Time.fixedTime - Math.Max(pair.Value.StartedAt, pair.Value.LastCorrectionAt) > 10f)
+            .Select(pair => pair.Key)
+            .ToArray())
+            _collisionWindows.Remove(staleKey);
+
         foreach (var body in rigidbodies)
         {
             if (body == null)
@@ -904,7 +970,16 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
             case "AntiFallThroughMap":
                 _antiFallThroughMapEnabled = enabled;
                 if (enabled)
-                    StartCoroutine(StabilizeAfterSceneLoad());
+                    RestartStabilizationAfterSceneLoad();
+                else
+                {
+                    if (_stabilizationRoutine != null)
+                    {
+                        StopCoroutine(_stabilizationRoutine);
+                        _stabilizationRoutine = null;
+                    }
+                    RestoreSpawnLocks();
+                }
                 break;
             case "AntiPartExplosion":
                 _antiPartExplosionEnabled = enabled;
@@ -929,7 +1004,16 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
         }
 
         SaveSettings();
-        RefreshSceneObjects();
+        if (NeedsSceneCache)
+        {
+            _sceneScanPaused = false;
+            _nextScanAt = Time.unscaledTime;
+            RunFixSafely("Scene scan", RefreshSceneObjects, () => _sceneScanPaused = true);
+        }
+        else
+        {
+            ClearSceneCache();
+        }
         _log?.Invoke(key + (enabled ? " enabled." : " disabled."));
     }
 
@@ -1071,12 +1155,12 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
     {
         SceneManager.sceneLoaded -= OnSceneLoaded;
         Application.logMessageReceived -= OnApplicationLogMessage;
-        foreach (var locked in _spawnLocks)
+        if (_stabilizationRoutine != null)
         {
-            if (locked.Body != null)
-                locked.Body.constraints = locked.OriginalConstraints;
+            StopCoroutine(_stabilizationRoutine);
+            _stabilizationRoutine = null;
         }
-        _spawnLocks.Clear();
+        RestoreSpawnLocks();
         if (ReferenceEquals(_instance, this))
             _instance = null;
     }

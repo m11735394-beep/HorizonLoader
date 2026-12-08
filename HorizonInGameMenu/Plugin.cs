@@ -141,6 +141,15 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
     private int _embeddedOnGuiBridgeFailureStreak;
     private bool _embeddedOnGuiBridgeFailureLogged;
     private bool _embeddedOnGuiBridgePaused;
+    private int _embeddedHostMaintenanceFailureStreak;
+    private bool _embeddedHostMaintenanceFailureLogged;
+    private bool _embeddedHostMaintenancePaused;
+    private int _creatorStudioUpdateFailureStreak;
+    private bool _creatorStudioUpdateFailureLogged;
+    private bool _creatorStudioRuntimePaused;
+    private int _embeddedRuntimeUpdateFailureStreak;
+    private bool _embeddedRuntimeUpdateFailureLogged;
+    private bool _embeddedRuntimeUpdatePaused;
 
     private ManualLogSource? _logger;
     private HorizonOptimizer? _optimizer;
@@ -5957,10 +5966,17 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
 
     private void DispatchEmbeddedLegacyDatabaseLoadCallbacks()
     {
-        var pending = _embeddedLegacyMods
-            .Where(mod => !mod.DatabaseLoadInvoked && mod.DbLoadActions.Length > 0)
-            .ToArray();
-        if (pending.Length == 0)
+        var hasPending = false;
+        for (var i = 0; i < _embeddedLegacyMods.Count; i++)
+        {
+            var candidate = _embeddedLegacyMods[i];
+            if (!candidate.DatabaseLoadInvoked && candidate.DbLoadActions.Length > 0)
+            {
+                hasPending = true;
+                break;
+            }
+        }
+        if (!hasPending)
             return;
 
         if (!LegacyTldDatabaseBridge.IsDatabaseReady(out var waitReason))
@@ -5974,8 +5990,11 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
             return;
         }
 
-        foreach (var mod in pending)
+        for (var i = 0; i < _embeddedLegacyMods.Count; i++)
         {
+            var mod = _embeddedLegacyMods[i];
+            if (mod.DatabaseLoadInvoked || mod.DbLoadActions.Length == 0)
+                continue;
             EnsureEmbeddedLegacyModConfigReady(mod);
 
             // A database callback is a one-shot lifecycle stage. Do not retry a
@@ -6110,13 +6129,11 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
             return;
         }
 
-        var readyMods = _embeddedLegacyMods
-            .Where(IsEmbeddedLegacyModReadyForRuntimeCallbacks)
-            .ToArray();
-
-        foreach (var mod in readyMods)
+        for (var i = 0; i < _embeddedLegacyMods.Count; i++)
         {
-            if (mod.OnLoadInvoked || mod.OnLoadActions.Length == 0)
+            var mod = _embeddedLegacyMods[i];
+            if (!IsEmbeddedLegacyModReadyForRuntimeCallbacks(mod) ||
+                mod.OnLoadInvoked || mod.OnLoadActions.Length == 0)
                 continue;
 
             mod.OnLoadInvoked = true;
@@ -7209,6 +7226,9 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private void EnsureEmbeddedLegacyTldLoaderHostsActive()
     {
+        if (_embeddedHostMaintenancePaused)
+            return;
+
         try
         {
             if (_tldLoaderLoaderHost is not null && !_tldLoaderLoaderHost.activeSelf)
@@ -7235,12 +7255,22 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             {
                 LogLegacyLoaderLifecycleDiagnostics();
             }
+            _embeddedHostMaintenanceFailureStreak = 0;
+            _embeddedHostMaintenanceFailureLogged = false;
         }
         catch (Exception ex)
         {
-            _logger?.LogError(
-                "HorizonLoader: failed to maintain TLDLoader callback hosts.\n" +
-                UnwrapLegacyException(ex));
+            _embeddedHostMaintenanceFailureStreak++;
+            if (!_embeddedHostMaintenanceFailureLogged)
+            {
+                _embeddedHostMaintenanceFailureLogged = true;
+                _logger?.LogWarning("HorizonLoader: failed to maintain TLDLoader callback hosts: " + UnwrapLegacyException(ex));
+            }
+            if (_embeddedHostMaintenanceFailureStreak > 10)
+            {
+                _embeddedHostMaintenancePaused = true;
+                _logger?.LogWarning("HorizonLoader: TLDLoader host maintenance paused after more than 10 consecutive failures.");
+            }
         }
     }
 
@@ -7450,8 +7480,41 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private void Update()
     {
-        UpdateCreatorStudioRuntime();
-        _optimizer?.Tick();
+        if (!_creatorStudioRuntimePaused)
+        {
+            try
+            {
+                UpdateCreatorStudioRuntime();
+                _creatorStudioUpdateFailureStreak = 0;
+                _creatorStudioUpdateFailureLogged = false;
+            }
+            catch (Exception ex)
+            {
+                _creatorStudioUpdateFailureStreak++;
+                if (!_creatorStudioUpdateFailureLogged)
+                {
+                    _creatorStudioUpdateFailureLogged = true;
+                    _logger?.LogWarning("HorizonLoader: Creator Studio Update failed: " + UnwrapLegacyException(ex));
+                }
+                if (_creatorStudioUpdateFailureStreak > 10)
+                {
+                    _creatorStudioRuntimePaused = true;
+                    ResetCreatorStudioRuntimeState();
+                    _logger?.LogWarning("HorizonLoader: Creator Studio runtime paused after more than 10 consecutive Update failures.");
+                }
+            }
+        }
+
+        if (_optimizer != null)
+        {
+            try { _optimizer.Tick(); }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning("HorizonLoader: optimizer tick failed and was stopped: " + UnwrapLegacyException(ex));
+                _optimizer.Dispose();
+                _optimizer = null;
+            }
+        }
 
         if (_legacyCoreBootstrapProbePending &&
             Time.frameCount > _legacyCoreBootstrapProbeFrame)
@@ -7501,8 +7564,30 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         if (!_horizonCoreRuntimeDetected && !_embeddedLegacyLoaderStarted)
             LoadEmbeddedLegacyMods();
 
-        UpdateEmbeddedLegacyWorldOnLoadCallbacks();
-        UpdateEmbeddedLegacyMods();
+        if (!_embeddedRuntimeUpdatePaused)
+        {
+            try
+            {
+                UpdateEmbeddedLegacyWorldOnLoadCallbacks();
+                UpdateEmbeddedLegacyMods();
+                _embeddedRuntimeUpdateFailureStreak = 0;
+                _embeddedRuntimeUpdateFailureLogged = false;
+            }
+            catch (Exception ex)
+            {
+                _embeddedRuntimeUpdateFailureStreak++;
+                if (!_embeddedRuntimeUpdateFailureLogged)
+                {
+                    _embeddedRuntimeUpdateFailureLogged = true;
+                    _logger?.LogWarning("HorizonLoader: embedded legacy runtime Update failed: " + UnwrapLegacyException(ex));
+                }
+                if (_embeddedRuntimeUpdateFailureStreak > 10)
+                {
+                    _embeddedRuntimeUpdatePaused = true;
+                    _logger?.LogWarning("HorizonLoader: embedded legacy runtime Update paused after more than 10 consecutive internal failures.");
+                }
+            }
+        }
 
         if (!_isOpen)
         {

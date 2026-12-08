@@ -40,6 +40,12 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private readonly HashSet<string> _legacyModErrorKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<MethodBase> _legacyLifecyclePatchMethods = new HashSet<MethodBase>();
     private bool _legacyCallbackHostsDiagnosticLogged;
+    private int _legacyCallbackHostFailureStreak;
+    private bool _legacyCallbackHostFailureLogged;
+    private bool _legacyCallbackHostMaintenancePaused;
+    private int _legacyOptimizerFailureStreak;
+    private bool _legacyOptimizerFailureLogged;
+    private bool _legacyOptimizerPaused;
     private int _legacyExplicitCallbackDepth;
     private readonly Dictionary<string, string> _legacyBundlePathCache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<int> _legacySceneHandlesDispatched = new HashSet<int>();
@@ -72,6 +78,12 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private bool _cachedLegacyPlayerControllerPresent;
     private float _nextLegacyMenuBootstrapRetryAt;
     private int _legacyPauseUiFrame = -1;
+    private Assembly? _legacyModUiAssembly;
+    private Action[] _legacyModUiActions = Array.Empty<Action>();
+    private float _nextLegacyModUiResolveAt;
+    private int _legacyModUiFailureStreak;
+    private bool _legacyModUiFailureLogged;
+    private bool _legacyModUiPaused;
 
     private string GameRoot =>
         Directory.GetParent(Application.dataPath)?.FullName ?? AppDomain.CurrentDomain.BaseDirectory;
@@ -298,6 +310,9 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
     private void EnsureLegacyTldLoaderCallbackHostsActive()
     {
+        if (_legacyCallbackHostMaintenancePaused)
+            return;
+
         try
         {
             if (_legacyLoaderHost is not null && !_legacyLoaderHost.activeSelf)
@@ -325,12 +340,22 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 _legacyCallbackHostsDiagnosticLogged = true;
                 LogLegacyLoaderLifecycleDiagnostics();
             }
+            _legacyCallbackHostFailureStreak = 0;
+            _legacyCallbackHostFailureLogged = false;
         }
         catch (Exception ex)
         {
-            Logger.LogWarning(
-                "HorizonCore: legacy TLDLoader callback host maintenance failed: " +
-                Unwrap(ex));
+            _legacyCallbackHostFailureStreak++;
+            if (!_legacyCallbackHostFailureLogged)
+            {
+                _legacyCallbackHostFailureLogged = true;
+                Logger.LogWarning("HorizonCore: legacy TLDLoader callback host maintenance failed: " + Unwrap(ex));
+            }
+            if (_legacyCallbackHostFailureStreak > 10)
+            {
+                _legacyCallbackHostMaintenancePaused = true;
+                Logger.LogWarning("HorizonCore: TLDLoader host maintenance paused after more than 10 consecutive failures.");
+            }
         }
     }
 
@@ -436,7 +461,31 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
     private void Update()
     {
-        _optimizer?.Tick();
+        if (_optimizer is not null && !_legacyOptimizerPaused)
+        {
+            try
+            {
+                _optimizer.Tick();
+                _legacyOptimizerFailureStreak = 0;
+                _legacyOptimizerFailureLogged = false;
+            }
+            catch (Exception ex)
+            {
+                _legacyOptimizerFailureStreak++;
+                if (!_legacyOptimizerFailureLogged)
+                {
+                    _legacyOptimizerFailureLogged = true;
+                    Logger.LogWarning("HorizonCore: optimizer Update failed: " + Unwrap(ex));
+                }
+                if (_legacyOptimizerFailureStreak > 10)
+                {
+                    _legacyOptimizerPaused = true;
+                    _optimizer.Dispose();
+                    _optimizer = null;
+                    Logger.LogWarning("HorizonCore: optimizer disabled after more than 10 consecutive failures.");
+                }
+            }
+        }
         EnsureLegacyTldLoaderCallbackHostsActive();
 
         // Classic DLL discovery must never depend on the game's menu object graph.
@@ -664,13 +713,11 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             return;
         }
 
-        var readyMods = _legacyMods
-            .Where(IsLegacyModReadyForRuntimeCallbacks)
-            .ToArray();
-
-        foreach (var mod in readyMods)
+        for (var i = 0; i < _legacyMods.Count; i++)
         {
-            if (mod.OnLoadInvoked || mod.OnLoadActions.Length == 0)
+            var mod = _legacyMods[i];
+            if (!IsLegacyModReadyForRuntimeCallbacks(mod) ||
+                mod.OnLoadInvoked || mod.OnLoadActions.Length == 0)
                 continue;
 
             mod.OnLoadInvoked = true;
@@ -686,10 +733,17 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
     private void DispatchLegacyDatabaseLoadCallbacks()
     {
-        var pending = _legacyMods
-            .Where(mod => !mod.DatabaseLoadInvoked && mod.DbLoadActions.Length > 0)
-            .ToArray();
-        if (pending.Length == 0)
+        var hasPending = false;
+        for (var i = 0; i < _legacyMods.Count; i++)
+        {
+            var candidate = _legacyMods[i];
+            if (!candidate.DatabaseLoadInvoked && candidate.DbLoadActions.Length > 0)
+            {
+                hasPending = true;
+                break;
+            }
+        }
+        if (!hasPending)
             return;
 
         if (!LegacyTldDatabaseBridge.IsDatabaseReady(out var waitReason))
@@ -702,8 +756,11 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             return;
         }
 
-        foreach (var mod in pending)
+        for (var i = 0; i < _legacyMods.Count; i++)
         {
+            var mod = _legacyMods[i];
+            if (mod.DatabaseLoadInvoked || mod.DbLoadActions.Length == 0)
+                continue;
             EnsureLegacyModConfigReady(mod);
 
             // Mark before invocation: a failing mod must not execute a partial database
@@ -2130,55 +2187,105 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
     private void DispatchLegacyModUiOnGui()
     {
-        if (_legacyPauseUiFrame == Time.frameCount)
+        if (_legacyPauseUiFrame == Time.frameCount || _legacyModUiPaused)
             return;
 
         _legacyPauseUiFrame = Time.frameCount;
+        var loaderAssembly = _legacyLoaderType?.Assembly;
+        if (loaderAssembly is null)
+            return;
 
+        if (_legacyModUiAssembly != loaderAssembly)
+        {
+            _legacyModUiAssembly = loaderAssembly;
+            _legacyModUiActions = Array.Empty<Action>();
+            _nextLegacyModUiResolveAt = 0f;
+        }
+
+        if (_legacyModUiActions.Length == 0)
+            ResolveLegacyModUiActions();
+        if (_legacyModUiActions.Length == 0)
+            return;
+
+        foreach (var action in _legacyModUiActions)
+        {
+            try
+            {
+                _legacyExplicitCallbackDepth++;
+                action();
+                _legacyModUiFailureStreak = 0;
+                _legacyModUiFailureLogged = false;
+            }
+            catch (Exception ex)
+            {
+                _legacyModUiFailureStreak++;
+                if (!_legacyModUiFailureLogged)
+                {
+                    _legacyModUiFailureLogged = true;
+                    Logger.LogWarning("HorizonCore: cached TLDLoader ModUI callback failed: " + Unwrap(ex));
+                }
+                if (_legacyModUiFailureStreak > 10)
+                {
+                    _legacyModUiPaused = true;
+                    Logger.LogWarning("HorizonCore: TLDLoader ModUI callbacks paused after more than 10 consecutive failures.");
+                }
+                break;
+            }
+            finally
+            {
+                _legacyExplicitCallbackDepth = Math.Max(0, _legacyExplicitCallbackDepth - 1);
+            }
+        }
+    }
+
+    private void ResolveLegacyModUiActions()
+    {
+        if (Time.unscaledTime < _nextLegacyModUiResolveAt || _legacyLoaderType is null)
+            return;
+
+        _nextLegacyModUiResolveAt = Time.unscaledTime + 2f;
         try
         {
             var modUiType = GetLoadableTypesFromLegacyLoader()
                 .FirstOrDefault(type =>
                     string.Equals(type.Name, "ModUI", StringComparison.OrdinalIgnoreCase) ||
                     (type.FullName ?? string.Empty).EndsWith(".ModUI", StringComparison.OrdinalIgnoreCase));
-
             if (modUiType is null)
                 return;
 
             var instance = ResolveLegacySubsystemInstance(modUiType);
-            var methods = modUiType.GetMethods(
-                    BindingFlags.Static | BindingFlags.Instance |
-                    BindingFlags.Public | BindingFlags.NonPublic)
-                .Where(method =>
-                    method.ReturnType == typeof(void) &&
-                    method.GetParameters().Length == 0 &&
-                    (string.Equals(method.Name, "OnGUI", StringComparison.Ordinal) ||
-                     string.Equals(method.Name, "Draw", StringComparison.Ordinal) ||
-                     string.Equals(method.Name, "Show", StringComparison.Ordinal) ||
-                     string.Equals(method.Name, "Menu", StringComparison.Ordinal) ||
-                     string.Equals(method.Name, "Render", StringComparison.Ordinal)))
-                .ToArray();
-
-            foreach (var method in methods)
+            var actions = new List<Action>();
+            foreach (var method in modUiType.GetMethods(
+                BindingFlags.Static | BindingFlags.Instance |
+                BindingFlags.Public | BindingFlags.NonPublic))
             {
+                if (method.ReturnType != typeof(void) || method.GetParameters().Length != 0 ||
+                    !(method.Name == "OnGUI" || method.Name == "Draw" || method.Name == "Show" ||
+                      method.Name == "Menu" || method.Name == "Render"))
+                    continue;
                 if (!method.IsStatic && instance is null)
                     continue;
 
                 try
                 {
-                    method.Invoke(method.IsStatic ? null : instance, null);
+                    var action = (method.IsStatic
+                        ? method.CreateDelegate(typeof(Action))
+                        : method.CreateDelegate(typeof(Action), instance)) as Action;
+                    if (action is not null)
+                        actions.Add(action);
                 }
                 catch (Exception ex)
                 {
-                    Logger.LogWarning(
-                        "HorizonCore: TLDLoader ModUI." + method.Name +
-                        "() during pausescript.OnGUI failed: " + Unwrap(ex));
+                    Logger.LogDebug("HorizonCore: could not cache ModUI." + method.Name + ": " + Unwrap(ex).Message);
                 }
             }
+
+            if (actions.Count > 0)
+                _legacyModUiActions = actions.ToArray();
         }
         catch (Exception ex)
         {
-            Logger.LogDebug("HorizonCore: native TLDLoader ModUI OnGUI bridge failed: " + Unwrap(ex).Message);
+            Logger.LogDebug("HorizonCore: TLDLoader ModUI reflection cache failed: " + Unwrap(ex).Message);
         }
     }
 

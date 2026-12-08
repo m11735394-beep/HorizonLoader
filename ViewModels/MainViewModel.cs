@@ -1612,11 +1612,11 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
     {
         Config.CreatorKey = string.Empty;
         Config.IsCreatorVerified = false;
-        Config.CreatorTestMode = false;
+        // Test mode is an independent switch; clearing a key must not turn it off.
         Config.CreatorDisplayName = string.Empty;
         Config.CreatorBadgeTitle = "Creator";
         await _modService.SaveConfigAsync(Config);
-        StatusText = "Ключ креатора скинуто. Тестовий режим Creator Studio залишено доступним.";
+        StatusText = "Ключ креатора скинуто. Тестовий режим Creator Studio не змінено.";
         _ = ShowToastAsync(StatusText);
     }
 
