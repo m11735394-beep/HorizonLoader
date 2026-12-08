@@ -483,7 +483,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
 
         if (e.PropertyName is nameof(AppConfig.IsCreatorVerified) or
-            nameof(AppConfig.CreatorTestMode) or
             nameof(AppConfig.CreatorDisplayName) or
             nameof(AppConfig.CreatorBadgeTitle))
             OnPropertyChanged(nameof(CreatorVerificationText));
@@ -1555,7 +1554,6 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             if (verification.IsVerified)
             {
                 Config.IsCreatorVerified = true;
-                Config.CreatorTestMode = false;
                 Config.CreatorDisplayName = string.IsNullOrWhiteSpace(verification.DisplayName)
                     ? "Creator"
                     : verification.DisplayName;
@@ -1564,19 +1562,6 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
                     : verification.BadgeTitle;
                 await _modService.SaveConfigAsync(Config);
                 StatusText = "★ " + Config.CreatorDisplayName + " підтверджено. Creator Studio активовано.";
-                _ = ShowToastAsync(StatusText);
-                return;
-            }
-
-            if (verification.IsOffline &&
-                string.Equals(key, CreatorService.FounderFallbackKey, StringComparison.OrdinalIgnoreCase))
-            {
-                Config.IsCreatorVerified = true;
-                Config.CreatorTestMode = false;
-                Config.CreatorDisplayName = "Horizon Founder";
-                Config.CreatorBadgeTitle = "Founder";
-                await _modService.SaveConfigAsync(Config);
-                StatusText = "★ Founder підтверджено резервним офлайн-ключем. Creator Studio активовано.";
                 _ = ShowToastAsync(StatusText);
                 return;
             }
@@ -1612,11 +1597,10 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
     {
         Config.CreatorKey = string.Empty;
         Config.IsCreatorVerified = false;
-        // Test mode is an independent switch; clearing a key must not turn it off.
         Config.CreatorDisplayName = string.Empty;
         Config.CreatorBadgeTitle = "Creator";
         await _modService.SaveConfigAsync(Config);
-        StatusText = "Ключ креатора скинуто. Тестовий режим Creator Studio не змінено.";
+        StatusText = "Ключ креатора скинуто. Потрібна повторна серверна активація.";
         _ = ShowToastAsync(StatusText);
     }
 
