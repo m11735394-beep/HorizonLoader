@@ -560,7 +560,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 rendererEnabled = TrySetMember(renderer.GetType(), renderer, "enabled", true);
             }
 
-            var rendererTypes = mod.Instance.GetType().Assembly.GetTypes()
+            var rendererTypes = GetLoadableTypes(mod.Instance.GetType().Assembly)
                 .Where(type =>
                     string.Equals(type.FullName, "MultiTool.Modules.GUIRenderer", StringComparison.Ordinal) ||
                     string.Equals(type.Name, "GUIRenderer", StringComparison.OrdinalIgnoreCase))

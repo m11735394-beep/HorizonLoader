@@ -4199,13 +4199,6 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
                     }
                 }
 
-                var loadedField = multiToolType.GetField(
-                    "loaded",
-                    BindingFlags.Static | BindingFlags.Instance |
-                    BindingFlags.Public | BindingFlags.NonPublic);
-                if (loadedField is not null && loadedField.FieldType == typeof(bool))
-                    loadedField.SetValue(loadedField.IsStatic ? null : modInstance, true);
-
                 var rendererObject = GetMemberValue(multiToolType, modInstance, "Renderer") ??
                                      GetMemberValue(multiToolType, null, "Renderer");
                 if (rendererObject is Behaviour rendererBehaviour)
