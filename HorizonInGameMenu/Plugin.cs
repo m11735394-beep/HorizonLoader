@@ -156,7 +156,6 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
     private HorizonRenderScaler? _renderScaler;
     private HorizonOnlineModule? _horizonOnline;
     private HorizonLegacyBugfixesProxy? _legacyBugfixes;
-    private CharacterCustomizationService? _characterCustomization;
     private HorizonLegacyBugfixesStatus? _cachedLegacyBugfixesStatus;
     private OnlinePresenceService? _onlinePresence;
     private LegacyHarmonyAssemblyResolver? _legacyHarmonyResolver;
@@ -326,7 +325,6 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         Optimization,
         HorizonOnline,
         LegacyBugfixes,
-        Character,
         CreatorStudio
     }
 
@@ -361,7 +359,6 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         _renderScaler = HorizonRenderScaler.Ensure();
         _horizonOnline = new HorizonOnlineModule();
         _legacyBugfixes = new HorizonLegacyBugfixesProxy();
-        _characterCustomization = new CharacterCustomizationService(_logger);
         InitializeCreatorStudio();
         _legacyBugfixes.Refresh();
         _cachedLegacyBugfixesStatus = _legacyBugfixes.Status;
@@ -8674,10 +8671,6 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                             DrawLegacyBugfixes(contentWidth, virtualHeight);
                             break;
 
-                        case OverlayTab.Character:
-                            _characterCustomization?.Draw();
-                            break;
-
                         case OverlayTab.CreatorStudio:
                             DrawCreatorStudio(contentWidth, virtualHeight);
                             break;
@@ -8724,9 +8717,6 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
             case OverlayTab.LegacyBugfixes:
                 return Mathf.Max(viewportHeight, 820f);
-
-            case OverlayTab.Character:
-                return Mathf.Max(viewportHeight, 920f);
 
             case OverlayTab.CreatorStudio:
                 return Mathf.Max(viewportHeight, 1050f);
@@ -8788,12 +8778,10 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         DrawSidebarTab(new Rect(buttonX, buttonY + 3f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "HorizonOnline", OverlayTab.HorizonOnline);
         DrawSidebarTab(new Rect(buttonX, buttonY + 4f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "Нотатки", OverlayTab.Notes);
         DrawSidebarTab(new Rect(buttonX, buttonY + 5f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "Фікси багів 2023", OverlayTab.LegacyBugfixes);
-        DrawSidebarTab(new Rect(buttonX, buttonY + 6f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "Персонаж", OverlayTab.Character);
         if (IsCreatorStudioAvailable)
         {
-            var creatorLabel = _creatorVerified
-                ? "★ " + (string.IsNullOrWhiteSpace(_creatorDisplayName) ? "Creator Studio" : _creatorDisplayName)
-                : "Creator Studio (тест)";
+            var creatorLabel = "★ " +
+                (string.IsNullOrWhiteSpace(_creatorDisplayName) ? "Creator Studio" : _creatorDisplayName);
             DrawSidebarTab(
                 new Rect(buttonX, buttonY + 7f * (buttonHeight + buttonGap), buttonWidth, buttonHeight),
                 creatorLabel,
