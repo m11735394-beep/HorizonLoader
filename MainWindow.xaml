@@ -1131,7 +1131,7 @@
        <Border Style="{StaticResource SectionCard}" Padding="20" Margin="0,0,0,14">
         <StackPanel>
          <TextBlock Text="3. Інтерфейс та онлайн" Foreground="White" FontSize="16" FontWeight="Bold" TextWrapping="Wrap"/>
-         <TextBlock Text="{Binding LanguageText}" Foreground="#AEB7C7" FontSize="10" Margin="0,12,0,0"/>
+         <TextBlock Text="{Binding LanguageText}" Foreground="#AEB7C7" FontSize="10" Margin="0,12,0,0" TextWrapping="Wrap"/>
          <ComboBox SelectedValue="{Binding Language,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" SelectedValuePath="Tag" Width="360" Height="36" Margin="0,4,0,0">
           <ComboBoxItem Tag="uk" Content="Українська"/>
           <ComboBoxItem Tag="en" Content="English"/>
