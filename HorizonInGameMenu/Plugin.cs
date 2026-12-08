@@ -7077,89 +7077,114 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private void DrawPluginToasts()
     {
-        if (_activePluginToasts.Count == 0)
+        if (_creatorHideHud || _overlayRenderPaused || _activePluginToasts.Count == 0)
             return;
-
-        var previousColor = GUI.color;
-        var previousDepth = GUI.depth;
-        GUI.depth = -1100;
 
         try
         {
-            const float width = 440f;
-            const float height = 82f;
-            const float gap = 9f;
-            var safeWidth = Mathf.Min(width, Mathf.Max(220f, Screen.width - 24f));
+            EnsureStyles();
+            var previousColor = GUI.color;
+            var previousDepth = GUI.depth;
+            GUI.depth = -1100;
 
-            for (var i = 0; i < _activePluginToasts.Count; i++)
+            try
             {
-                var toast = _activePluginToasts[i];
-                var elapsed = Time.unscaledTime - toast.StartedAt;
-                var fadeIn = Mathf.Clamp01(elapsed / 0.28f);
-                var fadeOut = toast.IsProgress
-                    ? 1f
-                    : Mathf.Clamp01((toast.Lifetime - elapsed) / 0.65f);
-                var alpha = Mathf.Min(fadeIn, fadeOut);
-                var slide = (1f - fadeIn) * 18f;
-                var rect = new Rect(
-                    Screen.width - safeWidth - 18f + slide,
-                    18f + i * (height + gap),
-                    safeWidth,
-                    height);
+                const float width = 440f;
+                const float height = 82f;
+                const float gap = 9f;
+                var safeWidth = Mathf.Min(width, Mathf.Max(220f, Screen.width - 24f));
 
-                GUI.color = new Color(1f, 1f, 1f, alpha);
-                GUI.DrawTexture(rect, _cardTexture!, ScaleMode.StretchToFill, false);
-
-                var statusColor = toast.IsProgress
-                    ? AccentColor
-                    : (toast.IsWarning ? YellowColor : (toast.IsSuccess ? GreenColor : RedColor));
-                GUI.color = new Color(statusColor.r, statusColor.g, statusColor.b, alpha);
-                GUI.DrawTexture(new Rect(rect.x, rect.y, 4f, rect.height), Texture2D.whiteTexture);
-
-                GUI.color = new Color(1f, 1f, 1f, alpha);
-                GUI.Label(
-                    new Rect(rect.x + 16f, rect.y + 7f, safeWidth - 62f, 27f),
-                    toast.Message,
-                    _bodyStyle!);
-                GUI.Label(
-                    new Rect(rect.x + 16f, rect.y + 34f, safeWidth - 32f, toast.IsProgress ? 22f : 39f),
-                    toast.Detail,
-                    _mutedStyle!);
-
-                if (toast.IsProgress)
+                for (var i = 0; i < _activePluginToasts.Count; i++)
                 {
-                    var progressRect = new Rect(rect.x + 16f, rect.yMax - 14f, safeWidth - 32f, 6f);
-                    GUI.color = new Color(0.18f, 0.21f, 0.27f, alpha);
-                    GUI.DrawTexture(progressRect, Texture2D.whiteTexture);
-                    GUI.color = new Color(AccentColor.r, AccentColor.g, AccentColor.b, alpha);
-                    GUI.DrawTexture(
-                        new Rect(progressRect.x, progressRect.y, progressRect.width * toast.Progress, progressRect.height),
-                        Texture2D.whiteTexture);
-                }
+                    var toast = _activePluginToasts[i];
+                    var elapsed = Time.unscaledTime - toast.StartedAt;
+                    var fadeIn = Mathf.Clamp01(elapsed / 0.28f);
+                    var fadeOut = toast.IsProgress
+                        ? 1f
+                        : Mathf.Clamp01((toast.Lifetime - elapsed) / 0.65f);
+                    var alpha = Mathf.Min(fadeIn, fadeOut);
+                    var slide = (1f - fadeIn) * 18f;
+                    var rect = new Rect(
+                        Screen.width - safeWidth - 18f + slide,
+                        18f + i * (height + gap),
+                        safeWidth,
+                        height);
 
-                if (GUI.Button(
-                    new Rect(rect.xMax - 35f, rect.y + 10f, 26f, 26f),
-                    "×",
-                    _closeStyle!))
-                {
-                    _activePluginToasts.RemoveAt(i);
-                    var current = Event.current;
-                    if (current != null) current.Use();
-                    i--;
-                    continue;
-                }
+                    GUI.color = new Color(1f, 1f, 1f, alpha);
+                    GUI.DrawTexture(rect, _cardTexture!, ScaleMode.StretchToFill, false);
 
-                var evt = Event.current;
-                if (evt != null && rect.Contains(evt.mousePosition) &&
-                    (evt.type == EventType.MouseDown || evt.type == EventType.MouseUp ||
-                     evt.type == EventType.MouseDrag || evt.type == EventType.ScrollWheel))
-                    evt.Use();
+                    var statusColor = toast.IsProgress
+                        ? AccentColor
+                        : (toast.IsWarning ? YellowColor : (toast.IsSuccess ? GreenColor : RedColor));
+                    GUI.color = new Color(statusColor.r, statusColor.g, statusColor.b, alpha);
+                    GUI.DrawTexture(new Rect(rect.x, rect.y, 4f, rect.height), Texture2D.whiteTexture);
+
+                    GUI.color = new Color(1f, 1f, 1f, alpha);
+                    GUI.Label(
+                        new Rect(rect.x + 16f, rect.y + 7f, safeWidth - 62f, 27f),
+                        toast.Message,
+                        _bodyStyle!);
+                    GUI.Label(
+                        new Rect(rect.x + 16f, rect.y + 34f, safeWidth - 32f, toast.IsProgress ? 22f : 39f),
+                        toast.Detail,
+                        _mutedStyle!);
+
+                    if (toast.IsProgress)
+                    {
+                        var progressRect = new Rect(rect.x + 16f, rect.yMax - 14f, safeWidth - 32f, 6f);
+                        GUI.color = new Color(0.18f, 0.21f, 0.27f, alpha);
+                        GUI.DrawTexture(progressRect, Texture2D.whiteTexture);
+                        GUI.color = new Color(AccentColor.r, AccentColor.g, AccentColor.b, alpha);
+                        GUI.DrawTexture(
+                            new Rect(progressRect.x, progressRect.y, progressRect.width * toast.Progress, progressRect.height),
+                            Texture2D.whiteTexture);
+                    }
+
+                    if (GUI.Button(
+                        new Rect(rect.xMax - 35f, rect.y + 10f, 26f, 26f),
+                        "×",
+                        _closeStyle!))
+                    {
+                        _activePluginToasts.RemoveAt(i);
+                        var current = Event.current;
+                        if (current != null) current.Use();
+                        i--;
+                        continue;
+                    }
+
+                    var evt = Event.current;
+                    if (evt != null && rect.Contains(evt.mousePosition) &&
+                        (evt.type == EventType.MouseDown || evt.type == EventType.MouseUp ||
+                         evt.type == EventType.MouseDrag || evt.type == EventType.ScrollWheel))
+                        evt.Use();
+                }
             }
+            finally
+            {
+                GUI.color = previousColor;
+                GUI.depth = previousDepth;
+            }
+
+            _overlayRenderFailureStreak = 0;
+            _overlayRenderFailureLogged = false;
         }
-        finally
+        catch (Exception ex)
         {
-            GUI.color = previousColor;
-            GUI.depth = previousDepth;
+            _overlayRenderFailureStreak++;
+            if (!_overlayRenderFailureLogged)
+            {
+                _overlayRenderFailureLogged = true;
+                _logger?.LogWarning(
+                    "HorizonLoader: plugin toast OnGUI render failed: " +
+                    ex.GetType().Name + ": " + ex.Message);
+            }
+
+            if (_overlayRenderFailureStreak > 10)
+            {
+                _overlayRenderPaused = true;
+                _logger?.LogWarning(
+                    "HorizonLoader: overlay toast drawing paused after more than 10 consecutive failures.");
+            }
         }
     }
 
