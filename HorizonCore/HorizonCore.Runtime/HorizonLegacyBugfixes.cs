@@ -176,6 +176,7 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        _sceneScanPaused = false;
         _localPlayer = null;
         _vehicles.Clear();
         _safePositions.Clear();

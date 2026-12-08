@@ -5846,11 +5846,11 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
             {
                 _legacyExplicitCallbackDepth++;
                 action();
-                mod.RecordCallbackSuccess(methodName);
+                mod.RecordCallbackSuccess(methodName + "|" + action.Method.Name + "|" + action.Method.MetadataToken);
             }
             catch (Exception ex)
             {
-                var streak = mod.RecordCallbackFailure(methodName);
+                var streak = mod.RecordCallbackFailure(methodName + "|" + action.Method.Name + "|" + action.Method.MetadataToken);
                 LogLegacyModError(mod.AssemblyName, mod.TypeName, methodName, UnwrapLegacyException(ex));
                 if (streak > 10)
                 {
@@ -5884,11 +5884,11 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
             try
             {
                 action(value);
-                mod.RecordCallbackSuccess(methodName);
+                mod.RecordCallbackSuccess(methodName + "|" + action.Method.Name + "|" + action.Method.MetadataToken);
             }
             catch (Exception ex)
             {
-                var streak = mod.RecordCallbackFailure(methodName);
+                var streak = mod.RecordCallbackFailure(methodName + "|" + action.Method.Name + "|" + action.Method.MetadataToken);
                 LogLegacyModError(mod.AssemblyName, mod.TypeName, methodName, UnwrapLegacyException(ex));
                 if (streak > 10)
                 {
@@ -6208,16 +6208,17 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
                 return;
         }
 
+        var callbackFailed = false;
         foreach (var action in _tldLoaderModUiActions)
         {
             try
             {
                 _legacyExplicitCallbackDepth++;
                 action();
-                _tldLoaderModUiFailureStreak = 0;
             }
             catch (Exception ex)
             {
+                callbackFailed = true;
                 _tldLoaderModUiFailureStreak++;
                 if (_tldLoaderModUiFailureStreak == 1)
                 {
@@ -6239,6 +6240,9 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
                 _legacyExplicitCallbackDepth = Math.Max(0, _legacyExplicitCallbackDepth - 1);
             }
         }
+
+        if (!callbackFailed)
+            _tldLoaderModUiFailureStreak = 0;
     }
 
     private void ResolveEmbeddedTldLoaderModUiActions()

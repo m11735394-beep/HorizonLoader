@@ -3684,13 +3684,13 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         {
             _legacyExplicitCallbackDepth++;
             action();
-            mod.RecordCallbackSuccess(name);
+            mod.RecordCallbackSuccess(name + "|" + action.Method.Name + "|" + action.Method.MetadataToken);
             return true;
         }
         catch (Exception ex)
         {
             var real = Unwrap(ex);
-            var streak = mod.RecordCallbackFailure(name);
+            var streak = mod.RecordCallbackFailure(name + "|" + action.Method.Name + "|" + action.Method.MetadataToken);
             if (string.Equals(name, "OnGUI", StringComparison.OrdinalIgnoreCase))
                 _legacyGuiErrorKeys.Add(mod.AssemblyName + "|" + mod.TypeName + "|OnGUI");
 
@@ -3728,12 +3728,12 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             try
             {
                 action(value);
-                mod.RecordCallbackSuccess(name);
+                mod.RecordCallbackSuccess(name + "|" + action.Method.Name + "|" + action.Method.MetadataToken);
             }
             catch (Exception ex)
             {
                 var real = Unwrap(ex);
-                var streak = mod.RecordCallbackFailure(name);
+                var streak = mod.RecordCallbackFailure(name + "|" + action.Method.Name + "|" + action.Method.MetadataToken);
                 var key = mod.AssemblyName + "|" + mod.TypeName + "|" + name;
                 if (_legacyModErrorKeys.Add(key))
                 {
@@ -3762,13 +3762,13 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         try
         {
             action();
-            mod.RecordCallbackSuccess(name);
+            mod.RecordCallbackSuccess(name + "|" + action.Method.Name + "|" + action.Method.MetadataToken);
             return true;
         }
         catch (Exception ex)
         {
             var real = Unwrap(ex);
-            var streak = mod.RecordCallbackFailure(name);
+            var streak = mod.RecordCallbackFailure(name + "|" + action.Method.Name + "|" + action.Method.MetadataToken);
             if (string.Equals(name, "OnGUI", StringComparison.OrdinalIgnoreCase))
                 _legacyGuiErrorKeys.Add(mod.AssemblyName + "|" + mod.TypeName + "|OnGUI");
             var key = mod.AssemblyName + "|" + mod.TypeName + "|" + name;
