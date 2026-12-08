@@ -74,6 +74,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private float _nextLegacyDatabaseWaitLogAt;
     private bool _legacyMenuHarmonyInstalled;
     private bool _multiToolUiHarmonyInstalled;
+    private bool _multiToolBootstrapped;
     private bool _legacyMenuInitialized;
     private bool _legacyLoaderInitializerInvoked;
     private Type? _legacyPlayerControllerType;
@@ -594,6 +595,25 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         var looksLikeMenu = activeScene.buildIndex == 0 ||
                             sceneName.IndexOf("menu", StringComparison.OrdinalIgnoreCase) >= 0;
         return !looksLikeMenu;
+    }
+
+    private bool EnsureMultiToolBootstrapped(Assembly assembly, object? modInstance)
+    {
+        if (_multiToolBootstrapped)
+            return true;
+
+        _multiToolBootstrapped = true;
+        try
+        {
+            EnsureMultiToolOnLoadPrerequisites(assembly, modInstance);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogDebug(
+                "HorizonCore: M-ultiTool one-time bootstrap failed: " + Unwrap(ex).Message);
+            return false;
+        }
     }
 
     private bool EnsureMultiToolOnLoadPrerequisites(Assembly assembly, object? modInstance)
@@ -2619,7 +2639,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             var runtime = _activeRuntime;
             var assembly = __instance?.GetType().Assembly;
             return runtime is null || assembly is null ||
-                   runtime.EnsureMultiToolOnLoadPrerequisites(assembly, __instance);
+                   runtime.EnsureMultiToolBootstrapped(assembly, __instance);
         }
         catch (Exception ex)
         {
@@ -2636,7 +2656,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             var runtime = _activeRuntime;
             var assembly = __instance?.GetType().Assembly;
             if (runtime is not null && assembly is not null)
-                runtime.EnsureMultiToolOnLoadPrerequisites(assembly, null);
+                runtime.EnsureMultiToolBootstrapped(assembly, null);
         }
         catch (Exception ex)
         {
@@ -2655,7 +2675,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             var runtime = _activeRuntime;
             var assembly = __instance?.GetType().Assembly;
             if (runtime is not null && assembly is not null)
-                runtime.EnsureMultiToolOnLoadPrerequisites(assembly, null);
+                runtime.EnsureMultiToolBootstrapped(assembly, null);
 
             var mainType = FindLoadedLegacyType("mainscript");
             var mainField = mainType?.GetField(

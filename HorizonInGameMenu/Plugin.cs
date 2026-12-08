@@ -156,7 +156,6 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
     private HorizonRenderScaler? _renderScaler;
     private HorizonOnlineModule? _horizonOnline;
     private HorizonLegacyBugfixesProxy? _legacyBugfixes;
-    private CharacterCustomizationService? _characterCustomization;
     private HorizonLegacyBugfixesStatus? _cachedLegacyBugfixesStatus;
     private OnlinePresenceService? _onlinePresence;
     private LegacyHarmonyAssemblyResolver? _legacyHarmonyResolver;
@@ -168,6 +167,10 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
     private float _nextOverlayTextRefreshAt;
     private float _nextOverlayClockRefreshAt;
     private float _contentViewportHeight;
+    private Camera? _optimizedCamera;
+    private float _optimizedCameraOriginalFarClip = 1000f;
+    private int _optimizedOriginalTextureLimit;
+    private bool _optimizedOriginalTextureLimitCaptured;
     private bool _renderScaleSliderDragging;
     private int _renderScaleSliderValue = 100;
     private int _cachedRenderScalePercent = 100;
@@ -261,6 +264,8 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
     private readonly HashSet<string> _legacySubsystemDiagnosticKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _multiToolHarmonyErrorKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private bool _multiToolUiHarmonyInstalled;
+    private bool _multiToolBootstrapped;
+    private bool _multiToolConfigSeeded;
     private int _legacyExplicitCallbackDepth;
     private const BindingFlags LegacyModMethodBindingFlags =
         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.FlattenHierarchy;
@@ -320,7 +325,6 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         Optimization,
         HorizonOnline,
         LegacyBugfixes,
-        Character,
         CreatorStudio
     }
 
@@ -355,7 +359,6 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         _renderScaler = HorizonRenderScaler.Ensure();
         _horizonOnline = new HorizonOnlineModule();
         _legacyBugfixes = new HorizonLegacyBugfixesProxy();
-        _characterCustomization = new CharacterCustomizationService(_logger);
         InitializeCreatorStudio();
         _legacyBugfixes.Refresh();
         _cachedLegacyBugfixesStatus = _legacyBugfixes.Status;
@@ -399,6 +402,9 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
 
             if (multiToolAssembly is not null)
                 EnsureMultiToolF1MenuState(multiToolAssembly);
+
+            if (_optimizer?.Enabled == true)
+                ApplyImmediateOptimizationSettings();
         }
         catch (Exception ex)
         {
@@ -1628,7 +1634,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         EnsureLegacyMemberInitialized(modType, instance, "Config", configFolder);
 
         if (IsMultiToolAssemblyIdentity(assemblyName.Name, id, Path.GetFileNameWithoutExtension(dllPath)))
-            SeedMultiToolConfigurationPathMembers(modType.Assembly, modSettingsFolder, instance);
+            EnsureMultiToolBootstrapped(modType.Assembly, instance);
     }
 
     private string PrepareLegacyModConfigPaths(
@@ -2051,6 +2057,10 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         string configDirectory,
         object? modInstance = null)
     {
+        if (_multiToolConfigSeeded)
+            return;
+
+        _multiToolConfigSeeded = true;
         var configFile = Path.Combine(configDirectory, "Config.json");
         var types = GetLoadableTypesForLegacyAssembly(multiToolAssembly);
         var discoveredInstances = new List<object>();
@@ -3761,7 +3771,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
             "Mod Settings",
             "M-ultiTool");
         EnsureMultiToolConfigMirrors(dllPath, null, null);
-        SeedMultiToolConfigurationPathMembers(multiToolAssembly, configDirectory);
+        EnsureMultiToolBootstrapped(multiToolAssembly);
 
         var harmonyType = AppDomain.CurrentDomain.GetAssemblies()
             .Select(assembly => assembly.GetType("HarmonyLib.Harmony", false))
@@ -3904,7 +3914,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
             }
 
             var configRoot = Path.Combine(GetLegacyTldModsDirectory(), "Config", "Mod Settings", "M-ultiTool");
-            SeedMultiToolConfigurationPathMembers(multiToolAssembly, configRoot);
+            EnsureMultiToolBootstrapped(multiToolAssembly);
             _logger?.LogInfo(
                 "HorizonLoader: M-ultiTool runtime config patch summary: candidateMethods=" +
                 candidateCount.ToString(CultureInfo.InvariantCulture) +
@@ -4253,8 +4263,9 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
     {
         try
         {
+            var overlay = _activeLegacyOverlay;
             var assembly = __instance?.GetType().Assembly;
-            return assembly is null || EnsureMultiToolOnLoadPrerequisites(assembly, __instance);
+            return overlay is null || assembly is null || overlay.EnsureMultiToolBootstrapped(assembly, __instance);
         }
         catch (Exception ex)
         {
@@ -4272,7 +4283,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
             var assembly = __instance?.GetType().Assembly;
             if (assembly is not null)
             {
-                EnsureMultiToolOnLoadPrerequisites(assembly, null);
+                _activeLegacyOverlay?.EnsureMultiToolBootstrapped(assembly, null);
             }
         }
         catch (Exception ex)
@@ -4291,7 +4302,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         {
             var assembly = __instance?.GetType().Assembly;
             if (assembly is not null)
-                EnsureMultiToolOnLoadPrerequisites(assembly, null);
+                _activeLegacyOverlay?.EnsureMultiToolBootstrapped(assembly, null);
 
             var mainType = FindLegacyType("mainscript");
             var mainField = mainType?.GetField(
@@ -4591,6 +4602,34 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         }
     }
 
+    private bool EnsureMultiToolBootstrapped(Assembly assembly, object? modInstance = null)
+    {
+        if (_multiToolBootstrapped)
+            return true;
+
+        _multiToolBootstrapped = true;
+        try
+        {
+            EnsureMultiToolConfigMirrors(
+                assembly.Location,
+                null,
+                GetMultiToolConfigDirectory());
+            SeedMultiToolConfigurationPathMembers(
+                assembly,
+                GetMultiToolConfigDirectory(),
+                modInstance);
+            EnsureMultiToolOnLoadPrerequisites(assembly, modInstance);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogDebug(
+                "HorizonLoader: M-ultiTool one-time bootstrap failed: " +
+                UnwrapLegacyException(ex).Message);
+            return false;
+        }
+    }
+
     private static bool EnsureMultiToolReferenceMember(Type ownerType, object? owner, string memberName)
     {
         try
@@ -4762,7 +4801,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
 
             overlay.EnsureMultiToolConfigMirrors(assembly.Location, null, null);
             var configDirectory = GetMultiToolConfigDirectory();
-            overlay.SeedMultiToolConfigurationPathMembers(assembly, configDirectory, __instance);
+            overlay.EnsureMultiToolBootstrapped(assembly, __instance);
             ForceMultiToolConfigPathField(assembly, __instance, configDirectory);
         }
         catch (Exception ex)
@@ -6251,9 +6290,8 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
                     if (instance.GetType().Assembly.GetName().Name?.IndexOf("MultiTool", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
                         EnsureMultiToolF1MenuState(instance.GetType().Assembly, instance);
-                        SeedMultiToolConfigurationPathMembers(
+                        EnsureMultiToolBootstrapped(
                             instance.GetType().Assembly,
-                            GetMultiToolConfigDirectory(),
                             instance);
                     }
                     _logger?.LogInfo(
@@ -6630,7 +6668,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
             mod.OnLoadInvoked = true;
             EnsureEmbeddedLegacyModConfigReady(mod);
             if (IsMultiToolAssemblyIdentity(mod.AssemblyName, mod.TypeName))
-                EnsureMultiToolOnLoadPrerequisites(mod.Instance.GetType().Assembly, mod.Instance);
+                EnsureMultiToolBootstrapped(mod.Instance.GetType().Assembly, mod.Instance);
             _logger?.LogInfo(
                 "HorizonLoader: invoking TLDLoader.Mod OnLoad() for " +
                 mod.TypeName + " from " + mod.AssemblyName +
@@ -7009,7 +7047,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
                 EnsureEmbeddedLegacyMenuLoadBeforeWorldLoad(mod);
                 mod.OnLoadInvoked = true;
                 if (IsMultiToolAssemblyIdentity(mod.AssemblyName, mod.TypeName))
-                    EnsureMultiToolOnLoadPrerequisites(mod.Instance.GetType().Assembly, mod.Instance);
+                    EnsureMultiToolBootstrapped(mod.Instance.GetType().Assembly, mod.Instance);
                 _logger?.LogInfo(
                     "HorizonLoader: invoking TLDLoader.Mod OnLoad() for " +
                     mod.TypeName + " from " + mod.AssemblyName + ".");
@@ -8636,10 +8674,6 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                             DrawLegacyBugfixes(contentWidth, virtualHeight);
                             break;
 
-                        case OverlayTab.Character:
-                            _characterCustomization?.Draw();
-                            break;
-
                         case OverlayTab.CreatorStudio:
                             DrawCreatorStudio(contentWidth, virtualHeight);
                             break;
@@ -8686,9 +8720,6 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
             case OverlayTab.LegacyBugfixes:
                 return Mathf.Max(viewportHeight, 820f);
-
-            case OverlayTab.Character:
-                return Mathf.Max(viewportHeight, 920f);
 
             case OverlayTab.CreatorStudio:
                 return Mathf.Max(viewportHeight, 1050f);
@@ -8750,12 +8781,10 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         DrawSidebarTab(new Rect(buttonX, buttonY + 3f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "HorizonOnline", OverlayTab.HorizonOnline);
         DrawSidebarTab(new Rect(buttonX, buttonY + 4f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "Нотатки", OverlayTab.Notes);
         DrawSidebarTab(new Rect(buttonX, buttonY + 5f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "Фікси багів 2023", OverlayTab.LegacyBugfixes);
-        DrawSidebarTab(new Rect(buttonX, buttonY + 6f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "Персонаж", OverlayTab.Character);
         if (IsCreatorStudioAvailable)
         {
-            var creatorLabel = _creatorVerified
-                ? "★ " + (string.IsNullOrWhiteSpace(_creatorDisplayName) ? "Creator Studio" : _creatorDisplayName)
-                : "Creator Studio (тест)";
+            var creatorLabel = "★ " +
+                (string.IsNullOrWhiteSpace(_creatorDisplayName) ? "Creator Studio" : _creatorDisplayName);
             DrawSidebarTab(
                 new Rect(buttonX, buttonY + 7f * (buttonHeight + buttonGap), buttonWidth, buttonHeight),
                 creatorLabel,
@@ -9121,12 +9150,16 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.Label(
             "Профілі змінюють Unity Quality, дальність рослинності, дзеркала та GC. Стандарт повертає початкові значення.",
             _mutedStyle);
+        var immediateChanged = false;
         if (_optimizer != null)
         {
             GUILayout.Space(6f);
             var enabled = GUILayout.Toggle(_optimizer.Enabled, "Увімкнути FPS Boost та застосовувати профіль");
             if (enabled != _optimizer.Enabled)
+            {
                 _optimizer.SetEnabled(enabled);
+                immediateChanged = true;
+            }
         }
         GUILayout.Space(8f);
 
@@ -9139,11 +9172,20 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         var profile = _optimizer?.Profile ?? "Standard";
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("Стандарт", profile == "Standard" ? _tabSelectedStyle : _tabStyle, GUILayout.Height(38f)))
+        {
             _optimizer?.SetProfile("Standard");
+            immediateChanged = true;
+        }
         if (GUILayout.Button("Збалансований", profile == "Balanced" ? _tabSelectedStyle : _tabStyle, GUILayout.Height(38f)))
+        {
             _optimizer?.SetProfile("Balanced");
+            immediateChanged = true;
+        }
         if (GUILayout.Button("Максимальний FPS", profile == "MaxFps" ? _tabSelectedStyle : _tabStyle, GUILayout.Height(38f)))
+        {
             _optimizer?.SetProfile("MaxFps");
+            immediateChanged = true;
+        }
         GUILayout.EndHorizontal();
 
         GUILayout.Space(6f);
@@ -9160,7 +9202,10 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         var frameRateIndex = _optimizer?.TargetFrameRateIndex ?? 0;
         var newFrameRateIndex = GUILayout.SelectionGrid(frameRateIndex, FrameRateOptions, 4, _buttonStyle, GUILayout.Height(32f));
         if (newFrameRateIndex != frameRateIndex)
+        {
             _optimizer?.SetTargetFrameRateIndex(newFrameRateIndex);
+            immediateChanged = true;
+        }
 
         GUILayout.Space(8f);
         GUILayout.Label("ДОДАТКОВІ ПЕРЕМИКАЧІ", _mutedStyle);
@@ -9168,27 +9213,45 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         {
             var vegetation = GUILayout.Toggle(_optimizer.OptimizeVegetation, "Оптимізація рослинності та каменів");
             if (vegetation != _optimizer.OptimizeVegetation)
+            {
                 _optimizer.SetOptimizeVegetation(vegetation);
+                immediateChanged = true;
+            }
 
             var mirrors = GUILayout.Toggle(_optimizer.OptimizeMirrors, "Економний рендер дзеркал авто");
             if (mirrors != _optimizer.OptimizeMirrors)
+            {
                 _optimizer.SetOptimizeMirrors(mirrors);
+                immediateChanged = true;
+            }
 
             var incrementalGc = GUILayout.Toggle(_optimizer.IncrementalGc, "Incremental GC (якщо Unity runtime дозволяє)");
             if (incrementalGc != _optimizer.IncrementalGc)
+            {
                 _optimizer.SetIncrementalGc(incrementalGc);
+                immediateChanged = true;
+            }
 
             var postEffects = GUILayout.Toggle(_optimizer.DisablePostProcessing, "Вимикати додаткові пост-ефекти");
             if (postEffects != _optimizer.DisablePostProcessing)
+            {
                 _optimizer.SetDisablePostProcessing(postEffects);
+                immediateChanged = true;
+            }
 
             var physics = GUILayout.Toggle(_optimizer.DisablePhysicsAutoSync, "Вимкнути Physics.autoSyncTransforms");
             if (physics != _optimizer.DisablePhysicsAutoSync)
+            {
                 _optimizer.SetDisablePhysicsAutoSync(physics);
+                immediateChanged = true;
+            }
 
             var priority = GUILayout.Toggle(_optimizer.HighProcessPriority, "Підвищений пріоритет процесу гри");
             if (priority != _optimizer.HighProcessPriority)
+            {
                 _optimizer.SetHighProcessPriority(priority);
+                immediateChanged = true;
+            }
         }
 
         GUILayout.Space(10f);
@@ -9239,9 +9302,79 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.Label(
             "Невикористані асети очищуються лише під час паузи. Далекі колізії не вимикаються, щоб зберегти фізику та сумісність модів.",
             _mutedStyle);
+        GUILayout.Space(10f);
+        GUILayout.Label("ПАМ'ЯТЬ", _mutedStyle);
+        if (GUILayout.Button("Очистити невикористані ресурси та пам'ять", _buttonStyle, GUILayout.Height(34f)))
+            ApplyImmediateOptimizationSettings(cleanupMemory: true);
+
+        if (immediateChanged)
+            ApplyImmediateOptimizationSettings();
+
         GUILayout.EndArea();
     }
 
+
+    private void ApplyImmediateOptimizationSettings(bool cleanupMemory = false)
+    {
+        try
+        {
+            var optimizer = _optimizer;
+            if (optimizer is null)
+                return;
+
+            var camera = Camera.main;
+            if (camera is not null && !ReferenceEquals(_optimizedCamera, camera))
+            {
+                _optimizedCamera = camera;
+                _optimizedCameraOriginalFarClip = Mathf.Max(1f, camera.farClipPlane);
+            }
+
+            if (!_optimizedOriginalTextureLimitCaptured)
+            {
+                _optimizedOriginalTextureLimit = QualitySettings.masterTextureLimit;
+                _optimizedOriginalTextureLimitCaptured = true;
+            }
+
+            var enabled = optimizer.Enabled;
+            var profile = optimizer.Profile ?? "Standard";
+            if (!enabled || string.Equals(profile, "Standard", StringComparison.OrdinalIgnoreCase))
+            {
+                if (_optimizedCamera != null)
+                    _optimizedCamera.farClipPlane = _optimizedCameraOriginalFarClip;
+                QualitySettings.masterTextureLimit = _optimizedOriginalTextureLimit;
+            }
+            else
+            {
+                var maximum = string.Equals(profile, "MaxFps", StringComparison.OrdinalIgnoreCase);
+                QualitySettings.masterTextureLimit = maximum ? 2 : 1;
+                QualitySettings.shadows = maximum
+                    ? ShadowQuality.Disable
+                    : ShadowQuality.HardOnly;
+
+                if (_optimizedCamera != null)
+                {
+                    var targetFarClip = maximum ? 700f : 1100f;
+                    _optimizedCamera.farClipPlane = Mathf.Min(
+                        _optimizedCameraOriginalFarClip,
+                        targetFarClip);
+                }
+            }
+
+            if (cleanupMemory)
+            {
+                _ = Resources.UnloadUnusedAssets();
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogDebug(
+                "HorizonLoader: immediate optimization apply skipped: " +
+                ex.Message);
+        }
+    }
 
     private void DrawRenderScaleSlider()
     {

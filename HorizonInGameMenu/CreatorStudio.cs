@@ -13,7 +13,6 @@ namespace HorizonInGameMenu;
 public sealed partial class HorizonOverlayBehaviour
 {
     private bool _creatorVerified;
-    private bool _creatorTestMode;
     private string _creatorDisplayName = string.Empty;
     private string _creatorBadgeTitle = "Creator";
     private bool _creatorFreecam;
@@ -81,9 +80,6 @@ public sealed partial class HorizonOverlayBehaviour
         [DataMember(Name = "isCreatorVerified")]
         public bool IsCreatorVerified { get; set; }
 
-        [DataMember(Name = "creatorTestMode")]
-        public bool CreatorTestMode { get; set; }
-
         [DataMember(Name = "creatorDisplayName")]
         public string CreatorDisplayName { get; set; } = string.Empty;
 
@@ -110,7 +106,6 @@ public sealed partial class HorizonOverlayBehaviour
             if (!File.Exists(CreatorConfigPath))
             {
                 _creatorVerified = false;
-                _creatorTestMode = false;
                 _creatorDisplayName = string.Empty;
                 _creatorBadgeTitle = "Creator";
                 return;
@@ -127,7 +122,6 @@ public sealed partial class HorizonOverlayBehaviour
                 return;
 
             _creatorVerified = config.IsCreatorVerified;
-            _creatorTestMode = config.CreatorTestMode;
             _creatorDisplayName = config.CreatorDisplayName ?? string.Empty;
             _creatorBadgeTitle = string.IsNullOrWhiteSpace(config.CreatorBadgeTitle)
                 ? "Creator"
@@ -151,7 +145,7 @@ public sealed partial class HorizonOverlayBehaviour
         };
     }
 
-    private bool IsCreatorStudioAvailable => _creatorVerified || _creatorTestMode;
+    private bool IsCreatorStudioAvailable => _creatorVerified;
 
     private void UpdateCreatorStudioRuntime()
     {

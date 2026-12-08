@@ -83,6 +83,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     private double _accentHue = 38.4d;
     private bool _tileDashboardMode;
     private bool _liveAnimatedBackground = true;
+    private bool _minimizeToTrayOnClose = true;
     private string _buildProfile = "За замовчуванням";
     private string _accentGradientColor1 = "#F59E0B";
     private string _accentGradientColor2 = "#EF4444";
@@ -114,7 +115,6 @@ public sealed class AppConfig : INotifyPropertyChanged
     private bool _streamerMode;
     private string _creatorKey = string.Empty;
     private bool _isCreatorVerified;
-    private bool _creatorTestMode;
     private string _creatorDisplayName = string.Empty;
     private string _creatorBadgeTitle = "Creator";
 
@@ -130,7 +130,6 @@ public sealed class AppConfig : INotifyPropertyChanged
     public bool StreamerMode { get => _streamerMode; set => Set(ref _streamerMode, value); }
     public string CreatorKey { get => _creatorKey; set => Set(ref _creatorKey, value?.Trim() ?? string.Empty); }
     public bool IsCreatorVerified { get => _isCreatorVerified; set => Set(ref _isCreatorVerified, value); }
-    public bool CreatorTestMode { get => _creatorTestMode; set => Set(ref _creatorTestMode, value); }
     public string CreatorDisplayName { get => _creatorDisplayName; set => Set(ref _creatorDisplayName, value?.Trim() ?? string.Empty); }
     public string CreatorBadgeTitle { get => _creatorBadgeTitle; set => Set(ref _creatorBadgeTitle, string.IsNullOrWhiteSpace(value) ? "Creator" : value.Trim()); }
 
@@ -153,7 +152,29 @@ public sealed class AppConfig : INotifyPropertyChanged
             OnPropertyChanged();
         }
     }
-    public string Language { get => _language; set => Set(ref _language, string.Equals(value, "EN", StringComparison.OrdinalIgnoreCase) ? "EN" : "UA"); }
+    public string Language
+    {
+        get => _language;
+        set
+        {
+            var normalized = (value ?? string.Empty).Trim().ToLowerInvariant() switch
+            {
+                "en" => "en",
+                "es" => "es",
+                "pt" => "pt",
+                "de" => "de",
+                "fr" => "fr",
+                "pl" => "pl",
+                "tr" => "tr",
+                "zh" => "zh",
+                "ja" => "ja",
+                "uk" => "uk",
+                "ua" => "uk",
+                _ => "uk"
+            };
+            Set(ref _language, normalized);
+        }
+    }
 
     public bool AutoTranslateDescriptions { get => _autoTranslateDescriptions; set => Set(ref _autoTranslateDescriptions, value); }
 
@@ -373,6 +394,7 @@ public int RenderScalePercent
         set => Set(ref _buildProfile, value is "Онлайн з другом" or "Максимальний тюнінг" ? value : "За замовчуванням");
     }
     public bool LiveAnimatedBackground { get => _liveAnimatedBackground; set => Set(ref _liveAnimatedBackground, value); }
+    public bool MinimizeToTrayOnClose { get => _minimizeToTrayOnClose; set => Set(ref _minimizeToTrayOnClose, value); }
     public bool LegacySupportEnabled { get => _legacySupportEnabled; set => Set(ref _legacySupportEnabled, value); }
     public bool LegacyAntiFallThroughMapEnabled { get => _legacyAntiFallThroughMapEnabled; set => Set(ref _legacyAntiFallThroughMapEnabled, value); }
     public bool LegacyAntiPartExplosionEnabled { get => _legacyAntiPartExplosionEnabled; set => Set(ref _legacyAntiPartExplosionEnabled, value); }
