@@ -76,16 +76,16 @@ public sealed partial class HorizonOverlayBehaviour
     [DataContract]
     private sealed class CreatorConfigSnapshot
     {
-        [DataMember(Name = "IsCreatorVerified")]
+        [DataMember(Name = "isCreatorVerified")]
         public bool IsCreatorVerified { get; set; }
 
-        [DataMember(Name = "CreatorTestMode")]
+        [DataMember(Name = "creatorTestMode")]
         public bool CreatorTestMode { get; set; }
 
-        [DataMember(Name = "CreatorDisplayName")]
+        [DataMember(Name = "creatorDisplayName")]
         public string CreatorDisplayName { get; set; } = string.Empty;
 
-        [DataMember(Name = "CreatorBadgeTitle")]
+        [DataMember(Name = "creatorBadgeTitle")]
         public string CreatorBadgeTitle { get; set; } = "Creator";
     }
 

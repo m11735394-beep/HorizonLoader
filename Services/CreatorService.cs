@@ -69,13 +69,22 @@ public static class CreatorService
             using var document = JsonDocument.Parse(responseBody);
             var root = document.RootElement;
             var data = TryGetObject(root, "data", "result", "creator") ?? root;
-            var verified = ReadBoolean(data, "verified", "isVerified", "isCreatorVerified", "success");
+            var verified = ReadBoolean(
+                data,
+                "verified", "isVerified", "isCreatorVerified", "is_creator_verified",
+                "success", "valid", "status");
 
             return new CreatorVerificationResult
             {
                 IsVerified = verified,
-                DisplayName = ReadString(data, "creatorDisplayName", "displayName", "creatorName", "name") ?? string.Empty,
-                BadgeTitle = ReadString(data, "creatorBadgeTitle", "badgeTitle", "badge", "title") ?? "Creator",
+                DisplayName = ReadString(
+                    data,
+                    "creatorDisplayName", "creator_display_name", "displayName", "display_name",
+                    "creatorName", "creator_name", "name") ?? string.Empty,
+                BadgeTitle = ReadString(
+                    data,
+                    "creatorBadgeTitle", "creator_badge_title", "badgeTitle", "badge_title",
+                    "badge", "title") ?? "Creator",
                 Message = verified
                     ? string.Empty
                     : ReadString(data, "message", "error", "detail") ?? "Сервер не підтвердив цей ключ креатора."
@@ -147,7 +156,9 @@ public static class CreatorService
                     if (bool.TryParse(value, out var parsed))
                         return parsed;
                     return string.Equals(value, "verified", StringComparison.OrdinalIgnoreCase) ||
-                           string.Equals(value, "active", StringComparison.OrdinalIgnoreCase);
+                           string.Equals(value, "active", StringComparison.OrdinalIgnoreCase) ||
+                           string.Equals(value, "valid", StringComparison.OrdinalIgnoreCase) ||
+                           string.Equals(value, "success", StringComparison.OrdinalIgnoreCase);
                 }
                 if (property.Value.ValueKind == JsonValueKind.Number &&
                     property.Value.TryGetInt32(out var number))
