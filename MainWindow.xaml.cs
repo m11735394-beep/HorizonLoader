@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using Forms = System.Windows.Forms;
+using DrawingIcon = System.Drawing.Icon;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Text.Json;
@@ -32,6 +34,14 @@ public partial class MainWindow : Window
     private string? _dashboardDragTileId;
     private Storyboard? _liveBackgroundStoryboard;
     private readonly DispatcherTimer _gameLogTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly DispatcherTimer _gameProcessTimer = new() { Interval = TimeSpan.FromSeconds(2) };
+    private Forms.NotifyIcon? _trayIcon;
+    private Forms.ContextMenuStrip? _trayMenu;
+    private Forms.ToolStripMenuItem? _trayOpenItem;
+    private Forms.ToolStripMenuItem? _trayLaunchItem;
+    private Forms.ToolStripMenuItem? _trayExitItem;
+    private bool _allowProcessClose;
+    private bool _gameWasRunning;
     private string _logPath = string.Empty;
     private long _logPosition;
     private static readonly Regex LogLevelRegex = new(
@@ -58,7 +68,9 @@ public partial class MainWindow : Window
     {
         DataContext = viewModel;
         InitializeComponent();
+        InitializeSystemTray();
         _gameLogTimer.Tick += (_, _) => RefreshGameLogViewer();
+        _gameProcessTimer.Tick += (_, _) => UpdateGameRuntimeState();
 
         Loaded += (_, _) =>
         {
@@ -66,10 +78,13 @@ public partial class MainWindow : Window
             {
                 vm.PropertyChanged += ViewModel_PropertyChanged;
                 vm.ModDetailsRequested += Vm_ModDetailsRequested;
+                LocalizationService.ApplyToVisualTree(this, vm.Language);
+                UpdateTrayLocalization();
                 SyncGitHubTokenInput();
                 if (CreatorKeyPasswordBox is not null)
                     CreatorKeyPasswordBox.Password = vm.Config.CreatorKey ?? string.Empty;
                 _gameLogTimer.Start();
+                _gameProcessTimer.Start();
             }
         };
 
@@ -83,6 +98,8 @@ public partial class MainWindow : Window
                 ApplyLiveBackgroundAnimation(vm.IsLiveAnimatedBackground);
             }
         };
+
+        Closing += MainWindow_Closing;
 
         Closed += (_, _) =>
         {
@@ -98,7 +115,11 @@ public partial class MainWindow : Window
             }
 
             _gameLogTimer.Stop();
-            _gameLogTimer.Tick -= (_, _) => RefreshGameLogViewer();
+            _gameProcessTimer.Stop();
+            _trayIcon?.Dispose();
+            _trayIcon = null;
+            _trayMenu?.Dispose();
+            _trayMenu = null;
             _liveBackgroundStoryboard?.Remove(this);
             _liveBackgroundStoryboard = null;
         };
@@ -979,6 +1000,158 @@ public partial class MainWindow : Window
         return null;
     }
 
+    private void InitializeSystemTray()
+    {
+        if (_trayIcon is not null)
+            return;
+
+        _trayMenu = new Forms.ContextMenuStrip();
+        _trayOpenItem = new Forms.ToolStripMenuItem();
+        _trayLaunchItem = new Forms.ToolStripMenuItem();
+        _trayExitItem = new Forms.ToolStripMenuItem();
+
+        _trayOpenItem.Click += (_, _) => Dispatcher.BeginInvoke(new Action(ShowFromTray));
+        _trayLaunchItem.Click += (_, _) =>
+        {
+            if (DataContext is MainViewModel vm)
+                vm.LaunchGameCommand.Execute(null);
+        };
+        _trayExitItem.Click += (_, _) => ExitCompletely();
+
+        _trayMenu.Items.AddRange(new Forms.ToolStripItem[]
+        {
+            _trayOpenItem,
+            _trayLaunchItem,
+            new Forms.ToolStripSeparator(),
+            _trayExitItem
+        });
+
+        var icon = TryGetApplicationIcon();
+        _trayIcon = new Forms.NotifyIcon
+        {
+            Text = LocalizationService.T("TrayTooltip", "uk"),
+            Icon = icon,
+            ContextMenuStrip = _trayMenu,
+            Visible = false
+        };
+        _trayIcon.DoubleClick += (_, _) => Dispatcher.BeginInvoke(new Action(ShowFromTray));
+    }
+
+    private static DrawingIcon TryGetApplicationIcon()
+    {
+        try
+        {
+            var executable = Process.GetCurrentProcess().MainModule?.FileName;
+            if (!string.IsNullOrWhiteSpace(executable) && File.Exists(executable))
+            {
+                var icon = DrawingIcon.ExtractAssociatedIcon(executable);
+                if (icon is not null)
+                    return icon;
+            }
+        }
+        catch
+        {
+        }
+
+        return System.Drawing.SystemIcons.Application;
+    }
+
+    private void UpdateTrayLocalization()
+    {
+        if (_trayIcon is null || _trayMenu is null)
+            return;
+
+        var language = DataContext is MainViewModel vm ? vm.Language : "uk";
+        _trayIcon.Text = LocalizationService.T("TrayTooltip", language);
+        if (_trayOpenItem is not null)
+            _trayOpenItem.Text = LocalizationService.T("TrayOpen", language);
+        if (_trayLaunchItem is not null)
+            _trayLaunchItem.Text = LocalizationService.T("TrayLaunch", language);
+        if (_trayExitItem is not null)
+            _trayExitItem.Text = LocalizationService.T("TrayExit", language);
+    }
+
+    private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (_allowProcessClose)
+            return;
+
+        if (DataContext is MainViewModel vm && vm.Config.MinimizeToTrayOnClose)
+        {
+            e.Cancel = true;
+            HideToTray();
+        }
+    }
+
+    private void HideToTray()
+    {
+        if (_trayIcon is null)
+            InitializeSystemTray();
+
+        if (_trayIcon is not null)
+        {
+            UpdateTrayLocalization();
+            _trayIcon.Visible = true;
+        }
+
+        ShowInTaskbar = false;
+        Hide();
+    }
+
+    private void ShowFromTray()
+    {
+        ShowInTaskbar = true;
+        Show();
+        WindowState = WindowState == WindowState.Minimized ? WindowState.Normal : WindowState;
+        Activate();
+        Topmost = true;
+        Topmost = false;
+        Focus();
+        if (_trayIcon is not null)
+            _trayIcon.Visible = false;
+    }
+
+    private void ExitCompletely()
+    {
+        if (DataContext is MainViewModel vm)
+            vm.LeaveOnlineNow();
+
+        _allowProcessClose = true;
+        if (_trayIcon is not null)
+            _trayIcon.Visible = false;
+
+        Close();
+    }
+
+    private void UpdateGameRuntimeState()
+    {
+        var gameRunning = false;
+        try
+        {
+            gameRunning = Process.GetProcessesByName("TheLongDrive").Length > 0;
+        }
+        catch
+        {
+        }
+
+        if (gameRunning == _gameWasRunning)
+            return;
+
+        _gameWasRunning = gameRunning;
+        if (gameRunning)
+        {
+            _liveBackgroundStoryboard?.Pause(this);
+            _gameLogTimer.Interval = TimeSpan.FromSeconds(3);
+        }
+        else
+        {
+            if (DataContext is MainViewModel vm && vm.IsLiveAnimatedBackground)
+                _liveBackgroundStoryboard?.Resume(this);
+
+            _gameLogTimer.Interval = TimeSpan.FromSeconds(1);
+        }
+    }
+
     private void Minimize_Click(object sender, RoutedEventArgs e) =>
         WindowState = WindowState.Minimized;
 
@@ -1005,6 +1178,12 @@ public partial class MainWindow : Window
 
         if (e.PropertyName == nameof(MainViewModel.IsLiveAnimatedBackground))
             ApplyLiveBackgroundAnimation(vm.IsLiveAnimatedBackground);
+
+        if (e.PropertyName == nameof(MainViewModel.Language))
+        {
+            LocalizationService.ApplyToVisualTree(this, vm.Language);
+            UpdateTrayLocalization();
+        }
     }
 
     private void ApplyLiveBackgroundAnimation(bool enabled)
