@@ -1601,10 +1601,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             Config.CreatorDisplayName = string.Empty;
             Config.CreatorBadgeTitle = "Creator";
             try { await _modService.SaveConfigAsync(Config); }
-            catch (Exception saveException)
-            {
-                _logger.LogWarning(saveException, "Could not persist rejected creator verification state.");
-            }
+            catch { /* Preserve the original verification failure message. */ }
             StatusText = "Не вдалося завершити перевірку ключа: " + ex.Message;
             _ = ShowToastAsync(StatusText);
         }
