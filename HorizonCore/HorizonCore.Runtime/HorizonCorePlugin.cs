@@ -710,6 +710,21 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         }
     }
 
+    private static bool IsMultiToolAssemblyIdentity(params string?[] values)
+    {
+        foreach (var value in values)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                continue;
+
+            var normalized = value.Replace("-", string.Empty).Replace("_", string.Empty);
+            if (normalized.IndexOf("MultiTool", StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+        }
+
+        return false;
+    }
+
     private void EnsureLegacyMultiToolRuntimeState(LegacyModRuntime mod)
     {
         try
