@@ -4180,6 +4180,22 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
                         mainMenuField.SetValue(modInstance, false);
                     }
                 }
+
+                var loadedField = multiToolType.GetField(
+                    "loaded",
+                    BindingFlags.Static | BindingFlags.Instance |
+                    BindingFlags.Public | BindingFlags.NonPublic);
+                if (loadedField is not null && loadedField.FieldType == typeof(bool))
+                {
+                    if (loadedField.IsStatic)
+                    {
+                        loadedField.SetValue(null, true);
+                    }
+                    else if (modInstance is not null && multiToolType.IsInstanceOfType(modInstance))
+                    {
+                        loadedField.SetValue(modInstance, true);
+                    }
+                }
             }
 
             var rendererTypes = GetLoadableTypesForLegacyAssembly(assembly)
@@ -4223,7 +4239,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
             }
 
             overlay._logger?.LogInfo(
-                "HorizonLoader: M-ultiTool F1 state forced: isOnMainMenu=false; GUIRenderer.enabled=true; rendererFields=" +
+                "HorizonLoader: M-ultiTool F1 state forced: isOnMainMenu=false; loaded=true; GUIRenderer.enabled=true; rendererFields=" +
                 enabledCount.ToString(CultureInfo.InvariantCulture) + ".");
         }
         catch (Exception ex)
@@ -5954,6 +5970,48 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
     private bool HasPendingEmbeddedLegacyDatabaseCallbacks() =>
         _embeddedLegacyMods.Any(mod => mod.DbLoadActions.Length > 0 && !mod.DatabaseLoadInvoked);
 
+    private void UpdateEmbeddedLegacyWorldOnLoadCallbacks()
+    {
+        if (!ShouldDriveEmbeddedLegacyCallbacks() || _embeddedLegacyMods.Count == 0)
+            return;
+
+        var activeScene = SceneManager.GetActiveScene();
+        if (!activeScene.IsValid() || !activeScene.isLoaded)
+            return;
+
+        var sceneName = activeScene.name ?? string.Empty;
+        var isMenu = activeScene.buildIndex == 0 ||
+                     sceneName.IndexOf("menu", StringComparison.OrdinalIgnoreCase) >= 0;
+
+        if (isMenu)
+        {
+            for (var i = 0; i < _embeddedLegacyMods.Count; i++)
+                _embeddedLegacyMods[i].OnLoadInvoked = false;
+            return;
+        }
+
+        var readyMods = _embeddedLegacyMods
+            .Where(IsEmbeddedLegacyModReadyForRuntimeCallbacks)
+            .ToArray();
+
+        foreach (var mod in readyMods)
+        {
+            if (mod.OnLoadInvoked || mod.OnLoadActions.Length == 0)
+                continue;
+
+            mod.OnLoadInvoked = true;
+            EnsureEmbeddedLegacyModConfigReady(mod);
+            _logger?.LogInfo(
+                "HorizonLoader: invoking TLDLoader.Mod OnLoad() for " +
+                mod.TypeName + " from " + mod.AssemblyName +
+                " (world Update() guarantee).");
+            InvokeLegacyActions(mod, mod.OnLoadActions, "OnLoad");
+
+            if (IsMultiToolAssemblyIdentity(mod.AssemblyName, mod.TypeName))
+                EnsureMultiToolF1MenuState(mod.Instance.GetType().Assembly, mod.Instance);
+        }
+    }
+
     private void UpdateEmbeddedLegacyMods()
     {
         if (!ShouldDriveEmbeddedLegacyCallbacks())
@@ -6221,9 +6279,15 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
                      (sceneName ?? string.Empty).IndexOf("menu", StringComparison.OrdinalIgnoreCase) >= 0;
         var enteringGameWorld = !isMenu && !_embeddedLegacyWorldStarted;
         if (isMenu)
+        {
             _embeddedLegacyWorldStarted = false;
+            for (var i = 0; i < _embeddedLegacyMods.Count; i++)
+                _embeddedLegacyMods[i].OnLoadInvoked = false;
+        }
         else
+        {
             _embeddedLegacyWorldStarted = true;
+        }
 
         StartCoroutine(InvokeEmbeddedLegacySceneCallbacksRoutine(
             buildIndex,
@@ -6273,12 +6337,15 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
                     mod.TypeName + " from " + mod.AssemblyName + ".");
                 InvokeLegacyActions(mod, mod.OnMenuLoadActions, "OnMenuLoad");
             }
-            else if (enteringGameWorld)
+            else if (enteringGameWorld && !mod.OnLoadInvoked)
             {
+                mod.OnLoadInvoked = true;
                 _logger?.LogInfo(
                     "HorizonLoader: invoking TLDLoader.Mod OnLoad() for " +
                     mod.TypeName + " from " + mod.AssemblyName + ".");
                 InvokeLegacyActions(mod, mod.OnLoadActions, "OnLoad");
+                if (IsMultiToolAssemblyIdentity(mod.AssemblyName, mod.TypeName))
+                    EnsureMultiToolF1MenuState(mod.Instance.GetType().Assembly, mod.Instance);
             }
 
             InvokeLegacyIntActions(mod, mod.OnLevelWasLoadedActions, buildIndex, "OnLevelWasLoaded");
@@ -7249,6 +7316,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         if (!_horizonCoreRuntimeDetected && !_embeddedLegacyLoaderStarted)
             LoadEmbeddedLegacyMods();
 
+        UpdateEmbeddedLegacyWorldOnLoadCallbacks();
         UpdateEmbeddedLegacyMods();
 
         if (!_isOpen)
@@ -9668,6 +9736,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         public bool DatabaseLoadInvoked { get; set; }
         public bool DatabaseLoadSucceeded { get; set; } = true;
         public Action[] OnLoadActions { get; }
+        public bool OnLoadInvoked { get; set; }
         public Action[] UpdateActions { get; }
         public Action[] OnUpdateActions { get; }
         public Action[] FixedUpdateActions { get; }

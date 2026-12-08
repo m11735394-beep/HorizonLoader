@@ -445,6 +445,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         }
 
         DispatchLegacyDatabaseLoadCallbacks();
+        EnsureLegacyWorldOnLoadCallbacks();
 
         for (var i = 0; i < _legacyMods.Count; i++)
         {
@@ -454,6 +455,45 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
 
             InvokeLegacyActions(mod.UpdateActions, mod, "Update");
             InvokeLegacyActions(mod.OnUpdateActions, mod, "OnUpdate");
+        }
+    }
+
+    private void EnsureLegacyWorldOnLoadCallbacks()
+    {
+        if (_legacyMods.Count == 0)
+            return;
+
+        var activeScene = SceneManager.GetActiveScene();
+        if (!activeScene.IsValid() || !activeScene.isLoaded)
+            return;
+
+        var sceneName = activeScene.name ?? string.Empty;
+        var isMenu = activeScene.buildIndex == 0 ||
+                     sceneName.IndexOf("menu", StringComparison.OrdinalIgnoreCase) >= 0;
+
+        if (isMenu)
+        {
+            for (var i = 0; i < _legacyMods.Count; i++)
+                _legacyMods[i].OnLoadInvoked = false;
+            return;
+        }
+
+        var readyMods = _legacyMods
+            .Where(IsLegacyModReadyForRuntimeCallbacks)
+            .ToArray();
+
+        foreach (var mod in readyMods)
+        {
+            if (mod.OnLoadInvoked || mod.OnLoadActions.Length == 0)
+                continue;
+
+            mod.OnLoadInvoked = true;
+            EnsureLegacyModConfigReady(mod);
+            Logger.LogInfo(
+                "HorizonCore: invoking TLDLoader.Mod OnLoad() for " +
+                mod.TypeName + " from " + mod.AssemblyName +
+                " (world Update() guarantee).");
+            InvokeLegacyActions(mod.OnLoadActions, mod, "OnLoad");
         }
     }
 
@@ -614,9 +654,15 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                      sceneName.IndexOf("menu", StringComparison.OrdinalIgnoreCase) >= 0;
         var enteringGameWorld = !isMenu && !_legacyWorldStarted;
         if (isMenu)
+        {
             _legacyWorldStarted = false;
+            for (var i = 0; i < _legacyMods.Count; i++)
+                _legacyMods[i].OnLoadInvoked = false;
+        }
         else
+        {
             _legacyWorldStarted = true;
+        }
 
         StartCoroutine(DispatchLegacySceneCallbacks(scene, isMenu, enteringGameWorld));
     }
@@ -656,8 +702,11 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             EnsureLegacyModConfigReady(mod);
             if (isMenu)
                 InvokeLegacyActions(mod.OnMenuLoadActions, mod, "OnMenuLoad");
-            else if (enteringGameWorld)
+            else if (enteringGameWorld && !mod.OnLoadInvoked)
+            {
+                mod.OnLoadInvoked = true;
                 InvokeLegacyActions(mod.OnLoadActions, mod, "OnLoad");
+            }
 
             InvokeLegacyIntActions(mod.OnLevelWasLoadedActions, mod, scene.buildIndex, "OnLevelWasLoaded");
             InvokeLegacyActions(mod.OnSceneLoadedActions, mod, "OnSceneLoaded");
@@ -3950,6 +3999,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         public bool DatabaseLoadInvoked { get; set; }
         public bool DatabaseLoadSucceeded { get; set; } = true;
         public Action[] OnLoadActions { get; }
+        public bool OnLoadInvoked { get; set; }
         public Action[] UpdateActions { get; }
         public Action[] OnUpdateActions { get; }
         public Action[] FixedUpdateActions { get; }
