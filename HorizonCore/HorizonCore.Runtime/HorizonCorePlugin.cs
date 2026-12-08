@@ -782,7 +782,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             try { _legacyGuiSkin = GUI.skin; }
             catch { }
         }
-        if (_legacyLoaderType is not null && _legacyGuiSkin is null)
+        if (_legacyLoaderType is not null)
             EnsureLegacyLoaderGuiSkin();
 
         for (var i = 0; i < _legacyMods.Count; i++)

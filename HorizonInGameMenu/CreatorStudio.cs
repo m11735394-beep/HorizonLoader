@@ -1032,7 +1032,8 @@ public sealed partial class HorizonOverlayBehaviour
 
                 bestDistance = distance;
                 bestRoot = root;
-                bestBody = body;
+                bestBody = root.GetComponent<Rigidbody>() ??
+                           root.GetComponentInChildren<Rigidbody>() ?? body;
             }
         }
         catch

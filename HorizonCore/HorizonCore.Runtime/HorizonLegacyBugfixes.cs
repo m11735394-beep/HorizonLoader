@@ -40,6 +40,7 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
     private float _nextScanAt;
     private float _nextFallCheckAt;
     private float _nextAutomaticInputRecoveryAt;
+    private float _nextCustomRadioGuardScanAt;
 
     private bool _antiFallThroughMapEnabled = false;
     private bool _antiPartExplosionEnabled = false;
@@ -852,6 +853,10 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
         var message = (condition ?? string.Empty) + "\n" + (stackTrace ?? string.Empty);
         if (!ContainsAny(message, "radio", "custommusic", "musicplayer", "audio decoder"))
             return;
+
+        if (Time.unscaledTime < _nextCustomRadioGuardScanAt)
+            return;
+        _nextCustomRadioGuardScanAt = Time.unscaledTime + 1f;
 
         foreach (var behaviour in FindSceneBehaviours())
         {

@@ -9807,6 +9807,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private void OnApplicationQuit()
     {
+        ResetCreatorStudioRuntimeState();
         _onlinePresence?.LeaveNow();
     }
 
