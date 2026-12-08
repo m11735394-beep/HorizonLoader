@@ -110,7 +110,6 @@ public static class CreatorService
         {
             return new CreatorVerificationResult
             {
-                IsOffline = true,
                 Message = "Сервер повернув некоректну відповідь: " + ex.Message
             };
         }

@@ -1596,27 +1596,16 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         }
         catch (Exception ex)
         {
-            var isFounderFallback = string.Equals(
-                key,
-                CreatorService.FounderFallbackKey,
-                StringComparison.OrdinalIgnoreCase);
-            if (isFounderFallback)
+            // Only CreatorService.IsOffline may authorize the embedded founder fallback.
+            Config.IsCreatorVerified = false;
+            Config.CreatorDisplayName = string.Empty;
+            Config.CreatorBadgeTitle = "Creator";
+            try { await _modService.SaveConfigAsync(Config); }
+            catch (Exception saveException)
             {
-                Config.IsCreatorVerified = true;
-                Config.CreatorTestMode = false;
-                Config.CreatorDisplayName = "Horizon Founder";
-                Config.CreatorBadgeTitle = "Founder";
-                await _modService.SaveConfigAsync(Config);
-                StatusText = "★ Founder підтверджено резервним офлайн-ключем. Creator Studio активовано.";
+                _logger.LogWarning(saveException, "Could not persist rejected creator verification state.");
             }
-            else
-            {
-                Config.IsCreatorVerified = false;
-                Config.CreatorDisplayName = string.Empty;
-                Config.CreatorBadgeTitle = "Creator";
-                await _modService.SaveConfigAsync(Config);
-                StatusText = "Не вдалося зв’язатися із сервером перевірки ключа: " + ex.Message;
-            }
+            StatusText = "Не вдалося завершити перевірку ключа: " + ex.Message;
             _ = ShowToastAsync(StatusText);
         }
     }
