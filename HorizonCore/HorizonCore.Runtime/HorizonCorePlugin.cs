@@ -717,7 +717,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             if (string.IsNullOrWhiteSpace(value))
                 continue;
 
-            var normalized = value.Replace("-", string.Empty).Replace("_", string.Empty);
+            var normalized = (value ?? string.Empty).Replace("-", string.Empty).Replace("_", string.Empty);
             if (normalized.IndexOf("MultiTool", StringComparison.OrdinalIgnoreCase) >= 0)
                 return true;
         }
