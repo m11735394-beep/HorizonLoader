@@ -991,7 +991,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             mod.OnLoadInvoked = true;
             EnsureLegacyModConfigReady(mod);
             if (IsMultiToolAssemblyIdentity(mod.AssemblyName, mod.TypeName))
-                EnsureMultiToolOnLoadPrerequisites(mod.Instance.GetType().Assembly, mod.Instance);
+                EnsureMultiToolBootstrapped(mod.Instance.GetType().Assembly, mod.Instance);
             Logger.LogInfo(
                 "HorizonCore: invoking TLDLoader.Mod OnLoad() for " +
                 mod.TypeName + " from " + mod.AssemblyName +
@@ -1249,7 +1249,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 EnsureLegacyMenuLoadBeforeWorldLoad(mod);
                 mod.OnLoadInvoked = true;
                 if (IsMultiToolAssemblyIdentity(mod.AssemblyName, mod.TypeName))
-                    EnsureMultiToolOnLoadPrerequisites(mod.Instance.GetType().Assembly, mod.Instance);
+                    EnsureMultiToolBootstrapped(mod.Instance.GetType().Assembly, mod.Instance);
                 InvokeLegacyActions(mod.OnLoadActions, mod, "OnLoad");
                 EnsureLegacyMultiToolRuntimeState(mod);
             }
