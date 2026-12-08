@@ -1579,7 +1579,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         }
         catch (Exception ex)
         {
-            // Only CreatorService.IsOffline may authorize the embedded founder fallback.
+            // Creator verification is authoritative on the server; no local/offline fallback is allowed.
             Config.IsCreatorVerified = false;
             Config.CreatorDisplayName = string.Empty;
             Config.CreatorBadgeTitle = "Creator";
