@@ -168,6 +168,10 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
     private float _nextOverlayTextRefreshAt;
     private float _nextOverlayClockRefreshAt;
     private float _contentViewportHeight;
+    private Camera? _optimizedCamera;
+    private float _optimizedCameraOriginalFarClip = 1000f;
+    private int _optimizedOriginalTextureLimit;
+    private bool _optimizedOriginalTextureLimitCaptured;
     private bool _renderScaleSliderDragging;
     private int _renderScaleSliderValue = 100;
     private int _cachedRenderScalePercent = 100;
@@ -9155,12 +9159,16 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.Label(
             "Профілі змінюють Unity Quality, дальність рослинності, дзеркала та GC. Стандарт повертає початкові значення.",
             _mutedStyle);
+        var immediateChanged = false;
         if (_optimizer != null)
         {
             GUILayout.Space(6f);
             var enabled = GUILayout.Toggle(_optimizer.Enabled, "Увімкнути FPS Boost та застосовувати профіль");
             if (enabled != _optimizer.Enabled)
+            {
                 _optimizer.SetEnabled(enabled);
+                immediateChanged = true;
+            }
         }
         GUILayout.Space(8f);
 
@@ -9174,10 +9182,13 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("Стандарт", profile == "Standard" ? _tabSelectedStyle : _tabStyle, GUILayout.Height(38f)))
             _optimizer?.SetProfile("Standard");
+            immediateChanged = true;
         if (GUILayout.Button("Збалансований", profile == "Balanced" ? _tabSelectedStyle : _tabStyle, GUILayout.Height(38f)))
             _optimizer?.SetProfile("Balanced");
+            immediateChanged = true;
         if (GUILayout.Button("Максимальний FPS", profile == "MaxFps" ? _tabSelectedStyle : _tabStyle, GUILayout.Height(38f)))
             _optimizer?.SetProfile("MaxFps");
+            immediateChanged = true;
         GUILayout.EndHorizontal();
 
         GUILayout.Space(6f);
@@ -9195,6 +9206,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         var newFrameRateIndex = GUILayout.SelectionGrid(frameRateIndex, FrameRateOptions, 4, _buttonStyle, GUILayout.Height(32f));
         if (newFrameRateIndex != frameRateIndex)
             _optimizer?.SetTargetFrameRateIndex(newFrameRateIndex);
+            immediateChanged = true;
 
         GUILayout.Space(8f);
         GUILayout.Label("ДОДАТКОВІ ПЕРЕМИКАЧІ", _mutedStyle);
@@ -9203,26 +9215,32 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             var vegetation = GUILayout.Toggle(_optimizer.OptimizeVegetation, "Оптимізація рослинності та каменів");
             if (vegetation != _optimizer.OptimizeVegetation)
                 _optimizer.SetOptimizeVegetation(vegetation);
+                immediateChanged = true;
 
             var mirrors = GUILayout.Toggle(_optimizer.OptimizeMirrors, "Економний рендер дзеркал авто");
             if (mirrors != _optimizer.OptimizeMirrors)
                 _optimizer.SetOptimizeMirrors(mirrors);
+                immediateChanged = true;
 
             var incrementalGc = GUILayout.Toggle(_optimizer.IncrementalGc, "Incremental GC (якщо Unity runtime дозволяє)");
             if (incrementalGc != _optimizer.IncrementalGc)
                 _optimizer.SetIncrementalGc(incrementalGc);
+                immediateChanged = true;
 
             var postEffects = GUILayout.Toggle(_optimizer.DisablePostProcessing, "Вимикати додаткові пост-ефекти");
             if (postEffects != _optimizer.DisablePostProcessing)
                 _optimizer.SetDisablePostProcessing(postEffects);
+                immediateChanged = true;
 
             var physics = GUILayout.Toggle(_optimizer.DisablePhysicsAutoSync, "Вимкнути Physics.autoSyncTransforms");
             if (physics != _optimizer.DisablePhysicsAutoSync)
                 _optimizer.SetDisablePhysicsAutoSync(physics);
+                immediateChanged = true;
 
             var priority = GUILayout.Toggle(_optimizer.HighProcessPriority, "Підвищений пріоритет процесу гри");
             if (priority != _optimizer.HighProcessPriority)
                 _optimizer.SetHighProcessPriority(priority);
+                immediateChanged = true;
         }
 
         GUILayout.Space(10f);
@@ -9273,9 +9291,79 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.Label(
             "Невикористані асети очищуються лише під час паузи. Далекі колізії не вимикаються, щоб зберегти фізику та сумісність модів.",
             _mutedStyle);
+        GUILayout.Space(10f);
+        GUILayout.Label("ПАМ'ЯТЬ", _mutedStyle);
+        if (GUILayout.Button("Очистити невикористані ресурси та пам'ять", _buttonStyle, GUILayout.Height(34f)))
+            ApplyImmediateOptimizationSettings(cleanupMemory: true);
+
+        if (immediateChanged)
+            ApplyImmediateOptimizationSettings();
+
         GUILayout.EndArea();
     }
 
+
+    private void ApplyImmediateOptimizationSettings(bool cleanupMemory = false)
+    {
+        try
+        {
+            var optimizer = _optimizer;
+            if (optimizer is null)
+                return;
+
+            var camera = Camera.main;
+            if (camera is not null && !ReferenceEquals(_optimizedCamera, camera))
+            {
+                _optimizedCamera = camera;
+                _optimizedCameraOriginalFarClip = Mathf.Max(1f, camera.farClipPlane);
+            }
+
+            if (!_optimizedOriginalTextureLimitCaptured)
+            {
+                _optimizedOriginalTextureLimit = QualitySettings.masterTextureLimit;
+                _optimizedOriginalTextureLimitCaptured = true;
+            }
+
+            var enabled = optimizer.Enabled;
+            var profile = optimizer.Profile ?? "Standard";
+            if (!enabled || string.Equals(profile, "Standard", StringComparison.OrdinalIgnoreCase))
+            {
+                if (_optimizedCamera != null)
+                    _optimizedCamera.farClipPlane = _optimizedCameraOriginalFarClip;
+                QualitySettings.masterTextureLimit = _optimizedOriginalTextureLimit;
+            }
+            else
+            {
+                var maximum = string.Equals(profile, "MaxFps", StringComparison.OrdinalIgnoreCase);
+                QualitySettings.masterTextureLimit = maximum ? 2 : 1;
+                QualitySettings.shadows = maximum
+                    ? ShadowQuality.Disable
+                    : ShadowQuality.HardOnly;
+
+                if (_optimizedCamera != null)
+                {
+                    var targetFarClip = maximum ? 700f : 1100f;
+                    _optimizedCamera.farClipPlane = Mathf.Min(
+                        _optimizedCameraOriginalFarClip,
+                        targetFarClip);
+                }
+            }
+
+            if (cleanupMemory)
+            {
+                _ = Resources.UnloadUnusedAssets();
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogDebug(
+                "HorizonLoader: immediate optimization apply skipped: " +
+                ex.Message);
+        }
+    }
 
     private void DrawRenderScaleSlider()
     {
