@@ -351,6 +351,27 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        try
+        {
+            var multiToolAssembly = AppDomain.CurrentDomain.GetAssemblies()
+                .FirstOrDefault(assembly =>
+                    string.Equals(
+                        assembly.GetName().Name,
+                        "M-ultiTool",
+                        StringComparison.OrdinalIgnoreCase) ||
+                    (assembly.GetName().Name ?? string.Empty)
+                        .IndexOf("MultiTool", StringComparison.OrdinalIgnoreCase) >= 0);
+
+            if (multiToolAssembly is not null)
+                EnsureMultiToolF1MenuState(multiToolAssembly);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogDebug(
+                "HorizonLoader: M-ultiTool F1 scene-state refresh skipped: " +
+                UnwrapLegacyException(ex).Message);
+        }
+
         if (!_horizonCoreRuntimeDetected &&
             !_embeddedLegacyAssemblyScanRunning &&
             scene.IsValid() &&
@@ -2121,7 +2142,10 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         string configFile)
     {
         var normalized = NormalizeLegacyFieldName(memberName);
-        if (normalized.IndexOf("folder", StringComparison.OrdinalIgnoreCase) >= 0 ||
+        if (normalized.Equals("configpath", StringComparison.OrdinalIgnoreCase) ||
+            normalized.Equals("configdirectory", StringComparison.OrdinalIgnoreCase) ||
+            normalized.Equals("configfolder", StringComparison.OrdinalIgnoreCase) ||
+            normalized.IndexOf("folder", StringComparison.OrdinalIgnoreCase) >= 0 ||
             normalized.IndexOf("directory", StringComparison.OrdinalIgnoreCase) >= 0 ||
             (normalized.IndexOf("settings", StringComparison.OrdinalIgnoreCase) >= 0 &&
              normalized.IndexOf("config", StringComparison.OrdinalIgnoreCase) < 0 &&
@@ -2129,7 +2153,6 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
             return configDirectory;
 
         if (normalized.IndexOf("file", StringComparison.OrdinalIgnoreCase) >= 0 ||
-            normalized.IndexOf("configpath", StringComparison.OrdinalIgnoreCase) >= 0 ||
             normalized.Equals("path", StringComparison.OrdinalIgnoreCase))
             return configFile;
 
@@ -3672,12 +3695,66 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
             var operationPrefix = GetType().GetMethod(
                 nameof(EmbeddedMultiToolConfigOperationPrefix),
                 BindingFlags.Static | BindingFlags.NonPublic);
-            if (_tldLoaderHarmony is null || pathPostfix is null || operationPrefix is null)
+            var setConfigPathPrefix = GetType().GetMethod(
+                nameof(EmbeddedMultiToolSetConfigPathPrefix),
+                BindingFlags.Static | BindingFlags.NonPublic);
+            var loadFromConfigFilePrefix = GetType().GetMethod(
+                nameof(EmbeddedMultiToolLoadFromConfigFilePrefix),
+                BindingFlags.Static | BindingFlags.NonPublic);
+            if (_tldLoaderHarmony is null ||
+                pathPostfix is null ||
+                operationPrefix is null ||
+                setConfigPathPrefix is null ||
+                loadFromConfigFilePrefix is null)
                 return;
 
             var pathPatchCount = 0;
             var operationPatchCount = 0;
+            var dedicatedPatchCount = 0;
             var candidateCount = 0;
+            var configType = multiToolTypes.FirstOrDefault(type =>
+                string.Equals(type.FullName, "MultiTool.Modules.Config", StringComparison.Ordinal));
+
+            if (configType is not null)
+            {
+                foreach (var method in configType.GetMethods(
+                    BindingFlags.Public | BindingFlags.NonPublic |
+                    BindingFlags.Static | BindingFlags.Instance))
+                {
+                    var normalized = NormalizeLegacyFieldName(method.Name);
+                    if (normalized == "setconfigpath" &&
+                        method.ReturnType == typeof(void) &&
+                        method.GetParameters().Length == 1 &&
+                        method.GetParameters()[0].ParameterType == typeof(string).MakeByRefType())
+                    {
+                        ApplyEmbeddedHarmonyPatch(
+                            harmonyType,
+                            harmonyMethodType,
+                            method,
+                            setConfigPathPrefix,
+                            null);
+                        dedicatedPatchCount++;
+                        _logger?.LogInfo(
+                            "HorizonLoader: M-ultiTool Harmony SetConfigPath prefix installed for " +
+                            type.FullName + "." + method.Name + "(ref string path).");
+                    }
+                    else if (normalized == "loadfromconfigfile" &&
+                             method.GetParameters().Length == 0)
+                    {
+                        ApplyEmbeddedHarmonyPatch(
+                            harmonyType,
+                            harmonyMethodType,
+                            method,
+                            loadFromConfigFilePrefix,
+                            null);
+                        dedicatedPatchCount++;
+                        _logger?.LogInfo(
+                            "HorizonLoader: M-ultiTool Harmony loadFromConfigFile prefix installed for " +
+                            type.FullName + "." + method.Name + "().");
+                    }
+                }
+            }
+
             foreach (var type in multiToolTypes)
             {
                 MethodInfo[] methods;
@@ -3700,7 +3777,10 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
 
                     var isPathGetter = method.ReturnType == typeof(string) &&
                                        IsMultiToolConfigPathGetter(method);
-                    var isConfigOperation = IsMultiToolConfigOperationMethod(method);
+                    var normalizedMethodName = NormalizeLegacyFieldName(method.Name);
+        var isConfigOperation =
+            IsMultiToolConfigOperationMethod(method) &&
+            normalizedMethodName != "loadfromconfigfile";
                     if (!isPathGetter && !isConfigOperation)
                         continue;
 
@@ -3733,6 +3813,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
                 candidateCount.ToString(CultureInfo.InvariantCulture) +
                 "; pathGetters=" + pathPatchCount.ToString(CultureInfo.InvariantCulture) +
                 "; loadSaveChecks=" + operationPatchCount.ToString(CultureInfo.InvariantCulture) +
+                "; dedicatedConfigHooks=" + dedicatedPatchCount.ToString(CultureInfo.InvariantCulture) +
                 "; DLL=" + dllPath + ".");
         }
         catch (Exception ex)
@@ -3934,7 +4015,8 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
             var returnsDirectory =
                 normalized.IndexOf("folder", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 normalized.IndexOf("directory", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                normalized == "getsettings";
+                normalized == "getsettings" ||
+                normalized == "getconfigpath";
             var returnsFilePath =
                 !returnsDirectory &&
                 (normalized.IndexOf("file", StringComparison.OrdinalIgnoreCase) >= 0 ||
@@ -3949,6 +4031,206 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
                 "HorizonLoader: M-ultiTool config path postfix skipped for " +
                 __originalMethod.DeclaringType?.FullName + "." + __originalMethod.Name +
                 ": " + UnwrapLegacyException(ex).Message);
+        }
+    }
+
+    private static string GetMultiToolConfigDirectory()
+    {
+        return Path.Combine(
+            GetLegacyTldModsDirectory(),
+            "Config",
+            "Mod Settings",
+            "M-ultiTool");
+    }
+
+    private static void ForceMultiToolConfigPathField(
+        Assembly assembly,
+        object? instance,
+        string configDirectory)
+    {
+        try
+        {
+            var configType = assembly.GetType(
+                "MultiTool.Modules.Config",
+                throwOnError: false);
+
+            if (configType is null)
+                return;
+
+            var field = configType.GetField(
+                "configPath",
+                BindingFlags.Static | BindingFlags.Instance |
+                BindingFlags.Public | BindingFlags.NonPublic);
+
+            if (field is null || field.FieldType != typeof(string))
+                return;
+
+            var target = field.IsStatic
+                ? null
+                : (instance is not null && configType.IsInstanceOfType(instance) ? instance : null);
+
+            if (!field.IsStatic && target is null)
+                return;
+
+            field.SetValue(target, configDirectory);
+            _activeLegacyOverlay?._logger?.LogInfo(
+                "HorizonLoader: M-ultiTool configPath forced to directory: " +
+                configDirectory);
+        }
+        catch (Exception ex)
+        {
+            _activeLegacyOverlay?._logger?.LogDebug(
+                "HorizonLoader: M-ultiTool configPath field force skipped: " +
+                UnwrapLegacyException(ex).Message);
+        }
+    }
+
+    private static void EmbeddedMultiToolSetConfigPathPrefix(
+        object __instance,
+        ref string path)
+    {
+        try
+        {
+            var overlay = _activeLegacyOverlay;
+            if (overlay is null)
+                return;
+
+            var assembly = __instance?.GetType().Assembly;
+            var configDirectory = GetMultiToolConfigDirectory();
+            Directory.CreateDirectory(configDirectory);
+
+            path = configDirectory;
+            if (assembly is not null)
+                ForceMultiToolConfigPathField(assembly, __instance, configDirectory);
+
+            overlay.EnsureMultiToolConfigMirrors(
+                assembly?.Location,
+                null,
+                null);
+            overlay._logger?.LogInfo(
+                "HorizonLoader: M-ultiTool SetConfigPath normalized to directory: " +
+                configDirectory);
+        }
+        catch (Exception ex)
+        {
+            _activeLegacyOverlay?._logger?.LogDebug(
+                "HorizonLoader: M-ultiTool SetConfigPath prefix skipped: " +
+                UnwrapLegacyException(ex).Message);
+        }
+    }
+
+    private static void EmbeddedMultiToolLoadFromConfigFilePrefix(
+        object __instance)
+    {
+        try
+        {
+            var overlay = _activeLegacyOverlay;
+            if (overlay is null)
+                return;
+
+            var assembly = __instance?.GetType().Assembly;
+            var configDirectory = GetMultiToolConfigDirectory();
+            Directory.CreateDirectory(configDirectory);
+
+            if (assembly is not null)
+                ForceMultiToolConfigPathField(assembly, __instance, configDirectory);
+
+            overlay.EnsureMultiToolConfigMirrors(
+                assembly?.Location,
+                null,
+                null);
+            overlay._logger?.LogInfo(
+                "HorizonLoader: M-ultiTool loadFromConfigFile pre-hook forced config directory: " +
+                configDirectory);
+        }
+        catch (Exception ex)
+        {
+            _activeLegacyOverlay?._logger?.LogDebug(
+                "HorizonLoader: M-ultiTool loadFromConfigFile prefix skipped: " +
+                UnwrapLegacyException(ex).Message);
+        }
+    }
+
+    private static void EnsureMultiToolF1MenuState(Assembly assembly, object? modInstance = null)
+    {
+        try
+        {
+            var overlay = _activeLegacyOverlay;
+            if (overlay is null)
+                return;
+
+            var multiToolType = assembly.GetType(
+                "MultiTool.MultiTool",
+                throwOnError: false);
+            if (multiToolType is not null)
+            {
+                var mainMenuField = multiToolType.GetField(
+                    "isOnMainMenu",
+                    BindingFlags.Static | BindingFlags.Instance |
+                    BindingFlags.Public | BindingFlags.NonPublic);
+
+                if (mainMenuField is not null && mainMenuField.FieldType == typeof(bool))
+                {
+                    if (mainMenuField.IsStatic)
+                    {
+                        mainMenuField.SetValue(null, false);
+                    }
+                    else if (modInstance is not null && multiToolType.IsInstanceOfType(modInstance))
+                    {
+                        mainMenuField.SetValue(modInstance, false);
+                    }
+                }
+            }
+
+            var rendererTypes = GetLoadableTypesForLegacyAssembly(assembly)
+                .Where(type =>
+                    string.Equals(type.FullName, "MultiTool.Modules.GUIRenderer", StringComparison.Ordinal) ||
+                    string.Equals(type.Name, "GUIRenderer", StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+
+            var enabledCount = 0;
+            foreach (var rendererType in rendererTypes)
+            {
+                var field = rendererType.GetField(
+                    "enabled",
+                    BindingFlags.Static | BindingFlags.Instance |
+                    BindingFlags.Public | BindingFlags.NonPublic);
+
+                if (field is null || field.FieldType != typeof(bool))
+                    continue;
+
+                if (field.IsStatic)
+                {
+                    field.SetValue(null, true);
+                    enabledCount++;
+                    continue;
+                }
+
+                foreach (var candidate in UnityEngine.Object.FindObjectsOfType(rendererType))
+                {
+                    if (candidate is null)
+                        continue;
+
+                    field.SetValue(candidate, true);
+                    enabledCount++;
+                }
+
+                if (modInstance is not null && rendererType.IsInstanceOfType(modInstance))
+                {
+                    field.SetValue(modInstance, true);
+                    enabledCount++;
+                }
+            }
+
+            overlay._logger?.LogInfo(
+                "HorizonLoader: M-ultiTool F1 state forced: isOnMainMenu=false; GUIRenderer.enabled=true; rendererFields=" +
+                enabledCount.ToString(CultureInfo.InvariantCulture) + ".");
+        }
+        catch (Exception ex)
+        {
+            _activeLegacyOverlay?._logger?.LogDebug(
+                "HorizonLoader: M-ultiTool F1 state force skipped: " +
+                UnwrapLegacyException(ex).Message);
         }
     }
 
@@ -3967,12 +4249,9 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
                 return;
 
             overlay.EnsureMultiToolConfigMirrors(assembly.Location, null, null);
-            var configDirectory = Path.Combine(
-                GetLegacyTldModsDirectory(),
-                "Config",
-                "Mod Settings",
-                "M-ultiTool");
+            var configDirectory = GetMultiToolConfigDirectory();
             overlay.SeedMultiToolConfigurationPathMembers(assembly, configDirectory, __instance);
+            ForceMultiToolConfigPathField(assembly, __instance, configDirectory);
         }
         catch (Exception ex)
         {
@@ -5252,6 +5531,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
             {
                 EnsureMultiToolConfigMirrors(fullPath, null, null);
                 PatchEmbeddedMultiToolConfigurationMethods(assembly, fullPath);
+                EnsureMultiToolF1MenuState(assembly);
             }
 
             Type[] types;
@@ -5452,6 +5732,14 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
                         "HorizonLoader: invoking " + methodName + "() for TLDLoader.Mod " +
                         type.FullName + ".");
                     method.Invoke(instance, null);
+                    if (instance.GetType().Assembly.GetName().Name?.IndexOf("MultiTool", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        EnsureMultiToolF1MenuState(instance.GetType().Assembly, instance);
+                        SeedMultiToolConfigurationPathMembers(
+                            instance.GetType().Assembly,
+                            GetMultiToolConfigDirectory(),
+                            instance);
+                    }
                     _logger?.LogInfo(
                         "HorizonLoader: " + methodName + "() completed for TLDLoader.Mod " +
                         type.FullName + ".");
