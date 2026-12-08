@@ -365,7 +365,8 @@ if ($viewModel -notmatch 'CheckForLauncherUpdate' -or
     $main -notmatch 'UpdateLauncherNowCommand' -or
     $main -notmatch 'OpenLauncherUpdateFolderCommand' -or
     $main -notmatch 'CurrentLauncherVersionText' -or
-    $main -notmatch 'HasStagedLauncherUpdate') {
+    $main -notmatch 'LauncherUpdateStatus' -or
+    $main -match 'Text="\{Binding HasStagedLauncherUpdate\}"') {
   throw "The About card is missing user-triggered checking, staging status, or the open-update-folder action."
 }
 
