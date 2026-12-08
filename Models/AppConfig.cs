@@ -45,7 +45,6 @@ public sealed class AppConfig : INotifyPropertyChanged
     public const string AutoLaunchParametersMode = "Auto";
     public const string ManualLaunchParametersMode = "Manual";
     public const string DefaultCatalogUrl = "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/catalog.json";
-    public const string DefaultPresenceEndpointUrl = "https://horizon-online.moshakm.workers.dev";
     public const bool DefaultShowOnlineCounterInHeader = true;
     public const string GitHubUrl = "https://github.com/m11735394-beep/HorizonLoader";
 
@@ -77,7 +76,6 @@ public sealed class AppConfig : INotifyPropertyChanged
     private bool _horizonOnlineEnabled = true;
     private bool _showOnlineCounterInHeader = DefaultShowOnlineCounterInHeader;
     private string _horizonOnlineSmoothing = "Medium";
-    private string _onlinePresenceEndpoint = DefaultPresenceEndpointUrl;
     private string _clientSessionId = string.Empty;
     private string _launchParametersMode = AutoLaunchParametersMode;
     private string _manualLaunchArguments = string.Empty;
@@ -260,32 +258,13 @@ public sealed class AppConfig : INotifyPropertyChanged
         }
     }
 
-    public string OnlinePresenceEndpoint
-    {
-        get => _onlinePresenceEndpoint;
-        set => Set(ref _onlinePresenceEndpoint, NormalizePresenceEndpoint(value));
-    }
-
-    public string ClientSessionId
+public string ClientSessionId
     {
         get => _clientSessionId;
         set => Set(ref _clientSessionId, value?.Trim() ?? string.Empty);
     }
 
-    public static string NormalizePresenceEndpoint(string? value)
-    {
-        var endpoint = (value ?? string.Empty).Trim().TrimEnd('/');
-        if (Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) &&
-            (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp) &&
-            !string.IsNullOrWhiteSpace(uri.Host))
-        {
-            return endpoint;
-        }
-
-        return DefaultPresenceEndpointUrl;
-    }
-
-    public int RenderScalePercent
+public int RenderScalePercent
     {
         get => _renderScalePercent;
         set => Set(ref _renderScalePercent, Math.Clamp(value, 50, 100));

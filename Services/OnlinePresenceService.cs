@@ -6,13 +6,14 @@ using System.Runtime.Serialization.Json;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using HorizonLoader.Models;
 
 namespace HorizonLoader.Services;
 
 public sealed class OnlinePresenceService : IDisposable
 {
-    private readonly Func<string> _endpointProvider;
+    private const string DefaultEndpoint = "https://horizon-online.moshakm.workers.dev";
+    private const string ClientHeaderName = "X-Horizon-Client";
+    private const string ClientHeaderValue = "HorizonLoader-Client-2026";
     private readonly string _mode;
     private readonly HttpClient _http = new();
     private readonly CancellationTokenSource _shutdown = new();
@@ -27,9 +28,8 @@ public sealed class OnlinePresenceService : IDisposable
     private int _onlineCount;
     private int _inGameCount;
 
-    public OnlinePresenceService(Func<string> endpointProvider, string mode, string sessionId)
+    public OnlinePresenceService(string mode, string sessionId)
     {
-        _endpointProvider = endpointProvider ?? throw new ArgumentNullException(nameof(endpointProvider));
         if (!Guid.TryParse(sessionId, out var parsedSessionId))
             throw new ArgumentException("A valid persistent client session ID is required.", nameof(sessionId));
 
@@ -37,6 +37,8 @@ public sealed class OnlinePresenceService : IDisposable
         _mode = string.Equals(mode, "game", StringComparison.OrdinalIgnoreCase) ? "game" : "launcher";
         _http.Timeout = TimeSpan.FromSeconds(10);
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("HorizonLoader-Presence/1.0");
+        _http.DefaultRequestHeaders.TryAddWithoutValidation(ClientHeaderName, ClientHeaderValue);
+        lock (_sync) _isConfigured = true;
     }
 
     public bool IsConfigured
@@ -119,23 +121,9 @@ public sealed class OnlinePresenceService : IDisposable
         await _heartbeatGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var endpoint = AppConfig.NormalizePresenceEndpoint(_endpointProvider());
-            lock (_sync)
-            {
-                _isConfigured = !string.IsNullOrWhiteSpace(endpoint);
-                if (!_isConfigured)
-                    _lastHeartbeatSucceeded = false;
-            }
-
-            if (string.IsNullOrWhiteSpace(endpoint))
-            {
-                RaiseStatusChanged();
-                return;
-            }
-
+            var url = NormalizeEndpoint(DefaultEndpoint);
             try
             {
-                var url = NormalizeEndpoint(endpoint);
                 var request = new PresenceHeartbeatRequest
                 {
                     SessionId = _sessionId,
@@ -226,9 +214,7 @@ public sealed class OnlinePresenceService : IDisposable
             return;
 
         _shutdown.Cancel();
-        var endpoint = AppConfig.NormalizePresenceEndpoint(_endpointProvider());
-        if (string.IsNullOrWhiteSpace(endpoint))
-            return;
+        var endpoint = DefaultEndpoint;
 
         var ownsHeartbeatGate = false;
         try
@@ -242,6 +228,7 @@ public sealed class OnlinePresenceService : IDisposable
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
             using var leaveClient = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
             leaveClient.DefaultRequestHeaders.UserAgent.ParseAdd("HorizonLoader-Presence/1.0");
+            leaveClient.DefaultRequestHeaders.TryAddWithoutValidation(ClientHeaderName, ClientHeaderValue);
             var leave = new PresenceLeaveRequest
             {
                 SessionId = _sessionId,

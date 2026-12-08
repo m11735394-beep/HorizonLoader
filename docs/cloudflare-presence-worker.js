@@ -3,8 +3,8 @@
 // 1) Create a free Workers KV namespace named HORIZON_PRESENCE.
 // 2) Bind it to this Worker as the variable HORIZON_PRESENCE in the Workers dashboard.
 // 3) Deploy this file as a Cloudflare Worker.
-// 4) Copy the Worker URL into HorizonLoader -> Settings -> Horizon presence endpoint.
-// 5) Leave the field blank at any time to disable network presence and use local/offline mode.
+// 4) The HorizonLoader client uses its built-in endpoint and sends the required client header automatically.
+// 5) Requests without the required X-Horizon-Client header are rejected with HTTP 403.
 //
 // The worker stores only anonymous GUID session IDs and the last-seen timestamp.
 // It keeps one KV JSON document and returns active sessions from the last 120 seconds.
@@ -13,11 +13,13 @@
 // approximate live-presence count rather than an authoritative player list.
 
 const SESSION_TTL_MS = 120000;
+const REQUIRED_CLIENT_HEADER = "HorizonLoader-Client-2026";
+const CLIENT_HEADER_NAME = "X-Horizon-Client";
 
 function corsHeaders() {
   return {
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "content-type",
+    "Access-Control-Allow-Headers": "content-type, x-horizon-client",
     "Access-Control-Allow-Methods": "POST, OPTIONS, GET"
   };
 }
@@ -30,6 +32,10 @@ function json(data, status = 200) {
       ...corsHeaders()
     }
   });
+}
+
+function hasRequiredClientHeader(request) {
+  return request.headers.get(CLIENT_HEADER_NAME) === REQUIRED_CLIENT_HEADER;
 }
 
 function isValidSessionId(value) {
@@ -217,6 +223,9 @@ async function handleHeartbeat(request, env) {
 
 export default {
   async fetch(request, env) {
+    if (!hasRequiredClientHeader(request))
+      return json({ ok: false, error: "forbidden" }, 403);
+
     if (request.method === "OPTIONS")
       return new Response(null, { status: 204, headers: corsHeaders() });
 

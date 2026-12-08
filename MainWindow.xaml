@@ -1159,11 +1159,7 @@
         <StackPanel>
          <TextBlock Text="5. Додатково / Для розробників" Foreground="White" FontSize="16" FontWeight="Bold"/>
          <TextBlock Text="Технічні параметри зібрані внизу. Звичайному гравцю змінювати їх не потрібно." Foreground="#94A3B8" FontSize="11.5" Margin="0,5,0,12" TextWrapping="Wrap"/>
-         <TextBlock Text="Presence Endpoint URL" Foreground="#AEB7C7" FontSize="10" Margin="0,12,0,0"/>
-         <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch" Text="{Binding Config.OnlinePresenceEndpoint,Mode=TwoWay,UpdateSourceTrigger=LostFocus}"/>
-         <TextBlock Text="Адреса сервісу онлайн-статусу. Звичайному гравцю змінювати її не потрібно." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
-         <StackPanel Orientation="Horizontal" Margin="0,9,0,0"><Button Content="{Binding CheckPresenceConnectionText}" Style="{StaticResource AccentButton}" Padding="12,8" Command="{Binding CheckPresenceConnectionCommand}"/><TextBlock Text="{Binding PresenceConnectionTestStatus}" Foreground="#AEB7C7" FontSize="10" VerticalAlignment="Center" Margin="10,0,0,0" MaxWidth="420" TextWrapping="Wrap"/></StackPanel>
-         <TextBlock Text="GitHub Token" Foreground="#AEB7C7" FontSize="10"/>
+<TextBlock Text="GitHub Token" Foreground="#AEB7C7" FontSize="10"/>
          <Grid Margin="0,4,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
           <PasswordBox x:Name="GitHubTokenPasswordBox" Grid.Column="0" Style="{StaticResource DarkPasswordBoxStyle}" Foreground="#F3F4F6" Height="38" PasswordChanged="GitHubTokenPasswordChanged"/>
           <TextBox x:Name="GitHubTokenVisibleTextBox" Grid.Column="0" Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch" TextChanged="GitHubTokenVisibleTextChanged" Visibility="Collapsed"/>

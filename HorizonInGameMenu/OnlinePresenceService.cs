@@ -12,6 +12,8 @@ namespace HorizonInGameMenu;
 internal sealed class OnlinePresenceService : IDisposable
 {
     private const string DefaultEndpoint = "https://horizon-online.moshakm.workers.dev";
+    private const string ClientHeaderName = "X-Horizon-Client";
+    private const string ClientHeaderValue = "HorizonLoader-Client-2026";
 
     private readonly string _mode;
     private readonly HttpClient _http = new();
@@ -33,6 +35,7 @@ internal sealed class OnlinePresenceService : IDisposable
         _mode = string.Equals(mode, "game", StringComparison.OrdinalIgnoreCase) ? "game" : "launcher";
         _http.Timeout = TimeSpan.FromSeconds(10);
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("HorizonLoader-InGamePresence/1.0");
+        _http.DefaultRequestHeaders.TryAddWithoutValidation(ClientHeaderName, ClientHeaderValue);
     }
 
     public bool IsConfigured
@@ -85,20 +88,14 @@ internal sealed class OnlinePresenceService : IDisposable
         await _heartbeatGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var endpoint = ReadEndpointFromConfig();
             lock (_sync)
             {
-                _isConfigured = !string.IsNullOrWhiteSpace(endpoint);
-                if (!_isConfigured)
-                    _lastHeartbeatSucceeded = false;
+                _isConfigured = true;
             }
-
-            if (string.IsNullOrWhiteSpace(endpoint))
-                return;
 
             try
             {
-                var url = NormalizeEndpoint(endpoint);
+                var url = NormalizeEndpoint(DefaultEndpoint);
                 var request = new PresenceHeartbeatRequest
                 {
                     SessionId = _sessionId,
@@ -140,14 +137,6 @@ internal sealed class OnlinePresenceService : IDisposable
         }
     }
 
-    private static string ReadEndpointFromConfig()
-    {
-        var endpoint = ReadPresenceSettingsFromConfig()?.Endpoint;
-        return string.IsNullOrWhiteSpace(endpoint)
-            ? DefaultEndpoint
-            : NormalizeBaseEndpoint(endpoint);
-    }
-
     private static string ReadClientSessionIdFromConfig()
     {
         var configuredId = ReadPresenceSettingsFromConfig()?.ClientSessionId;
@@ -156,7 +145,7 @@ internal sealed class OnlinePresenceService : IDisposable
             : Guid.NewGuid().ToString("N");
     }
 
-    private static PresenceSettings? ReadPresenceSettingsFromConfig()
+    private static ClientSessionSettings? ReadPresenceSettingsFromConfig()
     {
         try
         {
@@ -171,7 +160,7 @@ internal sealed class OnlinePresenceService : IDisposable
             var json = File.ReadAllText(path);
             using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
             var serializer = new DataContractJsonSerializer(typeof(PresenceSettings));
-            return serializer.ReadObject(stream) as PresenceSettings;
+            return serializer.ReadObject(stream) as ClientSessionSettings;
         }
         catch
         {
@@ -228,9 +217,7 @@ internal sealed class OnlinePresenceService : IDisposable
             return;
 
         _shutdown.Cancel();
-        var endpoint = ReadEndpointFromConfig();
-        if (string.IsNullOrWhiteSpace(endpoint))
-            return;
+        var endpoint = DefaultEndpoint;
 
         var ownsHeartbeatGate = false;
         try
@@ -242,6 +229,7 @@ internal sealed class OnlinePresenceService : IDisposable
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
             using var leaveClient = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
             leaveClient.DefaultRequestHeaders.UserAgent.ParseAdd("HorizonLoader-InGamePresence/1.0");
+            leaveClient.DefaultRequestHeaders.TryAddWithoutValidation(ClientHeaderName, ClientHeaderValue);
             var leave = new PresenceLeaveRequest
             {
                 SessionId = _sessionId,
@@ -299,11 +287,8 @@ internal sealed class OnlinePresenceService : IDisposable
     }
 
     [DataContract]
-    private sealed class PresenceSettings
+    private sealed class ClientSessionSettings
     {
-        [DataMember(Name = "OnlinePresenceEndpoint")]
-        public string? Endpoint { get; set; }
-
         [DataMember(Name = "ClientSessionId")]
         public string? ClientSessionId { get; set; }
     }
