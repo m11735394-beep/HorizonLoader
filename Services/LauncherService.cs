@@ -10,6 +10,8 @@ namespace HorizonLoader.Services;
 
 public static class LauncherService
 {
+    private const int SteamProcessDetectionSeconds = 600;
+
     public const string BepInExDoorstopTargetAssembly =
         @"BepInEx\core\BepInEx.Preloader.dll";
 
@@ -58,7 +60,7 @@ public static class LauncherService
         {
             try
             {
-                for (var attempt = 0; attempt < 120; attempt++)
+                for (var attempt = 0; attempt < SteamProcessDetectionSeconds; attempt++)
                 {
                     await Task.Delay(1000).ConfigureAwait(false);
                     foreach (var process in Process.GetProcessesByName("TheLongDrive"))
