@@ -2623,7 +2623,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         IsDownloadProgressIndeterminate = false;
     }
 
-    public async Task<BitmapSource?> GetImageAsync(string url, int decodePixelWidth = 640, CancellationToken? cancellationToken = null) =>
+    public async Task<BitmapSource?> GetImageAsync(string url, int decodePixelWidth = 360, CancellationToken? cancellationToken = null) =>
         await _imageCache.GetImageAsync(url, decodePixelWidth, cancellationToken ?? _shutdown.Token);
 
     public async Task RefreshSteamPlayersInBackgroundAsync()
