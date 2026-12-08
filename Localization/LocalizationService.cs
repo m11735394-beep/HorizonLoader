@@ -29,6 +29,50 @@ public static class LocalizationService
         };
 
     // Order: uk, en, es, pt, de, fr, pl, tr, zh, ja.
+    // Static XAML literals that are intentionally not bindings. They are
+    // translated by ApplyToVisualTree so language changes are immediate without
+    // rebuilding the visual tree.
+    private static readonly IReadOnlyDictionary<string, string[]> LiteralTranslations =
+        new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["HORIZON LOADER"] = new[] { "HORIZON LOADER", "HORIZON LOADER", "HORIZON LOADER", "HORIZON LOADER", "HORIZON LOADER", "HORIZON LOADER", "HORIZON LOADER", "HORIZON LOADER", "HORIZON LOADER", "HORIZON LOADER" },
+            ["ПЛИТКОВИЙ ДАШБОРД"] = new[] { "ПЛИТКОВИЙ ДАШБОРД", "TILE DASHBOARD", "PANEL DE TARJETAS", "PAINEL DE BLOCOS", "KACHEL-DASHBOARD", "TABLEAU EN TUILES", "PANEL KAFELKOWY", "KART PANOSU", "磁贴仪表板", "タイルダッシュボード" },
+            ["+ Створити плитку"] = new[] { "+ Створити плитку", "+ Create tile", "+ Crear tarjeta", "+ Criar bloco", "+ Kachel erstellen", "+ Créer une tuile", "+ Utwórz kafel", "+ Kart oluştur", "+ 创建磁贴", "+ タイルを作成" },
+            ["Пошук модів за назвою, автором, описом…"] = new[] { "Пошук модів за назвою, автором, описом…", "Search mods by name, author or description…", "Buscar mods por nombre, autor o descripción…", "Pesquisar mods por nome, autor ou descrição…", "Mods nach Name, Autor oder Beschreibung suchen…", "Rechercher des mods par nom, auteur ou description…", "Szukaj modów po nazwie, autorze lub opisie…", "Ad, yazar veya açıklamaya göre mod ara…", "按名称、作者或描述搜索模组…", "名前・作者・説明でMODを検索…" },
+            ["Посилання на GitHub-реліз, репозиторій або .dll/.zip"] = new[] { "Посилання на GitHub-реліз, репозиторій або .dll/.zip", "GitHub release, repository, or direct .dll/.zip URL", "URL de lanzamiento, repositorio o .dll/.zip de GitHub", "URL de release, repositório ou .dll/.zip do GitHub", "GitHub-Release, Repository oder direkte .dll/.zip-URL", "URL de release GitHub, dépôt ou .dll/.zip direct", "Wydanie GitHub, repozytorium lub bezpośredni URL .dll/.zip", "GitHub sürümü, depo veya doğrudan .dll/.zip URL'si", "GitHub 发布页、仓库或直接 .dll/.zip URL", "GitHubリリース、リポジトリ、直接.dll/.zip URL" },
+            ["Reload the bundled and online mod catalog"] = new[] { "Перезавантажити локальний та онлайн-каталог", "Reload the bundled and online mod catalog", "Recargar el catálogo local y online", "Recarregar o catálogo local e online", "Gebündelten und Online-Katalog neu laden", "Recharger le catalogue local et en ligne", "Przeładuj katalog lokalny i online", "Yerleşik ve çevrimiçi katalogu yenile", "重新加载本地和在线模组目录", "内蔵・オンラインカタログを再読み込み" },
+            ["Пошук серед встановлених…"] = new[] { "Пошук серед встановлених…", "Search installed mods…", "Buscar entre los instalados…", "Pesquisar entre os instalados…", "Installierte Mods durchsuchen…", "Rechercher parmi les mods installés…", "Szukaj w zainstalowanych…", "Yüklü modlarda ara…", "搜索已安装模组…", "インストール済みMODを検索…" },
+            ["Пошук за назвою, автором, описом або DLL"] = new[] { "Пошук за назвою, автором, описом або DLL", "Search by name, author, description or DLL", "Buscar por nombre, autor, descripción o DLL", "Pesquisar por nome, autor, descrição ou DLL", "Nach Name, Autor, Beschreibung oder DLL suchen", "Rechercher par nom, auteur, description ou DLL", "Szukaj po nazwie, autorze, opisie lub DLL", "Ad, yazar, açıklama veya DLL ile ara", "按名称、作者、描述或 DLL 搜索", "名前・作者・説明・DLLで検索" },
+            ["Перевірити та полагодити моди"] = new[] { "Перевірити та полагодити моди", "Verify and repair mods", "Verificar y reparar mods", "Verificar e reparar mods", "Mods prüfen und reparieren", "Vérifier et réparer les mods", "Sprawdź i napraw mody", "Modları doğrula ve onar", "验证并修复模组", "MODを検証・修復" },
+            ["Відкрити сторінку"] = new[] { "Відкрити сторінку", "Open page", "Abrir página", "Abrir página", "Seite öffnen", "Ouvrir la page", "Otwórz stronę", "Sayfayı aç", "打开页面", "ページを開く" },
+            ["Закрити"] = new[] { "Закрити", "Close", "Cerrar", "Fechar", "Schließen", "Fermer", "Zamknij", "Kapat", "关闭", "閉じる" },
+            ["Встановити"] = new[] { "Встановити", "Install", "Instalar", "Instalar", "Installieren", "Installer", "Zainstaluj", "Yükle", "安装", "インストール" },
+            ["Видалити"] = new[] { "Видалити", "Delete", "Eliminar", "Excluir", "Löschen", "Supprimer", "Usuń", "Sil", "删除", "削除" },
+            ["Активний"] = new[] { "Активний", "Active", "Activo", "Ativo", "Aktiv", "Actif", "Aktywny", "Etkin", "已启用", "有効" },
+            ["Вимкнений"] = new[] { "Вимкнений", "Disabled", "Desactivado", "Desativado", "Deaktiviert", "Désactivé", "Wyłączony", "Devre dışı", "已禁用", "無効" },
+            ["Скинути лічильник"] = new[] { "Скинути лічильник", "Reset counter", "Restablecer contador", "Redefinir contador", "Zähler zurücksetzen", "Réinitialiser le compteur", "Zresetuj licznik", "Sayacı sıfırla", "重置计数器", "カウンターをリセット" },
+            ["ОЧИСТИТИ КЕШ"] = new[] { "ОЧИСТИТИ КЕШ", "CLEAR CACHE", "LIMPIAR CACHÉ", "LIMPAR CACHE", "CACHE LEEREN", "VIDER LE CACHE", "WYCZYŚĆ PAMIĘĆ", "ÖNBELLEĞİ TEMİZLE", "清除缓存", "キャッシュを消去" },
+            ["1. Гра та версія рушія"] = new[] { "1. Гра та версія рушія", "1. Game & engine version", "1. Juego y versión del motor", "1. Jogo e versão do motor", "1. Spiel & Engine-Version", "1. Jeu et version du moteur", "1. Gra i wersja silnika", "1. Oyun ve motor sürümü", "1. 游戏与引擎版本", "1. ゲームとエンジンバージョン" },
+            ["2. Авто-лікар модів (Auto-Repair)"] = new[] { "2. Авто-лікар модів (Auto-Repair)", "2. Mod auto-repair", "2. Reparación automática de mods", "2. Reparo automático de mods", "2. Mod-Autoreparatur", "2. Réparation automatique des mods", "2. Automatyczna naprawa modów", "2. Mod otomatik onarımı", "2. 模组自动修复", "2. MOD自動修復" },
+            ["3. Інтерфейс та онлайн"] = new[] { "3. Інтерфейс та онлайн", "3. Interface & online", "3. Interfaz y online", "3. Interface e online", "3. Oberfläche & Online", "3. Interface et online", "3. Interfejs i online", "3. Arayüz ve çevrimiçi", "3. 界面与在线", "3. インターフェースとオンライン" },
+            ["4. Партнерська програма (Контент-креатор)"] = new[] { "4. Партнерська програма (Контент-креатор)", "4. Partner program (Content creator)", "4. Programa de socios (Creador de contenido)", "4. Programa de parceiros (Criador de conteúdo)", "4. Partnerprogramm (Content Creator)", "4. Programme partenaire (Créateur de contenu)", "4. Program partnerski (Twórca treści)", "4. İş ortağı programı (İçerik üreticisi)", "4. 合作伙伴计划（内容创作者）", "4. パートナープログラム（コンテンツクリエイター）" },
+            ["5. Додатково / Для розробників"] = new[] { "5. Додатково / Для розробників", "5. Advanced / Developer", "5. Avanzado / Desarrolladores", "5. Avançado / Desenvolvedores", "5. Erweitert / Entwickler", "5. Avancé / Développeurs", "5. Zaawansowane / Deweloperzy", "5. Gelişmiş / Geliştiriciler", "5. 高级 / 开发者", "5. 詳細設定 / 開発者" },
+            ["Відкрити папку бекапів"] = new[] { "Відкрити папку бекапів", "Open backup folder", "Abrir carpeta de copias", "Abrir pasta de backups", "Sicherungsordner öffnen", "Ouvrir le dossier des sauvegardes", "Otwórz folder kopii zapasowych", "Yedek klasörünü aç", "打开备份文件夹", "バックアップフォルダーを開く" },
+            ["Активувати"] = new[] { "Активувати", "Activate", "Activar", "Ativar", "Aktivieren", "Activer", "Aktywuj", "Etkinleştir", "激活", "有効化" },
+            ["Показати"] = new[] { "Показати", "Show", "Mostrar", "Mostrar", "Anzeigen", "Afficher", "Pokaż", "Göster", "显示", "表示" },
+            ["Очистити"] = new[] { "Очистити", "Clear", "Limpiar", "Limpar", "Löschen", "Effacer", "Wyczyść", "Temizle", "清除", "クリア" },
+            ["Оптимізація / FPS"] = new[] { "Оптимізація / FPS", "Optimization / FPS", "Optimización / FPS", "Otimização / FPS", "Optimierung / FPS", "Optimisation / FPS", "Optymalizacja / FPS", "Optimizasyon / FPS", "优化 / FPS", "最適化 / FPS" },
+            ["Фікси багів 2023"] = new[] { "Фікси багів 2023", "2023 bug fixes", "Correcciones de errores 2023", "Correções de bugs de 2023", "2023-Bugfixes", "Correctifs 2023", "Poprawki błędów 2023", "2023 hata düzeltmeleri", "2023 错误修复", "2023 バグ修正" },
+            ["HorizonOnline"] = new[] { "HorizonOnline", "HorizonOnline", "HorizonOnline", "HorizonOnline", "HorizonOnline", "HorizonOnline", "HorizonOnline", "HorizonOnline", "HorizonOnline", "HorizonOnline" },
+            ["Нотатки"] = new[] { "Нотатки", "Notes", "Notas", "Notas", "Notizen", "Notes", "Notatki", "Notlar", "备注", "メモ" },
+            ["Мої моди"] = new[] { "Мої моди", "My mods", "Mis mods", "Meus mods", "Meine Mods", "Mes mods", "Moje mody", "Modlarım", "我的模组", "マイMOD" },
+            ["Каталог"] = new[] { "Каталог", "Catalog", "Catálogo", "Catálogo", "Katalog", "Catalogue", "Katalog", "Katalog", "目录", "カタログ" },
+            ["НАЛАШТУВАННЯ"] = new[] { "НАЛАШТУВАННЯ", "SETTINGS", "AJUSTES", "CONFIGURAÇÕES", "EINSTELLUNGEN", "PARAMÈTRES", "USTAWIENIA", "AYARLAR", "设置", "設定" },
+            ["Готовий до наступного заїзду?"] = new[] { "Готовий до наступного заїзду?", "Ready for the next drive?", "¿Listo para el próximo viaje?", "Pronto para a próxima viagem?", "Bereit für die nächste Fahrt?", "Prêt pour le prochain trajet ?", "Gotowy na kolejną jazdę?", "Sonraki sürüşe hazır mısın?", "准备好下一次旅程了吗？", "次のドライブの準備はできましたか？" },
+            ["Запустити гру"] = new[] { "Запустити гру", "Launch game", "Iniciar juego", "Iniciar jogo", "Spiel starten", "Lancer le jeu", "Uruchom grę", "Oyunu başlat", "启动游戏", "ゲームを起動" },
+            ["Відкрити папку модів"] = new[] { "Відкрити папку модів", "Open mods folder", "Abrir carpeta de mods", "Abrir pasta de mods", "Mod-Ordner öffnen", "Ouvrir le dossier des mods", "Otwórz folder modów", "Mod klasörünü aç", "打开模组文件夹", "Modフォルダーを開く" }
+        };
+
     private static readonly IReadOnlyDictionary<string, string[]> Strings =
         new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
         {
@@ -205,7 +249,18 @@ public static class LocalizationService
 
     private static string TranslateLiteral(string value, string language)
     {
+        if (LiteralTranslations.TryGetValue(value, out var literalValues))
+            return literalValues[Array.IndexOf(SupportedLanguages.ToArray(), language)];
+
         foreach (var entry in Strings)
+        {
+            var values = entry.Value;
+            if (string.Equals(values[0], value, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(values[1], value, StringComparison.OrdinalIgnoreCase))
+                return values[Array.IndexOf(SupportedLanguages.ToArray(), language)];
+        }
+
+        foreach (var entry in LiteralTranslations)
         {
             var values = entry.Value;
             if (string.Equals(values[0], value, StringComparison.OrdinalIgnoreCase) ||
