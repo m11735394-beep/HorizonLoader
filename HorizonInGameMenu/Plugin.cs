@@ -9140,9 +9140,6 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.EndArea();
     }
 
-        GUILayout.EndArea();
-    }
-
     private void DrawPerformance(float width, float height)
     {
         GUILayout.BeginArea(new Rect(0f, 0f, width, height));
@@ -9255,7 +9252,128 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         }
 
         GUILayout.Space(10f);
-        GUILayout.Label("NATIVE RENDER SCALE / RESOLUTION SCALING", _mutedStyle);    private void DrawRenderScaleSlider()
+        GUILayout.Label("NATIVE RENDER SCALE / RESOLUTION SCALING", _mutedStyle);
+        GUILayout.Label(
+            "Нативний Unity-скейл 3D-сцени. OnGUI/IMGUI оверлей залишається у рідній роздільній здатності.",
+            _mutedStyle);
+
+        _renderScaler ??= HorizonRenderScaler.Ensure();
+
+        GUILayout.Space(5f);
+        GUILayout.BeginHorizontal();
+        var renderPercent = _cachedRenderScalePercent;
+        if (GUILayout.Button("100%", renderPercent == 100 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
+            SetRenderScalePercent(100);
+        if (GUILayout.Button("85%", renderPercent == 85 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
+            SetRenderScalePercent(85);
+        if (GUILayout.Button("77%", renderPercent == 77 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
+            SetRenderScalePercent(77);
+        if (GUILayout.Button("67%", renderPercent == 67 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
+            SetRenderScalePercent(67);
+        if (GUILayout.Button("59%", renderPercent == 59 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
+            SetRenderScalePercent(59);
+        GUILayout.EndHorizontal();
+
+        GUILayout.Space(6f);
+        GUILayout.Label(_cachedRenderScaleText, _bodyStyle);
+
+        GUILayout.Space(4f);
+        DrawRenderScaleSlider();
+        var displayedScale = _renderScaleSliderDragging ? _renderScaleSliderValue : _cachedRenderScalePercent;
+        GUILayout.BeginHorizontal();
+        GUILayout.Label("50%", _mutedStyle, GUILayout.Width(45f));
+        GUILayout.FlexibleSpace();
+        GUILayout.Label(displayedScale + "%", _bodyStyle, GUILayout.Width(55f));
+        GUILayout.FlexibleSpace();
+        GUILayout.Label("100%", _mutedStyle, GUILayout.Width(55f));
+        GUILayout.EndHorizontal();
+
+        GUILayout.Space(4f);
+        GUILayout.Label(
+            _cachedRenderScalePercent < 100
+                ? "Працює без сторонніх DXGI/ReShade DLL; масштаб застосовується після відпускання слайдера."
+                : "100% — повністю нативний рендер без додаткового RenderTexture.",
+            _mutedStyle);
+
+        GUILayout.Space(6f);
+        GUILayout.Label(
+            "Невикористані асети очищуються лише під час паузи. Далекі колізії не вимикаються, щоб зберегти фізику та сумісність модів.",
+            _mutedStyle);
+        GUILayout.Space(10f);
+        GUILayout.Label("ПАМ'ЯТЬ", _mutedStyle);
+        if (GUILayout.Button("Очистити невикористані ресурси та пам'ять", _buttonStyle, GUILayout.Height(34f)))
+            ApplyImmediateOptimizationSettings(cleanupMemory: true);
+
+        if (immediateChanged)
+            ApplyImmediateOptimizationSettings();
+
+        GUILayout.EndArea();
+    }
+
+
+    private void ApplyImmediateOptimizationSettings(bool cleanupMemory = false)
+    {
+        try
+        {
+            var optimizer = _optimizer;
+            if (optimizer is null)
+                return;
+
+            var camera = Camera.main;
+            if (camera is not null && !ReferenceEquals(_optimizedCamera, camera))
+            {
+                _optimizedCamera = camera;
+                _optimizedCameraOriginalFarClip = Mathf.Max(1f, camera.farClipPlane);
+            }
+
+            if (!_optimizedOriginalTextureLimitCaptured)
+            {
+                _optimizedOriginalTextureLimit = QualitySettings.masterTextureLimit;
+                _optimizedOriginalTextureLimitCaptured = true;
+            }
+
+            var enabled = optimizer.Enabled;
+            var profile = optimizer.Profile ?? "Standard";
+            if (!enabled || string.Equals(profile, "Standard", StringComparison.OrdinalIgnoreCase))
+            {
+                if (_optimizedCamera != null)
+                    _optimizedCamera.farClipPlane = _optimizedCameraOriginalFarClip;
+                QualitySettings.masterTextureLimit = _optimizedOriginalTextureLimit;
+            }
+            else
+            {
+                var maximum = string.Equals(profile, "MaxFps", StringComparison.OrdinalIgnoreCase);
+                QualitySettings.masterTextureLimit = maximum ? 2 : 1;
+                QualitySettings.shadows = maximum
+                    ? ShadowQuality.Disable
+                    : ShadowQuality.HardOnly;
+
+                if (_optimizedCamera != null)
+                {
+                    var targetFarClip = maximum ? 700f : 1100f;
+                    _optimizedCamera.farClipPlane = Mathf.Min(
+                        _optimizedCameraOriginalFarClip,
+                        targetFarClip);
+                }
+            }
+
+            if (cleanupMemory)
+            {
+                _ = Resources.UnloadUnusedAssets();
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogDebug(
+                "HorizonLoader: immediate optimization apply skipped: " +
+                ex.Message);
+        }
+    }
+
+    private void DrawRenderScaleSlider()
     {
         var rect = GUILayoutUtility.GetRect(
             0f,
