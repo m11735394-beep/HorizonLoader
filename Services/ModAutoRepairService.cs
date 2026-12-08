@@ -155,7 +155,7 @@ public sealed class ModAutoRepairService
 
     private static string ExtractPluginName(string line)
     {
-        var m=Regex.Match(line??string.Empty,@"^[[^]:]+:s*(?<name>[^]]+)]",RegexOptions.CultureInvariant);
+        var m=Regex.Match(line??string.Empty,@"^\[[^\]:]+:\s*(?<name>[^\]]+)\]",RegexOptions.CultureInvariant);
         return m.Success?m.Groups["name"].Value.Trim():string.Empty;
     }
 
