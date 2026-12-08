@@ -171,6 +171,8 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
     private float _optimizedCameraOriginalFarClip = 1000f;
     private int _optimizedOriginalTextureLimit;
     private bool _optimizedOriginalTextureLimitCaptured;
+    private ShadowQuality _optimizedOriginalShadowQuality = ShadowQuality.All;
+    private bool _optimizedOriginalShadowQualityCaptured;
     private bool _renderScaleSliderDragging;
     private int _renderScaleSliderValue = 100;
     private int _cachedRenderScalePercent = 100;
@@ -9335,6 +9337,12 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                 _optimizedOriginalTextureLimitCaptured = true;
             }
 
+            if (!_optimizedOriginalShadowQualityCaptured)
+            {
+                _optimizedOriginalShadowQuality = QualitySettings.shadows;
+                _optimizedOriginalShadowQualityCaptured = true;
+            }
+
             var enabled = optimizer.Enabled;
             var profile = optimizer.Profile ?? "Standard";
             if (!enabled || string.Equals(profile, "Standard", StringComparison.OrdinalIgnoreCase))
@@ -9342,6 +9350,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                 if (_optimizedCamera != null)
                     _optimizedCamera.farClipPlane = _optimizedCameraOriginalFarClip;
                 QualitySettings.masterTextureLimit = _optimizedOriginalTextureLimit;
+                QualitySettings.shadows = _optimizedOriginalShadowQuality;
             }
             else
             {
