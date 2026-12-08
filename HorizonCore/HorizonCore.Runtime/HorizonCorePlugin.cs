@@ -2207,17 +2207,17 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         if (_legacyModUiActions.Length == 0)
             return;
 
+        var callbackFailed = false;
         foreach (var action in _legacyModUiActions)
         {
             try
             {
                 _legacyExplicitCallbackDepth++;
                 action();
-                _legacyModUiFailureStreak = 0;
-                _legacyModUiFailureLogged = false;
             }
             catch (Exception ex)
             {
+                callbackFailed = true;
                 _legacyModUiFailureStreak++;
                 if (!_legacyModUiFailureLogged)
                 {
@@ -2235,6 +2235,14 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             {
                 _legacyExplicitCallbackDepth = Math.Max(0, _legacyExplicitCallbackDepth - 1);
             }
+        }
+
+        // A single successful delegate must not mask another delegate that
+        // repeatedly fails later in the same IMGUI pass.
+        if (!callbackFailed)
+        {
+            _legacyModUiFailureStreak = 0;
+            _legacyModUiFailureLogged = false;
         }
     }
 
