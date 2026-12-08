@@ -65,6 +65,8 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     private bool _legacyMenuHarmonyInstalled;
     private bool _legacyMenuInitialized;
     private bool _legacyLoaderInitializerInvoked;
+    private Type? _legacyPlayerControllerType;
+    private bool _legacyPlayerControllerTypeResolved;
     private float _nextLegacyMenuBootstrapRetryAt;
     private int _legacyPauseUiFrame = -1;
 
@@ -458,6 +460,176 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         }
     }
 
+    private bool HasLegacyPlayerController()
+    {
+        if (!_legacyPlayerControllerTypeResolved)
+        {
+            _legacyPlayerControllerTypeResolved = true;
+            try
+            {
+                var gameAssembly = AppDomain.CurrentDomain.GetAssemblies()
+                    .FirstOrDefault(assembly =>
+                        string.Equals(
+                            assembly.GetName().Name,
+                            "Assembly-CSharp",
+                            StringComparison.OrdinalIgnoreCase));
+
+                if (gameAssembly is not null)
+                {
+                    _legacyPlayerControllerType = gameAssembly.GetType("fpscontroller", false) ??
+                        gameAssembly.GetTypes().FirstOrDefault(type =>
+                            string.Equals(
+                                type.Name,
+                                "fpscontroller",
+                                StringComparison.OrdinalIgnoreCase));
+                }
+            }
+            catch (ReflectionTypeLoadException ex)
+            {
+                _legacyPlayerControllerType = ex.Types
+                    .Where(type => type is not null)
+                    .FirstOrDefault(type =>
+                        string.Equals(
+                            type!.Name,
+                            "fpscontroller",
+                            StringComparison.OrdinalIgnoreCase));
+            }
+            catch (Exception ex)
+            {
+                Logger.LogDebug("HorizonCore: player-controller type lookup failed: " + Unwrap(ex).Message);
+            }
+        }
+
+        if (_legacyPlayerControllerType is null)
+            return false;
+
+        try
+        {
+            var controller = UnityEngine.Object.FindObjectOfType(_legacyPlayerControllerType);
+            return controller is UnityEngine.Object unityController && unityController != null;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogDebug("HorizonCore: player-controller probe failed: " + Unwrap(ex).Message);
+            return false;
+        }
+    }
+
+    private bool IsLegacyWorldActive(Scene activeScene)
+    {
+        if (!activeScene.IsValid() || !activeScene.isLoaded)
+            return false;
+
+        // The Long Drive can leave the menu scene loaded while "Continue"
+        // creates the actual player. The controller is the reliable signal.
+        if (HasLegacyPlayerController())
+            return true;
+
+        var sceneName = activeScene.name ?? string.Empty;
+        var looksLikeMenu = activeScene.buildIndex == 0 ||
+                            sceneName.IndexOf("menu", StringComparison.OrdinalIgnoreCase) >= 0;
+        return !looksLikeMenu;
+    }
+
+    private void EnsureLegacyMultiToolRuntimeState(LegacyModRuntime mod)
+    {
+        try
+        {
+            if (mod is null ||
+                ((mod.AssemblyName ?? string.Empty).IndexOf("MultiTool", StringComparison.OrdinalIgnoreCase) < 0 &&
+                 (mod.TypeName ?? string.Empty).IndexOf("MultiTool", StringComparison.OrdinalIgnoreCase) < 0))
+                return;
+
+            var multiToolType = mod.Instance.GetType().Assembly.GetType("MultiTool.MultiTool", false);
+            if (multiToolType is null)
+                return;
+
+            TrySetMember(multiToolType, mod.Instance, "isOnMainMenu", false);
+            TrySetMember(multiToolType, mod.Instance, "loaded", true);
+
+            var renderer = GetMemberValue(multiToolType, mod.Instance, "Renderer") ??
+                           GetMemberValue(multiToolType, null, "Renderer");
+            var rendererEnabled = false;
+            if (renderer is Behaviour behaviour)
+            {
+                behaviour.enabled = true;
+                rendererEnabled = true;
+            }
+            else if (renderer is not null)
+            {
+                rendererEnabled = TrySetMember(renderer.GetType(), renderer, "enabled", true);
+            }
+
+            var rendererTypes = mod.Instance.GetType().Assembly.GetTypes()
+                .Where(type =>
+                    string.Equals(type.FullName, "MultiTool.Modules.GUIRenderer", StringComparison.Ordinal) ||
+                    string.Equals(type.Name, "GUIRenderer", StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+
+            foreach (var rendererType in rendererTypes)
+            {
+                var enabledField = rendererType.GetField(
+                    "enabled",
+                    BindingFlags.Static | BindingFlags.Instance |
+                    BindingFlags.Public | BindingFlags.NonPublic);
+                if (enabledField is not null && enabledField.FieldType == typeof(bool))
+                {
+                    if (enabledField.IsStatic)
+                    {
+                        enabledField.SetValue(null, true);
+                        rendererEnabled = true;
+                    }
+                    else
+                    {
+                        foreach (var candidate in UnityEngine.Object.FindObjectsOfType(rendererType))
+                        {
+                            if (candidate is UnityEngine.Object unityCandidate && unityCandidate != null)
+                            {
+                                enabledField.SetValue(candidate, true);
+                                rendererEnabled = true;
+                            }
+                        }
+                    }
+                }
+
+                var enabledProperty = rendererType.GetProperty(
+                    "enabled",
+                    BindingFlags.Static | BindingFlags.Instance |
+                    BindingFlags.Public | BindingFlags.NonPublic);
+                if (enabledProperty?.PropertyType == typeof(bool) &&
+                    enabledProperty.GetSetMethod(true) is not null)
+                {
+                    var setter = enabledProperty.GetSetMethod(true)!;
+                    if (setter.IsStatic)
+                    {
+                        enabledProperty.SetValue(null, true, null);
+                        rendererEnabled = true;
+                    }
+                    else
+                    {
+                        foreach (var candidate in UnityEngine.Object.FindObjectsOfType(rendererType))
+                        {
+                            if (candidate is UnityEngine.Object unityCandidate && unityCandidate != null)
+                            {
+                                enabledProperty.SetValue(candidate, true, null);
+                                rendererEnabled = true;
+                            }
+                        }
+                    }
+                }
+            }
+
+            Logger.LogInfo(
+                "HorizonCore: M-ultiTool world state enforced after OnLoad(): " +
+                "isOnMainMenu=false; loaded=true; Renderer.enabled=" +
+                rendererEnabled.ToString().ToLowerInvariant() + ".");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning("HorizonCore: M-ultiTool state enforcement failed: " + Unwrap(ex));
+        }
+    }
+
     private void EnsureLegacyWorldOnLoadCallbacks()
     {
         if (_legacyMods.Count == 0)
@@ -468,8 +640,10 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             return;
 
         var sceneName = activeScene.name ?? string.Empty;
-        var isMenu = activeScene.buildIndex == 0 ||
-                     sceneName.IndexOf("menu", StringComparison.OrdinalIgnoreCase) >= 0;
+        var looksLikeMenu = activeScene.buildIndex == 0 ||
+                            sceneName.IndexOf("menu", StringComparison.OrdinalIgnoreCase) >= 0;
+        var hasPlayerController = HasLegacyPlayerController();
+        var isMenu = looksLikeMenu && !hasPlayerController;
 
         if (isMenu)
         {
@@ -494,6 +668,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 mod.TypeName + " from " + mod.AssemblyName +
                 " (world Update() guarantee).");
             InvokeLegacyActions(mod.OnLoadActions, mod, "OnLoad");
+            EnsureLegacyMultiToolRuntimeState(mod);
         }
     }
 
@@ -706,6 +881,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             {
                 mod.OnLoadInvoked = true;
                 InvokeLegacyActions(mod.OnLoadActions, mod, "OnLoad");
+                EnsureLegacyMultiToolRuntimeState(mod);
             }
 
             InvokeLegacyIntActions(mod.OnLevelWasLoadedActions, mod, scene.buildIndex, "OnLevelWasLoaded");

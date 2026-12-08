@@ -199,6 +199,8 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
     private bool _legacyGameModeConfigured;
     private int _legacyStartupProbeFrame = -1;
     private bool _legacyStartupProbeReady;
+    private Type? _legacyPlayerControllerType;
+    private bool _legacyPlayerControllerTypeResolved;
     private float _nextLegacyStartupProbeLogAt;
     private float _nextEmbeddedLegacyDatabaseWaitLogAt;
     private int _lastEmbeddedLegacySaveFrame = -1;
@@ -4196,6 +4198,20 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
                         loadedField.SetValue(modInstance, true);
                     }
                 }
+
+                var loadedField = multiToolType.GetField(
+                    "loaded",
+                    BindingFlags.Static | BindingFlags.Instance |
+                    BindingFlags.Public | BindingFlags.NonPublic);
+                if (loadedField is not null && loadedField.FieldType == typeof(bool))
+                    loadedField.SetValue(loadedField.IsStatic ? null : modInstance, true);
+
+                var rendererObject = GetMemberValue(multiToolType, modInstance, "Renderer") ??
+                                     GetMemberValue(multiToolType, null, "Renderer");
+                if (rendererObject is Behaviour rendererBehaviour)
+                    rendererBehaviour.enabled = true;
+                else if (rendererObject is not null)
+                    TrySetMember(rendererObject.GetType(), rendererObject, "enabled", true);
             }
 
             var rendererTypes = GetLoadableTypesForLegacyAssembly(assembly)
@@ -5970,6 +5986,63 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
     private bool HasPendingEmbeddedLegacyDatabaseCallbacks() =>
         _embeddedLegacyMods.Any(mod => mod.DbLoadActions.Length > 0 && !mod.DatabaseLoadInvoked);
 
+    private bool HasLegacyPlayerController()
+    {
+        if (!_legacyPlayerControllerTypeResolved)
+        {
+            _legacyPlayerControllerTypeResolved = true;
+            try
+            {
+                var gameAssembly = AppDomain.CurrentDomain.GetAssemblies()
+                    .FirstOrDefault(assembly =>
+                        string.Equals(
+                            assembly.GetName().Name,
+                            "Assembly-CSharp",
+                            StringComparison.OrdinalIgnoreCase));
+
+                if (gameAssembly is not null)
+                {
+                    _legacyPlayerControllerType = gameAssembly.GetType("fpscontroller", false) ??
+                        gameAssembly.GetTypes().FirstOrDefault(type =>
+                            string.Equals(
+                                type.Name,
+                                "fpscontroller",
+                                StringComparison.OrdinalIgnoreCase));
+                }
+            }
+            catch (ReflectionTypeLoadException ex)
+            {
+                _legacyPlayerControllerType = ex.Types
+                    .Where(type => type is not null)
+                    .FirstOrDefault(type =>
+                        string.Equals(
+                            type!.Name,
+                            "fpscontroller",
+                            StringComparison.OrdinalIgnoreCase));
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogDebug("HorizonLoader: player-controller type lookup failed: " +
+                    UnwrapLegacyException(ex).Message);
+            }
+        }
+
+        if (_legacyPlayerControllerType is null)
+            return false;
+
+        try
+        {
+            var controller = UnityEngine.Object.FindObjectOfType(_legacyPlayerControllerType);
+            return controller is UnityEngine.Object unityController && unityController != null;
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogDebug("HorizonLoader: player-controller probe failed: " +
+                UnwrapLegacyException(ex).Message);
+            return false;
+        }
+    }
+
     private void UpdateEmbeddedLegacyWorldOnLoadCallbacks()
     {
         if (!ShouldDriveEmbeddedLegacyCallbacks() || _embeddedLegacyMods.Count == 0)
@@ -5980,8 +6053,10 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
             return;
 
         var sceneName = activeScene.name ?? string.Empty;
-        var isMenu = activeScene.buildIndex == 0 ||
-                     sceneName.IndexOf("menu", StringComparison.OrdinalIgnoreCase) >= 0;
+        var looksLikeMenu = activeScene.buildIndex == 0 ||
+                            sceneName.IndexOf("menu", StringComparison.OrdinalIgnoreCase) >= 0;
+        var hasPlayerController = HasLegacyPlayerController();
+        var isMenu = looksLikeMenu && !hasPlayerController;
 
         if (isMenu)
         {
