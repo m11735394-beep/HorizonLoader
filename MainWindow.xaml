@@ -998,7 +998,10 @@
         </StackPanel>
        </Border>
        <ItemsControl ItemsSource="{Binding InstalledModsView}"
-                     ItemTemplate="{StaticResource InstalledModTemplate}"/>
+                     ItemTemplate="{StaticResource InstalledModTemplate}"
+                     VirtualizingPanel.IsVirtualizing="True"
+                     VirtualizingPanel.VirtualizationMode="Recycling"
+                     ScrollViewer.CanContentScroll="True"/>
        <Border Style="{StaticResource SectionCard}" Padding="18" Margin="0,12,0,0">
         <StackPanel>
          <TextBlock Text="ОБМІН ЗБІРКАМИ МОДІВ" Foreground="#F59E0B" FontSize="9" FontWeight="Bold"/>
@@ -1128,12 +1131,28 @@
        <Border Style="{StaticResource SectionCard}" Padding="20" Margin="0,0,0,14">
         <StackPanel>
          <TextBlock Text="3. Інтерфейс та онлайн" Foreground="White" FontSize="16" FontWeight="Bold" TextWrapping="Wrap"/>
-         <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.ShowOnlineCounterInHeader}" Content="Показувати лічильник онлайну у верхній шапці" Margin="0,12,0,0"/>
+         <TextBlock Text="{Binding LanguageText}" Foreground="#AEB7C7" FontSize="10" Margin="0,12,0,0"/>
+         <ComboBox SelectedValue="{Binding Language,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" SelectedValuePath="Tag" Width="360" Height="36" Margin="0,4,0,0">
+          <ComboBoxItem Tag="uk" Content="Українська"/>
+          <ComboBoxItem Tag="en" Content="English"/>
+          <ComboBoxItem Tag="es" Content="Español"/>
+          <ComboBoxItem Tag="pt" Content="Português"/>
+          <ComboBoxItem Tag="de" Content="Deutsch"/>
+          <ComboBoxItem Tag="fr" Content="Français"/>
+          <ComboBoxItem Tag="pl" Content="Polski"/>
+          <ComboBoxItem Tag="tr" Content="Türkçe"/>
+          <ComboBoxItem Tag="zh" Content="简体中文"/>
+          <ComboBoxItem Tag="ja" Content="日本語"/>
+         </ComboBox>
+         <TextBlock Text="Мова перемикається миттєво; вибір також передається в config.json для внутрішньоігрового меню M." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
+         <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.ShowOnlineCounterInHeader}" Content="Показувати лічильник онлайну у верхній шапці" Margin="0,10,0,0"/>
          <TextBlock Text="Показує кількість гравців HorizonOnline поруч зі статусом." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
          <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.StreamerMode}" Content="Режим стрімера — приховувати особисті шляхи Windows" Margin="0,10,0,0"/>
          <TextBlock Text="Режим стрімера призначений для запису екрана; візуальні шляхи можна приховувати, не змінюючи реальні файли." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
          <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.HorizonOnlineEnabled}" Content="Увімкнути HorizonOnline" Margin="0,10,0,0"/>
          <TextBlock Text="Онлайн-статус працює окремо від каталогу модів." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
+         <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.MinimizeToTrayOnClose}" Content="При натисканні × лаунчер ховається біля годинника Windows і продовжує працювати у фоні" Margin="0,10,0,0"/>
+         <TextBlock Text="Подвійний клік по іконці HorizonLoader у треї відкриває лаунчер назад." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
          <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.HorizonOnlineSmoothing}" Content="Плавний онлайн-лічильник" Margin="0,10,0,0"/>
          <TextBlock Text="Зменшує різкі стрибки числа онлайн-гравців." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
          <StackPanel Orientation="Horizontal" Margin="0,12,0,0"><Button Content="{Binding ClearCacheText}" Padding="11,7" Command="{Binding ClearCacheCommand}"/><Button Content="{Binding BackupText}" Padding="11,7" Margin="8,0,0,0" Click="OpenBackupFolder_Click"/></StackPanel>
@@ -1149,9 +1168,7 @@
          <PasswordBox x:Name="CreatorKeyPasswordBox" Style="{StaticResource DarkPasswordBoxStyle}" Foreground="#F3F4F6" Height="38" PasswordChanged="CreatorKeyPasswordChanged" HorizontalAlignment="Stretch" Margin="0,7,0,0"/>
          <TextBlock Text="Формат ключа не перевіряється локально — підтвердження виконує сервер." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
          <StackPanel Orientation="Horizontal" Margin="0,10,0,0"><Button Style="{StaticResource AccentButton}" Content="Активувати" Padding="13,8" Command="{Binding ActivateCreatorKeyCommand}"/><Button Content="Скинути" Padding="13,8" Margin="8,0,0,0" Command="{Binding ResetCreatorKeyCommand}"/></StackPanel>
-         <TextBlock Text="Ключ перевіряється на сервері. Founder-ключ має резервний офлайн-режим." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
-         <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.CreatorTestMode}" Content="Дозволити тестовий режим Creator Studio" Margin="0,12,0,0"/>
-         <TextBlock Text="Тестовий режим дозволяє перевірити F8/F9, Freecam та Director Controls без ключа." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
+         <TextBlock Text="Ключ перевіряється тільки сервером через POST /creator/verify; локальної перевірки формату або офлайн-ключів немає." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
         </StackPanel>
        </Border>
 
