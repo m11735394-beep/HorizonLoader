@@ -1,6 +1,12 @@
 using System.Diagnostics;
 using Forms = System.Windows.Forms;
 using DrawingIcon = System.Drawing.Icon;
+using Point = System.Windows.Point;
+using Brush = System.Windows.Media.Brush;
+using Image = System.Windows.Controls.Image;
+using KeyEventArgs = System.Windows.Input.KeyEventArgs;
+using MouseEventArgs = System.Windows.Input.MouseEventArgs;
+using DragEventArgs = System.Windows.DragEventArgs;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Text.Json;
