@@ -75,8 +75,8 @@ foreach ($textBoxTag in $textBoxTags) {
   $sharedStyleTextBoxCount++
 }
 
-if ($textBoxCount -ne 12 -or $sharedStyleTextBoxCount -ne $textBoxCount) {
-  throw "All twelve MainWindow TextBox controls must use the shared DarkTextBoxStyle without local overrides."
+if ($textBoxCount -ne 11 -or $sharedStyleTextBoxCount -ne $textBoxCount) {
+  throw "All eleven MainWindow TextBox controls must use the shared DarkTextBoxStyle without local overrides."
 }
 
 $searchTextBox = [regex]::Match($main, '<TextBox\b(?=[^>]*Text="{Binding SearchText,[^"]+}")[^>]*>')
