@@ -115,6 +115,8 @@ public sealed class AppConfig : INotifyPropertyChanged
     private string _creatorKey = string.Empty;
     private bool _isCreatorVerified;
     private bool _creatorTestMode;
+    private string _creatorDisplayName = string.Empty;
+    private string _creatorBadgeTitle = "Creator";
 
     public string ModsPath { get => _modsPath; set => Set(ref _modsPath, value ?? string.Empty); }
     public string GamePath { get => _gamePath; set => Set(ref _gamePath, value ?? string.Empty); }
@@ -129,6 +131,8 @@ public sealed class AppConfig : INotifyPropertyChanged
     public string CreatorKey { get => _creatorKey; set => Set(ref _creatorKey, value?.Trim() ?? string.Empty); }
     public bool IsCreatorVerified { get => _isCreatorVerified; set => Set(ref _isCreatorVerified, value); }
     public bool CreatorTestMode { get => _creatorTestMode; set => Set(ref _creatorTestMode, value); }
+    public string CreatorDisplayName { get => _creatorDisplayName; set => Set(ref _creatorDisplayName, value?.Trim() ?? string.Empty); }
+    public string CreatorBadgeTitle { get => _creatorBadgeTitle; set => Set(ref _creatorBadgeTitle, string.IsNullOrWhiteSpace(value) ? "Creator" : value.Trim()); }
 
     public Dictionary<string, int> ModRepairAttempts
     {
@@ -527,14 +531,6 @@ public int RenderScalePercent
             return;
         if (_modRepairAttempts.Remove(key))
             OnPropertyChanged(nameof(ModRepairAttempts));
-    }
-
-    public static bool IsCreatorKeyFormatValid(string? key)
-    {
-        var normalized = key?.Trim() ?? string.Empty;
-        return (normalized.StartsWith("HZN-CREATOR-", StringComparison.OrdinalIgnoreCase) ||
-                normalized.StartsWith("HORIZON-CREATOR-", StringComparison.OrdinalIgnoreCase)) &&
-               normalized.Length >= 20;
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

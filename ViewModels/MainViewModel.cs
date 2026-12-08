@@ -60,7 +60,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
     }
 
     public string CreatorVerificationText =>
-        Config.IsCreatorVerified ? "★ Ключ креатора підтверджено" : "Ключ креатора не підтверджено";
+        Config.IsCreatorVerified
+            ? "★ " + (string.IsNullOrWhiteSpace(Config.CreatorDisplayName) ? "Creator" : Config.CreatorDisplayName) +
+              " • " + (string.IsNullOrWhiteSpace(Config.CreatorBadgeTitle) ? "Creator" : Config.CreatorBadgeTitle)
+            : "Ключ креатора не підтверджено";
 
     public string IntegritySummaryText
     {
@@ -479,7 +482,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
             ApplyAccentBrush();
         }
 
-        if (e.PropertyName is nameof(AppConfig.IsCreatorVerified) or nameof(AppConfig.CreatorTestMode))
+        if (e.PropertyName is nameof(AppConfig.IsCreatorVerified) or
+            nameof(AppConfig.CreatorTestMode) or
+            nameof(AppConfig.CreatorDisplayName) or
+            nameof(AppConfig.CreatorBadgeTitle))
             OnPropertyChanged(nameof(CreatorVerificationText));
 
         if (e.PropertyName == nameof(AppConfig.ModRepairAttempts))
@@ -1535,19 +1541,84 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
     private async Task ActivateCreatorKey()
     {
         var key = Config.CreatorKey?.Trim() ?? string.Empty;
-        if (!AppConfig.IsCreatorKeyFormatValid(key))
+        if (string.IsNullOrWhiteSpace(key))
         {
-            Config.IsCreatorVerified = false;
-            await _modService.SaveConfigAsync(Config);
-            StatusText = "Невірний формат ключа креатора.";
+            StatusText = "Введи ключ креатора.";
             _ = ShowToastAsync(StatusText);
             return;
         }
-        Config.IsCreatorVerified = true;
-        Config.CreatorTestMode = false;
-        await _modService.SaveConfigAsync(Config);
-        StatusText = "★ Creator підтверджено. Creator Studio активовано.";
-        _ = ShowToastAsync(StatusText);
+
+        try
+        {
+            // Do not impose a client-side key format: the verification service is authoritative.
+            var verification = await CreatorService.VerifyKeyAsync(key, _shutdown.Token);
+            if (verification.IsVerified)
+            {
+                Config.IsCreatorVerified = true;
+                Config.CreatorTestMode = false;
+                Config.CreatorDisplayName = string.IsNullOrWhiteSpace(verification.DisplayName)
+                    ? "Creator"
+                    : verification.DisplayName;
+                Config.CreatorBadgeTitle = string.IsNullOrWhiteSpace(verification.BadgeTitle)
+                    ? "Creator"
+                    : verification.BadgeTitle;
+                await _modService.SaveConfigAsync(Config);
+                StatusText = "★ " + Config.CreatorDisplayName + " підтверджено. Creator Studio активовано.";
+                _ = ShowToastAsync(StatusText);
+                return;
+            }
+
+            if (verification.IsOffline &&
+                string.Equals(key, CreatorService.FounderFallbackKey, StringComparison.OrdinalIgnoreCase))
+            {
+                Config.IsCreatorVerified = true;
+                Config.CreatorTestMode = false;
+                Config.CreatorDisplayName = "Horizon Founder";
+                Config.CreatorBadgeTitle = "Founder";
+                await _modService.SaveConfigAsync(Config);
+                StatusText = "★ Founder підтверджено резервним офлайн-ключем. Creator Studio активовано.";
+                _ = ShowToastAsync(StatusText);
+                return;
+            }
+
+            Config.IsCreatorVerified = false;
+            Config.CreatorDisplayName = string.Empty;
+            Config.CreatorBadgeTitle = "Creator";
+            await _modService.SaveConfigAsync(Config);
+            StatusText = string.IsNullOrWhiteSpace(verification.Message)
+                ? "Сервер не підтвердив ключ креатора."
+                : verification.Message;
+            _ = ShowToastAsync(StatusText);
+        }
+        catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
+        {
+            // The launcher is closing; do not overwrite the previously persisted state.
+        }
+        catch (Exception ex)
+        {
+            var isFounderFallback = string.Equals(
+                key,
+                CreatorService.FounderFallbackKey,
+                StringComparison.OrdinalIgnoreCase);
+            if (isFounderFallback)
+            {
+                Config.IsCreatorVerified = true;
+                Config.CreatorTestMode = false;
+                Config.CreatorDisplayName = "Horizon Founder";
+                Config.CreatorBadgeTitle = "Founder";
+                await _modService.SaveConfigAsync(Config);
+                StatusText = "★ Founder підтверджено резервним офлайн-ключем. Creator Studio активовано.";
+            }
+            else
+            {
+                Config.IsCreatorVerified = false;
+                Config.CreatorDisplayName = string.Empty;
+                Config.CreatorBadgeTitle = "Creator";
+                await _modService.SaveConfigAsync(Config);
+                StatusText = "Не вдалося зв’язатися із сервером перевірки ключа: " + ex.Message;
+            }
+            _ = ShowToastAsync(StatusText);
+        }
     }
 
     [RelayCommand]
@@ -1556,6 +1627,8 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         Config.CreatorKey = string.Empty;
         Config.IsCreatorVerified = false;
         Config.CreatorTestMode = false;
+        Config.CreatorDisplayName = string.Empty;
+        Config.CreatorBadgeTitle = "Creator";
         await _modService.SaveConfigAsync(Config);
         StatusText = "Ключ креатора скинуто. Тестовий режим Creator Studio залишено доступним.";
         _ = ShowToastAsync(StatusText);

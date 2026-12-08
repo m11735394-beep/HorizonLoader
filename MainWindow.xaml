@@ -1149,7 +1149,7 @@
          <PasswordBox x:Name="CreatorKeyPasswordBox" Style="{StaticResource DarkPasswordBoxStyle}" Foreground="#F3F4F6" Height="38" PasswordChanged="CreatorKeyPasswordChanged" HorizontalAlignment="Stretch" Margin="0,7,0,0"/>
          <TextBlock Text="Ключ креатора перевіряється локально перед активацією." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
          <StackPanel Orientation="Horizontal" Margin="0,10,0,0"><Button Style="{StaticResource AccentButton}" Content="Активувати" Padding="13,8" Command="{Binding ActivateCreatorKeyCommand}"/><Button Content="Скинути" Padding="13,8" Margin="8,0,0,0" Command="{Binding ResetCreatorKeyCommand}"/></StackPanel>
-         <TextBlock Text="Активація/скидання змінюють локальний статус у config.json." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
+         <TextBlock Text="Ключ перевіряється на сервері. Founder-ключ має резервний офлайн-режим." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
          <CheckBox Style="{StaticResource ModernToggleSwitchStyle}" IsChecked="{Binding Config.CreatorTestMode}" Content="Дозволити тестовий режим Creator Studio" Margin="0,12,0,0"/>
          <TextBlock Text="Тестовий режим дозволяє перевірити F8/F9, Freecam та Director Controls без ключа." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
         </StackPanel>
