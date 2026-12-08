@@ -259,6 +259,8 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
     private readonly HashSet<string> _legacyGuiErrorKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<MethodBase> _legacyLifecyclePatchMethods = new HashSet<MethodBase>();
     private readonly HashSet<string> _legacySubsystemDiagnosticKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _multiToolHarmonyErrorKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private bool _multiToolUiHarmonyInstalled;
     private int _legacyExplicitCallbackDepth;
     private const BindingFlags LegacyModMethodBindingFlags =
         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.FlattenHierarchy;
@@ -3680,7 +3682,8 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         Type harmonyMethodType,
         MethodBase original,
         MethodInfo? prefix,
-        MethodInfo? postfix)
+        MethodInfo? postfix,
+        MethodInfo? finalizer = null)
     {
         try
         {
@@ -3690,10 +3693,13 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
                     if (method.Name != "Patch")
                         return false;
                     var parameters = method.GetParameters();
-                    return parameters.Length >= 3 &&
-                           typeof(MethodBase).IsAssignableFrom(parameters[0].ParameterType) &&
-                           parameters[1].ParameterType == harmonyMethodType &&
-                           parameters[2].ParameterType == harmonyMethodType;
+                    if (parameters.Length < 3 ||
+                        !typeof(MethodBase).IsAssignableFrom(parameters[0].ParameterType) ||
+                        parameters[1].ParameterType != harmonyMethodType ||
+                        parameters[2].ParameterType != harmonyMethodType)
+                        return false;
+                    return finalizer is null ||
+                           (parameters.Length >= 5 && parameters[4].ParameterType == harmonyMethodType);
                 });
             if (patch is null || _tldLoaderHarmony is null)
                 return;
@@ -3705,6 +3711,8 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
             args[0] = original;
             args[1] = CreateHarmonyMethod(prefix);
             args[2] = CreateHarmonyMethod(postfix);
+            if (args.Length >= 5)
+                args[4] = CreateHarmonyMethod(finalizer);
             patch.Invoke(_tldLoaderHarmony, args);
         }
         catch (Exception ex)
@@ -3904,6 +3912,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
                 "; loadSaveChecks=" + operationPatchCount.ToString(CultureInfo.InvariantCulture) +
                 "; dedicatedConfigHooks=" + dedicatedPatchCount.ToString(CultureInfo.InvariantCulture) +
                 "; DLL=" + dllPath + ".");
+            PatchEmbeddedMultiToolUiMethods(multiToolAssembly, harmonyType, harmonyMethodType);
         }
         catch (Exception ex)
         {
@@ -4240,6 +4249,158 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         }
     }
 
+    private static bool EmbeddedMultiToolOnLoadPrefix(object __instance)
+    {
+        try
+        {
+            var assembly = __instance?.GetType().Assembly;
+            return assembly is null || EnsureMultiToolOnLoadPrerequisites(assembly, __instance);
+        }
+        catch (Exception ex)
+        {
+            _activeLegacyOverlay?._logger?.LogDebug(
+                "HorizonLoader: M-ultiTool OnLoad prerequisite prefix failed: " +
+                UnwrapLegacyException(ex).Message);
+            return true;
+        }
+    }
+
+    private static bool EmbeddedMultiToolGuiRendererUpdatePrefix(object __instance)
+    {
+        try
+        {
+            var assembly = __instance?.GetType().Assembly;
+            if (assembly is not null)
+            {
+                EnsureMultiToolOnLoadPrerequisites(assembly, null);
+            }
+        }
+        catch (Exception ex)
+        {
+            _activeLegacyOverlay?._logger?.LogDebug(
+                "HorizonLoader: M-ultiTool GUIRenderer.Update() prerequisite prefix failed: " +
+                UnwrapLegacyException(ex).Message);
+        }
+
+        return true;
+    }
+
+    private static bool EmbeddedMultiToolToggleMenuPrefix(object __instance)
+    {
+        try
+        {
+            var assembly = __instance?.GetType().Assembly;
+            if (assembly is not null)
+                EnsureMultiToolOnLoadPrerequisites(assembly, null);
+
+            var mainType = FindLegacyType("mainscript");
+            var mainField = mainType?.GetField(
+                "M",
+                BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            var main = mainField?.GetValue(null);
+            if (main is null)
+                return false;
+
+            var menu = GetMemberValue(mainType!, main, "menu");
+            if (menu is null)
+                return false;
+
+            return GetMemberValue(menu.GetType(), menu, "gameObject") is UnityEngine.GameObject gameObject &&
+                   gameObject != null;
+        }
+        catch (Exception ex)
+        {
+            _activeLegacyOverlay?._logger?.LogDebug(
+                "HorizonLoader: M-ultiTool ToggleMenu prerequisite check failed: " +
+                UnwrapLegacyException(ex).Message);
+            return false;
+        }
+    }
+
+    private static Exception? EmbeddedMultiToolGuiRendererUpdateFinalizer(Exception? __exception)
+    {
+        if (__exception is null || !(__exception is NullReferenceException))
+            return __exception;
+
+        LogMultiToolHarmonyErrorOnce("GUIRenderer.Update.NullReferenceException", __exception);
+        return null;
+    }
+
+    private static Exception? EmbeddedMultiToolToggleMenuFinalizer(Exception? __exception)
+    {
+        if (__exception is null || !(__exception is NullReferenceException))
+            return __exception;
+
+        LogMultiToolHarmonyErrorOnce("GUIRenderer.ToggleMenu.NullReferenceException", __exception);
+        return null;
+    }
+
+    private static void LogMultiToolHarmonyErrorOnce(string key, Exception exception)
+    {
+        var overlay = _activeLegacyOverlay;
+        if (overlay is null || !overlay._multiToolHarmonyErrorKeys.Add(key))
+            return;
+
+        overlay._logger?.LogWarning(
+            "HorizonLoader: swallowed one M-ultiTool Harmony " + key +
+            " to keep the legacy callback alive: " +
+            UnwrapLegacyException(exception));
+    }
+
+    private void PatchEmbeddedMultiToolUiMethods(
+        Assembly multiToolAssembly,
+        Type harmonyType,
+        Type harmonyMethodType)
+    {
+        if (_multiToolUiHarmonyInstalled)
+            return;
+
+        var guiRendererType = multiToolAssembly.GetType("MultiTool.Modules.GUIRenderer", false);
+        var multiToolType = multiToolAssembly.GetType("MultiTool.MultiTool", false);
+        var updatePrefix = GetType().GetMethod(nameof(EmbeddedMultiToolGuiRendererUpdatePrefix), BindingFlags.Static | BindingFlags.NonPublic);
+        var updateFinalizer = GetType().GetMethod(nameof(EmbeddedMultiToolGuiRendererUpdateFinalizer), BindingFlags.Static | BindingFlags.NonPublic);
+        var togglePrefix = GetType().GetMethod(nameof(EmbeddedMultiToolToggleMenuPrefix), BindingFlags.Static | BindingFlags.NonPublic);
+        var toggleFinalizer = GetType().GetMethod(nameof(EmbeddedMultiToolToggleMenuFinalizer), BindingFlags.Static | BindingFlags.NonPublic);
+        var onLoadPrefix = GetType().GetMethod(nameof(EmbeddedMultiToolOnLoadPrefix), BindingFlags.Static | BindingFlags.NonPublic);
+
+        if (guiRendererType is null || multiToolType is null ||
+            updatePrefix is null || updateFinalizer is null ||
+            togglePrefix is null || toggleFinalizer is null || onLoadPrefix is null)
+        {
+            _logger?.LogWarning("HorizonLoader: M-ultiTool UI Harmony prerequisites are incomplete.");
+            return;
+        }
+
+        var patched = 0;
+        var update = guiRendererType.GetMethod("Update", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        if (update is not null && update.ReturnType == typeof(void) && update.GetParameters().Length == 0)
+        {
+            ApplyEmbeddedHarmonyPatch(harmonyType, harmonyMethodType, update, updatePrefix, null, updateFinalizer);
+            patched++;
+        }
+
+        var toggleMenu = guiRendererType.GetMethod("ToggleMenu", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        if (toggleMenu is not null && toggleMenu.ReturnType == typeof(void) && toggleMenu.GetParameters().Length == 1)
+        {
+            ApplyEmbeddedHarmonyPatch(harmonyType, harmonyMethodType, toggleMenu, togglePrefix, null, toggleFinalizer);
+            patched++;
+        }
+
+        var onLoad = multiToolType.GetMethod("OnLoad", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        if (onLoad is not null && onLoad.ReturnType == typeof(void) && onLoad.GetParameters().Length == 0)
+        {
+            ApplyEmbeddedHarmonyPatch(harmonyType, harmonyMethodType, onLoad, onLoadPrefix, null);
+            patched++;
+        }
+
+        if (patched > 0)
+        {
+            _multiToolUiHarmonyInstalled = true;
+            _logger?.LogInfo(
+                "HorizonLoader: M-ultiTool UI Harmony patches installed: GUIRenderer.Update Prefix/Finalizer, ToggleMenu Prefix/Finalizer, MultiTool.OnLoad Prefix.");
+        }
+    }
+
     private static bool EnsureMultiToolOnLoadPrerequisites(Assembly assembly, object? modInstance)
     {
         try
@@ -4281,10 +4442,10 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
             }
 
             if (rendererType is not null)
-            {
                 EnsureMultiToolReferenceMember(rendererType, renderer, "Tabs");
-                EnsureMultiToolReferenceMember(rendererType, renderer, "Styling");
-            }
+
+            var loadingReady = EnsureMultiToolLoadingObject(assembly);
+            var stylingReady = BootstrapMultiToolStyling(assembly);
 
             var checks = new[]
             {
@@ -4292,8 +4453,9 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
                 ("MultiTool.MultiTool.Configuration", GetMemberValue(multiToolType, null, "Configuration") ?? GetMemberValue(multiToolType, modInstance, "Configuration")),
                 ("MultiTool.MultiTool.Binds", GetMemberValue(multiToolType, null, "Binds") ?? GetMemberValue(multiToolType, modInstance, "Binds")),
                 ("MultiTool.MultiTool.mod", GetMemberValue(multiToolType, null, "mod")),
+                ("TLDLoader.ModLoader.loading", loadingReady ? GetMultiToolLoadingObject(assembly) : null),
                 ("MultiTool.Modules.GUIRenderer.Tabs", rendererType is null ? null : GetMemberValue(rendererType, renderer, "Tabs")),
-                ("MultiTool.Modules.GUIRenderer.Styling", rendererType is null ? null : GetMemberValue(rendererType, renderer, "Styling"))
+                ("MultiTool.Utilities.UI.Styling._hasInitialised", stylingReady ? true : null)
             };
 
             var allReady = true;
@@ -4313,6 +4475,117 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         {
             _activeLegacyOverlay?._logger?.LogWarning(
                 "HorizonLoader: M-ultiTool OnLoad prerequisite reflection failed: " +
+                UnwrapLegacyException(ex));
+            return false;
+        }
+    }
+
+    private static Type? FindLegacyType(string fullName)
+    {
+        return AppDomain.CurrentDomain.GetAssemblies()
+            .Select(assembly => assembly.GetType(fullName, false))
+            .FirstOrDefault(type => type is not null);
+    }
+
+    private static UnityEngine.GameObject? GetMultiToolLoadingObject(Assembly assembly)
+    {
+        try
+        {
+            var modLoaderType = FindLegacyType("TLDLoader.ModLoader");
+            if (modLoaderType is null)
+                return null;
+
+            var field = modLoaderType.GetField(
+                "loading",
+                BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            if (field is null)
+                return null;
+
+            return field.GetValue(null) as UnityEngine.GameObject;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static bool EnsureMultiToolLoadingObject(Assembly assembly)
+    {
+        try
+        {
+            var modLoaderType = FindLegacyType("TLDLoader.ModLoader");
+            if (modLoaderType is null)
+                return false;
+
+            var field = modLoaderType.GetField(
+                "loading",
+                BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            if (field is null || field.FieldType != typeof(UnityEngine.GameObject))
+                return false;
+
+            var current = field.GetValue(null) as UnityEngine.GameObject;
+            if (current != null)
+                return true;
+
+            var guard = new UnityEngine.GameObject("HorizonLoader.MultiToolLoadingGuard")
+            {
+                hideFlags = HideFlags.HideAndDontSave
+            };
+            guard.SetActive(false);
+            field.SetValue(null, guard);
+            _activeLegacyOverlay?._logger?.LogWarning(
+                "HorizonLoader: created fallback TLDLoader.ModLoader.loading GameObject for M-ultiTool.");
+            return field.GetValue(null) is UnityEngine.GameObject assigned && assigned != null;
+        }
+        catch (Exception ex)
+        {
+            _activeLegacyOverlay?._logger?.LogDebug(
+                "HorizonLoader: M-ultiTool loading GameObject initialization skipped: " +
+                UnwrapLegacyException(ex).Message);
+            return false;
+        }
+    }
+
+    private static bool BootstrapMultiToolStyling(Assembly assembly)
+    {
+        try
+        {
+            var stylingType = assembly.GetType("MultiTool.Utilities.UI.Styling", false);
+            if (stylingType is null)
+                return false;
+
+            var flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+            var initializedField = stylingType.GetField("_hasInitialised", flags);
+            if (initializedField is not null &&
+                initializedField.FieldType == typeof(bool) &&
+                initializedField.GetValue(null) is bool initialized &&
+                initialized)
+                return true;
+
+            var bootstrap = stylingType.GetMethod(
+                "Bootstrap",
+                flags,
+                binder: null,
+                types: Type.EmptyTypes,
+                modifiers: null);
+            if (bootstrap is null)
+                return false;
+
+            bootstrap.Invoke(null, null);
+
+            var ready = initializedField is not null &&
+                        initializedField.FieldType == typeof(bool) &&
+                        initializedField.GetValue(null) is bool value &&
+                        value;
+            _activeLegacyOverlay?._logger?.LogInfo(
+                "HorizonLoader: M-ultiTool Utilities.UI.Styling.Bootstrap() " +
+                (ready ? "completed." : "returned without _hasInitialised=true."));
+            return ready;
+        }
+        catch (Exception ex)
+        {
+            _activeLegacyOverlay?._logger?.LogWarning(
+                "HorizonLoader: M-ultiTool Styling.Bootstrap() failed: " +
                 UnwrapLegacyException(ex));
             return false;
         }
