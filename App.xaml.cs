@@ -3,6 +3,8 @@ using System.IO;
 using System.Text;
 using System.Threading;
 using System.Windows;
+using Application = System.Windows.Application;
+using Button = System.Windows.Controls.Button;
 using System.Windows.Data;
 using System.Windows.Controls;
 using System.Windows.Media;
