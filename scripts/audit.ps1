@@ -38,6 +38,37 @@ if ($meaningfulTextNodes.Count -gt 0) {
 
 $app = Get-Content -Raw "App.xaml"
 $main = Get-Content -Raw "MainWindow.xaml"
+
+$settingsStart = $main.IndexOf("<!-- SETTINGS -->")
+$settingsEnd = $main.IndexOf('<Border Grid.Row="2"', $settingsStart)
+if ($settingsStart -lt 0 -or $settingsEnd -le $settingsStart) {
+  throw "SettingsPage markup could not be isolated for layout validation."
+}
+$settingsMarkup = $main.Substring($settingsStart, $settingsEnd - $settingsStart)
+if ($settingsMarkup -match 'Text="{Binding HasStagedLauncherUpdate}"') {
+  throw "A raw Boolean HasStagedLauncherUpdate value must not be rendered in Settings."
+}
+$settingsUpdateButtonCount = [regex]::Matches(
+  $settingsMarkup,
+  'Content="\{Binding CheckLauncherUpdateText\}"'
+).Count
+if ($settingsUpdateButtonCount -ne 1) {
+  throw "Settings must contain exactly one Check for Updates button."
+}
+$launchParametersCombo = [regex]::Match(
+  $settingsMarkup,
+  '<ComboBox(?=[^>]*Config\.LaunchParametersMode)[^>]*>'
+)
+if (-not $launchParametersCombo.Success -or
+    $launchParametersCombo.Value -notmatch 'HorizontalAlignment="Stretch"' -or
+    $launchParametersCombo.Value -match 'Width="380"') {
+  throw "The Auto launch profile selector must stretch inside its Settings card."
+}
+foreach ($settingsTextBlock in [regex]::Matches($settingsMarkup, '<TextBlock\b[^>]*>')) {
+  if ($settingsTextBlock.Value -notmatch 'TextWrapping="Wrap"') {
+    throw "Every Settings description and hint TextBlock must wrap."
+  }
+}
 $splash = Get-Content -Raw "SplashWindow.xaml"
 $splashCode = Get-Content -Raw "SplashWindow.xaml.cs"
 $appCode = Get-Content -Raw "App.xaml.cs"
