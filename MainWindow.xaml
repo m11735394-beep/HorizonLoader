@@ -1163,7 +1163,7 @@
        <Border Style="{StaticResource SectionCard}" Padding="20" Margin="0,0,0,14">
         <StackPanel>
          <TextBlock Text="4. Партнерська програма (Контент-креатор)" Foreground="#FBBF24" FontSize="16" FontWeight="Bold" TextWrapping="Wrap"/>
-         <TextBlock Text="Підтверджений ключ відкриває Creator Studio. Базовий тестовий режим можна вмикати без ключа." Foreground="#94A3B8" FontSize="11.5" Margin="0,5,0,12" TextWrapping="Wrap"/>
+         <TextBlock Text="Creator Studio відкривається виключно після успішної серверної активації ключа." Foreground="#94A3B8" FontSize="11.5" Margin="0,5,0,12" TextWrapping="Wrap"/>
          <TextBlock Text="{Binding CreatorVerificationText}" Foreground="#FBBF24" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
          <PasswordBox x:Name="CreatorKeyPasswordBox" Style="{StaticResource DarkPasswordBoxStyle}" Foreground="#F3F4F6" Height="38" PasswordChanged="CreatorKeyPasswordChanged" HorizontalAlignment="Stretch" Margin="0,7,0,0"/>
          <TextBlock Text="Формат ключа не перевіряється локально — підтвердження виконує сервер." Foreground="#94A3B8" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
