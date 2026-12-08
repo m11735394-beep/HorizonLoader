@@ -135,6 +135,9 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
     private int _overlayRenderFailureStreak;
     private bool _overlayRenderFailureLogged;
     private bool _overlayRenderPaused;
+    private int _toastRenderFailureStreak;
+    private bool _toastRenderFailureLogged;
+    private bool _toastRenderPaused;
     private int _embeddedOnGuiBridgeFailureStreak;
     private bool _embeddedOnGuiBridgeFailureLogged;
     private bool _embeddedOnGuiBridgePaused;
@@ -7077,7 +7080,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private void DrawPluginToasts()
     {
-        if (_creatorHideHud || _overlayRenderPaused || _activePluginToasts.Count == 0)
+        if (_creatorHideHud || _overlayRenderPaused || _toastRenderPaused || _activePluginToasts.Count == 0)
             return;
 
         try
@@ -7165,25 +7168,25 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                 GUI.depth = previousDepth;
             }
 
-            _overlayRenderFailureStreak = 0;
-            _overlayRenderFailureLogged = false;
+            _toastRenderFailureStreak = 0;
+            _toastRenderFailureLogged = false;
         }
         catch (Exception ex)
         {
-            _overlayRenderFailureStreak++;
-            if (!_overlayRenderFailureLogged)
+            _toastRenderFailureStreak++;
+            if (!_toastRenderFailureLogged)
             {
-                _overlayRenderFailureLogged = true;
+                _toastRenderFailureLogged = true;
                 _logger?.LogWarning(
                     "HorizonLoader: plugin toast OnGUI render failed: " +
                     ex.GetType().Name + ": " + ex.Message);
             }
 
-            if (_overlayRenderFailureStreak > 10)
+            if (_toastRenderFailureStreak > 10)
             {
-                _overlayRenderPaused = true;
+                _toastRenderPaused = true;
                 _logger?.LogWarning(
-                    "HorizonLoader: overlay toast drawing paused after more than 10 consecutive failures.");
+                    "HorizonLoader: toast drawing paused after more than 10 consecutive failures.");
             }
         }
     }
@@ -7732,6 +7735,9 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             _overlayRenderPaused = false;
             _overlayRenderFailureStreak = 0;
             _overlayRenderFailureLogged = false;
+            _toastRenderFailureStreak = 0;
+            _toastRenderFailureLogged = false;
+            _toastRenderPaused = false;
             _embeddedOnGuiBridgePaused = false;
             _embeddedOnGuiBridgeFailureStreak = 0;
             _embeddedOnGuiBridgeFailureLogged = false;
