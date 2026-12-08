@@ -261,6 +261,8 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
     private readonly HashSet<string> _legacySubsystemDiagnosticKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _multiToolHarmonyErrorKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private bool _multiToolUiHarmonyInstalled;
+    private bool _multiToolBootstrapped;
+    private bool _multiToolConfigSeeded;
     private int _legacyExplicitCallbackDepth;
     private const BindingFlags LegacyModMethodBindingFlags =
         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.FlattenHierarchy;
@@ -1628,7 +1630,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         EnsureLegacyMemberInitialized(modType, instance, "Config", configFolder);
 
         if (IsMultiToolAssemblyIdentity(assemblyName.Name, id, Path.GetFileNameWithoutExtension(dllPath)))
-            SeedMultiToolConfigurationPathMembers(modType.Assembly, modSettingsFolder, instance);
+            EnsureMultiToolBootstrapped(modType.Assembly, instance);
     }
 
     private string PrepareLegacyModConfigPaths(
@@ -2051,6 +2053,10 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         string configDirectory,
         object? modInstance = null)
     {
+        if (_multiToolConfigSeeded)
+            return;
+
+        _multiToolConfigSeeded = true;
         var configFile = Path.Combine(configDirectory, "Config.json");
         var types = GetLoadableTypesForLegacyAssembly(multiToolAssembly);
         var discoveredInstances = new List<object>();
@@ -3761,7 +3767,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
             "Mod Settings",
             "M-ultiTool");
         EnsureMultiToolConfigMirrors(dllPath, null, null);
-        SeedMultiToolConfigurationPathMembers(multiToolAssembly, configDirectory);
+        EnsureMultiToolBootstrapped(multiToolAssembly);
 
         var harmonyType = AppDomain.CurrentDomain.GetAssemblies()
             .Select(assembly => assembly.GetType("HarmonyLib.Harmony", false))
@@ -3904,7 +3910,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
             }
 
             var configRoot = Path.Combine(GetLegacyTldModsDirectory(), "Config", "Mod Settings", "M-ultiTool");
-            SeedMultiToolConfigurationPathMembers(multiToolAssembly, configRoot);
+            EnsureMultiToolBootstrapped(multiToolAssembly);
             _logger?.LogInfo(
                 "HorizonLoader: M-ultiTool runtime config patch summary: candidateMethods=" +
                 candidateCount.ToString(CultureInfo.InvariantCulture) +
@@ -4254,7 +4260,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         try
         {
             var assembly = __instance?.GetType().Assembly;
-            return assembly is null || EnsureMultiToolOnLoadPrerequisites(assembly, __instance);
+            return assembly is null || EnsureMultiToolBootstrapped(assembly, __instance);
         }
         catch (Exception ex)
         {
@@ -4272,7 +4278,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
             var assembly = __instance?.GetType().Assembly;
             if (assembly is not null)
             {
-                EnsureMultiToolOnLoadPrerequisites(assembly, null);
+                EnsureMultiToolBootstrapped(assembly, null);
             }
         }
         catch (Exception ex)
@@ -4291,7 +4297,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         {
             var assembly = __instance?.GetType().Assembly;
             if (assembly is not null)
-                EnsureMultiToolOnLoadPrerequisites(assembly, null);
+                EnsureMultiToolBootstrapped(assembly, null);
 
             var mainType = FindLegacyType("mainscript");
             var mainField = mainType?.GetField(
@@ -4591,6 +4597,34 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         }
     }
 
+    private bool EnsureMultiToolBootstrapped(Assembly assembly, object? modInstance = null)
+    {
+        if (_multiToolBootstrapped)
+            return true;
+
+        _multiToolBootstrapped = true;
+        try
+        {
+            EnsureMultiToolConfigMirrors(
+                assembly.Location,
+                null,
+                GetMultiToolConfigDirectory());
+            SeedMultiToolConfigurationPathMembers(
+                assembly,
+                GetMultiToolConfigDirectory(),
+                modInstance);
+            EnsureMultiToolOnLoadPrerequisites(assembly, modInstance);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogDebug(
+                "HorizonLoader: M-ultiTool one-time bootstrap failed: " +
+                UnwrapLegacyException(ex).Message);
+            return false;
+        }
+    }
+
     private static bool EnsureMultiToolReferenceMember(Type ownerType, object? owner, string memberName)
     {
         try
@@ -4762,7 +4796,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
 
             overlay.EnsureMultiToolConfigMirrors(assembly.Location, null, null);
             var configDirectory = GetMultiToolConfigDirectory();
-            overlay.SeedMultiToolConfigurationPathMembers(assembly, configDirectory, __instance);
+            overlay.EnsureMultiToolBootstrapped(assembly, __instance);
             ForceMultiToolConfigPathField(assembly, __instance, configDirectory);
         }
         catch (Exception ex)
@@ -6251,9 +6285,8 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
                     if (instance.GetType().Assembly.GetName().Name?.IndexOf("MultiTool", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
                         EnsureMultiToolF1MenuState(instance.GetType().Assembly, instance);
-                        SeedMultiToolConfigurationPathMembers(
+                        EnsureMultiToolBootstrapped(
                             instance.GetType().Assembly,
-                            GetMultiToolConfigDirectory(),
                             instance);
                     }
                     _logger?.LogInfo(
@@ -6630,7 +6663,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
             mod.OnLoadInvoked = true;
             EnsureEmbeddedLegacyModConfigReady(mod);
             if (IsMultiToolAssemblyIdentity(mod.AssemblyName, mod.TypeName))
-                EnsureMultiToolOnLoadPrerequisites(mod.Instance.GetType().Assembly, mod.Instance);
+                EnsureMultiToolBootstrapped(mod.Instance.GetType().Assembly, mod.Instance);
             _logger?.LogInfo(
                 "HorizonLoader: invoking TLDLoader.Mod OnLoad() for " +
                 mod.TypeName + " from " + mod.AssemblyName +
@@ -7009,7 +7042,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
                 EnsureEmbeddedLegacyMenuLoadBeforeWorldLoad(mod);
                 mod.OnLoadInvoked = true;
                 if (IsMultiToolAssemblyIdentity(mod.AssemblyName, mod.TypeName))
-                    EnsureMultiToolOnLoadPrerequisites(mod.Instance.GetType().Assembly, mod.Instance);
+                    EnsureMultiToolBootstrapped(mod.Instance.GetType().Assembly, mod.Instance);
                 _logger?.LogInfo(
                     "HorizonLoader: invoking TLDLoader.Mod OnLoad() for " +
                     mod.TypeName + " from " + mod.AssemblyName + ".");
