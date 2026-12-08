@@ -4259,8 +4259,9 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
     {
         try
         {
+            var overlay = _activeLegacyOverlay;
             var assembly = __instance?.GetType().Assembly;
-            return assembly is null || EnsureMultiToolBootstrapped(assembly, __instance);
+            return overlay is null || assembly is null || overlay.EnsureMultiToolBootstrapped(assembly, __instance);
         }
         catch (Exception ex)
         {
@@ -4278,7 +4279,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
             var assembly = __instance?.GetType().Assembly;
             if (assembly is not null)
             {
-                EnsureMultiToolBootstrapped(assembly, null);
+                _activeLegacyOverlay?.EnsureMultiToolBootstrapped(assembly, null);
             }
         }
         catch (Exception ex)
@@ -4297,7 +4298,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         {
             var assembly = __instance?.GetType().Assembly;
             if (assembly is not null)
-                EnsureMultiToolBootstrapped(assembly, null);
+                _activeLegacyOverlay?.EnsureMultiToolBootstrapped(assembly, null);
 
             var mainType = FindLegacyType("mainscript");
             var mainField = mainType?.GetField(
