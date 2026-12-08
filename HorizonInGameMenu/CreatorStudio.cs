@@ -259,7 +259,7 @@ public sealed partial class HorizonOverlayBehaviour
         else
         {
             foreach(var p in _creatorCanvasStates.ToArray()){try{if(p.Key!=null)p.Key.enabled=p.Value;}catch{}}
-            _creatorCanvasStates.Clear();_creatorHudStateCaptured=false;
+            _creatorCanvasStates.Clear();
         }
     }
 
