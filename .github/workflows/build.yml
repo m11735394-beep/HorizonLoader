@@ -223,6 +223,7 @@ jobs:
           --configuration Release
           --runtime win-x64
           --self-contained true
+          -warnaserror
           -p:Version=1.1.${{ github.run_number }}
           -p:AssemblyVersion=1.1.${{ github.run_number }}.0
           -p:FileVersion=1.1.${{ github.run_number }}.0
@@ -349,22 +350,25 @@ jobs:
           Get-ChildItem -Path "publish" -File | Select-Object Name, Length
 
 
-      - name: Create HorizonLoader installer payload
+      - name: Verify shared branded icon
+        id: brand-icon
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          New-Item -ItemType Directory -Force -Path "artifacts" | Out-Null
-          $payload = "artifacts/HorizonLoader-installer-payload.zip"
-          if (Test-Path $payload) { Remove-Item $payload -Force }
-          Compress-Archive -Path "publish\*" -DestinationPath $payload -CompressionLevel Optimal
-          if (-not (Test-Path $payload)) {
-            throw "HorizonLoader installer payload was not created."
-          }
-          $size = (Get-Item $payload).Length
-          if ($size -le 0) {
-            throw "HorizonLoader installer payload is empty."
-          }
-          Write-Host "Installer payload: $payload ($size bytes)"
+          $iconPath = "Assets/app.ico"
+          if (-not (Test-Path $iconPath)) { throw "The original Assets/app.ico is missing." }
+          $icon = Get-Item $iconPath
+          if ($icon.Length -lt 100000) { throw "Assets/app.ico is not the original full branded icon ($($icon.Length) bytes)." }
+          if (Test-Path "HorizonInstaller/Assets/app.ico") { throw "Remove the obsolete duplicate installer icon; all projects must use Assets/app.ico." }
+
+          $launcherProject = Get-Content -Raw "HorizonLoader.csproj"
+          $installerProject = Get-Content -Raw "HorizonInstaller/HorizonInstaller.csproj"
+          if (-not $launcherProject.Contains('<ApplicationIcon>Assets\app.ico</ApplicationIcon>')) { throw "HorizonLoader.exe must use the shared Assets/app.ico." }
+          if (-not $installerProject.Contains('<ApplicationIcon>..\Assets\app.ico</ApplicationIcon>')) { throw "HorizonLoaderSetup.exe and Uninstall.exe must use the shared Assets/app.ico." }
+
+          $iconHash = (Get-FileHash $iconPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          "sha256=$iconHash" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Shared HorizonLoader icon: $iconHash ($($icon.Length) bytes)"
 
       - name: Restore HorizonInstaller
         run: dotnet restore HorizonInstaller/HorizonInstaller.csproj --configfile NuGet.Config --verbosity minimal
@@ -377,7 +381,6 @@ jobs:
           --self-contained true
           --no-restore
           -warnaserror
-          -p:HorizonPayloadZip="${{ github.workspace }}\artifacts\HorizonLoader-installer-payload.zip"
           -p:Version=1.1.${{ github.run_number }}
 
       - name: Publish HorizonInstaller
@@ -387,12 +390,21 @@ jobs:
           --runtime win-x64
           --self-contained true
           --no-restore
-          -p:HorizonPayloadZip="${{ github.workspace }}\artifacts\HorizonLoader-installer-payload.zip"
+          -warnaserror
           -p:Version=1.1.${{ github.run_number }}
           -p:AssemblyVersion=1.1.${{ github.run_number }}.0
           -p:FileVersion=1.1.${{ github.run_number }}.0
           -p:InformationalVersion=1.1.${{ github.run_number }}
           --output installer-publish
+
+      - name: Verify shared icon was not modified by the build
+        shell: pwsh
+        env:
+          EXPECTED_ICON_SHA256: ${{ steps.brand-icon.outputs.sha256 }}
+        run: |
+          $actual = (Get-FileHash "Assets/app.ico" -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $env:EXPECTED_ICON_SHA256) { throw "The build modified the original Assets/app.ico." }
+          Write-Host "Original app.ico remains unchanged: $actual"
 
       - name: Verify HorizonLoaderSetup.exe
         shell: pwsh
@@ -402,13 +414,14 @@ jobs:
           if (-not (Test-Path $setup)) {
             throw "HorizonLoaderSetup.exe was not produced."
           }
-          if ((Get-Item $setup).Length -le 1000000) {
-            throw "HorizonLoaderSetup.exe is unexpectedly small."
+          $setupSize = (Get-Item $setup).Length
+          if ($setupSize -ge 100000000) {
+            throw "HorizonLoaderSetup.exe is too large for a web installer ($setupSize bytes)."
           }
 
-          $verifyProcess = Start-Process -FilePath $setup -ArgumentList "--verify-payload" -Wait -PassThru -NoNewWindow
+          $verifyProcess = Start-Process -FilePath $setup -ArgumentList "--verify-web-installer" -Wait -PassThru -NoNewWindow
           if ($verifyProcess.ExitCode -ne 0) {
-            throw "Embedded HorizonLoader payload verification failed with exit code $($verifyProcess.ExitCode)."
+            throw "HorizonLoaderSetup.exe still contains an embedded payload or has invalid web-installer configuration."
           }
 
           $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()

@@ -286,6 +286,100 @@ public static class InstallerLocalization
             ("スマートな MOD 自動修復", "ゲーム終了後にログを調べ、壊れた設定を修復し、不足しているライブラリを自動で取得します。"),
             ("リアルタイム人数と Creator Studio（F8 / F9）", "オンライン人数を確認し、自由に飛ぶドローンカメラで撮影。HUD を消し、時間の流れも調整できます。"),
             ("10 言語対応とトレイでのバックグラウンド動作", "ウクライナ語、英語、ポーランド語、ドイツ語などに対応。Windows の時計横で静かに動作します。"));
+        AddProgressStrings();
+    }
+
+    private static void AddProgressStrings()
+    {
+        AddStrings("uk",
+            ("connecting", "Підключення до сервера GitHub..."),
+            ("downloading", "Завантаження останньої версії {0}: {1:0.0} / {2:0.0} МБ..."),
+            ("extracting", "Розпакування файлів та створення ярликів..."),
+            ("finalizing", "Створення ярликів і завершення налаштування..."),
+            ("installComplete", "Встановлення завершено."),
+            ("downloadError", "Не вдалося завантажити або встановити останню збірку з GitHub. Перевірте інтернет-з’єднання та повторіть спробу."),
+            ("retry", "Спробувати ще раз"));
+        AddStrings("en",
+            ("connecting", "Connecting to GitHub..."),
+            ("downloading", "Downloading latest version {0}: {1:0.0} / {2:0.0} MB..."),
+            ("extracting", "Extracting files and creating shortcuts..."),
+            ("finalizing", "Creating shortcuts and finishing setup..."),
+            ("installComplete", "Installation completed."),
+            ("downloadError", "The latest build could not be downloaded or installed from GitHub. Check your internet connection and try again."),
+            ("retry", "Try again"));
+        AddStrings("es",
+            ("connecting", "Conectando con GitHub..."),
+            ("downloading", "Descargando la última versión {0}: {1:0.0} / {2:0.0} MB..."),
+            ("extracting", "Extrayendo archivos y creando accesos directos..."),
+            ("finalizing", "Creando accesos directos y terminando la instalación..."),
+            ("installComplete", "Instalación completada."),
+            ("downloadError", "No se pudo descargar o instalar la última versión desde GitHub. Comprueba tu conexión a Internet e inténtalo de nuevo."),
+            ("retry", "Intentar de nuevo"));
+        AddStrings("pt",
+            ("connecting", "A ligar ao GitHub..."),
+            ("downloading", "A transferir a versão mais recente {0}: {1:0.0} / {2:0.0} MB..."),
+            ("extracting", "A extrair ficheiros e criar atalhos..."),
+            ("finalizing", "A criar atalhos e a concluir a instalação..."),
+            ("installComplete", "Instalação concluída."),
+            ("downloadError", "Não foi possível transferir ou instalar a versão mais recente do GitHub. Verifique a ligação à Internet e tente novamente."),
+            ("retry", "Tentar novamente"));
+        AddStrings("de",
+            ("connecting", "Verbindung zu GitHub wird hergestellt..."),
+            ("downloading", "Neueste Version {0} wird heruntergeladen: {1:0.0} / {2:0.0} MB..."),
+            ("extracting", "Dateien werden entpackt und Verknüpfungen erstellt..."),
+            ("finalizing", "Verknüpfungen werden erstellt und Setup wird abgeschlossen..."),
+            ("installComplete", "Installation abgeschlossen."),
+            ("downloadError", "Der aktuelle Build konnte nicht von GitHub heruntergeladen oder installiert werden. Prüfen Sie die Internetverbindung und versuchen Sie es erneut."),
+            ("retry", "Erneut versuchen"));
+        AddStrings("fr",
+            ("connecting", "Connexion à GitHub..."),
+            ("downloading", "Téléchargement de la dernière version {0} : {1:0.0} / {2:0.0} Mo..."),
+            ("extracting", "Extraction des fichiers et création des raccourcis..."),
+            ("finalizing", "Création des raccourcis et finalisation de l’installation..."),
+            ("installComplete", "Installation terminée."),
+            ("downloadError", "Impossible de télécharger ou d’installer la dernière version depuis GitHub. Vérifiez votre connexion Internet et réessayez."),
+            ("retry", "Réessayer"));
+        AddStrings("pl",
+            ("connecting", "Łączenie z GitHub..."),
+            ("downloading", "Pobieranie najnowszej wersji {0}: {1:0.0} / {2:0.0} MB..."),
+            ("extracting", "Rozpakowywanie plików i tworzenie skrótów..."),
+            ("finalizing", "Tworzenie skrótów i kończenie instalacji..."),
+            ("installComplete", "Instalacja zakończona."),
+            ("downloadError", "Nie udało się pobrać ani zainstalować najnowszej wersji z GitHub. Sprawdź połączenie z internetem i spróbuj ponownie."),
+            ("retry", "Spróbuj ponownie"));
+        AddStrings("tr",
+            ("connecting", "GitHub sunucusuna bağlanılıyor..."),
+            ("downloading", "En son sürüm {0} indiriliyor: {1:0.0} / {2:0.0} MB..."),
+            ("extracting", "Dosyalar çıkarılıyor ve kısayollar oluşturuluyor..."),
+            ("finalizing", "Kısayollar oluşturuluyor ve kurulum tamamlanıyor..."),
+            ("installComplete", "Kurulum tamamlandı."),
+            ("downloadError", "En son derleme GitHub'dan indirilemedi veya kurulamadı. İnternet bağlantınızı kontrol edip tekrar deneyin."),
+            ("retry", "Yeniden dene"));
+        AddStrings("zh",
+            ("connecting", "正在连接 GitHub..."),
+            ("downloading", "正在下载最新版本 {0}：{1:0.0} / {2:0.0} MB..."),
+            ("extracting", "正在解压文件并创建快捷方式..."),
+            ("finalizing", "正在创建快捷方式并完成安装..."),
+            ("installComplete", "安装完成。"),
+            ("downloadError", "无法从 GitHub 下载或安装最新版本。请检查网络连接后重试。"),
+            ("retry", "重试"));
+        AddStrings("ja",
+            ("connecting", "GitHub に接続しています..."),
+            ("downloading", "最新バージョン {0} をダウンロード中: {1:0.0} / {2:0.0} MB..."),
+            ("extracting", "ファイルを展開してショートカットを作成しています..."),
+            ("finalizing", "ショートカットを作成してインストールを完了しています..."),
+            ("installComplete", "インストールが完了しました。"),
+            ("downloadError", "GitHub から最新ビルドをダウンロードまたはインストールできませんでした。インターネット接続を確認して再試行してください。"),
+            ("retry", "再試行"));
+    }
+
+    private static void AddStrings(string code, params (string Key, string Value)[] entries)
+    {
+        if (!Tables.TryGetValue(code, out var table))
+            return;
+
+        foreach (var entry in entries)
+            table[entry.Key] = entry.Value;
     }
 
     private static void AddFeatures(string code, params (string Title, string Description)[] features)

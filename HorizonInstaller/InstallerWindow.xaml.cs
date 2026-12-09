@@ -104,6 +104,7 @@ public partial class InstallerWindow : Window
         InstallSetupPanel.Visibility = _uninstallMode ? Visibility.Collapsed : Visibility.Visible;
         ProgressPanel.Visibility = Visibility.Collapsed;
         DonePanel.Visibility = Visibility.Collapsed;
+        ErrorPanel.Visibility = Visibility.Collapsed;
         UninstallPanel.Visibility = _uninstallMode ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -120,38 +121,45 @@ public partial class InstallerWindow : Window
 
         ShowPanel(ProgressPanel);
         SetProgress(0);
-        ProgressStatus.Text = "Preparing…";
+        ProgressStatus.Text = InstallerLocalization.Get(_language, "connecting");
 
         try
         {
-            var progress = new Progress<double>(SetProgress);
+            var progress = new Progress<InstallerProgress>(update =>
+            {
+                ProgressStatus.Text = update.Status;
+                SetProgress(update.Fraction);
+            });
 
-            await Task.Run(() =>
-                InstallerServices.Install(
-                    _installDirectory,
-                    DesktopShortcutCheck.IsChecked == true,
-                    StartMenuShortcutCheck.IsChecked == true,
-                    status => Dispatcher.Invoke(() => ProgressStatus.Text = status),
-                    progress));
+            await InstallerServices.InstallAsync(
+                _installDirectory,
+                DesktopShortcutCheck.IsChecked == true,
+                StartMenuShortcutCheck.IsChecked == true,
+                _language,
+                progress);
 
             ShowPanel(DonePanel);
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(
-                this,
-                ex.Message,
-                InstallerLocalization.Get(_language, "errorTitle"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
-
             InstallButton.IsEnabled = true;
             ChangeFolderButton.IsEnabled = true;
             LanguageBox.IsEnabled = true;
             DesktopShortcutCheck.IsEnabled = true;
             StartMenuShortcutCheck.IsEnabled = true;
-            ShowPanel(InstallSetupPanel);
+
+            ErrorTitle.Text = InstallerLocalization.Get(_language, "errorTitle");
+            ErrorMessage.Text = InstallerLocalization.Get(_language, "downloadError");
+            ErrorDetails.Text = ex.GetBaseException().Message;
+            RetryInstallButton.Content = InstallerLocalization.Get(_language, "retry");
+            ErrorCloseButton.Content = InstallerLocalization.Get(_language, "close");
+            ShowPanel(ErrorPanel);
         }
+    }
+
+    private void RetryInstallButton_Click(object sender, RoutedEventArgs e)
+    {
+        InstallButton_Click(sender, e);
     }
 
     private void UninstallButton_Click(object sender, RoutedEventArgs e)
@@ -308,6 +316,7 @@ public partial class InstallerWindow : Window
         InstallSetupPanel.Visibility = Visibility.Collapsed;
         ProgressPanel.Visibility = Visibility.Collapsed;
         DonePanel.Visibility = Visibility.Collapsed;
+        ErrorPanel.Visibility = Visibility.Collapsed;
         UninstallPanel.Visibility = Visibility.Collapsed;
         panel.Visibility = Visibility.Visible;
     }

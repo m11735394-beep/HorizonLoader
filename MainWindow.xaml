@@ -4,6 +4,7 @@
  xmlns:local="clr-namespace:HorizonLoader"
  xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
  Title="HorizonLoader"
+ Icon="pack://application:,,,/Assets/app.ico"
  Width="1440" Height="900" MinWidth="1120" MinHeight="700"
  WindowStyle="None" ResizeMode="CanResize"
  Background="{StaticResource Bg}"
@@ -521,6 +522,11 @@
 
     <Grid Grid.Row="0" Background="#0B111A">
      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="22,0,0,0">
+      <Border Width="30" Height="30" CornerRadius="8"
+              Background="#142033" BorderBrush="#2A405C" BorderThickness="1"
+              Padding="3" Margin="0,0,10,0">
+       <Image Source="pack://application:,,,/Assets/app.ico" Stretch="Uniform"/>
+      </Border>
       <TextBlock Text="HorizonLoader" Foreground="#F3F4F6"
                  FontSize="14" FontWeight="Bold"/>
       <Border Background="#102A3A" BorderBrush="#2CC7C9"

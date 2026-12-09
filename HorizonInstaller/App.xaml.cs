@@ -11,9 +11,9 @@ public partial class App : System.Windows.Application
 
         var args = e.Args ?? Array.Empty<string>();
 
-        if (HasSwitch(args, "--verify-payload"))
+        if (HasSwitch(args, "--verify-web-installer"))
         {
-            var ok = InstallerServices.VerifyPayload();
+            var ok = InstallerServices.VerifyWebInstaller();
             Shutdown(ok ? 0 : 2);
             return;
         }

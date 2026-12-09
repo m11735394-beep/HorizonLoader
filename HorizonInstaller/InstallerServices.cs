@@ -1,8 +1,12 @@
 using System.IO;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO.Compression;
+using System.Net;
+using System.Net.Http.Headers;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using Microsoft.Win32;
 using Forms = System.Windows.Forms;
 
@@ -12,6 +16,13 @@ public static class InstallerServices
 {
     private const string UninstallRegistryPath =
         @"Software\Microsoft\Windows\CurrentVersion\Uninstall\HorizonLoader";
+
+    private const string LatestReleaseApiUrl =
+        "https://api.github.com/repos/m11735394-beep/HorizonLoader/releases/latest";
+
+    private const string ReleaseAssetName = "HorizonLoader-win-x64.zip";
+
+    private static readonly HttpClient GitHubClient = CreateGitHubClient();
 
     public static string DefaultInstallDirectory =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HorizonLoader");
@@ -32,76 +43,299 @@ public static class InstallerServices
             ?? string.Empty;
     }
 
-    public static bool VerifyPayload()
+    public static bool VerifyWebInstaller()
     {
-        try
-        {
-            using var stream = OpenPayload();
-            if (stream is null)
-                return false;
-
-            using var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: false);
-            return archive.Entries.Any(entry =>
-                string.Equals(entry.FullName.Replace('/', '\\'), "HorizonLoader.exe", StringComparison.OrdinalIgnoreCase));
-        }
-        catch
-        {
-            return false;
-        }
+        return GetInstallerPayloadResourceName().Length == 0 &&
+               Uri.TryCreate(LatestReleaseApiUrl, UriKind.Absolute, out var uri) &&
+               uri.Scheme == Uri.UriSchemeHttps;
     }
 
-    public static void Install(
+    public static async Task InstallAsync(
         string installDirectory,
         bool createDesktopShortcut,
         bool createStartMenuShortcut,
-        Action<string>? status = null,
-        IProgress<double>? progress = null)
+        string language,
+        IProgress<InstallerProgress>? progress = null,
+        CancellationToken cancellationToken = default)
     {
         if (!TryCloseLauncher(out var closeError))
             throw new InvalidOperationException(closeError);
 
-        Directory.CreateDirectory(installDirectory);
+        var temporaryArchive = Path.Combine(
+            Path.GetTempPath(),
+            "HorizonLoader-" + Guid.NewGuid().ToString("N") + ".zip");
 
-        using var payload = OpenPayload()
-            ?? throw new InvalidOperationException("The HorizonLoader payload is missing from this setup package.");
+        try
+        {
+            ReportProgress(progress, 0.01d, InstallerLocalization.Get(language, "connecting"));
 
-        using var archive = new ZipArchive(payload, ZipArchiveMode.Read, leaveOpen: false);
-        var files = archive.Entries.Where(entry => !string.IsNullOrEmpty(entry.Name)).ToList();
-        if (files.Count == 0)
-            throw new InvalidOperationException("The HorizonLoader payload is empty.");
+            var release = await GetLatestReleaseAssetAsync(cancellationToken).ConfigureAwait(false);
+            await DownloadReleaseAssetAsync(
+                release.DownloadUri,
+                release.TagName,
+                release.Size,
+                temporaryArchive,
+                language,
+                progress,
+                cancellationToken).ConfigureAwait(false);
 
-        long totalBytes = Math.Max(1L, files.Sum(entry => entry.Length));
+            Directory.CreateDirectory(installDirectory);
+            ReportProgress(progress, 0.78d, InstallerLocalization.Get(language, "extracting"));
+
+            await ExtractArchiveAsync(
+                temporaryArchive,
+                installDirectory,
+                language,
+                progress,
+                cancellationToken).ConfigureAwait(false);
+
+            ReportProgress(progress, 0.96d, InstallerLocalization.Get(language, "finalizing"));
+
+            var currentInstaller = Process.GetCurrentProcess().MainModule?.FileName ?? Environment.ProcessPath;
+            if (string.IsNullOrWhiteSpace(currentInstaller))
+                throw new InvalidOperationException("Could not resolve the current installer executable.");
+
+            var uninstallPath = Path.Combine(installDirectory, InstallerFileName);
+            if (!string.Equals(
+                    Path.GetFullPath(currentInstaller),
+                    Path.GetFullPath(uninstallPath),
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                File.Copy(currentInstaller, uninstallPath, overwrite: true);
+            }
+
+            RegisterUninstall(installDirectory, uninstallPath, release.TagName);
+            CreateOrRemoveShortcuts(installDirectory, createDesktopShortcut, createStartMenuShortcut);
+            ReportProgress(progress, 1d, InstallerLocalization.Get(language, "installComplete"));
+        }
+        finally
+        {
+            TryDeleteFile(temporaryArchive);
+        }
+    }
+
+    private static HttpClient CreateGitHubClient()
+    {
+        var handler = new HttpClientHandler
+        {
+            AllowAutoRedirect = true,
+            AutomaticDecompression =
+                DecompressionMethods.GZip |
+                DecompressionMethods.Deflate |
+                DecompressionMethods.Brotli
+        };
+
+        var client = new HttpClient(handler)
+        {
+            Timeout = TimeSpan.FromMinutes(10)
+        };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("HorizonInstaller");
+        client.DefaultRequestHeaders.Accept.Add(
+            new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+        return client;
+    }
+
+    private static async Task<(string TagName, Uri DownloadUri, long Size)> GetLatestReleaseAssetAsync(
+        CancellationToken cancellationToken)
+    {
+        using var response = await GitHubClient.GetAsync(
+            LatestReleaseApiUrl,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+
+        await using var responseStream = await response.Content
+            .ReadAsStreamAsync(cancellationToken)
+            .ConfigureAwait(false);
+        using var document = await JsonDocument.ParseAsync(
+            responseStream,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        var root = document.RootElement;
+        var tagName = root.TryGetProperty("tag_name", out var tagElement)
+            ? tagElement.GetString() ?? "latest"
+            : "latest";
+
+        if (!root.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array)
+            throw new InvalidDataException("GitHub did not return a release asset list.");
+
+        JsonElement selectedAsset = default;
+        foreach (var asset in assets.EnumerateArray())
+        {
+            if (asset.TryGetProperty("name", out var nameElement) &&
+                string.Equals(nameElement.GetString(), ReleaseAssetName, StringComparison.OrdinalIgnoreCase))
+            {
+                selectedAsset = asset;
+                break;
+            }
+        }
+
+        if (selectedAsset.ValueKind == JsonValueKind.Undefined)
+            throw new FileNotFoundException(
+                $"The latest GitHub release does not contain {ReleaseAssetName}. Please try again later.");
+
+        var downloadUrl = selectedAsset.TryGetProperty("browser_download_url", out var urlElement)
+            ? urlElement.GetString()
+            : null;
+        var size = selectedAsset.TryGetProperty("size", out var sizeElement) &&
+                   sizeElement.TryGetInt64(out var parsedSize)
+            ? parsedSize
+            : 0L;
+
+        if (!Uri.TryCreate(downloadUrl, UriKind.Absolute, out var downloadUri) ||
+            downloadUri.Scheme != Uri.UriSchemeHttps)
+        {
+            throw new InvalidDataException("GitHub returned an invalid release download URL.");
+        }
+
+        if (size <= 0)
+            throw new InvalidDataException("GitHub returned an invalid release archive size.");
+
+        return (tagName, downloadUri, size);
+    }
+
+    private static async Task DownloadReleaseAssetAsync(
+        Uri downloadUri,
+        string tagName,
+        long expectedSize,
+        string destinationPath,
+        string language,
+        IProgress<InstallerProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, downloadUri);
+        using var response = await GitHubClient.SendAsync(
+            request,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+
+        var totalBytes = expectedSize > 0
+            ? expectedSize
+            : response.Content.Headers.ContentLength ?? 0L;
+        if (totalBytes <= 0)
+            throw new InvalidDataException("GitHub did not provide the release archive size.");
+
+        var template = InstallerLocalization.Get(language, "downloading");
+        var downloadedBytes = 0L;
+        var buffer = new byte[128 * 1024];
+
+        await using var source = await response.Content
+            .ReadAsStreamAsync(cancellationToken)
+            .ConfigureAwait(false);
+        await using var target = new FileStream(
+            destinationPath,
+            FileMode.CreateNew,
+            FileAccess.Write,
+            FileShare.None,
+            buffer.Length,
+            FileOptions.Asynchronous | FileOptions.SequentialScan);
+
+        while (true)
+        {
+            var read = await source.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken)
+                .ConfigureAwait(false);
+            if (read == 0)
+                break;
+
+            await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+            downloadedBytes += read;
+
+            var ratio = Math.Clamp(downloadedBytes / (double)totalBytes, 0d, 1d);
+            var status = string.Format(
+                CultureInfo.InvariantCulture,
+                template,
+                tagName,
+                downloadedBytes / (1024d * 1024d),
+                totalBytes / (1024d * 1024d));
+            ReportProgress(progress, 0.03d + ratio * 0.70d, status);
+        }
+
+        await target.FlushAsync(cancellationToken).ConfigureAwait(false);
+        if (downloadedBytes != totalBytes)
+        {
+            throw new InvalidDataException(
+                $"The downloaded release archive is incomplete ({downloadedBytes} of {totalBytes} bytes).");
+        }
+    }
+
+    private static async Task ExtractArchiveAsync(
+        string archivePath,
+        string installDirectory,
+        string language,
+        IProgress<InstallerProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        await using var archiveStream = new FileStream(
+            archivePath,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read,
+            128 * 1024,
+            FileOptions.Asynchronous | FileOptions.SequentialScan);
+        using var archive = new ZipArchive(archiveStream, ZipArchiveMode.Read, leaveOpen: false);
+
+        var files = archive.Entries
+            .Where(entry => !string.IsNullOrEmpty(entry.Name))
+            .ToList();
+        if (files.Count == 0 ||
+            !files.Any(entry => string.Equals(
+                entry.FullName.Replace('/', '\\'),
+                "HorizonLoader.exe",
+                StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new InvalidDataException(
+                "The downloaded release archive is empty or does not contain HorizonLoader.exe.");
+        }
+
+        var totalBytes = Math.Max(1L, files.Sum(entry => entry.Length));
         long processedBytes = 0;
+        var status = InstallerLocalization.Get(language, "extracting");
+        var buffer = new byte[128 * 1024];
 
         foreach (var entry in files)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var destination = GetSafeDestination(installDirectory, entry.FullName);
             var parent = Path.GetDirectoryName(destination);
             if (!string.IsNullOrWhiteSpace(parent))
                 Directory.CreateDirectory(parent);
 
-            status?.Invoke($"Installing {entry.FullName}");
-            using var source = entry.Open();
-            using var target = new FileStream(destination, FileMode.Create, FileAccess.Write, FileShare.None, 128 * 1024, useAsync: true);
-            source.CopyTo(target);
+            await using var source = entry.Open();
+            await using var target = new FileStream(
+                destination,
+                FileMode.Create,
+                FileAccess.Write,
+                FileShare.None,
+                buffer.Length,
+                FileOptions.Asynchronous | FileOptions.SequentialScan);
 
-            processedBytes += entry.Length;
-            progress?.Report(Math.Min(1d, processedBytes / (double)totalBytes));
+            long entryBytes = 0;
+            while (true)
+            {
+                var read = await source.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken)
+                    .ConfigureAwait(false);
+                if (read == 0)
+                    break;
+
+                await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+                entryBytes += read;
+            }
+
+            processedBytes += entryBytes;
+            ReportProgress(
+                progress,
+                0.78d + (0.16d * Math.Clamp(processedBytes / (double)totalBytes, 0d, 1d)),
+                status);
         }
+    }
 
-        var currentInstaller = Process.GetCurrentProcess().MainModule?.FileName ?? Environment.ProcessPath;
-        if (string.IsNullOrWhiteSpace(currentInstaller))
-            throw new InvalidOperationException("Could not resolve the current installer executable.");
-
-        var uninstallPath = Path.Combine(installDirectory, InstallerFileName);
-        if (!string.Equals(Path.GetFullPath(currentInstaller), Path.GetFullPath(uninstallPath), StringComparison.OrdinalIgnoreCase))
-            File.Copy(currentInstaller, uninstallPath, overwrite: true);
-
-        RegisterUninstall(installDirectory, uninstallPath);
-        CreateOrRemoveShortcuts(installDirectory, createDesktopShortcut, createStartMenuShortcut);
-
-        progress?.Report(1d);
-        status?.Invoke("Installation complete");
+    private static void ReportProgress(
+        IProgress<InstallerProgress>? progress,
+        double fraction,
+        string status)
+    {
+        progress?.Report(new InstallerProgress(Math.Clamp(fraction, 0d, 1d), status));
     }
 
     public static void Uninstall(
@@ -207,15 +441,6 @@ public static class InstallerServices
         return false;
     }
 
-    private static Stream? OpenPayload()
-    {
-        var assembly = Assembly.GetExecutingAssembly();
-        var name = GetInstallerPayloadResourceName();
-        return string.IsNullOrWhiteSpace(name)
-            ? null
-            : assembly.GetManifestResourceStream(name);
-    }
-
     private static string GetSafeDestination(string root, string relativePath)
     {
         var normalizedRoot = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
@@ -228,13 +453,15 @@ public static class InstallerServices
         return destination;
     }
 
-    private static void RegisterUninstall(string installDirectory, string uninstallPath)
+    private static void RegisterUninstall(string installDirectory, string uninstallPath, string? releaseTag = null)
     {
         using var key = Registry.CurrentUser.CreateSubKey(UninstallRegistryPath);
         if (key is null)
             throw new InvalidOperationException("Could not register HorizonLoader in the current user uninstall registry.");
 
-        var version = typeof(InstallerServices).Assembly.GetName().Version?.ToString(3) ?? "1.1.0";
+        var version = !string.IsNullOrWhiteSpace(releaseTag)
+            ? releaseTag.TrimStart('v', 'V')
+            : typeof(InstallerServices).Assembly.GetName().Version?.ToString(3) ?? "1.1.0";
         var launcherPath = Path.Combine(installDirectory, "HorizonLoader.exe");
 
         key.SetValue("DisplayName", "HorizonLoader");
@@ -397,3 +624,5 @@ public static class InstallerServices
         }
     }
 }
+
+public sealed record InstallerProgress(double Fraction, string Status);

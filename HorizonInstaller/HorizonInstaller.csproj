@@ -37,7 +37,4 @@
     <Resource Include="..\Assets\app.ico" Link="Assets\app.ico" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(HorizonPayloadZip)' != '' and Exists('$(HorizonPayloadZip)')">
-    <EmbeddedResource Include="$(HorizonPayloadZip)" LogicalName="HorizonPayload.zip" />
-  </ItemGroup>
 </Project>
