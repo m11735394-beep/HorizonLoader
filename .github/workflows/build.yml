@@ -348,6 +348,86 @@ jobs:
           Write-Host "Publish directory:"
           Get-ChildItem -Path "publish" -File | Select-Object Name, Length
 
+
+      - name: Create HorizonLoader installer payload
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path "artifacts" | Out-Null
+          $payload = "artifacts/HorizonLoader-installer-payload.zip"
+          if (Test-Path $payload) { Remove-Item $payload -Force }
+          Compress-Archive -Path "publish\*" -DestinationPath $payload -CompressionLevel Optimal
+          if (-not (Test-Path $payload)) {
+            throw "HorizonLoader installer payload was not created."
+          }
+          $size = (Get-Item $payload).Length
+          if ($size -le 0) {
+            throw "HorizonLoader installer payload is empty."
+          }
+          Write-Host "Installer payload: $payload ($size bytes)"
+
+      - name: Restore HorizonInstaller
+        run: dotnet restore HorizonInstaller/HorizonInstaller.csproj --configfile NuGet.Config --verbosity minimal
+
+      - name: Build HorizonInstaller
+        run: >
+          dotnet build HorizonInstaller/HorizonInstaller.csproj
+          --configuration Release
+          --runtime win-x64
+          --self-contained true
+          --no-restore
+          -warnaserror
+          -p:HorizonPayloadZip="${{ github.workspace }}\artifacts\HorizonLoader-installer-payload.zip"
+          -p:Version=1.1.${{ github.run_number }}
+
+      - name: Publish HorizonInstaller
+        run: >
+          dotnet publish HorizonInstaller/HorizonInstaller.csproj
+          --configuration Release
+          --runtime win-x64
+          --self-contained true
+          --no-restore
+          -p:HorizonPayloadZip="${{ github.workspace }}\artifacts\HorizonLoader-installer-payload.zip"
+          -p:Version=1.1.${{ github.run_number }}
+          -p:AssemblyVersion=1.1.${{ github.run_number }}.0
+          -p:FileVersion=1.1.${{ github.run_number }}.0
+          -p:InformationalVersion=1.1.${{ github.run_number }}
+          --output installer-publish
+
+      - name: Verify HorizonLoaderSetup.exe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $setup = "installer-publish/HorizonLoaderSetup.exe"
+          if (-not (Test-Path $setup)) {
+            throw "HorizonLoaderSetup.exe was not produced."
+          }
+          if ((Get-Item $setup).Length -le 1000000) {
+            throw "HorizonLoaderSetup.exe is unexpectedly small."
+          }
+
+          & $setup --verify-payload
+          if ($LASTEXITCODE -ne 0) {
+            throw "Embedded HorizonLoader payload verification failed with exit code $LASTEXITCODE."
+          }
+
+          $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  HorizonLoaderSetup.exe" | Set-Content "HorizonLoaderSetup.exe.sha256" -Encoding ascii
+
+          Write-Host "Verified HorizonLoaderSetup.exe:"
+          Get-Item $setup
+          Get-Content "HorizonLoaderSetup.exe.sha256"
+
+      - name: Upload HorizonLoader installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HorizonLoader-installer
+          path: |
+            installer-publish/HorizonLoaderSetup.exe
+            HorizonLoaderSetup.exe.sha256
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Create release ZIP
         shell: pwsh
         run: |
@@ -432,6 +512,12 @@ jobs:
           name: HorizonLoader-release-zip
           path: release
 
+      - name: Download HorizonLoader installer
+        uses: actions/download-artifact@v4
+        with:
+          name: HorizonLoader-installer
+          path: release
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -451,6 +537,8 @@ jobs:
             release/HorizonLoader-win-x64.zip
             release/HorizonLoader-win-x64.zip.sha256
             release/SHA256SUMS.txt
+            release/installer-publish/HorizonLoaderSetup.exe
+            release/HorizonLoaderSetup.exe.sha256
           overwrite_files: true
           fail_on_unmatched_files: true
           draft: false

@@ -4,6 +4,8 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HorizonLoader", "HorizonLoader.csproj", "{A2B4A6F1-9A3C-4D54-8C1F-2B4C1D9A6E10}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HorizonInstaller", "HorizonInstaller\\HorizonInstaller.csproj", "{D47D03F7-8D4F-4DF7-9B6A-9E5B40B3C2D1}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HorizonInGameMenu", "HorizonInGameMenu\HorizonInGameMenu.csproj", "{E5F1A8C3-7D2B-4A6E-9C10-5B3D7F2E8411}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HorizonCore.Preloader", "HorizonCore\HorizonCore.Preloader\HorizonCore.Preloader.csproj", "{B8D7F4E2-5A91-4C3F-9D20-7E6A1C2F5B84}"
@@ -32,5 +34,9 @@ Global
 		{C4A2E7F9-6B13-4D8E-A5C0-1F729B3D6E58}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C4A2E7F9-6B13-4D8E-A5C0-1F729B3D6E58}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{C4A2E7F9-6B13-4D8E-A5C0-1F729B3D6E58}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D47D03F7-8D4F-4DF7-9B6A-9E5B40B3C2D1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D47D03F7-8D4F-4DF7-9B6A-9E5B40B3C2D1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D47D03F7-8D4F-4DF7-9B6A-9E5B40B3C2D1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D47D03F7-8D4F-4DF7-9B6A-9E5B40B3C2D1}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

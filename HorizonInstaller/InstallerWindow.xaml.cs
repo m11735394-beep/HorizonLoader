@@ -1,0 +1,344 @@
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+
+namespace HorizonInstaller;
+
+public partial class InstallerWindow : Window
+{
+    private readonly bool _uninstallMode;
+    private readonly DispatcherTimer _featureTimer = new() { Interval = TimeSpan.FromSeconds(2.8) };
+    private readonly DispatcherTimer _starTimer = new() { Interval = TimeSpan.FromMilliseconds(140) };
+    private readonly List<(Ellipse Ellipse, double Phase)> _stars = new();
+    private readonly (string Badge, string Key)[] _features =
+    {
+        ("01", "feature1"),
+        ("02", "feature2"),
+        ("03", "feature3"),
+        ("04", "feature4")
+    };
+
+    private string _language = InstallerLocalization.DetectSystemLanguage();
+    private string _installDirectory = InstallerServices.DefaultInstallDirectory;
+    private int _featureIndex;
+
+    public InstallerWindow(bool uninstallMode)
+    {
+        InitializeComponent();
+
+        _uninstallMode = uninstallMode;
+        _featureTimer.Tick += FeatureTimer_Tick;
+        _starTimer.Tick += StarTimer_Tick;
+    }
+
+    private void Window_Loaded(object sender, RoutedEventArgs e)
+    {
+        PopulateLanguages();
+        SeedStars();
+        ApplyLanguage();
+        ShowInitialPanel();
+        _featureTimer.Start();
+        _starTimer.Start();
+    }
+
+    private void PopulateLanguages()
+    {
+        LanguageBox.Items.Clear();
+
+        foreach (var language in InstallerLocalization.GetLanguages())
+            LanguageBox.Items.Add(new LanguageOptionItem(language.Code, language.Name));
+
+        var selected = LanguageBox.Items
+            .OfType<LanguageOptionItem>()
+            .FirstOrDefault(item => string.Equals(item.Code, _language, StringComparison.OrdinalIgnoreCase));
+
+        LanguageBox.SelectedItem = selected ?? LanguageBox.Items[0];
+    }
+
+    private void ApplyLanguage()
+    {
+        BrandTitle.Text = InstallerLocalization.Get(_language, "title");
+        BrandSubtitle.Text = InstallerLocalization.Get(_language, "subtitle");
+        WelcomeTitle.Text = InstallerLocalization.Get(_language, "welcome");
+        WelcomeHint.Text = InstallerLocalization.Get(_language, "welcomeHint");
+        InstallPathLabel.Text = InstallerLocalization.Get(_language, "installPath");
+        ChangeFolderButton.Content = InstallerLocalization.Get(_language, "change");
+        DesktopShortcutCheck.Content = InstallerLocalization.Get(_language, "desktop");
+        StartMenuShortcutCheck.Content = InstallerLocalization.Get(_language, "startMenu");
+        InstallButton.Content = InstallerLocalization.Get(_language, "install");
+        FeatureHeader.Text = InstallerLocalization.Get(_language, "features");
+        DoneTitle.Text = InstallerLocalization.Get(_language, "readyTitle");
+        DoneText.Text = InstallerLocalization.Get(_language, "readyText");
+        LaunchButton.Content = InstallerLocalization.Get(_language, "launch");
+        DoneCloseButton.Content = InstallerLocalization.Get(_language, "close");
+        ProgressTitle.Text = InstallerLocalization.Get(_language, "installing");
+        ProgressHint.Text = InstallerLocalization.Get(_language, "progress");
+        UninstallTitle.Text = InstallerLocalization.Get(_language, "uninstallTitle");
+        UninstallText.Text = InstallerLocalization.Get(_language, "uninstallText");
+        RemoveUserDataCheck.Content = InstallerLocalization.Get(_language, "removeUserData");
+        UninstallButton.Content = InstallerLocalization.Get(_language, "uninstall");
+        UninstallCancelButton.Content = InstallerLocalization.Get(_language, "cancel");
+        InstallPathBox.Text = _installDirectory;
+        UpdateFeatureCard(animate: false);
+    }
+
+    private void ShowInitialPanel()
+    {
+        InstallSetupPanel.Visibility = _uninstallMode ? Visibility.Collapsed : Visibility.Visible;
+        ProgressPanel.Visibility = Visibility.Collapsed;
+        DonePanel.Visibility = Visibility.Collapsed;
+        UninstallPanel.Visibility = _uninstallMode ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void InstallButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_installDirectory))
+            return;
+
+        InstallButton.IsEnabled = false;
+        ChangeFolderButton.IsEnabled = false;
+        LanguageBox.IsEnabled = false;
+        DesktopShortcutCheck.IsEnabled = false;
+        StartMenuShortcutCheck.IsEnabled = false;
+
+        ShowPanel(ProgressPanel);
+        SetProgress(0);
+        ProgressStatus.Text = "Preparing…";
+
+        try
+        {
+            var progress = new Progress<double>(SetProgress);
+
+            await Task.Run(() =>
+                InstallerServices.Install(
+                    _installDirectory,
+                    DesktopShortcutCheck.IsChecked == true,
+                    StartMenuShortcutCheck.IsChecked == true,
+                    status => Dispatcher.Invoke(() => ProgressStatus.Text = status),
+                    progress));
+
+            ShowPanel(DonePanel);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                this,
+                ex.Message,
+                InstallerLocalization.Get(_language, "errorTitle"),
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+
+            InstallButton.IsEnabled = true;
+            ChangeFolderButton.IsEnabled = true;
+            LanguageBox.IsEnabled = true;
+            DesktopShortcutCheck.IsEnabled = true;
+            StartMenuShortcutCheck.IsEnabled = true;
+            ShowPanel(InstallSetupPanel);
+        }
+    }
+
+    private void UninstallButton_Click(object sender, RoutedEventArgs e)
+    {
+        UninstallButton.IsEnabled = false;
+        UninstallCancelButton.IsEnabled = false;
+        LanguageBox.IsEnabled = false;
+
+        try
+        {
+            var progress = new Progress<double>(SetProgress);
+
+            ShowPanel(ProgressPanel);
+            ProgressTitle.Text = InstallerLocalization.Get(_language, "uninstallTitle");
+            ProgressHint.Text = InstallerLocalization.Get(_language, "uninstallText");
+            ProgressFeatureTitle.Text = InstallerLocalization.Get(_language, "uninstall");
+            ProgressFeatureText.Text = InstallerLocalization.Get(_language, "removeUserData");
+            ProgressStatus.Text = "Removing HorizonLoader…";
+            SetProgress(0);
+
+            InstallerServices.Uninstall(
+                ResolveInstallDirectory(),
+                RemoveUserDataCheck.IsChecked == true,
+                progress,
+                status => Dispatcher.Invoke(() => ProgressStatus.Text = status));
+
+            Close();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                this,
+                ex.Message,
+                InstallerLocalization.Get(_language, "errorTitle"),
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+
+            UninstallButton.IsEnabled = true;
+            UninstallCancelButton.IsEnabled = true;
+            LanguageBox.IsEnabled = true;
+            ShowPanel(UninstallPanel);
+        }
+    }
+
+    private void ChangeFolderButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!InstallerServices.TryChooseFolder(_installDirectory, out var selected))
+            return;
+
+        _installDirectory = selected;
+        InstallPathBox.Text = selected;
+    }
+
+    private void LanguageBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (LanguageBox.SelectedItem is LanguageOptionItem item)
+        {
+            _language = item.Code;
+            ApplyLanguage();
+        }
+    }
+
+    private void FeatureTimer_Tick(object? sender, EventArgs e)
+    {
+        _featureIndex = (_featureIndex + 1) % _features.Length;
+        UpdateFeatureCard(animate: true);
+    }
+
+    private void UpdateFeatureCard(bool animate)
+    {
+        if (!IsLoaded || _features.Length == 0)
+            return;
+
+        var (badge, key) = _features[_featureIndex];
+        FeatureBadge.Text = badge;
+        FeatureTitle.Text = InstallerLocalization.Get(_language, key);
+        FeatureDescription.Text = InstallerLocalization.Get(_language, "title");
+
+        FeatureDot1.Fill = _featureIndex == 0 ? AccentBrush() : MutedDotBrush();
+        FeatureDot2.Fill = _featureIndex == 1 ? AccentBrush() : MutedDotBrush();
+        FeatureDot3.Fill = _featureIndex == 2 ? AccentBrush() : MutedDotBrush();
+        FeatureDot4.Fill = _featureIndex == 3 ? AccentBrush() : MutedDotBrush();
+
+        if (!animate)
+            return;
+
+        FeatureCard.Opacity = 0.45;
+        FeatureTranslate.X = 14;
+
+        var opacity = new DoubleAnimation(1, TimeSpan.FromMilliseconds(240))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        FeatureCard.BeginAnimation(OpacityProperty, opacity);
+
+        var slide = new DoubleAnimation(0, TimeSpan.FromMilliseconds(260))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        FeatureTranslate.BeginAnimation(TranslateTransform.XProperty, slide);
+    }
+
+    private void StarTimer_Tick(object? sender, EventArgs e)
+    {
+        var t = DateTime.UtcNow.TimeOfDay.TotalSeconds;
+
+        foreach (var (ellipse, phase) in _stars)
+            ellipse.Opacity = 0.25 + (0.55 * (0.5 + 0.5 * Math.Sin(t * 0.9 + phase)));
+    }
+
+    private void SeedStars()
+    {
+        if (_stars.Count > 0)
+            return;
+
+        var random = new Random(173);
+        for (var i = 0; i < 46; i++)
+        {
+            var size = 1d + random.NextDouble() * 2.4d;
+            var ellipse = new Ellipse
+            {
+                Width = size,
+                Height = size,
+                Fill = new SolidColorBrush(Color.FromArgb(180, 184, 216, 255)),
+                Opacity = 0.35 + random.NextDouble() * 0.3
+            };
+
+            Canvas.SetLeft(ellipse, random.NextDouble() * Math.Max(1, ActualWidth - 20));
+            Canvas.SetTop(ellipse, random.NextDouble() * Math.Max(1, ActualHeight - 80));
+            StarsCanvas.Children.Add(ellipse);
+            _stars.Add((ellipse, random.NextDouble() * Math.PI * 2d));
+        }
+    }
+
+    private void ShowPanel(UIElement panel)
+    {
+        InstallSetupPanel.Visibility = Visibility.Collapsed;
+        ProgressPanel.Visibility = Visibility.Collapsed;
+        DonePanel.Visibility = Visibility.Collapsed;
+        UninstallPanel.Visibility = Visibility.Collapsed;
+        panel.Visibility = Visibility.Visible;
+    }
+
+    private void SetProgress(double value)
+    {
+        value = Math.Clamp(value, 0d, 1d);
+        var width = ProgressTrack.ActualWidth;
+        if (width > 0)
+            ProgressFill.Width = width * value;
+        ProgressPercent.Text = $"{Math.Round(value * 100):0}%";
+    }
+
+    private string ResolveInstallDirectory()
+    {
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\CurrentVersion\Uninstall\HorizonLoader");
+            var value = key?.GetValue("InstallLocation") as string;
+
+            if (!string.IsNullOrWhiteSpace(value))
+                return value;
+        }
+        catch
+        {
+            // Fall back to the executable directory.
+        }
+
+        return AppContext.BaseDirectory.TrimEnd(System.IO.Path.DirectorySeparatorChar);
+    }
+
+    private SolidColorBrush AccentBrush() =>
+        new(Color.FromRgb(44, 199, 201));
+
+    private SolidColorBrush MutedDotBrush() =>
+        new(Color.FromRgb(51, 69, 94));
+
+    private void LaunchButton_Click(object sender, RoutedEventArgs e)
+    {
+        var launcher = System.IO.Path.Combine(_installDirectory, "HorizonLoader.exe");
+        if (File.Exists(launcher))
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = launcher,
+                WorkingDirectory = _installDirectory,
+                UseShellExecute = true
+            });
+        }
+
+        Close();
+    }
+
+    private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void Window_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton == System.Windows.Input.MouseButton.Left)
+            DragMove();
+    }
+
+    private sealed record LanguageOptionItem(string Code, string Name);
+}
