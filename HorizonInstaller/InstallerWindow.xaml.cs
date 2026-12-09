@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -125,7 +126,7 @@ public partial class InstallerWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
+            System.Windows.MessageBox.Show(
                 this,
                 ex.Message,
                 InstallerLocalization.Get(_language, "errorTitle"),
@@ -169,7 +170,7 @@ public partial class InstallerWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
+            System.Windows.MessageBox.Show(
                 this,
                 ex.Message,
                 InstallerLocalization.Get(_language, "errorTitle"),
@@ -313,10 +314,10 @@ public partial class InstallerWindow : Window
     }
 
     private SolidColorBrush AccentBrush() =>
-        new(Color.FromRgb(44, 199, 201));
+        new(System.Windows.Media.Color.FromRgb(44, 199, 201));
 
     private SolidColorBrush MutedDotBrush() =>
-        new(Color.FromRgb(51, 69, 94));
+        new(System.Windows.Media.Color.FromRgb(51, 69, 94));
 
     private void LaunchButton_Click(object sender, RoutedEventArgs e)
     {
