@@ -12,16 +12,21 @@ namespace HorizonInstaller;
 public partial class InstallerWindow : Window
 {
     private readonly bool _uninstallMode;
-    private readonly DispatcherTimer _featureTimer = new() { Interval = TimeSpan.FromSeconds(2.8) };
+    private readonly DispatcherTimer _featureTimer = new() { Interval = TimeSpan.FromSeconds(3.5) };
     private readonly DispatcherTimer _starTimer = new() { Interval = TimeSpan.FromMilliseconds(140) };
     private readonly List<(Ellipse Ellipse, double Phase)> _stars = new();
-    private readonly (string Badge, string Key)[] _features =
+    private readonly (string Badge, string TitleKey, string DescriptionKey)[] _features =
     {
-        ("01", "feature1"),
-        ("02", "feature2"),
-        ("03", "feature3"),
-        ("04", "feature4")
+        ("01", "featureTitle1", "featureDescription1"),
+        ("02", "featureTitle2", "featureDescription2"),
+        ("03", "featureTitle3", "featureDescription3"),
+        ("04", "featureTitle4", "featureDescription4"),
+        ("05", "featureTitle5", "featureDescription5"),
+        ("06", "featureTitle6", "featureDescription6"),
+        ("07", "featureTitle7", "featureDescription7"),
+        ("08", "featureTitle8", "featureDescription8")
     };
+    private Button[] _featureDotButtons = Array.Empty<Button>();
 
     private string _language = InstallerLocalization.DetectSystemLanguage();
     private string _installDirectory = InstallerServices.DefaultInstallDirectory;
@@ -30,6 +35,12 @@ public partial class InstallerWindow : Window
     public InstallerWindow(bool uninstallMode)
     {
         InitializeComponent();
+
+        _featureDotButtons = new[]
+        {
+            FeatureDot1, FeatureDot2, FeatureDot3, FeatureDot4,
+            FeatureDot5, FeatureDot6, FeatureDot7, FeatureDot8
+        };
 
         _uninstallMode = uninstallMode;
         _featureTimer.Tick += FeatureTimer_Tick;
@@ -42,7 +53,8 @@ public partial class InstallerWindow : Window
         SeedStars();
         ApplyLanguage();
         ShowInitialPanel();
-        _featureTimer.Start();
+        if (!_uninstallMode)
+            _featureTimer.Start();
         _starTimer.Start();
     }
 
@@ -144,6 +156,7 @@ public partial class InstallerWindow : Window
 
     private void UninstallButton_Click(object sender, RoutedEventArgs e)
     {
+        _featureTimer.Stop();
         UninstallButton.IsEnabled = false;
         UninstallCancelButton.IsEnabled = false;
         LanguageBox.IsEnabled = false;
@@ -208,22 +221,36 @@ public partial class InstallerWindow : Window
         UpdateFeatureCard(animate: true);
     }
 
+    private void FeatureDot_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button ||
+            !int.TryParse(button.Tag?.ToString(), out var selectedIndex) ||
+            selectedIndex < 0 ||
+            selectedIndex >= _features.Length)
+        {
+            return;
+        }
+
+        _featureIndex = selectedIndex;
+        UpdateFeatureCard(animate: true);
+        _featureTimer.Stop();
+        _featureTimer.Start();
+    }
+
     private void UpdateFeatureCard(bool animate)
     {
         if (!IsLoaded || _features.Length == 0)
             return;
 
-        var (badge, key) = _features[_featureIndex];
+        var (badge, titleKey, descriptionKey) = _features[_featureIndex];
         FeatureBadge.Text = badge;
-        FeatureTitle.Text = InstallerLocalization.Get(_language, key);
-        FeatureDescription.Text = InstallerLocalization.Get(_language, "title");
-        ProgressFeatureTitle.Text = InstallerLocalization.Get(_language, key);
-        ProgressFeatureText.Text = InstallerLocalization.Get(_language, "features");
+        FeatureTitle.Text = InstallerLocalization.Get(_language, titleKey);
+        FeatureDescription.Text = InstallerLocalization.Get(_language, descriptionKey);
+        ProgressFeatureTitle.Text = InstallerLocalization.Get(_language, titleKey);
+        ProgressFeatureText.Text = InstallerLocalization.Get(_language, descriptionKey);
 
-        FeatureDot1.Fill = _featureIndex == 0 ? AccentBrush() : MutedDotBrush();
-        FeatureDot2.Fill = _featureIndex == 1 ? AccentBrush() : MutedDotBrush();
-        FeatureDot3.Fill = _featureIndex == 2 ? AccentBrush() : MutedDotBrush();
-        FeatureDot4.Fill = _featureIndex == 3 ? AccentBrush() : MutedDotBrush();
+        for (var index = 0; index < _featureDotButtons.Length; index++)
+            _featureDotButtons[index].Background = index == _featureIndex ? AccentBrush() : MutedDotBrush();
 
         if (!animate)
             return;

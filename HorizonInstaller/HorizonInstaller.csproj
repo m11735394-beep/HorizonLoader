@@ -7,7 +7,7 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationIcon>..\Assets\app.ico</ApplicationIcon>
     <AssemblyName>HorizonLoaderSetup</AssemblyName>
     <RootNamespace>HorizonInstaller</RootNamespace>
     <AssemblyTitle>HorizonLoader Setup</AssemblyTitle>
