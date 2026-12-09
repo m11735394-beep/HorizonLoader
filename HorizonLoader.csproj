@@ -34,6 +34,11 @@
     <None Remove="HorizonInGameMenu\**" />
     <Compile Remove="HorizonCore\**" />
     <None Remove="HorizonCore\**" />
+    <Compile Remove="HorizonInstaller\**" />
+    <EmbeddedResource Remove="HorizonInstaller\**" />
+    <Page Remove="HorizonInstaller\**" />
+    <ApplicationDefinition Remove="HorizonInstaller\**" />
+    <None Remove="HorizonInstaller\**" />
   </ItemGroup>
 
   <ItemGroup>
