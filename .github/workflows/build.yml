@@ -406,9 +406,9 @@ jobs:
             throw "HorizonLoaderSetup.exe is unexpectedly small."
           }
 
-          & $setup --verify-payload
-          if ($LASTEXITCODE -ne 0) {
-            throw "Embedded HorizonLoader payload verification failed with exit code $LASTEXITCODE."
+          $verifyProcess = Start-Process -FilePath $setup -ArgumentList "--verify-payload" -Wait -PassThru -NoNewWindow
+          if ($verifyProcess.ExitCode -ne 0) {
+            throw "Embedded HorizonLoader payload verification failed with exit code $($verifyProcess.ExitCode)."
           }
 
           $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
