@@ -41,7 +41,7 @@ public static class InstallerServices
 
             using var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: false);
             return archive.Entries.Any(entry =>
-                string.Equals(entry.FullName.Replace('/', '\'), "HorizonLoader.exe", StringComparison.OrdinalIgnoreCase));
+                string.Equals(entry.FullName.Replace('/', '\\'), "HorizonLoader.exe", StringComparison.OrdinalIgnoreCase));
         }
         catch
         {
