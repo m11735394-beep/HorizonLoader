@@ -265,7 +265,7 @@ public partial class InstallerWindow : Window
             {
                 Width = size,
                 Height = size,
-                Fill = new SolidColorBrush(Color.FromArgb(180, 184, 216, 255)),
+                Fill = new SolidColorBrush(System.Windows.Media.Color.FromArgb(180, 184, 216, 255)),
                 Opacity = 0.35 + random.NextDouble() * 0.3
             };
 
