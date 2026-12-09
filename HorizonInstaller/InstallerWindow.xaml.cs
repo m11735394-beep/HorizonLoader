@@ -216,6 +216,8 @@ public partial class InstallerWindow : Window
         FeatureBadge.Text = badge;
         FeatureTitle.Text = InstallerLocalization.Get(_language, key);
         FeatureDescription.Text = InstallerLocalization.Get(_language, "title");
+        ProgressFeatureTitle.Text = InstallerLocalization.Get(_language, key);
+        ProgressFeatureText.Text = InstallerLocalization.Get(_language, "features");
 
         FeatureDot1.Fill = _featureIndex == 0 ? AccentBrush() : MutedDotBrush();
         FeatureDot2.Fill = _featureIndex == 1 ? AccentBrush() : MutedDotBrush();
