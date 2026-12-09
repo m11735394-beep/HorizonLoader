@@ -26,7 +26,7 @@ public partial class InstallerWindow : Window
         ("07", "featureTitle7", "featureDescription7"),
         ("08", "featureTitle8", "featureDescription8")
     };
-    private Button[] _featureDotButtons = Array.Empty<Button>();
+    private System.Windows.Controls.Button[] _featureDotButtons = Array.Empty<System.Windows.Controls.Button>();
 
     private string _language = InstallerLocalization.DetectSystemLanguage();
     private string _installDirectory = InstallerServices.DefaultInstallDirectory;
@@ -223,7 +223,7 @@ public partial class InstallerWindow : Window
 
     private void FeatureDot_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button button ||
+        if (sender is not System.Windows.Controls.Button button ||
             !int.TryParse(button.Tag?.ToString(), out var selectedIndex) ||
             selectedIndex < 0 ||
             selectedIndex >= _features.Length)
