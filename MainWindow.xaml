@@ -11,7 +11,7 @@
  PreviewKeyDown="MainWindow_PreviewKeyDown">
  <shell:WindowChrome.WindowChrome>
   <shell:WindowChrome CaptionHeight="62"
-                     ResizeBorderThickness="6"
+                     ResizeBorderThickness="7"
                      GlassFrameThickness="0"
                      CornerRadius="0"
                      UseAeroCaptionButtons="False"/>
@@ -390,7 +390,11 @@
   </DataTemplate>
  </Window.Resources>
 
- <Border x:Name="MainWindowRootBorder" Background="{DynamicResource WindowAtmosphereBrush}" BorderBrush="#242A34" BorderThickness="1" CornerRadius="14" ClipToBounds="True">
+ <Border x:Name="MainWindowRootBorder" Background="{DynamicResource WindowAtmosphereBrush}" BorderBrush="#242A34" BorderThickness="1" CornerRadius="14" ClipToBounds="True"
+         RenderTransformOrigin="0.5,0.5">
+  <Border.RenderTransform>
+   <ScaleTransform x:Name="MainWindowContentScale" ScaleX="1" ScaleY="1"/>
+  </Border.RenderTransform>
   <Grid>
    <Grid.ColumnDefinitions>
     <ColumnDefinition Width="72"/>

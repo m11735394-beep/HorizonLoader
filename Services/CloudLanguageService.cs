@@ -47,7 +47,7 @@ public sealed class CloudLanguageService
     public async Task<IReadOnlyList<CloudLanguageInfo>> GetCatalogAsync(
         CancellationToken cancellationToken = default)
     {
-        Directory.CreateDirectory(CacheDirectory);
+        await Task.Run(() => Directory.CreateDirectory(CacheDirectory), cancellationToken);
         var cachePath = Path.Combine(CacheDirectory, "index.json");
 
         try

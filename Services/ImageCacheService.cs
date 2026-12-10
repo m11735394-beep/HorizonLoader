@@ -10,11 +10,12 @@ namespace HorizonLoader.Services;
 public sealed class ImageCacheService
 {
     private const long MaxCachedImageBytes = 25L * 1024L * 1024L;
-    private const int MaxMemoryEntries = 96;
-    private const long MaxMemoryBytes = 48L * 1024L * 1024L;
+    private const int MaxMemoryEntries = 60;
+    private const long MaxMemoryBytes = 32L * 1024L * 1024L;
 
     private readonly HttpClient _httpClient;
     private readonly string _cacheDirectory;
+    private readonly SemaphoreSlim _downloadSemaphore = new(4, 4);
     private readonly object _memoryCacheLock = new();
     private readonly Dictionary<string, MemoryCacheEntry> _memoryCache =
         new(StringComparer.Ordinal);
@@ -30,7 +31,6 @@ public sealed class ImageCacheService
         _cacheDirectory = string.IsNullOrWhiteSpace(cacheDirectory)
             ? throw new ArgumentException("An image cache directory is required.", nameof(cacheDirectory))
             : cacheDirectory;
-        Directory.CreateDirectory(_cacheDirectory);
     }
 
     public Task<BitmapImage?> GetImageAsync(
@@ -63,48 +63,65 @@ public sealed class ImageCacheService
         var path = Path.Combine(_cacheDirectory, hash + ".img");
         string? temporaryPath = null;
 
+        var hasDiskEntry = false;
         try
         {
+            Directory.CreateDirectory(_cacheDirectory);
             if (!File.Exists(path))
             {
-                using var response = await _httpClient.GetAsync(
-                    uri,
-                    HttpCompletionOption.ResponseHeadersRead,
-                    cancellationToken);
-                response.EnsureSuccessStatusCode();
-                if (response.Content.Headers.ContentLength is > MaxCachedImageBytes)
-                    throw new InvalidDataException("The requested image exceeds the 25 MB cache limit.");
-
-                await using var source = await response.Content.ReadAsStreamAsync(cancellationToken);
-                temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-                await using (var destination = new FileStream(
-                    temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, true))
-                {
-                    var buffer = new byte[65536];
-                    long copied = 0;
-                    int read;
-                    while ((read = await source.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken)) > 0)
-                    {
-                        copied += read;
-                        if (copied > MaxCachedImageBytes)
-                            throw new InvalidDataException("The requested image exceeds the 25 MB cache limit.");
-                        await destination.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
-                    }
-
-                    await destination.FlushAsync(cancellationToken);
-                }
-
+                await _downloadSemaphore.WaitAsync(cancellationToken);
                 try
                 {
-                    File.Move(temporaryPath, path, false);
-                    temporaryPath = null;
+                    // Requests for the same URL may arrive together while a virtualized
+                    // row is being rebound. Recheck after acquiring a slot to avoid
+                    // duplicate downloads of the same cache entry.
+                    if (!File.Exists(path))
+                    {
+                        using var response = await _httpClient.GetAsync(
+                            uri,
+                            HttpCompletionOption.ResponseHeadersRead,
+                            cancellationToken);
+                        response.EnsureSuccessStatusCode();
+                        if (response.Content.Headers.ContentLength is > MaxCachedImageBytes)
+                            throw new InvalidDataException("The requested image exceeds the 25 MB cache limit.");
+
+                        await using var source = await response.Content.ReadAsStreamAsync(cancellationToken);
+                        temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                        await using (var destination = new FileStream(
+                            temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, true))
+                        {
+                            var buffer = new byte[65536];
+                            long copied = 0;
+                            int read;
+                            while ((read = await source.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken)) > 0)
+                            {
+                                copied += read;
+                                if (copied > MaxCachedImageBytes)
+                                    throw new InvalidDataException("The requested image exceeds the 25 MB cache limit.");
+                                await destination.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+                            }
+
+                            await destination.FlushAsync(cancellationToken);
+                        }
+
+                        try
+                        {
+                            File.Move(temporaryPath, path, false);
+                            temporaryPath = null;
+                        }
+                        catch (IOException) when (File.Exists(path))
+                        {
+                            // Another request for the same URL completed the cache entry.
+                        }
+                    }
                 }
-                catch (IOException) when (File.Exists(path))
+                finally
                 {
-                    // Another request for the same URL completed the cache entry.
+                    _downloadSemaphore.Release();
                 }
             }
 
+            hasDiskEntry = File.Exists(path);
             await using var imageStream = new FileStream(
                 path,
                 FileMode.Open,
@@ -116,7 +133,7 @@ public sealed class ImageCacheService
             var image = new BitmapImage();
             image.BeginInit();
             image.CacheOption = BitmapCacheOption.OnLoad;
-            image.DecodePixelWidth = decodePixelWidth;
+            image.DecodePixelWidth = Math.Min(decodePixelWidth, 360);
             image.StreamSource = imageStream;
             image.EndInit();
             image.Freeze();
@@ -124,8 +141,18 @@ public sealed class ImageCacheService
             AddToMemoryCache(memoryKey, image);
             return image;
         }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
         catch
         {
+            // A corrupt on-disk image should not poison every later request.
+            if (hasDiskEntry)
+            {
+                try { File.Delete(path); } catch { }
+            }
+
             return null;
         }
         finally
@@ -207,6 +234,62 @@ public sealed class ImageCacheService
             return 1;
         }
     }
+
+    public Task<int> CleanupExpiredCacheFilesAsync(
+        TimeSpan maxAge,
+        CancellationToken cancellationToken = default) =>
+        Task.Run(() =>
+        {
+            var cutoffUtc = DateTime.UtcNow - (maxAge <= TimeSpan.Zero ? TimeSpan.FromDays(14) : maxAge);
+            var deleted = 0;
+            try
+            {
+                if (!Directory.Exists(_cacheDirectory))
+                    return 0;
+
+                foreach (var file in Directory.EnumerateFiles(_cacheDirectory, "*", SearchOption.TopDirectoryOnly))
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    try
+                    {
+                        var extension = Path.GetExtension(file);
+                        var isTemporary = extension.Equals(".tmp", StringComparison.OrdinalIgnoreCase);
+                        var isImageCache = extension.Equals(".img", StringComparison.OrdinalIgnoreCase);
+                        if (!isTemporary && !isImageCache)
+                            continue;
+
+                        var info = new FileInfo(file);
+                        var isBroken = isImageCache && info.Length == 0;
+                        var isExpired = info.LastWriteTimeUtc < cutoffUtc;
+                        // Do not delete in-flight download files; stale temporary
+                        // files are cleaned together with expired/broken image entries.
+                        if (isBroken || isExpired)
+                        {
+                            info.Delete();
+                            deleted++;
+                        }
+                    }
+                    catch (IOException)
+                    {
+                    }
+                    catch (UnauthorizedAccessException)
+                    {
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+
+            return deleted;
+        }, cancellationToken);
 
     public Task ClearCacheAsync() => Task.Run(() =>
     {

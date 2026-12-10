@@ -934,4 +934,71 @@ if ($workflow -notmatch 'publish/HorizonCore/HorizonCore\.Runtime\.dll' -or
   throw "Release publishing must bundle and verify HorizonCore.Runtime.dll and HorizonInGameMenu.dll."
 }
 
+if ($imageCache -notmatch 'MaxMemoryEntries = 60' -or
+    $imageCache -notmatch 'MaxMemoryBytes = 32L? ?\*? ?1024L? ?\*? ?1024L?' -or
+    $imageCache -notmatch '_downloadSemaphore = new\(4, 4\)' -or
+    $imageCache -notmatch 'BitmapCacheOption\.OnLoad' -or
+    $imageCache -notmatch 'DecodePixelWidth = Math\.Min\(decodePixelWidth, 360\)' -or
+    $imageCache -notmatch '\.Freeze\(\)' -or
+    $imageCache -notmatch 'CleanupExpiredCacheFilesAsync' -or
+    $imageCache -notmatch 'TimeSpan' -or
+    $viewModel -notmatch 'TimeSpan\.FromMilliseconds\(250\)' -or
+    $viewModel -notmatch '_catalogSearchDebounceTimer\.Start\(\)' -or
+    $viewModel -notmatch 'LoadConfigAsync\(_shutdown\.Token\)' -or
+    $modService -notmatch 'Task\.Run\(LoadConfig, cancellationToken\)' -or
+    $viewModel -notmatch '_configLoadTask\.WaitAsync' -or
+    $windowCode -notmatch 'ContentRendered \+=' -or
+    $windowCode -notmatch 'AnimateWindowContentEntry\(\)' -or
+    $main -notmatch 'VirtualizingPanel\.ScrollUnit="Pixel"' -or
+    $main -notmatch 'VirtualizingPanel\.VirtualizationMode="Recycling"') {
+  throw "Image LRU/concurrency/decode limits, search debounce, async config startup or list virtualization are incomplete."
+}
+
+if ($main -notmatch 'CaptionHeight="62"' -or
+    $main -notmatch 'ResizeBorderThickness="7"' -or
+    $main -notmatch 'GlassFrameThickness="0"' -or
+    $main -notmatch 'x:Name="MainWindowContentScale"' -or
+    $windowCode -notmatch 'protected override void OnSourceInitialized' -or
+    $windowCode -notmatch 'WsPopup' -or
+    $windowCode -notmatch 'style & ~WsPopup' -or
+    $windowCode -notmatch 'WsCaption' -or
+    $windowCode -notmatch 'WsThickFrame' -or
+    $windowCode -notmatch 'WsMinimizeBox' -or
+    $windowCode -notmatch 'WsMaximizeBox' -or
+    $windowCode -notmatch 'GetWindowLongPtrCompat' -or
+    $windowCode -notmatch 'SetWindowLongPtrCompat' -or
+    $windowCode -notmatch 'DwmSetWindowAttribute' -or
+    $windowCode -notmatch 'TimeSpan\.FromMilliseconds\(160\)') {
+  throw "Native Windows minimize/maximize/snap chrome or 160 ms window reveal animation is incomplete."
+}
+
+if ($windowCode -notmatch 'UpdateEcoMode\(\)' -or
+    $windowCode -notmatch '_liveBackgroundStoryboard\?\.Pause\(this\)' -or
+    $windowCode -notmatch 'CustomWallpaperVideo\.Pause\(\)' -or
+    $windowCode -notmatch 'GC\.Collect\(2, GCCollectionMode\.Optimized\)' -or
+    $windowCode -notmatch 'SetProcessWorkingSetSize' -or
+    $windowCode -notmatch '_gameProcessTimer\.Interval = TimeSpan\.FromSeconds\(5\)' -or
+    $viewModel -notmatch 'CleanupExpiredCacheFilesAsync' -or
+    $viewModel -notmatch 'TimeSpan\.FromDays\(14\)' -or
+    $windowCode -notmatch 'RefreshSettingsStorageOverviewAsync' -or
+    $windowCode -notmatch 'RefreshSettingsInstalledModFilesAsync') {
+  throw "Eco/idle mode, process working-set trim, 14-day cache cleanup or async settings scans are incomplete."
+}
+
+if (-not $imageCache.Contains('MaxMemoryEntries = 60') -or
+    -not $imageCache.Contains('MaxMemoryBytes = 32L * 1024L * 1024L') -or
+    -not $imageCache.Contains('_downloadSemaphore = new(4, 4)') -or
+    -not $imageCache.Contains('isExpired = info.LastWriteTimeUtc < cutoffUtc')) {
+  throw "Image cache must keep at most 60/32 MB LRU entries, limit to four transfers and clean only expired/corrupt files."
+}
+
+if ($appCode -match 'Task\.WhenAll\(initialization' -or
+    $appCode -match 'InitializeBeforeDisplayAsync\(\)' -or
+    $appCode -notmatch 'window\.Show\(\)' -or
+    $appCode -notmatch 'await Task\.Yield\(\)' -or
+    $windowCode -notmatch 'await InitializeBeforeDisplayAsync\(\)' -or
+    $windowCode -notmatch 'private async Task LoadCustomWallpaperAsync') {
+  throw "Application startup must show the window first and defer initialization after ContentRendered."
+}
+
 Write-Host "Static audit passed."

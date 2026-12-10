@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using HorizonLoader.Models;
@@ -23,8 +24,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly ModAutoRepairService _modAutoRepairService;
     private readonly ImageCacheService _imageCache;
     private readonly CancellationTokenSource _shutdown = new();
+    private readonly Task<AppConfig> _configLoadTask;
+    private readonly DispatcherTimer _catalogSearchDebounceTimer =
+        new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly SemaphoreSlim _downloadOperationGate = new(1, 1);
     private readonly SemaphoreSlim _catalogRefreshGate = new(1, 1);
+    private bool _configLoaded;
     private ModItem? _trackedDownloadMod;
     private AppConfig? _observedConfig;
     private readonly HashSet<string> _verifiedPluginKeys = new(StringComparer.OrdinalIgnoreCase);
@@ -146,7 +151,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
             _searchText = normalized;
             OnPropertyChanged(nameof(SearchText));
-            ApplyCatalogFilter();
+            _catalogSearchDebounceTimer.Stop();
+            _catalogSearchDebounceTimer.Start();
         }
     }
     [ObservableProperty] private string selectedSection = "Home";
@@ -455,14 +461,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         InstalledModsView = CollectionViewSource.GetDefaultView(InstalledMods);
         InstalledModsView.Filter = FilterInstalledMod;
 
-        // Load settings synchronously before MainWindow initializes any controls.
-        Config = _modService.LoadConfig();
-        Language = Config.Language;
-        _onlinePresence = new OnlinePresenceService(
-            "launcher",
-            Config.ClientSessionId);
-        _onlinePresence.StatusChanged += OnlinePresence_StatusChanged;
-        _onlinePresence.Start();
+        _catalogSearchDebounceTimer.Tick += CatalogSearchDebounceTimer_Tick;
+        // Configuration I/O (including legacy-path detection and migration) runs
+        // on a worker before initialization consumes it, never in the UI constructor.
+        _configLoadTask = _modService.LoadConfigAsync(_shutdown.Token);
         ApplyAccentBrush();
     }
 
@@ -590,10 +592,16 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         }
     }
 
+    private void CatalogSearchDebounceTimer_Tick(object? sender, EventArgs e)
+    {
+        _catalogSearchDebounceTimer.Stop();
+        ApplyCatalogFilter();
+    }
+
     private void ApplyCatalogFilter()
     {
-        // Catalog renders grouped CatalogRows, so refresh both the collection
-        // view and its materialized rows immediately on every keystroke.
+        // Catalog renders grouped CatalogRows; refresh once after the user pauses
+        // typing so virtualized rows are not rebuilt for every keystroke.
         ModsView.Refresh();
         RebuildCatalogRows();
     }
@@ -778,13 +786,32 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
 
         try
         {
-            // Only local disk work is awaited before the first usable UI state.
+            // Yield once so the first WPF frame is presented before config parsing,
+            // path discovery, local mod scans or cache maintenance can run.
+            await Task.Yield();
+            Config = await _configLoadTask.WaitAsync(_shutdown.Token);
+            _configLoaded = true;
             Language = Config.Language;
-            InstalledGameBranch = _modService.DetectInstalledGameBranch(Config.GamePath);
+
+            _onlinePresence = new OnlinePresenceService(
+                "launcher",
+                Config.ClientSessionId);
+            _onlinePresence.StatusChanged += OnlinePresence_StatusChanged;
+            _onlinePresence.Start();
+
+            // Cache cleanup is best-effort and intentionally does not gate startup.
+            _ = _imageCache.CleanupExpiredCacheFilesAsync(
+                TimeSpan.FromDays(14), _shutdown.Token);
+
+            InstalledGameBranch = await Task.Run(
+                () => _modService.DetectInstalledGameBranch(Config.GamePath),
+                _shutdown.Token);
             if (!string.IsNullOrWhiteSpace(InstalledGameBranch))
                 Config.TargetGameVersion = InstalledGameBranch;
             if (!string.IsNullOrWhiteSpace(Config.ModsPath))
-                Directory.CreateDirectory(Config.ModsPath);
+                await Task.Run(
+                    () => Directory.CreateDirectory(Config.ModsPath),
+                    _shutdown.Token);
 
             var repairedLegacyDisabledFiles =
                 await _modService.RepairLegacyDisabledSuffixesAsync(Config, _shutdown.Token);
@@ -796,9 +823,11 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
                     : $"Виправлено імен модів: {repairedLegacyDisabledFiles}";
             }
 
-            _modService.RefreshRuntimeStatus(Config);
+            await Task.Run(() => _modService.RefreshRuntimeStatus(Config), _shutdown.Token);
 
-            var cachedCatalog = await _modService.LoadCatalogCacheAsync(_shutdown.Token);
+            var cachedCatalog = await Task.Run(
+                async () => await _modService.LoadCatalogCacheAsync(_shutdown.Token).ConfigureAwait(false),
+                _shutdown.Token);
             Mods.Clear();
             foreach (var mod in cachedCatalog)
             {
@@ -850,7 +879,9 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         {
             await _catalogRefreshGate.WaitAsync(_shutdown.Token);
             refreshGateEntered = true;
-            InstalledGameBranch = _modService.DetectInstalledGameBranch(Config.GamePath);
+            InstalledGameBranch = await Task.Run(
+                () => _modService.DetectInstalledGameBranch(Config.GamePath),
+                _shutdown.Token);
             if (!string.IsNullOrWhiteSpace(InstalledGameBranch) &&
                 !string.Equals(Config.TargetGameVersion, InstalledGameBranch, StringComparison.Ordinal))
             {
@@ -941,11 +972,17 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
 
     private async Task InstallCompanionInBackgroundAsync()
     {
-        if (!Config.EnableInGameMenu || !_modService.DetectModLoader(Config.GamePath).IsBepInEx)
+        if (!Config.EnableInGameMenu)
             return;
 
         try
         {
+            var loader = await Task.Run(
+                () => _modService.DetectModLoader(Config.GamePath),
+                _shutdown.Token);
+            if (!loader.IsBepInEx)
+                return;
+
             await _modService.InstallCompanionAsync(Config.GamePath, _shutdown.Token);
         }
         catch (OperationCanceledException) { }
@@ -2804,8 +2841,11 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             return;
 
         _disposed = true;
-        // Final synchronous flush before asynchronous work is cancelled.
-        PersistConfigChange();
+        _catalogSearchDebounceTimer.Stop();
+        // Do not overwrite a valid profile with constructor defaults when the app
+        // is closed before background configuration loading has finished.
+        if (_configLoaded)
+            PersistConfigChange();
         _shutdown.Cancel();
         if (_onlinePresence is not null)
         {

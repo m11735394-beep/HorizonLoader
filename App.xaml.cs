@@ -63,50 +63,25 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        ShutdownMode = ShutdownMode.OnMainWindowClose;
 
-        SplashWindow? splash = null;
         try
         {
-            splash = new SplashWindow();
-            MainWindow = splash;
-            splash.Show();
-
-            // Build the main window and load local settings/catalog state while
-            // the compact splash remains visible. The splash has a 1.2 s minimum.
+            // Constructors now create only lightweight UI/services. The ViewModel
+            // loads config on a worker and MainWindow starts catalog, scans and
+            // network tasks after its first ContentRendered event.
             var startupViewModel = new ViewModels.MainViewModel();
             var window = new MainWindow(startupViewModel);
-            _ = startupViewModel.CheckForLauncherUpdateInBackgroundAsync(force: true);
-            _ = startupViewModel.RefreshSteamPlayersInBackgroundAsync();
-            var initialization = window.InitializeBeforeDisplayAsync();
-            await Task.WhenAll(initialization, Task.Delay(TimeSpan.FromMilliseconds(1200)));
-
             MainWindow = window;
-            ShutdownMode = ShutdownMode.OnMainWindowClose;
-            window.Opacity = 0;
             window.Show();
+            window.Activate();
 
-            var fadeIn = new DoubleAnimation(0, 1, TimeSpan.FromSeconds(0.25))
-            {
-                FillBehavior = FillBehavior.HoldEnd,
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-            };
-            window.BeginAnimation(Window.OpacityProperty, fadeIn);
-
-            await Task.Delay(260);
-            if (splash.IsVisible)
-                splash.Close();
+            // Return to the dispatcher so Windows can paint the first frame.
+            await Task.Yield();
         }
         catch (Exception ex)
         {
-            try
-            {
-                if (splash?.IsVisible == true)
-                    splash.Close();
-            }
-            catch { }
-
-            ReportException("Application startup / MainWindow initialization", ex);
+            ReportException("Application startup / MainWindow construction", ex);
             await ShowEmergencyRecoveryAsync(ex);
             Shutdown(-1);
         }

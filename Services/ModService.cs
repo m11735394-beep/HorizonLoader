@@ -334,7 +334,8 @@ public sealed class ModService
         return config;
     }
 
-    public Task<AppConfig> LoadConfigAsync() => Task.FromResult(LoadConfig());
+    public Task<AppConfig> LoadConfigAsync(CancellationToken cancellationToken = default) =>
+        Task.Run(LoadConfig, cancellationToken);
 
     public void SaveConfig(AppConfig config)
     {

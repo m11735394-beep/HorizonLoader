@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Collections.ObjectModel;
 using System.Security.Cryptography;
 using Forms = System.Windows.Forms;
@@ -51,7 +53,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private Forms.ToolStripMenuItem? _trayExitItem;
     private bool _allowProcessClose;
     private bool _gameWasRunning;
+    private bool _ecoModeActive;
     private bool _wallpaperVideoOpened;
+    private int _wallpaperLoadVersion;
+    private int _storageRefreshGeneration;
+    private int _installedFilesRefreshGeneration;
     private string _logPath = string.Empty;
     private long _logPosition;
     private static readonly Regex LogLevelRegex = new(
@@ -137,6 +143,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         DataContext = viewModel;
         InitializeComponent();
+        MainWindowRootBorder.Opacity = 0;
+        MainWindowContentScale.ScaleX = 0.985d;
+        MainWindowContentScale.ScaleY = 0.985d;
         _settingsNavButtons = new[]
         {
             SettingsNavGeneral, SettingsNavAppearance, SettingsNavGame,
@@ -149,8 +158,16 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ApplySettingsAppearance();
         _gameLogTimer.Tick += (_, _) => RefreshGameLogViewer();
         _gameProcessTimer.Tick += (_, _) => UpdateGameRuntimeState();
-        StateChanged += (_, _) => UpdateWallpaperPlaybackState();
-        IsVisibleChanged += (_, _) => UpdateWallpaperPlaybackState();
+        StateChanged += (_, _) =>
+        {
+            UpdateEcoMode();
+            UpdateWallpaperPlaybackState();
+        };
+        IsVisibleChanged += (_, _) =>
+        {
+            UpdateEcoMode();
+            UpdateWallpaperPlaybackState();
+        };
 
         Loaded += (_, _) =>
         {
@@ -158,36 +175,53 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             {
                 vm.PropertyChanged += ViewModel_PropertyChanged;
                 vm.ModDetailsRequested += Vm_ModDetailsRequested;
-                vm.Config.PropertyChanged += SettingsConfig_PropertyChanged;
-                _isSettingsConfigHandlerAttached = true;
-
-                SyncGitHubTokenInput();
-                if (CreatorKeyPasswordBox is not null)
-                    CreatorKeyPasswordBox.Password = vm.Config.CreatorKey ?? string.Empty;
-
-                ApplyWindowsStartupSetting();
-                LoadCustomWallpaper();
-                ApplySettingsAppearance();
-                UpdateGameRuntimeState();
-                RefreshSettingsInstalledModFiles();
-                RefreshSettingsStorageOverview();
-                _ = InitializeSettingsAfterLoadAsync(vm);
-                _ = LoadCloudLanguagesAsync();
-                _gameLogTimer.Start();
-                _gameProcessTimer.Start();
             }
         };
 
-        // Let WPF paint the first frame before reading local caches or scanning mods.
+        // Show and animate the first frame before config, disk scans or network work.
         ContentRendered += async (_, _) =>
         {
-            await InitializeBeforeDisplayAsync();
-            if (DataContext is MainViewModel vm)
+            AnimateWindowContentEntry();
+            try
             {
-                AnimatePageEnter(vm.SelectedSection);
-                ApplyLiveBackgroundAnimation(vm.IsLiveAnimatedBackground);
-                if (vm.Config.StartMinimizedToTray)
-                    HideToTray();
+                if (DataContext is MainViewModel startupViewModel)
+                {
+                    _ = startupViewModel.CheckForLauncherUpdateInBackgroundAsync(force: true);
+                    _ = LoadCloudLanguagesAsync();
+                }
+
+                await InitializeBeforeDisplayAsync();
+                if (DataContext is MainViewModel vm)
+                {
+                    if (!_isSettingsConfigHandlerAttached)
+                    {
+                        vm.Config.PropertyChanged += SettingsConfig_PropertyChanged;
+                        _isSettingsConfigHandlerAttached = true;
+                    }
+
+                    SyncGitHubTokenInput();
+                    if (CreatorKeyPasswordBox is not null)
+                        CreatorKeyPasswordBox.Password = vm.Config.CreatorKey ?? string.Empty;
+
+                    ApplyWindowsStartupSetting();
+                    await LoadCustomWallpaperAsync();
+                    ApplySettingsAppearance();
+                    _ = InitializeSettingsAfterLoadAsync(vm);
+                    _ = RefreshSettingsInstalledModFilesAsync();
+                    RefreshSettingsStorageOverview();
+                    _gameLogTimer.Start();
+                    _gameProcessTimer.Start();
+                    UpdateGameRuntimeState();
+
+                    AnimatePageEnter(vm.SelectedSection);
+                    ApplyLiveBackgroundAnimation(vm.IsLiveAnimatedBackground);
+                    if (vm.Config.StartMinimizedToTray)
+                        HideToTray();
+                }
+            }
+            catch (Exception ex)
+            {
+                SettingsSaveStatus = "Startup initialization failed: " + ex.GetBaseException().Message;
             }
         };
 
@@ -229,6 +263,147 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             }
             _wallpaperVideoOpened = false;
         };
+    }
+
+    private void AnimateWindowContentEntry()
+    {
+        if (MainWindowRootBorder is null || MainWindowContentScale is null)
+            return;
+
+        MainWindowRootBorder.BeginAnimation(UIElement.OpacityProperty, null);
+        MainWindowContentScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        MainWindowContentScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+
+        MainWindowRootBorder.Opacity = 0;
+        MainWindowContentScale.ScaleX = 0.985d;
+        MainWindowContentScale.ScaleY = 0.985d;
+
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        MainWindowRootBorder.BeginAnimation(
+            UIElement.OpacityProperty,
+            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160))
+            {
+                EasingFunction = ease,
+                FillBehavior = FillBehavior.HoldEnd
+            });
+        MainWindowContentScale.BeginAnimation(
+            ScaleTransform.ScaleXProperty,
+            new DoubleAnimation(0.985d, 1d, TimeSpan.FromMilliseconds(160))
+            {
+                EasingFunction = ease,
+                FillBehavior = FillBehavior.HoldEnd
+            });
+        MainWindowContentScale.BeginAnimation(
+            ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(0.985d, 1d, TimeSpan.FromMilliseconds(160))
+            {
+                EasingFunction = ease,
+                FillBehavior = FillBehavior.HoldEnd
+            });
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero)
+            return;
+
+        try
+        {
+            var style = GetWindowLongPtrCompat(hwnd, GwlStyle).ToInt64();
+            var requiredStyles = WsCaption | WsThickFrame | WsMinimizeBox | WsMaximizeBox;
+            var nativeWindowStyle = (style & ~WsPopup) | requiredStyles;
+            if (style != nativeWindowStyle)
+                SetWindowLongPtrCompat(hwnd, GwlStyle, new IntPtr(nativeWindowStyle));
+
+            _ = SetWindowPos(
+                hwnd, IntPtr.Zero, 0, 0, 0, 0,
+                SwpNoMove | SwpNoSize | SwpNoZOrder | SwpNoActivate | SwpFrameChanged);
+
+            // DWM keeps the native minimize/maximize/snap animations while its
+            // non-client colors match our custom dark frame instead of white.
+            SetDwmColor(hwnd, DwmwaBorderColor, 0x00342A24u);
+            SetDwmColor(hwnd, DwmwaCaptionColor, 0x001A110Bu);
+            SetDwmColor(hwnd, DwmwaTextColor, 0x00F6F4F3u);
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or
+                                   BadImageFormatException or ExternalException)
+        {
+            System.Diagnostics.Trace.TraceWarning("HorizonLoader: native window chrome setup failed: " + ex.Message);
+        }
+    }
+
+    private const int GwlStyle = -16;
+    private const long WsPopup = 0x80000000L;
+    private const long WsCaption = 0x00C00000L;
+    private const long WsThickFrame = 0x00040000L;
+    private const long WsMinimizeBox = 0x00020000L;
+    private const long WsMaximizeBox = 0x00010000L;
+    private const uint SwpNoSize = 0x0001;
+    private const uint SwpNoMove = 0x0002;
+    private const uint SwpNoZOrder = 0x0004;
+    private const uint SwpNoActivate = 0x0010;
+    private const uint SwpFrameChanged = 0x0020;
+    private const int DwmwaBorderColor = 34;
+    private const int DwmwaCaptionColor = 35;
+    private const int DwmwaTextColor = 36;
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW", SetLastError = true)]
+    private static extern IntPtr GetWindowLongPtr64(IntPtr hwnd, int index);
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW", SetLastError = true)]
+    private static extern int GetWindowLong32(IntPtr hwnd, int index);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
+    private static extern IntPtr SetWindowLongPtr64(IntPtr hwnd, int index, IntPtr value);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongW", SetLastError = true)]
+    private static extern int SetWindowLong32(IntPtr hwnd, int index, int value);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetWindowPos(
+        IntPtr hwnd, IntPtr insertAfter, int x, int y, int width, int height, uint flags);
+
+    [DllImport("dwmapi.dll", PreserveSig = true)]
+    private static extern int DwmSetWindowAttribute(
+        IntPtr hwnd, int attribute, ref uint value, int valueSize);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetProcessWorkingSetSize(
+        IntPtr process, IntPtr minimumWorkingSetSize, IntPtr maximumWorkingSetSize);
+
+    private static IntPtr GetWindowLongPtrCompat(IntPtr hwnd, int index) =>
+        IntPtr.Size == 8
+            ? GetWindowLongPtr64(hwnd, index)
+            : new IntPtr(GetWindowLong32(hwnd, index));
+
+    private static void SetWindowLongPtrCompat(IntPtr hwnd, int index, IntPtr value)
+    {
+        if (IntPtr.Size == 8)
+            _ = SetWindowLongPtr64(hwnd, index, value);
+        else
+            _ = SetWindowLong32(hwnd, index, value.ToInt32());
+    }
+
+    private static void SetDwmColor(IntPtr hwnd, int attribute, uint color)
+    {
+        _ = DwmSetWindowAttribute(hwnd, attribute, ref color, sizeof(uint));
+    }
+
+    private static void TrimCurrentProcessWorkingSet()
+    {
+        try
+        {
+            GC.Collect(2, GCCollectionMode.Optimized);
+            using var process = Process.GetCurrentProcess();
+            _ = SetProcessWorkingSetSize(process.Handle, new IntPtr(-1), new IntPtr(-1));
+        }
+        catch
+        {
+            // Working-set trimming is an optional eco optimization.
+        }
     }
 
     private async Task InitializeSettingsAfterLoadAsync(MainViewModel vm)
@@ -1229,6 +1404,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         ShowInTaskbar = false;
         Hide();
+        UpdateEcoMode();
         UpdateWallpaperPlaybackState();
     }
 
@@ -1243,6 +1419,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         Focus();
         if (_trayIcon is not null)
             _trayIcon.Visible = false;
+        AnimateWindowContentEntry();
+        UpdateEcoMode();
         UpdateWallpaperPlaybackState();
     }
 
@@ -1263,35 +1441,58 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var gameRunning = false;
         try
         {
-            gameRunning = Process.GetProcessesByName("TheLongDrive").Length > 0;
+            var processes = Process.GetProcessesByName("TheLongDrive");
+            gameRunning = processes.Length > 0;
+            foreach (var process in processes)
+                process.Dispose();
         }
         catch
         {
         }
 
-        if (gameRunning == _gameWasRunning)
+        if (gameRunning != _gameWasRunning)
         {
-            UpdateWallpaperPlaybackState();
-            return;
+            _gameWasRunning = gameRunning;
+            if (gameRunning &&
+                DataContext is MainViewModel vm &&
+                vm.Config.MinimizeToTrayOnGameLaunch &&
+                IsVisible)
+            {
+                HideToTray();
+            }
         }
 
-        _gameWasRunning = gameRunning;
-        if (gameRunning)
+        UpdateEcoMode();
+        UpdateWallpaperPlaybackState();
+    }
+
+    private void UpdateEcoMode()
+    {
+        var shouldBeIdle = _gameWasRunning ||
+                           !IsVisible ||
+                           WindowState == WindowState.Minimized;
+        if (shouldBeIdle == _ecoModeActive)
+            return;
+
+        _ecoModeActive = shouldBeIdle;
+        if (shouldBeIdle)
         {
             _liveBackgroundStoryboard?.Pause(this);
-            _gameLogTimer.Interval = TimeSpan.FromSeconds(3);
-            if (DataContext is MainViewModel vm && vm.Config.MinimizeToTrayOnGameLaunch && IsVisible)
-                HideToTray();
+            LiveBackgroundLayer.Visibility = Visibility.Collapsed;
+            _gameLogTimer.Stop();
+            _gameProcessTimer.Interval = TimeSpan.FromSeconds(5);
+            _ = Task.Run(TrimCurrentProcessWorkingSet);
         }
         else
         {
-            if (DataContext is MainViewModel vm && vm.IsLiveAnimatedBackground)
-                _liveBackgroundStoryboard?.Resume(this);
-
+            _gameProcessTimer.Interval = TimeSpan.FromSeconds(2);
             _gameLogTimer.Interval = TimeSpan.FromSeconds(1);
-        }
+            if (!_gameLogTimer.IsEnabled)
+                _gameLogTimer.Start();
 
-        UpdateWallpaperPlaybackState();
+            if (DataContext is MainViewModel vm && vm.IsLiveAnimatedBackground)
+                ApplyLiveBackgroundAnimation(true);
+        }
     }
 
     private void Minimize_Click(object sender, RoutedEventArgs e) =>
@@ -1336,7 +1537,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _liveBackgroundStoryboard?.Remove(this);
         _liveBackgroundStoryboard = null;
 
-        if (!enabled)
+        if (!enabled || _ecoModeActive)
         {
             LiveBackgroundLayer.Visibility = Visibility.Collapsed;
             return;
@@ -1425,10 +1626,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             RefreshSettingsInstalledModFiles();
             RefreshSettingsStorageOverview();
         }
-        else if (section == "General" && _cloudLanguageCatalog.Count == 0)
-        {
-            _ = LoadCloudLanguagesAsync();
-        }
     }
 
     private void SettingsConfig_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -1449,7 +1646,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         if (e.PropertyName == nameof(AppConfig.CustomBackgroundPath))
         {
-            LoadCustomWallpaper();
+            _ = LoadCustomWallpaperAsync();
             ApplySettingsAppearance();
         }
         else if (e.PropertyName == nameof(AppConfig.BackgroundMediaOpacity))
@@ -1868,13 +2065,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             vm.Config.CustomBackgroundPath = string.Empty;
     }
 
-    private void LoadCustomWallpaper()
+    private async Task LoadCustomWallpaperAsync()
     {
         if (DataContext is not MainViewModel vm ||
             CustomWallpaperImage is null ||
             CustomWallpaperVideo is null)
             return;
 
+        var requestVersion = Interlocked.Increment(ref _wallpaperLoadVersion);
+        var path = vm.Config.CustomBackgroundPath?.Trim() ?? string.Empty;
         _wallpaperVideoOpened = false;
 
         try
@@ -1892,7 +2091,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         CustomWallpaperVideo.Visibility = Visibility.Collapsed;
         ApplyWallpaperMediaOpacity();
 
-        var path = vm.Config.CustomBackgroundPath?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(path))
         {
             if (WallpaperStatusText is not null)
@@ -1901,30 +2099,49 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             return;
         }
 
-        if (!File.Exists(path))
-        {
-            if (WallpaperStatusText is not null)
-                WallpaperStatusText.Text = "Файл фону не знайдено. Виберіть його повторно.";
-            UpdateWallpaperPlaybackState();
-            return;
-        }
-
         var extension = Path.GetExtension(path);
         try
         {
+            // Disk existence checks and image decoding run off the dispatcher.
+            var fileExists = await Task.Run(() => File.Exists(path));
+            if (requestVersion != Volatile.Read(ref _wallpaperLoadVersion) ||
+                !string.Equals(path, vm.Config.CustomBackgroundPath, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            if (!fileExists)
+            {
+                if (WallpaperStatusText is not null)
+                    WallpaperStatusText.Text = "Файл фону не знайдено. Виберіть його повторно.";
+                UpdateWallpaperPlaybackState();
+                return;
+            }
+
             if (extension.Equals(".png", StringComparison.OrdinalIgnoreCase) ||
                 extension.Equals(".jpg", StringComparison.OrdinalIgnoreCase) ||
                 extension.Equals(".jpeg", StringComparison.OrdinalIgnoreCase))
             {
-                var image = new BitmapImage();
-                image.BeginInit();
-                image.CacheOption = BitmapCacheOption.OnLoad;
-                var renderWidth = WallpaperBackgroundLayer.ActualWidth;
-                if (renderWidth > 0)
-                    image.DecodePixelWidth = (int)Math.Clamp(renderWidth * 1.5d, 640d, 2560d);
-                image.UriSource = new Uri(Path.GetFullPath(path), UriKind.Absolute);
-                image.EndInit();
-                image.Freeze();
+                var decodeWidth = (int)Math.Clamp(
+                    WallpaperBackgroundLayer.ActualWidth > 0
+                        ? WallpaperBackgroundLayer.ActualWidth * 1.5d
+                        : 1600d,
+                    640d,
+                    2560d);
+
+                var image = await Task.Run(() =>
+                {
+                    var bitmap = new BitmapImage();
+                    bitmap.BeginInit();
+                    bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                    bitmap.DecodePixelWidth = decodeWidth;
+                    bitmap.UriSource = new Uri(Path.GetFullPath(path), UriKind.Absolute);
+                    bitmap.EndInit();
+                    bitmap.Freeze();
+                    return bitmap;
+                });
+
+                if (requestVersion != Volatile.Read(ref _wallpaperLoadVersion) ||
+                    !string.Equals(path, vm.Config.CustomBackgroundPath, StringComparison.OrdinalIgnoreCase))
+                    return;
 
                 CustomWallpaperImage.Source = image;
                 CustomWallpaperImage.Visibility = Visibility.Visible;
@@ -1941,22 +2158,25 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 if (WallpaperStatusText is not null)
                     WallpaperStatusText.Text = "Відео-фон: " + Path.GetFileName(path);
             }
-            else
+            else if (WallpaperStatusText is not null)
             {
-                if (WallpaperStatusText is not null)
-                    WallpaperStatusText.Text = "Цей формат фону не підтримується.";
+                WallpaperStatusText.Text = "Цей формат фону не підтримується.";
             }
         }
         catch (Exception ex)
         {
-            CustomWallpaperImage.Source = null;
-            CustomWallpaperImage.Visibility = Visibility.Collapsed;
-            CustomWallpaperVideo.Visibility = Visibility.Collapsed;
-            if (WallpaperStatusText is not null)
-                WallpaperStatusText.Text = "Не вдалося відкрити фон: " + ex.GetBaseException().Message;
+            if (requestVersion == Volatile.Read(ref _wallpaperLoadVersion))
+            {
+                CustomWallpaperImage.Source = null;
+                CustomWallpaperImage.Visibility = Visibility.Collapsed;
+                CustomWallpaperVideo.Visibility = Visibility.Collapsed;
+                if (WallpaperStatusText is not null)
+                    WallpaperStatusText.Text = "Не вдалося відкрити фон: " + ex.GetBaseException().Message;
+            }
         }
 
-        UpdateWallpaperPlaybackState();
+        if (requestVersion == Volatile.Read(ref _wallpaperLoadVersion))
+            UpdateWallpaperPlaybackState();
     }
 
     private void ApplyWallpaperMediaOpacity()
@@ -2298,30 +2518,47 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (DataContext is not MainViewModel vm || StorageSummaryText is null)
             return;
 
-        var modsBytes = GetDirectorySize(vm.Config.ModsPath);
-        var cacheBytes = GetDirectorySize(AppConfig.CacheDirectory);
-        long freeBytes = 0;
-        try
+        var generation = Interlocked.Increment(ref _storageRefreshGeneration);
+        var modsPath = vm.Config.ModsPath;
+        _ = RefreshSettingsStorageOverviewAsync(modsPath, generation);
+    }
+
+    private async Task RefreshSettingsStorageOverviewAsync(string? modsPath, int generation)
+    {
+        var metrics = await Task.Run(() =>
         {
-            var root = Path.GetPathRoot(Path.GetFullPath(
-                string.IsNullOrWhiteSpace(vm.Config.ModsPath) ? AppConfig.AppDirectory : vm.Config.ModsPath));
-            if (!string.IsNullOrWhiteSpace(root))
+            var modsBytes = GetDirectorySize(modsPath);
+            var cacheBytes = GetDirectorySize(AppConfig.CacheDirectory);
+            long freeBytes = 0;
+            try
             {
-                var drive = new DriveInfo(root);
-                if (drive.IsReady)
-                    freeBytes = drive.AvailableFreeSpace;
+                var root = Path.GetPathRoot(Path.GetFullPath(
+                    string.IsNullOrWhiteSpace(modsPath) ? AppConfig.AppDirectory : modsPath));
+                if (!string.IsNullOrWhiteSpace(root))
+                {
+                    var drive = new DriveInfo(root);
+                    if (drive.IsReady)
+                        freeBytes = drive.AvailableFreeSpace;
+                }
             }
-        }
-        catch
-        {
-        }
+            catch
+            {
+            }
+
+            return (Mods: modsBytes, Cache: cacheBytes, Free: freeBytes);
+        });
+
+        if (Dispatcher.HasShutdownStarted ||
+            generation != Volatile.Read(ref _storageRefreshGeneration) ||
+            StorageSummaryText is null)
+            return;
 
         StorageSummaryText.Text =
-            $"Моди: {FormatBytes(modsBytes)}  •  Кеш зображень: {FormatBytes(cacheBytes)}  •  Вільно: {FormatBytes(freeBytes)}";
+            $"Моди: {FormatBytes(metrics.Mods)}  •  Кеш зображень: {FormatBytes(metrics.Cache)}  •  Вільно: {FormatBytes(metrics.Free)}";
 
-        StorageModsColumn.Width = new GridLength(Math.Max(0.01d, modsBytes), GridUnitType.Star);
-        StorageCacheColumn.Width = new GridLength(Math.Max(0.01d, cacheBytes), GridUnitType.Star);
-        StorageFreeColumn.Width = new GridLength(Math.Max(0.01d, freeBytes), GridUnitType.Star);
+        StorageModsColumn.Width = new GridLength(Math.Max(0.01d, metrics.Mods), GridUnitType.Star);
+        StorageCacheColumn.Width = new GridLength(Math.Max(0.01d, metrics.Cache), GridUnitType.Star);
+        StorageFreeColumn.Width = new GridLength(Math.Max(0.01d, metrics.Free), GridUnitType.Star);
     }
 
     private static long GetDirectorySize(string? path)
@@ -2357,47 +2594,61 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         return $"{bytes / 1024d / 1024d / 1024d:0.00} GB";
     }
 
-    private void RefreshSettingsInstalledModFiles()
+    private void RefreshSettingsInstalledModFiles() =>
+        _ = RefreshSettingsInstalledModFilesAsync();
+
+    private async Task RefreshSettingsInstalledModFilesAsync()
     {
         if (DataContext is not MainViewModel vm)
             return;
 
-        InstalledModFiles.Clear();
+        var generation = Interlocked.Increment(ref _installedFilesRefreshGeneration);
         var root = vm.Config.ModsPath;
-        if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
+        var files = await Task.Run(() =>
         {
-            NoInstalledModFilesText.Visibility = Visibility.Visible;
-            return;
-        }
+            var result = new List<InstalledModFileInfo>();
+            if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
+                return result;
 
-        try
-        {
-            foreach (var file in Directory.EnumerateFiles(root, "*.dll", SearchOption.AllDirectories)
-                         .Take(1500)
-                         .OrderBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase))
+            try
             {
-                try
+                foreach (var file in Directory.EnumerateFiles(root, "*.dll", SearchOption.AllDirectories)
+                             .Take(1500)
+                             .OrderBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase))
                 {
-                    var info = new FileInfo(file);
-                    InstalledModFiles.Add(new InstalledModFileInfo
+                    try
                     {
-                        Name = info.Name,
-                        FullPath = info.FullName,
-                        Path = Path.GetRelativePath(root, info.FullName),
-                        SizeText = FormatBytes(info.Length)
-                    });
-                }
-                catch (IOException)
-                {
-                }
-                catch (UnauthorizedAccessException)
-                {
+                        var info = new FileInfo(file);
+                        result.Add(new InstalledModFileInfo
+                        {
+                            Name = info.Name,
+                            FullPath = info.FullName,
+                            Path = Path.GetRelativePath(root, info.FullName),
+                            SizeText = FormatBytes(info.Length)
+                        });
+                    }
+                    catch (IOException)
+                    {
+                    }
+                    catch (UnauthorizedAccessException)
+                    {
+                    }
                 }
             }
-        }
-        catch
-        {
-        }
+            catch
+            {
+            }
+
+            return result;
+        });
+
+        if (Dispatcher.HasShutdownStarted ||
+            generation != Volatile.Read(ref _installedFilesRefreshGeneration))
+            return;
+
+        InstalledModFiles.Clear();
+        foreach (var file in files)
+            InstalledModFiles.Add(file);
 
         NoInstalledModFilesText.Visibility = InstalledModFiles.Count == 0
             ? Visibility.Visible
@@ -3151,6 +3402,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
 public static class ImageCache
 {
+    private static readonly ConditionalWeakTable<Image, ImageLoadState> LoadStates = new();
+
     public static readonly DependencyProperty UrlProperty =
         DependencyProperty.RegisterAttached(
             "Url",
@@ -3164,44 +3417,103 @@ public static class ImageCache
     public static string GetUrl(DependencyObject element) =>
         (string)element.GetValue(UrlProperty);
 
-    private static async void OnUrlChanged(
+    private static void OnUrlChanged(
         DependencyObject d,
         DependencyPropertyChangedEventArgs e)
     {
         if (d is not Image image)
             return;
 
-        if (e.NewValue is not string url || string.IsNullOrWhiteSpace(url))
+        var state = LoadStates.GetValue(image, static _ => new ImageLoadState());
+        var url = e.NewValue as string;
+        CancellationTokenSource? cancellation = null;
+        CancellationTokenSource? previousCancellation;
+        bool previousRequestWasWaitingForLoaded;
+        long requestVersion;
+
+        lock (state.Sync)
         {
-            image.BeginAnimation(UIElement.OpacityProperty, null);
-            image.Source = null;
-            image.Opacity = 0;
+            requestVersion = ++state.Version;
+            previousCancellation = state.Cancellation;
+            previousRequestWasWaitingForLoaded = state.PendingLoadedHandler is not null;
+            state.Cancellation = null;
+
+            if (state.PendingLoadedHandler is not null)
+            {
+                image.Loaded -= state.PendingLoadedHandler;
+                state.PendingLoadedHandler = null;
+            }
+
+            if (!string.IsNullOrWhiteSpace(url))
+            {
+                cancellation = new CancellationTokenSource();
+                state.Cancellation = cancellation;
+            }
+        }
+
+        previousCancellation?.Cancel();
+        // A request waiting for Loaded has no async continuation that can dispose
+        // its CTS, so release it here. Active requests dispose theirs in finally.
+        if (previousRequestWasWaitingForLoaded)
+            previousCancellation?.Dispose();
+
+        image.BeginAnimation(UIElement.OpacityProperty, null);
+        image.Source = null;
+        image.Opacity = 0;
+
+        if (string.IsNullOrWhiteSpace(url) || cancellation is null)
+            return;
+
+        if (Window.GetWindow(image) is null)
+        {
+            RoutedEventHandler? loaded = null;
+            loaded = async (_, _) =>
+            {
+                image.Loaded -= loaded;
+                var isCurrent = false;
+                lock (state.Sync)
+                {
+                    if (ReferenceEquals(state.PendingLoadedHandler, loaded))
+                        state.PendingLoadedHandler = null;
+                    isCurrent = state.Version == requestVersion;
+                }
+
+                if (!isCurrent)
+                {
+                    cancellation.Cancel();
+                    cancellation.Dispose();
+                    return;
+                }
+
+                await LoadRemoteImageAsync(
+                    image, url, state, requestVersion, cancellation);
+            };
+
+            lock (state.Sync)
+            {
+                if (state.Version != requestVersion)
+                {
+                    cancellation.Cancel();
+                    cancellation.Dispose();
+                    return;
+                }
+
+                state.PendingLoadedHandler = loaded;
+            }
+
+            image.Loaded += loaded;
             return;
         }
 
-        try
-        {
-            if (Window.GetWindow(image) is null)
-            {
-                RoutedEventHandler? loaded = null;
-                loaded = async (_, _) =>
-                {
-                    image.Loaded -= loaded;
-                    await LoadRemoteImageAsync(image, url);
-                };
-                image.Loaded += loaded;
-                return;
-            }
-
-            await LoadRemoteImageAsync(image, url);
-        }
-        catch
-        {
-            // Vector artwork remains visible when an optional remote preview fails.
-        }
+        _ = LoadRemoteImageAsync(image, url, state, requestVersion, cancellation);
     }
 
-    private static async Task LoadRemoteImageAsync(Image image, string url)
+    private static async Task LoadRemoteImageAsync(
+        Image image,
+        string url,
+        ImageLoadState state,
+        long requestVersion,
+        CancellationTokenSource cancellation)
     {
         try
         {
@@ -3209,25 +3521,76 @@ public static class ImageCache
             if (window?.DataContext is not MainViewModel vm)
                 return;
 
-            var bitmap = await vm.GetImageAsync(url, 360);
-            if (bitmap is null)
+            // All catalog/library covers use the same bounded decode dimensions.
+            var bitmap = await vm.GetImageAsync(url, 360, cancellation.Token);
+            if (bitmap is null || cancellation.IsCancellationRequested)
                 return;
 
-            image.Opacity = 0;
-            image.Source = bitmap;
-            image.BeginAnimation(
-                UIElement.OpacityProperty,
-                new DoubleAnimation
-                {
-                    From = 0,
-                    To = 1,
-                    Duration = TimeSpan.FromSeconds(0.30),
-                    FillBehavior = FillBehavior.HoldEnd
-                });
+            lock (state.Sync)
+            {
+                if (state.Version != requestVersion)
+                    return;
+            }
+
+            if (!image.Dispatcher.CheckAccess())
+            {
+                await image.Dispatcher.InvokeAsync(() =>
+                    ApplyImage(image, bitmap, state, requestVersion, cancellation.Token));
+            }
+            else
+            {
+                ApplyImage(image, bitmap, state, requestVersion, cancellation.Token);
+            }
+        }
+        catch (OperationCanceledException)
+        {
         }
         catch
         {
             // Optional preview failures never hide the vector fallback.
         }
+        finally
+        {
+            lock (state.Sync)
+            {
+                if (ReferenceEquals(state.Cancellation, cancellation))
+                    state.Cancellation = null;
+            }
+
+            cancellation.Dispose();
+        }
+    }
+
+    private static void ApplyImage(
+        Image image,
+        BitmapSource bitmap,
+        ImageLoadState state,
+        long requestVersion,
+        CancellationToken cancellationToken)
+    {
+        lock (state.Sync)
+        {
+            if (state.Version != requestVersion || cancellationToken.IsCancellationRequested)
+                return;
+        }
+
+        image.Source = bitmap;
+        image.BeginAnimation(
+            UIElement.OpacityProperty,
+            new DoubleAnimation
+            {
+                From = 0,
+                To = 1,
+                Duration = TimeSpan.FromMilliseconds(160),
+                FillBehavior = FillBehavior.HoldEnd
+            });
+    }
+
+    private sealed class ImageLoadState
+    {
+        public object Sync { get; } = new();
+        public long Version { get; set; }
+        public CancellationTokenSource? Cancellation { get; set; }
+        public RoutedEventHandler? PendingLoadedHandler { get; set; }
     }
 }
