@@ -354,17 +354,14 @@ if ($windowCode -notmatch 'ContentRendered' -or
   throw "Main window must share deferred startup initialization with the splash screen."
 }
 
-if ($splashCode -notmatch 'InitializeComponent\(\)' -or
-    $splash -notmatch 'Width="420"' -or
-    $splash -notmatch 'Height="220"' -or
-    $splash -notmatch 'WindowStyle="None"' -or
-    $splash -notmatch 'Background="#0B0E14"' -or
-    $splash -notmatch 'Ініціалізація HorizonCore Engine' -or
-    $splash -notmatch 'IsIndeterminate="True"' -or
-    $appCode -notmatch 'TimeSpan\.FromMilliseconds\(1200\)' -or
-    $appCode -notmatch 'TimeSpan\.FromSeconds\(0\.25\)' -or
-    $appCode -notmatch 'InitializeBeforeDisplayAsync') {
-  throw "The 420x220 splash, 1.2 second minimum and 0.25 second main-window fade are incomplete."
+if ($appCode -notmatch 'window\.Show\(\)' -or
+    $appCode -notmatch 'await Task\.Yield\(\)' -or
+    $appCode -match 'Task\.WhenAll\(initialization' -or
+    $appCode -match 'TimeSpan\.FromMilliseconds\(1200\)' -or
+    $windowCode -notmatch 'ContentRendered \+=' -or
+    $windowCode -notmatch 'AnimateWindowContentEntry\(\)' -or
+    $windowCode -notmatch 'TimeSpan\.FromMilliseconds\(160\)') {
+  throw "The main window must be shown immediately, then initialized after ContentRendered with a 160 ms reveal animation."
 }
 
 if ($viewModel -notmatch 'LoadCatalogCacheAsync' -or
