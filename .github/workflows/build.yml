@@ -103,6 +103,7 @@ jobs:
           $catalog = Get-Content -Raw $indexPath | ConvertFrom-Json
           $languages = @($catalog.languages)
           if ($languages.Count -lt 60) { throw "At least 60 cloud languages are required." }
+
           $seenCodes = @{}
           foreach ($language in $languages) {
             $code = [string]$language.code
@@ -110,15 +111,29 @@ jobs:
             if ($seenCodes.ContainsKey($code)) { throw "Duplicate code: $code" }
             $seenCodes[$code] = $true
             if ([string]::IsNullOrWhiteSpace([string]$language.nativeName) -or [string]::IsNullOrWhiteSpace([string]$language.englishName)) { throw "Language names are required: $code" }
+
             $relativeFile = [string]$language.file
             if ([string]::IsNullOrWhiteSpace($relativeFile) -or [System.IO.Path]::IsPathRooted($relativeFile) -or $relativeFile.Contains('..')) { throw "Unsafe package file: $relativeFile" }
             $packagePath = Join-Path "locales" $relativeFile
             if (-not (Test-Path $packagePath)) { throw "Missing package: $packagePath" }
+
             $package = Get-Content -Raw $packagePath | ConvertFrom-Json
             if ($package.code -ne $code) { throw "Package code mismatch: $packagePath" }
-            if ($package.translations.PSObject.Properties.Count -lt 60) { throw "Too few translation keys: $packagePath" }
-            if (-not $package.translations.PSObject.Properties["SettingsNavTitle"] -or -not $package.translations.PSObject.Properties["SettingsTabGeneral"]) { throw "Settings keys missing: $packagePath" }
+
+            # Enumerate the actual JSON property names rather than relying on
+            # PowerShell's adapted .Count property for PSCustomObject.
+            $translationKeys = @($package.translations.PSObject.Properties | ForEach-Object { $_.Name })
+            if ($translationKeys.Count -lt 60) { throw "Too few translation keys ($($translationKeys.Count)): $packagePath" }
+            if ($translationKeys -notcontains "SettingsNavTitle" -or
+                $translationKeys -notcontains "SettingsTabGeneral") {
+              throw "Settings keys missing: $packagePath"
+            }
+
+            if ([string]::IsNullOrWhiteSpace([string]$package.fallbackLanguage)) {
+              throw "Fallback language is missing: $packagePath"
+            }
           }
+
           Write-Host "Verified $($languages.Count) cloud language packages."
       - name: WPF CheckBox XAML runtime smoke test
         shell: powershell
