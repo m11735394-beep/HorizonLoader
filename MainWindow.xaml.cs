@@ -2079,7 +2079,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             });
 
             SettingsScanStatus.Text = report + "\nЦе структурна перевірка, не повноцінний антивірус.";
-Це структурна перевірка, не повноцінний антивірус.";
         }
         catch (Exception ex)
         {
