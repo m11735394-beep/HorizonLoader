@@ -1451,6 +1451,65 @@
                      Visibility="{Binding IsManualLaunchParameters,Converter={StaticResource BoolToVis}}"/>
            </StackPanel>
           </Border>
+          <Border Style="{StaticResource SettingsModernCard}" Margin="0,0,0,12">
+           <StackPanel>
+            <TextBlock Text="FPS Boost • Unity Performance" Foreground="#F8FAFC"
+                       FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding PerformanceDescText}" Foreground="#94A3B8"
+                       FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"/>
+            <CheckBox Style="{StaticResource ModernToggleSwitchStyle}"
+                      IsChecked="{Binding Config.EnableUnityPerformanceMode}"
+                      Content="Увімкнути Unity Performance Boost" Margin="0,12,0,0"/>
+            <TextBlock Text="{Binding AutoLaunchProfileText}" Foreground="#94A3B8"
+                       FontSize="10" Margin="0,4,0,0" TextWrapping="Wrap"/>
+            <TextBlock Text="Профіль продуктивності" Foreground="#AEB7C7"
+                       FontSize="10" Margin="0,12,0,0" TextWrapping="Wrap"/>
+            <ComboBox Height="38" Margin="0,5,0,0"
+                      SelectedValue="{Binding Config.PerformanceProfile,Mode=TwoWay}"
+                      SelectedValuePath="Tag" HorizontalAlignment="Stretch">
+             <ComboBoxItem Tag="Standard" Content="Standard"/>
+             <ComboBoxItem Tag="Balanced" Content="Balanced"/>
+             <ComboBoxItem Tag="MaxFps" Content="Max FPS"/>
+            </ComboBox>
+            <TextBlock Text="Цільова частота кадрів" Foreground="#AEB7C7"
+                       FontSize="10" Margin="0,12,0,0" TextWrapping="Wrap"/>
+            <ComboBox Height="38" Margin="0,5,0,0"
+                      SelectedValue="{Binding Config.PerformanceTargetFrameRate,Mode=TwoWay}"
+                      SelectedValuePath="Tag" HorizontalAlignment="Stretch">
+             <ComboBoxItem Tag="Unlimited" Content="Unlimited"/>
+             <ComboBoxItem Tag="60" Content="60 FPS"/>
+             <ComboBoxItem Tag="120" Content="120 FPS"/>
+             <ComboBoxItem Tag="144" Content="144 FPS"/>
+            </ComboBox>
+            <CheckBox Style="{StaticResource ModernToggleSwitchStyle}"
+                      IsChecked="{Binding Config.PerformanceOptimizeVegetation}"
+                      Content="Оптимізація рослинності" Margin="0,12,0,0"/>
+            <CheckBox Style="{StaticResource ModernToggleSwitchStyle}"
+                      IsChecked="{Binding Config.PerformanceOptimizeMirrors}"
+                      Content="Оптимізація дзеркал" Margin="0,9,0,0"/>
+            <CheckBox Style="{StaticResource ModernToggleSwitchStyle}"
+                      IsChecked="{Binding Config.PerformanceIncrementalGc}"
+                      Content="Incremental GC (якщо підтримується грою)" Margin="0,9,0,0"/>
+            <CheckBox Style="{StaticResource ModernToggleSwitchStyle}"
+                      IsChecked="{Binding Config.PerformanceDisablePostProcessing}"
+                      Content="Вимкнути Post Processing" Margin="0,9,0,0"/>
+            <CheckBox Style="{StaticResource ModernToggleSwitchStyle}"
+                      IsChecked="{Binding Config.PerformanceDisablePhysicsAutoSync}"
+                      Content="Вимкнути Physics Auto Sync" Margin="0,9,0,0"/>
+            <CheckBox Style="{StaticResource ModernToggleSwitchStyle}"
+                      IsChecked="{Binding Config.PerformanceHighProcessPriority}"
+                      Content="Підвищений пріоритет процесу гри" Margin="0,9,0,0"/>
+            <TextBlock Text="Повне дискове логування HorizonCore Engine"
+                       Foreground="#F8FAFC" FontSize="12" FontWeight="SemiBold"
+                       Margin="0,16,0,0" TextWrapping="Wrap"/>
+            <TextBlock Text="Діагностичні події HorizonCore записуються до журналу BepInEx; переглянути їх можна у вкладці «Журнали»."
+                       Foreground="#94A3B8" FontSize="10" Margin="0,4,0,0"
+                       TextWrapping="Wrap"/>
+            <Button Content="Очистити кеш DirectX / Unity та логи гри"
+                    Command="{Binding ClearGameCacheCommand}" Padding="12,8"
+                    HorizontalAlignment="Left" Margin="0,12,0,0"/>
+           </StackPanel>
+          </Border>
          </StackPanel>
 
          <!-- STORAGE & MODS -->
