@@ -2094,7 +2094,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var hasWallpaper = !string.IsNullOrWhiteSpace(vm.Config.CustomBackgroundPath) &&
                            File.Exists(vm.Config.CustomBackgroundPath);
         var cardOpacity = Math.Clamp(vm.Config.CardBackdropOpacity, 40d, 95d) / 100d;
-        var cardAlpha = (byte)Math.Round(cardOpacity * 255d);
+        var cardAlpha = hasWallpaper ? (byte)Math.Round(cardOpacity * 255d) : (byte)255;
         var background = vm.Config.Theme switch
         {
             "OLED" => System.Windows.Media.Color.FromRgb(0, 0, 0),
@@ -2110,8 +2110,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             if (isLight)
             {
                 Application.Current.Resources["Sidebar"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(255,255,255));
-                Application.Current.Resources["Card"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(255,255,255));
-                Application.Current.Resources["CardAlt"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(248,250,252));
+                Application.Current.Resources["Card"] = new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha,255,255,255));
+                Application.Current.Resources["CardAlt"] = new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha,248,250,252));
                 Application.Current.Resources["Border"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(226,232,240));
                 Application.Current.Resources["Text"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(15,23,42));
                 Application.Current.Resources["Muted"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(71,85,105));
@@ -2124,8 +2124,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             else
             {
                 Application.Current.Resources["Sidebar"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(16,19,26));
-                Application.Current.Resources["Card"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(21,25,35));
-                Application.Current.Resources["CardAlt"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(17,21,30));
+                Application.Current.Resources["Card"] = new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha,21,25,35));
+                Application.Current.Resources["CardAlt"] = new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha,17,21,30));
                 Application.Current.Resources["Border"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(38,44,58));
                 Application.Current.Resources["Text"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(243,244,246));
                 Application.Current.Resources["Muted"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(156,163,175));
@@ -2166,9 +2166,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         AppearancePreviewSidebar.Background = isLight
             ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(226, 232, 240))
             : new SolidColorBrush(System.Windows.Media.Color.FromRgb(16, 27, 43));
-        SettingsNavigationCard.Background = isLight
-            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(248, 250, 252))
-            : vm.Config.Theme == "OLED" ? Brushes.Black : new SolidColorBrush(System.Windows.Media.Color.FromRgb(13, 20, 33));
+        SettingsNavigationCard.Background = hasWallpaper
+            ? isLight
+                ? new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha, 255, 255, 255))
+                : vm.Config.Theme == "OLED"
+                    ? new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha, 0, 0, 0))
+                    : new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha, 13, 20, 33))
+            : isLight
+                ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(248, 250, 252))
+                : vm.Config.Theme == "OLED" ? Brushes.Black : new SolidColorBrush(System.Windows.Media.Color.FromRgb(13, 20, 33));
         SettingsNavigationCard.BorderBrush = isLight
             ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(203, 213, 225))
             : new SolidColorBrush(System.Windows.Media.Color.FromRgb(32, 43, 61));
@@ -2199,8 +2205,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             }
             if (textBlock.Foreground is SolidColorBrush brush)
             {
-                var maximum = Math.Max(brush.Color.R, Math.Max(brush.Color.G, brush.Color.B));
-                var minimum = Math.Min(brush.Color.R, Math.Min(brush.Color.G, brush.Color.B));
+                var maximum = Math.Max((int)brush.Color.R, Math.Max((int)brush.Color.G, (int)brush.Color.B));
+                var minimum = Math.Min((int)brush.Color.R, Math.Min((int)brush.Color.G, (int)brush.Color.B));
                 if ((maximum - minimum) / (double)Math.Max(1, maximum) < 0.28 && maximum > 105)
                     textBlock.Foreground = new SolidColorBrush(maximum > 205
                         ? System.Windows.Media.Color.FromRgb(15, 23, 42)

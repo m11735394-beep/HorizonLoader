@@ -645,7 +645,7 @@
    </Setter>
    <Style.Triggers>
     <DataTrigger Binding="{Binding DataContext.Config.Theme, RelativeSource={RelativeSource AncestorType=Window}}" Value="Light">
-     <Setter Property="Background" Value="#FFFFFF"/>
+     <Setter Property="Background" Value="{DynamicResource GlassCardBrush}"/>
      <Setter Property="BorderBrush" Value="#E2E8F0"/>
      <Setter Property="Effect" Value="{x:Null}"/>
     </DataTrigger>
