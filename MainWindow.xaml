@@ -1418,6 +1418,11 @@
             </ComboBox>
             <TextBlock Text="2023 Legacy потрібна для класичних модів: турбін, рюкзака, поліції та Attach Everything."
                        Foreground="#94A3B8" FontSize="11" Margin="0,5,0,0" TextWrapping="Wrap"/>
+            <CheckBox Style="{StaticResource ModernToggleSwitchStyle}"
+                      IsChecked="{Binding Config.EnableLegacyCompatibilityEmulator}"
+                      Content="Емулятор 2023 → 2024" Margin="0,13,0,0"/>
+            <TextBlock Text="Дозволяє HorizonCore перетворювати сумісні класичні 2023 моди для запуску на гілці 2024+."
+                       Foreground="#94A3B8" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"/>
             <TextBlock Text="Папка модів" Foreground="#AEB7C7" FontSize="10"
                        Margin="0,14,0,0" TextWrapping="Wrap"/>
             <Grid Margin="0,4,0,0">
