@@ -136,8 +136,8 @@ foreach ($textBoxTag in $textBoxTags) {
   $sharedStyleTextBoxCount++
 }
 
-if ($textBoxCount -ne 11 -or $sharedStyleTextBoxCount -ne $textBoxCount) {
-  throw "All eleven MainWindow TextBox controls must use the shared DarkTextBoxStyle without local overrides."
+if ($textBoxCount -ne 10 -or $sharedStyleTextBoxCount -ne $textBoxCount) {
+  throw "All ten MainWindow TextBox controls must use the shared DarkTextBoxStyle without local overrides."
 }
 
 $searchTextBox = [regex]::Match($main, '<TextBox\b(?=[^>]*Text="{Binding SearchText,[^"]+}")[^>]*>')
@@ -162,12 +162,55 @@ $service = Get-Content -Raw "Services/ModService.cs"
 $updateService = Get-Content -Raw "Services/UpdateService.cs"
 $viewModel = Get-Content -Raw "ViewModels/MainViewModel.cs"
 $windowCode = Get-Content -Raw "MainWindow.xaml.cs"
+$appConfig = Get-Content -Raw "Models/AppConfig.cs"
 $modService = Get-Content -Raw "Services/ModService.cs"
 $launcherService = Get-Content -Raw "Services/LauncherService.cs"
 $integrityService = Get-Content -Raw "Services/IntegrityCheckService.cs"
 $mainWindowCode = $windowCode
 $project = Get-Content -Raw "HorizonLoader.csproj"
 $workflow = Get-Content -Raw ".github/workflows/build.yml"
+
+$catalogStart = $main.IndexOf("<!-- CATALOG -->")
+$catalogEnd = $main.IndexOf("<!-- INSTALLED -->", $catalogStart)
+$catalogMarkup = if ($catalogStart -ge 0 -and $catalogEnd -gt $catalogStart) {
+  $main.Substring($catalogStart, $catalogEnd - $catalogStart)
+} else {
+  ""
+}
+if ([string]::IsNullOrWhiteSpace($catalogMarkup) -or
+    $catalogMarkup -notmatch '<WrapPanel' -or
+    $catalogMarkup -notmatch 'CategoriesText' -or
+    $catalogMarkup -notmatch 'GameBuildText' -or
+    $catalogMarkup -notmatch 'CatalogStatusFilter' -or
+    $catalogMarkup -notmatch 'CatalogSortOptions' -or
+    $catalogMarkup -notmatch 'CatalogViewModes' -or
+    $main -match '<!-- RIGHT FILTERS -->') {
+  throw "Catalog category, game-version, status and sorting filters must stay in the Catalog page WrapPanel."
+}
+
+if ($main -notmatch 'x:Name="WallpaperBackgroundLayer"' -or
+    $main -notmatch 'x:Name="CustomWallpaperVideo"' -or
+    $main -notmatch 'LoadedBehavior="Manual"' -or
+    $main -notmatch 'UnloadedBehavior="Manual"' -or
+    $main -notmatch 'Stretch="UniformToFill"' -or
+    $main -notmatch 'IsMuted="True"' -or
+    $main -notmatch 'MediaEnded="CustomWallpaperVideo_MediaEnded"' -or
+    $appConfig -notmatch 'CustomBackgroundPath' -or
+    $appConfig -notmatch 'BackgroundMediaOpacity' -or
+    $appConfig -notmatch 'CardBackdropOpacity' -or
+    $windowCode -notmatch 'CustomWallpaperVideo\.Position = TimeSpan\.Zero' -or
+    $windowCode -notmatch 'IsVisibleChanged' -or
+    $windowCode -notmatch 'WindowState != WindowState\.Minimized' -or
+    $windowCode -notmatch 'Process\.GetProcessesByName\("TheLongDrive"\)') {
+  throw "Custom video/image wallpaper persistence, looping and pause/resume behavior is incomplete."
+}
+
+if ($main -notmatch 'Value="#334155"' -or
+    $main -notmatch 'Value="#94A3B8"' -or
+    $main -notmatch 'Value="{DynamicResource AccentBrush}"') {
+  throw "ToggleSwitch must use muted slate colors when off and the active accent brush when on."
+}
+
 if (-not (Test-Path "Services/IntegrityCheckService.cs") -or
     $integrityService -notmatch 'VerifyAndRepairAsync' -or
     $integrityService -notmatch 'ComputeSha256Async' -or

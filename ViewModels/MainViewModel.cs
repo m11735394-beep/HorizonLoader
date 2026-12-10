@@ -118,6 +118,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public string InstalledVersionFilterText => Language == "en" ? "Installed version" : "Встановлена версія";
     public string CurrentTestVersionFilterText => AppConfig.CurrentTestBuild;
     public string LegacyVersionFilterText => Language == "en" ? "2023 Legacy" : "2023 Legacy";
+    public string CatalogStatusFilterTitle => Language == "en" ? "Status" : "Статус";
+    public string CatalogStatusAllText => Language == "en" ? "All" : "Усі";
+    public string CatalogStatusInstalledText => Language == "en" ? "Installed" : "Встановлені";
+    public string CatalogStatusNotInstalledText => Language == "en" ? "Not installed" : "Не встановлені";
+    public string CatalogSortFilterTitle => Language == "en" ? "Sorting" : "Сортування";
+    public string CatalogViewFilterTitle => Language == "en" ? "Layout" : "Вигляд";
     public string EnabledFilterText => Language == "en" ? "Enabled" : "Увімкнені";
     public string DisabledFilterText => Language == "en" ? "Disabled" : "Вимкнені";
     public string LegacyInstalledFilterText => Language == "en" ? "2023 Legacy" : "2023 Legacy";
@@ -150,6 +156,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string statusText = "Готовий";
     [ObservableProperty] private string selectedCategory = "All";
     [ObservableProperty] private string selectedGameVersion = "All versions";
+    [ObservableProperty] private string catalogStatusFilter = "All";
     [ObservableProperty] private string installedGameBranch = string.Empty;
     [ObservableProperty] private int installedCount;
     [ObservableProperty] private string toastText = string.Empty;
@@ -622,11 +629,18 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         ModsView.Refresh();
         RebuildCatalogRows();
     }
+
+    partial void OnCatalogStatusFilterChanged(string value)
+    {
+        ModsView.Refresh();
+        RebuildCatalogRows();
+    }
+
     partial void OnToastUpdateModChanged(ModItem? value) => OnPropertyChanged(nameof(UpdateToastText));
 
     private void RefreshLocalizedProperties()
     {
-        foreach (var name in new[] { nameof(AllFilterText), nameof(GameplayFilterText), nameof(VehiclesFilterText), nameof(GraphicsFilterText), nameof(OptimizationFilterText), nameof(WeaponsFilterText), nameof(CoreLoaderFilterText), nameof(AllVersionsFilterText), nameof(InstalledVersionFilterText), nameof(CurrentTestVersionFilterText), nameof(LegacyVersionFilterText), nameof(EnabledFilterText), nameof(DisabledFilterText), nameof(LegacyInstalledFilterText), nameof(CurrentInstalledFilterText), nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavLogsText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(RefreshCatalogText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(AutoTranslateDescriptionsText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(CurrentLauncherVersionText), nameof(CheckLauncherUpdateText), nameof(UpdateLauncherNowText), nameof(OpenLauncherUpdateFolderText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(HorizonCoreInstallText), nameof(HorizonCoreInstallDescription), nameof(IntegrityCheckTitleText), nameof(IntegrityCheckDescriptionText), nameof(VerifyIntegrityText), nameof(InstalledPageLabel), nameof(GameLogsTitleText), nameof(LogViewerTitleText), nameof(DeleteModText), nameof(EnableAllText), nameof(DisableAllText), nameof(CopyLogText), nameof(ClearLogViewText), nameof(OpenLogsFolderText), nameof(WorkingText), nameof(InstalledBadgeText), nameof(BuildProfileTitleText), nameof(ShareModPackText), nameof(DetailsButtonText), nameof(GameModeStatusText), nameof(HorizonOnlinePresenceText), nameof(HorizonOnlineEnabledText), nameof(HorizonOnlineDescriptionText), nameof(HorizonOnlineCompactText), nameof(InstalledGameBranchText) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(AllFilterText), nameof(GameplayFilterText), nameof(VehiclesFilterText), nameof(GraphicsFilterText), nameof(OptimizationFilterText), nameof(WeaponsFilterText), nameof(CoreLoaderFilterText), nameof(AllVersionsFilterText), nameof(InstalledVersionFilterText), nameof(CurrentTestVersionFilterText), nameof(LegacyVersionFilterText), nameof(CatalogStatusFilterTitle), nameof(CatalogStatusAllText), nameof(CatalogStatusInstalledText), nameof(CatalogStatusNotInstalledText), nameof(CatalogSortFilterTitle), nameof(CatalogViewFilterTitle), nameof(EnabledFilterText), nameof(DisabledFilterText), nameof(LegacyInstalledFilterText), nameof(CurrentInstalledFilterText), nameof(NavHomeText), nameof(NavCatalogText), nameof(NavInstalledText), nameof(NavLogsText), nameof(NavSettingsText), nameof(OpenModsText), nameof(HomeTitleText), nameof(HomeSubtitleText), nameof(LaunchGameText), nameof(LoaderStatusTitle), nameof(InstalledModsLabel), nameof(ActiveLibraryText), nameof(CatalogLabel), nameof(CuratedEntriesText), nameof(TargetBuildLabel), nameof(TargetBuildDesc), nameof(FeaturedModsText), nameof(CatalogTitleText), nameof(CatalogSubtitleText), nameof(AddByUrlText), nameof(RefreshCatalogText), nameof(UrlHintText), nameof(CompatibilityWarningTitle), nameof(InstalledTitleText), nameof(InstalledSubtitleText), nameof(NoModsText), nameof(SettingsTitleText), nameof(SettingsSubtitleText), nameof(PathsTitleText), nameof(PathsDescText), nameof(GameDirectoryText), nameof(ModsDirectoryText), nameof(BrowseText), nameof(AutoDetectText), nameof(PerformanceTitleText), nameof(PerformanceDescText), nameof(UseOnlineCatalogText), nameof(UpdatesText), nameof(CompanionText), nameof(CompanionDescText), nameof(CatalogUrlText), nameof(AutoTranslateDescriptionsText), nameof(ImageCacheText), nameof(ClearCacheText), nameof(BackupText), nameof(AboutTitleText), nameof(AboutDescText), nameof(GitHubText), nameof(CurrentLauncherVersionText), nameof(CheckLauncherUpdateText), nameof(UpdateLauncherNowText), nameof(OpenLauncherUpdateFolderText), nameof(TargetCompatibilityText), nameof(SaveSettingsText), nameof(FiltersText), nameof(CategoriesText), nameof(GameBuildText), nameof(LoaderText), nameof(CurrentTargetText), nameof(LegacyWarningText), nameof(LanguageText), nameof(HorizonCoreInstallText), nameof(HorizonCoreInstallDescription), nameof(IntegrityCheckTitleText), nameof(IntegrityCheckDescriptionText), nameof(VerifyIntegrityText), nameof(InstalledPageLabel), nameof(GameLogsTitleText), nameof(LogViewerTitleText), nameof(DeleteModText), nameof(EnableAllText), nameof(DisableAllText), nameof(CopyLogText), nameof(ClearLogViewText), nameof(OpenLogsFolderText), nameof(WorkingText), nameof(InstalledBadgeText), nameof(BuildProfileTitleText), nameof(ShareModPackText), nameof(DetailsButtonText), nameof(GameModeStatusText), nameof(HorizonOnlinePresenceText), nameof(HorizonOnlineEnabledText), nameof(HorizonOnlineDescriptionText), nameof(HorizonOnlineCompactText), nameof(InstalledGameBranchText) }) OnPropertyChanged(name);
     }
 
     private static bool IsBuiltInCompanionEntry(ModItem mod)
@@ -735,6 +749,11 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
                     return false;
             }
         }
+
+        if (CatalogStatusFilter == "Installed" && !mod.IsInstalled)
+            return false;
+        if (CatalogStatusFilter == "NotInstalled" && mod.IsInstalled)
+            return false;
 
         if (string.IsNullOrWhiteSpace(SearchText))
             return true;
@@ -1651,6 +1670,12 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
     [RelayCommand] private void SelectCategory(string? key) => SelectedCategory = string.IsNullOrWhiteSpace(key) ? "All" : key;
 
     [RelayCommand] private void SelectGameVersion(string? key) => SelectedGameVersion = string.IsNullOrWhiteSpace(key) ? "All versions" : key;
+
+    [RelayCommand]
+    private void SelectCatalogStatus(string? key)
+    {
+        CatalogStatusFilter = key is "Installed" or "NotInstalled" ? key : "All";
+    }
 
     [RelayCommand] private void SelectInstalledFilter(string? key) => InstalledFilter = string.IsNullOrWhiteSpace(key) ? "All" : key;
 

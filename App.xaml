@@ -631,16 +631,10 @@
      <Setter Property="BorderBrush" Value="#27272A"/>
     </DataTrigger>
    </Style.Triggers>
-   <Style.Triggers>
-    <DataTrigger Binding="{Binding Config.Theme}" Value="Light">
-     <Setter Property="Background" Value="#FFFFFF"/>
-     <Setter Property="BorderBrush" Value="#E2E8F0"/>
-    </DataTrigger>
-   </Style.Triggers>
   </Style>
 
   <Style x:Key="SectionCard" TargetType="Border">
-   <Setter Property="Background" Value="{StaticResource GlassCardBrush}"/>
+   <Setter Property="Background" Value="{DynamicResource GlassCardBrush}"/>
    <Setter Property="BorderBrush" Value="#223047"/>
    <Setter Property="BorderThickness" Value="1"/>
    <Setter Property="CornerRadius" Value="13"/>

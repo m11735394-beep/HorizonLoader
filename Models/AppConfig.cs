@@ -84,6 +84,9 @@ public sealed class AppConfig : INotifyPropertyChanged
     private double _accentHue = 38.4d;
     private bool _tileDashboardMode;
     private bool _liveAnimatedBackground = true;
+    private string _customBackgroundPath = string.Empty;
+    private double _backgroundMediaOpacity = 30d;
+    private double _cardBackdropOpacity = 82d;
     private bool _minimizeToTrayOnClose = DefaultMinimizeToTrayOnClose;
     private string _buildProfile = "За замовчуванням";
     private string _accentGradientColor1 = "#F59E0B";
@@ -443,6 +446,21 @@ public int RenderScalePercent
         set => Set(ref _buildProfile, value is "Онлайн з другом" or "Максимальний тюнінг" ? value : "За замовчуванням");
     }
     public bool LiveAnimatedBackground { get => _liveAnimatedBackground; set => Set(ref _liveAnimatedBackground, value); }
+    public string CustomBackgroundPath
+    {
+        get => _customBackgroundPath;
+        set => Set(ref _customBackgroundPath, string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim());
+    }
+    public double BackgroundMediaOpacity
+    {
+        get => _backgroundMediaOpacity;
+        set => Set(ref _backgroundMediaOpacity, Math.Clamp(value, 10d, 80d));
+    }
+    public double CardBackdropOpacity
+    {
+        get => _cardBackdropOpacity;
+        set => Set(ref _cardBackdropOpacity, Math.Clamp(value, 40d, 95d));
+    }
     public bool MinimizeToTrayOnClose { get => _minimizeToTrayOnClose; set => Set(ref _minimizeToTrayOnClose, value); }
     public bool LegacySupportEnabled { get => _legacySupportEnabled; set => Set(ref _legacySupportEnabled, value); }
     public bool LegacyAntiFallThroughMapEnabled { get => _legacyAntiFallThroughMapEnabled; set => Set(ref _legacyAntiFallThroughMapEnabled, value); }

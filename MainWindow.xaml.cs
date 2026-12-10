@@ -51,6 +51,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private Forms.ToolStripMenuItem? _trayExitItem;
     private bool _allowProcessClose;
     private bool _gameWasRunning;
+    private bool _wallpaperVideoOpened;
     private string _logPath = string.Empty;
     private long _logPosition;
     private static readonly Regex LogLevelRegex = new(
@@ -148,6 +149,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ApplySettingsAppearance();
         _gameLogTimer.Tick += (_, _) => RefreshGameLogViewer();
         _gameProcessTimer.Tick += (_, _) => UpdateGameRuntimeState();
+        StateChanged += (_, _) => UpdateWallpaperPlaybackState();
+        IsVisibleChanged += (_, _) => UpdateWallpaperPlaybackState();
 
         Loaded += (_, _) =>
         {
@@ -163,7 +166,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                     CreatorKeyPasswordBox.Password = vm.Config.CreatorKey ?? string.Empty;
 
                 ApplyWindowsStartupSetting();
+                LoadCustomWallpaper();
                 ApplySettingsAppearance();
+                UpdateGameRuntimeState();
                 RefreshSettingsInstalledModFiles();
                 RefreshSettingsStorageOverview();
                 _ = InitializeSettingsAfterLoadAsync(vm);
@@ -214,6 +219,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             _trayMenu = null;
             _liveBackgroundStoryboard?.Remove(this);
             _liveBackgroundStoryboard = null;
+            try
+            {
+                CustomWallpaperVideo.Stop();
+                CustomWallpaperVideo.Source = null;
+            }
+            catch
+            {
+            }
+            _wallpaperVideoOpened = false;
         };
     }
 
@@ -1215,6 +1229,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         ShowInTaskbar = false;
         Hide();
+        UpdateWallpaperPlaybackState();
     }
 
     private void ShowFromTray()
@@ -1228,6 +1243,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         Focus();
         if (_trayIcon is not null)
             _trayIcon.Visible = false;
+        UpdateWallpaperPlaybackState();
     }
 
     private void ExitCompletely()
@@ -1254,7 +1270,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         if (gameRunning == _gameWasRunning)
+        {
+            UpdateWallpaperPlaybackState();
             return;
+        }
 
         _gameWasRunning = gameRunning;
         if (gameRunning)
@@ -1271,6 +1290,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
             _gameLogTimer.Interval = TimeSpan.FromSeconds(1);
         }
+
+        UpdateWallpaperPlaybackState();
     }
 
     private void Minimize_Click(object sender, RoutedEventArgs e) =>
@@ -1420,9 +1441,20 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         if (e.PropertyName is nameof(AppConfig.Theme) or nameof(AppConfig.AccentColor)
             or nameof(AppConfig.AccentMode) or nameof(AppConfig.AccentGradientColor1)
-            or nameof(AppConfig.AccentGradientColor2) or nameof(AppConfig.TransparentIslands))
+            or nameof(AppConfig.AccentGradientColor2) or nameof(AppConfig.TransparentIslands)
+            or nameof(AppConfig.CardBackdropOpacity))
         {
             ApplySettingsAppearance();
+        }
+
+        if (e.PropertyName == nameof(AppConfig.CustomBackgroundPath))
+        {
+            LoadCustomWallpaper();
+            ApplySettingsAppearance();
+        }
+        else if (e.PropertyName == nameof(AppConfig.BackgroundMediaOpacity))
+        {
+            ApplyWallpaperMediaOpacity();
         }
 
         if (e.PropertyName is nameof(AppConfig.ModsPath) or nameof(AppConfig.CacheSizeBytes)
@@ -1810,6 +1842,196 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         return System.Windows.Media.Color.FromRgb((byte)Math.Round((r+m)*255d),(byte)Math.Round((g+m)*255d),(byte)Math.Round((b+m)*255d));
     }
 
+    private void ChooseWallpaper_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Оберіть відео або фото для фону",
+            Filter =
+                "Media files|*.mp4;*.webm;*.mov;*.wmv;*.png;*.jpg;*.jpeg|" +
+                "Video files|*.mp4;*.webm;*.mov;*.wmv|" +
+                "Image files|*.png;*.jpg;*.jpeg",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+
+        if (dialog.ShowDialog(this) == true)
+            vm.Config.CustomBackgroundPath = dialog.FileName;
+    }
+
+    private void ResetWallpaper_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+            vm.Config.CustomBackgroundPath = string.Empty;
+    }
+
+    private void LoadCustomWallpaper()
+    {
+        if (DataContext is not MainViewModel vm ||
+            CustomWallpaperImage is null ||
+            CustomWallpaperVideo is null)
+            return;
+
+        _wallpaperVideoOpened = false;
+
+        try
+        {
+            CustomWallpaperVideo.Pause();
+            CustomWallpaperVideo.Stop();
+            CustomWallpaperVideo.Source = null;
+        }
+        catch
+        {
+        }
+
+        CustomWallpaperImage.Source = null;
+        CustomWallpaperImage.Visibility = Visibility.Collapsed;
+        CustomWallpaperVideo.Visibility = Visibility.Collapsed;
+        ApplyWallpaperMediaOpacity();
+
+        var path = vm.Config.CustomBackgroundPath?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            if (WallpaperStatusText is not null)
+                WallpaperStatusText.Text = "Фон не вибрано";
+            UpdateWallpaperPlaybackState();
+            return;
+        }
+
+        if (!File.Exists(path))
+        {
+            if (WallpaperStatusText is not null)
+                WallpaperStatusText.Text = "Файл фону не знайдено. Виберіть його повторно.";
+            UpdateWallpaperPlaybackState();
+            return;
+        }
+
+        var extension = Path.GetExtension(path);
+        try
+        {
+            if (extension.Equals(".png", StringComparison.OrdinalIgnoreCase) ||
+                extension.Equals(".jpg", StringComparison.OrdinalIgnoreCase) ||
+                extension.Equals(".jpeg", StringComparison.OrdinalIgnoreCase))
+            {
+                var image = new BitmapImage();
+                image.BeginInit();
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                var renderWidth = WallpaperBackgroundLayer.ActualWidth;
+                if (renderWidth > 0)
+                    image.DecodePixelWidth = (int)Math.Clamp(renderWidth * 1.5d, 640d, 2560d);
+                image.UriSource = new Uri(Path.GetFullPath(path), UriKind.Absolute);
+                image.EndInit();
+                image.Freeze();
+
+                CustomWallpaperImage.Source = image;
+                CustomWallpaperImage.Visibility = Visibility.Visible;
+                if (WallpaperStatusText is not null)
+                    WallpaperStatusText.Text = "Фото-фон: " + Path.GetFileName(path);
+            }
+            else if (extension.Equals(".mp4", StringComparison.OrdinalIgnoreCase) ||
+                     extension.Equals(".webm", StringComparison.OrdinalIgnoreCase) ||
+                     extension.Equals(".mov", StringComparison.OrdinalIgnoreCase) ||
+                     extension.Equals(".wmv", StringComparison.OrdinalIgnoreCase))
+            {
+                CustomWallpaperVideo.Source = new Uri(Path.GetFullPath(path), UriKind.Absolute);
+                CustomWallpaperVideo.Visibility = Visibility.Visible;
+                if (WallpaperStatusText is not null)
+                    WallpaperStatusText.Text = "Відео-фон: " + Path.GetFileName(path);
+            }
+            else
+            {
+                if (WallpaperStatusText is not null)
+                    WallpaperStatusText.Text = "Цей формат фону не підтримується.";
+            }
+        }
+        catch (Exception ex)
+        {
+            CustomWallpaperImage.Source = null;
+            CustomWallpaperImage.Visibility = Visibility.Collapsed;
+            CustomWallpaperVideo.Visibility = Visibility.Collapsed;
+            if (WallpaperStatusText is not null)
+                WallpaperStatusText.Text = "Не вдалося відкрити фон: " + ex.GetBaseException().Message;
+        }
+
+        UpdateWallpaperPlaybackState();
+    }
+
+    private void ApplyWallpaperMediaOpacity()
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        var opacity = Math.Clamp(vm.Config.BackgroundMediaOpacity, 10d, 80d) / 100d;
+        if (CustomWallpaperImage is not null)
+            CustomWallpaperImage.Opacity = opacity;
+        if (CustomWallpaperVideo is not null)
+            CustomWallpaperVideo.Opacity = opacity;
+    }
+
+    private void UpdateWallpaperPlaybackState()
+    {
+        if (CustomWallpaperVideo is null)
+            return;
+
+        var canPlay = IsVisible &&
+                      WindowState != WindowState.Minimized &&
+                      !_gameWasRunning &&
+                      _wallpaperVideoOpened &&
+                      CustomWallpaperVideo.Source is not null &&
+                      CustomWallpaperVideo.Visibility == Visibility.Visible;
+
+        try
+        {
+            if (canPlay)
+                CustomWallpaperVideo.Play();
+            else
+                CustomWallpaperVideo.Pause();
+        }
+        catch
+        {
+            // A missing decoder or a media transition must not affect the launcher UI.
+        }
+    }
+
+    private void CustomWallpaperVideo_MediaOpened(object sender, RoutedEventArgs e)
+    {
+        _wallpaperVideoOpened = true;
+        ApplyWallpaperMediaOpacity();
+        UpdateWallpaperPlaybackState();
+    }
+
+    private void CustomWallpaperVideo_MediaEnded(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            CustomWallpaperVideo.Position = TimeSpan.Zero;
+            UpdateWallpaperPlaybackState();
+        }
+        catch
+        {
+        }
+    }
+
+    private void CustomWallpaperVideo_MediaFailed(object sender, ExceptionRoutedEventArgs e)
+    {
+        _wallpaperVideoOpened = false;
+        try
+        {
+            CustomWallpaperVideo.Pause();
+            CustomWallpaperVideo.Source = null;
+        }
+        catch
+        {
+        }
+
+        CustomWallpaperVideo.Visibility = Visibility.Collapsed;
+        if (WallpaperStatusText is not null)
+            WallpaperStatusText.Text = "Windows не зміг відкрити відео (формат або кодек не підтримується).";
+    }
+
     private void AccentHex_TextChanged(object sender, TextChangedEventArgs e)
     {
         if (_isUpdatingAccentFields || DataContext is not MainViewModel vm)
@@ -1869,6 +2091,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         AppearancePreviewButton.Background = accentBrush;
 
         var isLight = IsSettingsLightTheme();
+        var hasWallpaper = !string.IsNullOrWhiteSpace(vm.Config.CustomBackgroundPath) &&
+                           File.Exists(vm.Config.CustomBackgroundPath);
+        var cardOpacity = Math.Clamp(vm.Config.CardBackdropOpacity, 40d, 95d) / 100d;
+        var cardAlpha = (byte)Math.Round(cardOpacity * 255d);
         var background = vm.Config.Theme switch
         {
             "OLED" => System.Windows.Media.Color.FromRgb(0, 0, 0),
@@ -1889,8 +2115,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 Application.Current.Resources["Border"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(226,232,240));
                 Application.Current.Resources["Text"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(15,23,42));
                 Application.Current.Resources["Muted"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(71,85,105));
-                Application.Current.Resources["GlassCardBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(255,255,255));
-                Application.Current.Resources["GlassElevatedBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(255,255,255));
+                var lightCardBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha, 255, 255, 255));
+                var lightElevatedBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha, 255, 255, 255));
+                Application.Current.Resources["GlassCardBrush"] = lightCardBrush;
+                Application.Current.Resources["GlassElevatedBrush"] = lightElevatedBrush;
                 Application.Current.Resources["WindowAtmosphereBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(248,250,252));
             }
             else
@@ -1901,14 +2129,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 Application.Current.Resources["Border"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(38,44,58));
                 Application.Current.Resources["Text"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(243,244,246));
                 Application.Current.Resources["Muted"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(156,163,175));
-                Application.Current.Resources["GlassCardBrush"] = new LinearGradientBrush(
-                    System.Windows.Media.Color.FromRgb(22,33,52),
-                    System.Windows.Media.Color.FromRgb(15,23,39),
-                    45d);
-                Application.Current.Resources["GlassElevatedBrush"] = new LinearGradientBrush(
-                    System.Windows.Media.Color.FromRgb(23,38,59),
-                    System.Windows.Media.Color.FromRgb(16,26,43),
-                    45d);
+                var darkCardBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha, 17, 24, 39));
+                var darkElevatedBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha, 23, 38, 59));
+                Application.Current.Resources["GlassCardBrush"] = darkCardBrush;
+                Application.Current.Resources["GlassElevatedBrush"] = darkElevatedBrush;
                 Application.Current.Resources["WindowAtmosphereBrush"] = new LinearGradientBrush(
                     System.Windows.Media.Color.FromRgb(8,12,20),
                     System.Windows.Media.Color.FromRgb(12,19,32),
@@ -1916,17 +2140,25 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             }
         }
 
-        MainWindowRootBorder.Background = new SolidColorBrush(background);
+        MainWindowRootBorder.Background = hasWallpaper ? Brushes.Transparent : new SolidColorBrush(background);
         MainWindowRootBorder.BorderBrush = isLight
             ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(226,232,240))
             : new SolidColorBrush(System.Windows.Media.Color.FromRgb(36,42,52));
-        MainSidebar.Background = isLight
-            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(255,255,255))
-            : new SolidColorBrush(System.Windows.Media.Color.FromRgb(16,19,26));
-        MainHeader.Background = isLight
-            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(255,255,255))
-            : new SolidColorBrush(System.Windows.Media.Color.FromRgb(11,17,26));
-        MainContentHost.Background = new SolidColorBrush(background);
+        MainSidebar.Background = hasWallpaper
+            ? new SolidColorBrush(System.Windows.Media.Color.FromArgb(isLight ? (byte)226 : (byte)194, isLight ? (byte)255 : (byte)16, isLight ? (byte)255 : (byte)19, isLight ? (byte)255 : (byte)26))
+            : isLight
+                ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(255,255,255))
+                : new SolidColorBrush(System.Windows.Media.Color.FromRgb(16,19,26));
+        MainHeader.Background = hasWallpaper
+            ? new SolidColorBrush(System.Windows.Media.Color.FromArgb(isLight ? (byte)226 : (byte)190, isLight ? (byte)255 : (byte)11, isLight ? (byte)255 : (byte)17, isLight ? (byte)255 : (byte)26))
+            : isLight
+                ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(255,255,255))
+                : new SolidColorBrush(System.Windows.Media.Color.FromRgb(11,17,26));
+        MainContentHost.Background = hasWallpaper ? Brushes.Transparent : new SolidColorBrush(background);
+
+        if (WallpaperDarkOverlay is not null)
+            WallpaperDarkOverlay.Opacity = hasWallpaper ? (isLight ? 0.30d : 0.58d) : 0d;
+        ApplyWallpaperMediaOpacity();
 
         SettingsPreviewCard.Background = isLight
             ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(248, 250, 252))
@@ -1946,13 +2178,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             if (!ReferenceEquals(card.Style, cardStyle)) continue;
             card.Background = isLight
-                ? new SolidColorBrush(vm.Config.TransparentIslands
-                    ? System.Windows.Media.Color.FromRgb(238, 244, 251)
-                    : System.Windows.Media.Color.FromRgb(248, 250, 252))
-                : vm.Config.Theme == "OLED" ? Brushes.Black
-                    : new SolidColorBrush(vm.Config.TransparentIslands
-                        ? System.Windows.Media.Color.FromArgb(179, 17, 24, 39)
-                        : System.Windows.Media.Color.FromRgb(17, 24, 39));
+                ? new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha, 255, 255, 255))
+                : vm.Config.Theme == "OLED"
+                    ? new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha, 0, 0, 0))
+                    : new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha, 17, 24, 39));
             card.BorderBrush = isLight
                 ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(203, 213, 225))
                 : new SolidColorBrush(System.Windows.Media.Color.FromRgb(31, 41, 55));
@@ -2000,6 +2229,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             ColorPickerCurrentPreview.Background = new SolidColorBrush(_colorPickerTarget == "Accent2" ? second : first);
         UpdateColorPickerFromTarget();
 
+        UpdateWallpaperPlaybackState();
         SelectSettingsTab(_settingsActiveTab);
     }
 
