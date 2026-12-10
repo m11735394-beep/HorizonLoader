@@ -177,7 +177,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 AnimatePageEnter(vm.SelectedSection);
                 ApplyLiveBackgroundAnimation(vm.IsLiveAnimatedBackground);
                 if (vm.Config.StartMinimizedToTray)
-                    Dispatcher.BeginInvoke(new Action(HideToTray));
+                    HideToTray();
             }
         };
 
