@@ -93,6 +93,33 @@ jobs:
       - name: Static project audit
         shell: pwsh
         run: pwsh ./scripts/audit.ps1
+
+      - name: Verify Cloud Languages catalog and packages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $indexPath = "locales/index.json"
+          if (-not (Test-Path $indexPath)) { throw "locales/index.json is missing." }
+          $catalog = Get-Content -Raw $indexPath | ConvertFrom-Json
+          $languages = @($catalog.languages)
+          if ($languages.Count -lt 60) { throw "At least 60 cloud languages are required." }
+          $seenCodes = @{}
+          foreach ($language in $languages) {
+            $code = [string]$language.code
+            if ($code.Length -gt 35 -or $code -notmatch '^[a-z]{2,3}(-[a-z0-9]{2,8})*\z') { throw "Invalid code: $code" }
+            if ($seenCodes.ContainsKey($code)) { throw "Duplicate code: $code" }
+            $seenCodes[$code] = $true
+            if ([string]::IsNullOrWhiteSpace([string]$language.nativeName) -or [string]::IsNullOrWhiteSpace([string]$language.englishName)) { throw "Language names are required: $code" }
+            $relativeFile = [string]$language.file
+            if ([string]::IsNullOrWhiteSpace($relativeFile) -or [System.IO.Path]::IsPathRooted($relativeFile) -or $relativeFile.Contains('..')) { throw "Unsafe package file: $relativeFile" }
+            $packagePath = Join-Path "locales" $relativeFile
+            if (-not (Test-Path $packagePath)) { throw "Missing package: $packagePath" }
+            $package = Get-Content -Raw $packagePath | ConvertFrom-Json
+            if ($package.code -ne $code) { throw "Package code mismatch: $packagePath" }
+            if ($package.translations.PSObject.Properties.Count -lt 60) { throw "Too few translation keys: $packagePath" }
+            if (-not $package.translations.PSObject.Properties["SettingsNavTitle"] -or -not $package.translations.PSObject.Properties["SettingsTabGeneral"]) { throw "Settings keys missing: $packagePath" }
+          }
+          Write-Host "Verified $($languages.Count) cloud language packages."
       - name: WPF CheckBox XAML runtime smoke test
         shell: powershell
         run: |

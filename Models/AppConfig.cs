@@ -118,6 +118,20 @@ public sealed class AppConfig : INotifyPropertyChanged
     private bool _isCreatorVerified;
     private string _creatorDisplayName = string.Empty;
     private string _creatorBadgeTitle = "Creator";
+    private bool _autoStartWithWindows;
+    private bool _startMinimizedToTray;
+    private bool _minimizeToTrayOnGameLaunch;
+    private bool _doubleClickActions;
+    private bool _fastModDelete;
+    private string _theme = "Dark";
+    private string _accentMode = "Gradient";
+    private string _catalogLayoutMode = "Grid";
+    private bool _transparentIslands = true;
+    private bool _notificationsEnabled = true;
+    private bool _notificationSound = true;
+    private bool _notifyNewVersion = true;
+    private bool _notifyModInstallComplete = true;
+    private bool _notifyModErrors = true;
 
     public string ModsPath { get => _modsPath; set => Set(ref _modsPath, value ?? string.Empty); }
     public string GamePath { get => _gamePath; set => Set(ref _gamePath, value ?? string.Empty); }
@@ -133,6 +147,42 @@ public sealed class AppConfig : INotifyPropertyChanged
     public bool IsCreatorVerified { get => _isCreatorVerified; set => Set(ref _isCreatorVerified, value); }
     public string CreatorDisplayName { get => _creatorDisplayName; set => Set(ref _creatorDisplayName, value?.Trim() ?? string.Empty); }
     public string CreatorBadgeTitle { get => _creatorBadgeTitle; set => Set(ref _creatorBadgeTitle, string.IsNullOrWhiteSpace(value) ? "Creator" : value.Trim()); }
+
+    public bool AutoStartWithWindows { get => _autoStartWithWindows; set => Set(ref _autoStartWithWindows, value); }
+    public bool StartMinimizedToTray { get => _startMinimizedToTray; set => Set(ref _startMinimizedToTray, value); }
+    public bool MinimizeToTrayOnGameLaunch { get => _minimizeToTrayOnGameLaunch; set => Set(ref _minimizeToTrayOnGameLaunch, value); }
+    public bool DoubleClickActions { get => _doubleClickActions; set => Set(ref _doubleClickActions, value); }
+    public bool FastModDelete { get => _fastModDelete; set => Set(ref _fastModDelete, value); }
+    public bool TransparentIslands { get => _transparentIslands; set => Set(ref _transparentIslands, value); }
+    public bool NotificationsEnabled { get => _notificationsEnabled; set => Set(ref _notificationsEnabled, value); }
+    public bool NotificationSound { get => _notificationSound; set => Set(ref _notificationSound, value); }
+    public bool NotifyNewVersion { get => _notifyNewVersion; set => Set(ref _notifyNewVersion, value); }
+    public bool NotifyModInstallComplete { get => _notifyModInstallComplete; set => Set(ref _notifyModInstallComplete, value); }
+    public bool NotifyModErrors { get => _notifyModErrors; set => Set(ref _notifyModErrors, value); }
+
+    public string Theme
+    {
+        get => _theme;
+        set => Set(ref _theme, value?.Trim() switch
+        {
+            "System" => "System",
+            "Light" => "Light",
+            "OLED" => "OLED",
+            _ => "Dark"
+        });
+    }
+
+    public string AccentMode
+    {
+        get => _accentMode;
+        set => Set(ref _accentMode, string.Equals(value, "Flat", StringComparison.OrdinalIgnoreCase) ? "Flat" : "Gradient");
+    }
+
+    public string CatalogLayoutMode
+    {
+        get => _catalogLayoutMode;
+        set => Set(ref _catalogLayoutMode, string.Equals(value, "List", StringComparison.OrdinalIgnoreCase) ? "List" : "Grid");
+    }
 
     public Dictionary<string, int> ModRepairAttempts
     {
@@ -158,21 +208,19 @@ public sealed class AppConfig : INotifyPropertyChanged
         get => _language;
         set
         {
-            var normalized = (value ?? string.Empty).Trim().ToLowerInvariant() switch
+            var normalized = (value ?? string.Empty).Trim().Replace('_', '-').ToLowerInvariant();
+            if (normalized is "ua" or "uk")
+                normalized = "uk";
+
+            if (normalized.Length > 35 ||
+                !System.Text.RegularExpressions.Regex.IsMatch(
+                    normalized,
+                    "^[a-z]{2,3}(-[a-z0-9]{2,8})*$",
+                    System.Text.RegularExpressions.RegexOptions.CultureInvariant))
             {
-                "en" => "en",
-                "es" => "es",
-                "pt" => "pt",
-                "de" => "de",
-                "fr" => "fr",
-                "pl" => "pl",
-                "tr" => "tr",
-                "zh" => "zh",
-                "ja" => "ja",
-                "uk" => "uk",
-                "ua" => "uk",
-                _ => "uk"
-            };
+                normalized = "uk";
+            }
+
             Set(ref _language, normalized);
         }
     }

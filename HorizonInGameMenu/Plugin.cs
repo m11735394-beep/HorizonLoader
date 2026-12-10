@@ -184,6 +184,9 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
     private string _cachedRenderScaleText = "Масштаб: 100% • Рендер: native";
     private string _cachedRenderResolutionText = "Рендер: недоступно";
     private string _cachedCatalogCountText = "0 модів у базі";
+    private string _launcherLanguageCode = "uk";
+    private readonly Dictionary<string, string> _launcherTranslations =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     private string _cachedPresenceSummary = "● Онлайн у Horizon: локальний режим / офлайн";
     private string _cachedInGameSummary = "Presence endpoint не налаштований";
     private string _cachedMultiplayerSummary = "Мультиплеєр: очікування мережевих об'єктів / віддалених гравців";
@@ -334,6 +337,7 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
     {
         _logger = logger;
         _activeLegacyOverlay = this;
+        LoadLauncherLanguageSettings();
         var gameRoot = Directory.GetParent(Application.dataPath)?.FullName ??
                        AppDomain.CurrentDomain.BaseDirectory;
         var bepinExRoot = Directory.GetParent(Paths.PluginPath)?.FullName;
@@ -902,6 +906,87 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "HorizonLoader",
             "config.json");
+    }
+
+    private void LoadLauncherLanguageSettings()
+    {
+        try
+        {
+            var root = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "HorizonLoader");
+            var configPath = Path.Combine(root, "config.json");
+            if (!File.Exists(configPath))
+                return;
+
+            var configJson = File.ReadAllText(configPath);
+            var languageMatch = Regex.Match(
+                configJson,
+                "\"(?:Language|language)\"\\s*:\\s*\"(?<code>[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})?)\"",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            if (!languageMatch.Success)
+                return;
+
+            var code = languageMatch.Groups["code"].Value.Replace('_', '-').ToLowerInvariant();
+            if (code.Length > 35 ||
+                !Regex.IsMatch(code, "^[a-z]{2,3}(-[a-z0-9]{2,8})*\\z"))
+                return;
+
+            _launcherLanguageCode = code;
+            var localePath = Path.Combine(root, "locales", code + ".json");
+            if (!File.Exists(localePath))
+                return;
+
+            using (var stream = new FileStream(
+                localePath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete))
+            {
+                var serializer = new DataContractJsonSerializer(
+                    typeof(LauncherLanguagePackage),
+                    new DataContractJsonSerializerSettings { UseSimpleDictionaryFormat = true });
+                var package = serializer.ReadObject(stream) as LauncherLanguagePackage;
+                if (package == null ||
+                    !string.Equals(package.Code, code, StringComparison.OrdinalIgnoreCase) ||
+                    package.Translations == null ||
+                    package.Translations.Count < 60)
+                    return;
+
+                _launcherTranslations.Clear();
+                foreach (var translation in package.Translations)
+                {
+                    if (!string.IsNullOrWhiteSpace(translation.Key) && translation.Value != null)
+                        _launcherTranslations[translation.Key] = translation.Value;
+                }
+
+                _logger?.LogInfo(
+                    "HorizonLoader overlay: loaded language pack " + _launcherLanguageCode +
+                    " (" + _launcherTranslations.Count + " keys) from the launcher cache.");
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning("HorizonLoader overlay: language pack load failed; fallback text will be used: " + ex.Message);
+        }
+    }
+
+    private string TranslateOverlayText(string key, string fallback)
+    {
+        return _launcherTranslations.TryGetValue(key, out var translated) &&
+               !string.IsNullOrWhiteSpace(translated)
+            ? translated
+            : fallback;
+    }
+
+    [DataContract]
+    private sealed class LauncherLanguagePackage
+    {
+        [DataMember(Name = "code")]
+        public string Code = string.Empty;
+
+        [DataMember(Name = "translations")]
+        public Dictionary<string, string> Translations = new Dictionary<string, string>();
     }
 
     private bool LoadCompatibilityEmulatorSetting()
@@ -8777,12 +8862,12 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         const float buttonHeight = 40f;
         const float buttonGap = 8f;
 
-        DrawSidebarTab(new Rect(buttonX, buttonY, buttonWidth, buttonHeight), "Мої моди", OverlayTab.MyMods);
-        DrawSidebarTab(new Rect(buttonX, buttonY + (buttonHeight + buttonGap), buttonWidth, buttonHeight), "Каталог", OverlayTab.Catalog);
-        DrawSidebarTab(new Rect(buttonX, buttonY + 2f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "Оптимізація / FPS", OverlayTab.Optimization);
+        DrawSidebarTab(new Rect(buttonX, buttonY, buttonWidth, buttonHeight), TranslateOverlayText("InstalledTitle", "Мої моди"), OverlayTab.MyMods);
+        DrawSidebarTab(new Rect(buttonX, buttonY + (buttonHeight + buttonGap), buttonWidth, buttonHeight), TranslateOverlayText("NavCatalog", "Каталог"), OverlayTab.Catalog);
+        DrawSidebarTab(new Rect(buttonX, buttonY + 2f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), TranslateOverlayText("PerformanceTitle", "Оптимізація / FPS"), OverlayTab.Optimization);
         DrawSidebarTab(new Rect(buttonX, buttonY + 3f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "HorizonOnline", OverlayTab.HorizonOnline);
-        DrawSidebarTab(new Rect(buttonX, buttonY + 4f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "Нотатки", OverlayTab.Notes);
-        DrawSidebarTab(new Rect(buttonX, buttonY + 5f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), "Фікси багів 2023", OverlayTab.LegacyBugfixes);
+        DrawSidebarTab(new Rect(buttonX, buttonY + 4f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), TranslateOverlayText("literal:Нотатки", "Нотатки"), OverlayTab.Notes);
+        DrawSidebarTab(new Rect(buttonX, buttonY + 5f * (buttonHeight + buttonGap), buttonWidth, buttonHeight), TranslateOverlayText("literal:Фікси багів 2023", "Фікси багів 2023"), OverlayTab.LegacyBugfixes);
         if (IsCreatorStudioAvailable)
         {
             var creatorLabel = "★ " +

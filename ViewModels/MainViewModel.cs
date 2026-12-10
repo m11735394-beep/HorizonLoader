@@ -466,6 +466,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         _observedConfig = value;
         _observedConfig.PropertyChanged += Config_PropertyChanged;
+        CatalogViewMode = Config.CatalogLayoutMode == "List" ? "Компактний список" : "Сітка";
         ApplyAccentBrush();
         OnPropertyChanged(nameof(IsLiveAnimatedBackground));
     }
@@ -475,10 +476,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (e.PropertyName is nameof(AppConfig.AccentColor)
             or nameof(AppConfig.AccentHue)
             or nameof(AppConfig.AccentGradientColor1)
-            or nameof(AppConfig.AccentGradientColor2))
+            or nameof(AppConfig.AccentGradientColor2)
+            or nameof(AppConfig.AccentMode))
         {
             ApplyAccentBrush();
         }
+
+        if (e.PropertyName == nameof(AppConfig.CatalogLayoutMode))
+            CatalogViewMode = Config.CatalogLayoutMode == "List" ? "Компактний список" : "Сітка";
 
         if (e.PropertyName is nameof(AppConfig.IsCreatorVerified) or
             nameof(AppConfig.CreatorDisplayName) or
@@ -569,8 +574,9 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             };
             gradient.Freeze();
 
-            Application.Current.Resources["AccentBrush"] = solid;
-            Application.Current.Resources["AccentGradientBrush"] = gradient;
+            var activeBrush = Config.AccentMode == "Flat" ? (Brush)solid : gradient;
+            Application.Current.Resources["AccentBrush"] = activeBrush;
+            Application.Current.Resources["AccentGradientBrush"] = activeBrush;
         }
         catch
         {
@@ -1522,7 +1528,9 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             AutoRepairSummaryText = "Авто-лікар: " + report.RepairedCount + " відновлено • " + report.ErrorCount +
                 " помилок • " + report.BlockedCount + " зупинено після ліміту";
             StatusText = AutoRepairSummaryText;
-            _ = ShowToastAsync(AutoRepairSummaryText);
+            if (Config.NotifyModErrors && report.ErrorCount > 0)
+                if (Config.NotifyModErrors)
+                _ = ShowToastAsync(AutoRepairSummaryText);
         }
         catch (OperationCanceledException) { AutoRepairSummaryText = "Перевірку та відновлення скасовано."; }
         catch (Exception ex)
@@ -1757,7 +1765,8 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             LauncherUpdateStatus = Language == "en"
                 ? $"Launcher update failed: {ex.Message}"
                 : $"Не вдалося оновити лаунчер: {ex.Message}";
-            _ = ShowToastAsync(LauncherUpdateStatus);
+            if (Config.NotifyNewVersion)
+                _ = ShowToastAsync(LauncherUpdateStatus);
         }
         finally
         {
@@ -2072,7 +2081,8 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             RememberInstalledMod(mod);
             await _modService.SaveConfigAsync(Config);
             StatusText = $"Installed • {mod.Name}";
-            _ = ShowToastAsync($"Installed {mod.Name}");
+            if (Config.NotifyModInstallComplete)
+                _ = ShowToastAsync($"Installed {mod.Name}");
         }
         catch (Exception ex)
         {
@@ -2135,7 +2145,8 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             RememberInstalledMod(mod);
             await _modService.SaveConfigAsync(Config);
             StatusText = $"Installed • {mod.Name}";
-            _ = ShowToastAsync($"Installed {mod.Name}");
+            if (Config.NotifyModInstallComplete)
+                _ = ShowToastAsync($"Installed {mod.Name}");
         }
         catch (Exception ex)
         {
@@ -2155,11 +2166,14 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         if (mod is null)
             return;
 
-        var answer = MessageBox.Show(
-            $"Видалити мод «{mod.Name}»? Файли мода буде видалено.",
-            "HorizonLoader", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-        if (answer != MessageBoxResult.Yes)
-            return;
+        if (!Config.FastModDelete)
+        {
+            var answer = MessageBox.Show(
+                $"Видалити мод «{mod.Name}»? Файли мода буде видалено.",
+                "HorizonLoader", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (answer != MessageBoxResult.Yes)
+                return;
+        }
 
         try
         {
@@ -2660,6 +2674,8 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
                     ? $"Available new version: {update.LatestVersion}"
                     : $"Доступний новий реліз: {update.LatestVersion}";
                 RebuildDashboardTiles();
+                if (Config.NotificationsEnabled && Config.NotifyNewVersion)
+                    _ = ShowToastAsync(LauncherUpdateStatus);
             });
         }
         catch (OperationCanceledException) { }
@@ -2680,6 +2696,15 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
 
     private async Task ShowToastAsync(string message)
     {
+        if (!Config.NotificationsEnabled)
+            return;
+
+        if (Config.NotificationSound)
+        {
+            try { System.Media.SystemSounds.Asterisk.Play(); }
+            catch { }
+        }
+
         ToastText = message;
         IsToastVisible = true;
 

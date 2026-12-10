@@ -13,6 +13,10 @@ public static class LocalizationService
     public static readonly IReadOnlyList<string> SupportedLanguages =
         new[] { "uk", "en", "es", "pt", "de", "fr", "pl", "tr", "zh", "ja" };
 
+    private static readonly object CloudTranslationsLock = new();
+    private static readonly Dictionary<string, Dictionary<string, string>> CloudTranslations =
+        new(StringComparer.OrdinalIgnoreCase);
+
     public static readonly IReadOnlyDictionary<string, string> LanguageNames =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -163,6 +167,79 @@ public static class LocalizationService
             ["InstalledModsLabel"] = new[] { "ВСТАНОВЛЕНІ МОДИ", "INSTALLED MODS", "MODS INSTALADOS", "MODS INSTALADOS", "INSTALLIERTE MODS", "MODS INSTALLÉS", "ZAINSTALOWANE MODY", "YÜKLÜ MODLAR", "已安装模组", "インストール済みMOD" },
             ["ImageCache"] = new[] { "Кеш зображень: ", "Image cache: ", "Caché de imágenes: ", "Cache de imagens: ", "Bildcache: ", "Cache d’images : ", "Pamięć podręczna obrazów: ", "Görsel önbelleği: ", "图片缓存：", "画像キャッシュ: " },
             ["CurrentLauncherVersion"] = new[] { "Поточна версія: {0}", "Current version: {0}", "Versión actual: {0}", "Versão atual: {0}", "Aktuelle Version: {0}", "Version actuelle : {0}", "Bieżąca wersja: {0}", "Mevcut sürüm: {0}", "当前版本：{0}", "現在のバージョン: {0}" },
+            ["SettingsNavTitle"] = new[] { "Налаштування", "Settings", "Ajustes", "Configurações", "Einstellungen", "Paramètres", "Ustawienia", "Ayarlar", "设置", "設定" },
+            ["SettingsNavDescription"] = new[] { "Налаштуй HorizonLoader під себе та The Long Drive.", "Customize HorizonLoader for you and The Long Drive.", "Personaliza HorizonLoader y The Long Drive.", "Personalize o HorizonLoader para The Long Drive.", "Passe HorizonLoader an The Long Drive an.", "Personnalisez HorizonLoader pour The Long Drive.", "Dostosuj HorizonLoader do The Long Drive.", "HorizonLoader'ı The Long Drive için özelleştir.", "为 The Long Drive 自定义 HorizonLoader。", "The Long Drive向けにHorizonLoaderをカスタマイズ。" },
+            ["SettingsTabGeneral"] = new[] { "Загальні", "General", "General", "Geral", "Allgemein", "Général", "Ogólne", "Genel", "常规", "一般" },
+            ["SettingsTabAppearance"] = new[] { "Зовнішній вигляд", "Appearance", "Apariencia", "Aparência", "Darstellung", "Apparence", "Wygląd", "Görünüm", "外观", "外観" },
+            ["SettingsTabGame"] = new[] { "Гра та Версія", "Game & Engine", "Juego y motor", "Jogo e motor", "Spiel & Engine", "Jeu et moteur", "Gra i silnik", "Oyun ve motor", "游戏与引擎", "ゲームとエンジン" },
+            ["SettingsTabStorage"] = new[] { "Моди та Сховище", "Storage & Mods", "Almacenamiento y mods", "Armazenamento e mods", "Speicher & Mods", "Stockage et mods", "Pamięć i mody", "Depolama ve modlar", "存储与模组", "ストレージとMOD" },
+            ["SettingsTabPrivacy"] = new[] { "Конфіденційність та Безпека", "Privacy & Security", "Privacidad y seguridad", "Privacidade e segurança", "Datenschutz & Sicherheit", "Confidentialité et sécurité", "Prywatność i bezpieczeństwo", "Gizlilik ve güvenlik", "隐私与安全", "プライバシーとセキュリティ" },
+            ["SettingsTabNotifications"] = new[] { "Сповіщення", "Notifications", "Notificaciones", "Notificações", "Benachrichtigungen", "Notifications", "Powiadomienia", "Bildirimler", "通知", "通知" },
+            ["SettingsTabAbout"] = new[] { "Про програму", "About", "Acerca de", "Sobre", "Über", "À propos", "O programie", "Hakkında", "关于", "このアプリについて" },
+            ["SettingsSave"] = new[] { "✓ Зберегти зміни", "✓ Save changes", "✓ Guardar cambios", "✓ Salvar alterações", "✓ Änderungen speichern", "✓ Enregistrer", "✓ Zapisz zmiany", "✓ Değişiklikleri kaydet", "✓ 保存更改", "✓ 変更を保存" },
+            ["SettingsSaved"] = new[] { "Зміни збережено", "Changes saved", "Cambios guardados", "Alterações salvas", "Änderungen gespeichert", "Modifications enregistrées", "Zmiany zapisane", "Değişiklikler kaydedildi", "更改已保存", "変更を保存しました" },
+            ["SettingsSaveHint"] = new[] { "Параметри автоматично синхронізуються з config.json.", "Settings are automatically synchronized with config.json.", "La configuración se sincroniza automáticamente con config.json.", "As opções são sincronizadas automaticamente com config.json.", "Einstellungen werden automatisch mit config.json synchronisiert.", "Les paramètres sont synchronisés avec config.json.", "Ustawienia są automatycznie synchronizowane z config.json.", "Ayarlar config.json ile otomatik eşitlenir.", "设置会自动同步到 config.json。", "設定は config.json に自動同期されます。" },
+            ["SettingsDescGeneral"] = new[] { "Мова, поведінка та запуск лаунчера.", "Language, launcher behavior and startup.", "Idioma, comportamiento e inicio del launcher.", "Idioma, comportamento e inicialização.", "Sprache, Verhalten und Start.", "Langue, comportement et démarrage.", "Język, zachowanie i uruchamianie.", "Dil, başlatıcı davranışı ve başlangıç.", "语言、启动器行为与启动选项。", "言語、動作、起動設定。" },
+            ["SettingsDescAppearance"] = new[] { "Теми, кольори та вигляд каталогу модів.", "Themes, colors and mod catalog layout.", "Temas, colores y diseño del catálogo.", "Temas, cores e layout do catálogo.", "Design, Farben und Kataloglayout.", "Thèmes, couleurs et présentation du catalogue.", "Motywy, kolory i układ katalogu.", "Temalar, renkler ve katalog düzeni.", "主题、颜色和模组目录布局。", "テーマ、色、カタログ表示。" },
+            ["SettingsDescGame"] = new[] { "Шляхи гри, гілка рушія та параметри запуску.", "Game paths, engine branch and launch options.", "Rutas del juego, rama del motor y opciones de inicio.", "Caminhos do jogo, ramo do motor e opções de início.", "Spielpfade, Engine-Zweig und Startoptionen.", "Chemins du jeu, branche moteur et options de lancement.", "Ścieżki gry, gałąź silnika i opcje uruchamiania.", "Oyun yolları, motor dalı ve başlatma seçenekleri.", "游戏路径、引擎分支与启动参数。", "ゲームパス、エンジンブランチ、起動オプション。" },
+            ["SettingsDescStorage"] = new[] { "Місце на диску, встановлені моди та відновлення.", "Disk usage, installed mods and repair.", "Uso del disco, mods instalados y reparación.", "Uso do disco, mods instalados e reparo.", "Speicherplatz, installierte Mods und Reparatur.", "Espace disque, mods installés et réparation.", "Miejsce na dysku, zainstalowane mody i naprawa.", "Disk kullanımı, yüklü modlar ve onarım.", "磁盘空间、已安装模组与修复。", "ディスク使用量、導入済みMOD、修復。" },
+            ["SettingsDescPrivacy"] = new[] { "Контроль даних, перевірка файлів і Creator Studio.", "Data controls, file scanning and Creator Studio.", "Control de datos, análisis de archivos y Creator Studio.", "Controlo de dados, verificação de ficheiros e Creator Studio.", "Datenschutz, Dateiprüfung und Creator Studio.", "Contrôle des données, analyse des fichiers et Creator Studio.", "Kontrola danych, skanowanie plików i Creator Studio.", "Veri kontrolleri, dosya taraması ve Creator Studio.", "数据控制、文件扫描与 Creator Studio。", "データ管理、ファイル検査、Creator Studio。" },
+            ["SettingsDescNotifications"] = new[] { "Керуй сповіщеннями та звуком лаунчера.", "Control launcher alerts and sounds.", "Controla alertas y sonidos del launcher.", "Controle alertas e sons do launcher.", "Launcher-Hinweise und Töne steuern.", "Gérez les alertes et sons du launcher.", "Zarządzaj alertami i dźwiękami launchera.", "Başlatıcı bildirimlerini ve seslerini yönet.", "管理启动器通知与声音。", "ランチャーの通知とサウンドを管理。" },
+            ["SettingsDescAbout"] = new[] { "Версія, оновлення та діагностичні журнали.", "Version, updates and diagnostic logs.", "Versión, actualizaciones y registros.", "Versão, atualizações e logs de diagnóstico.", "Version, Updates und Diagnoseprotokolle.", "Version, mises à jour et journaux de diagnostic.", "Wersja, aktualizacje i logi diagnostyczne.", "Sürüm, güncellemeler ve tanılama günlükleri.", "版本、更新与诊断日志。", "バージョン、更新、診断ログ。" },
+            ["SettingsBehavior"] = new[] { "Поведінка програми", "Application behavior", "Comportamiento de la aplicación", "Comportamento do aplicativo", "App-Verhalten", "Comportement de l’application", "Zachowanie aplikacji", "Uygulama davranışı", "应用行为", "アプリの動作" },
+            ["SettingsLanguageCatalog"] = new[] { "Мови світу", "World languages", "Idiomas del mundo", "Idiomas do mundo", "Weltsprachen", "Langues du monde", "Języki świata", "Dünya dilleri", "全球语言", "世界の言語" },
+            ["SettingsLanguageSearch"] = new[] { "Пошук за назвою мови...", "Search by language name...", "Buscar idioma...", "Pesquisar idioma...", "Sprache suchen...", "Rechercher une langue...", "Szukaj języka...", "Dil ara...", "搜索语言...", "言語を検索..." },
+            ["SettingsDownload"] = new[] { "⬇ Завантажити", "⬇ Download", "⬇ Descargar", "⬇ Baixar", "⬇ Herunterladen", "⬇ Télécharger", "⬇ Pobierz", "⬇ İndir", "⬇ 下载", "⬇ ダウンロード" },
+            ["SettingsBuiltIn"] = new[] { "Вбудовано", "Built in", "Integrado", "Embutido", "Integriert", "Intégré", "Wbudowany", "Yerleşik", "内置", "内蔵" },
+            ["SettingsDownloaded"] = new[] { "Завантажено", "Downloaded", "Descargado", "Baixado", "Heruntergeladen", "Téléchargé", "Pobrano", "İndirildi", "已下载", "ダウンロード済み" },
+            ["SettingsCloudStatus"] = new[] { "Мови кешуються для роботи офлайн.", "Language packs are cached for offline use.", "Los paquetes se guardan para uso sin conexión.", "Os pacotes ficam em cache para uso offline.", "Sprachpakete werden offline zwischengespeichert.", "Les packs sont mis en cache hors ligne.", "Pakiety językowe są buforowane offline.", "Dil paketleri çevrimdışı kullanım için önbelleğe alınır.", "语言包会缓存以供离线使用。", "言語パックはオフライン用にキャッシュされます。" },
+            ["SettingsAutoStart"] = new[] { "Запускати разом із Windows", "Start with Windows", "Iniciar con Windows", "Iniciar com o Windows", "Mit Windows starten", "Démarrer avec Windows", "Uruchamiaj z Windowsem", "Windows ile başlat", "随 Windows 启动", "Windowsと同時に起動" },
+            ["SettingsAutoStartDesc"] = new[] { "Автоматично відкривати HorizonLoader під час входу в систему.", "Open HorizonLoader automatically when you sign in.", "Abrir HorizonLoader al iniciar sesión.", "Abrir HorizonLoader ao entrar.", "HorizonLoader bei der Anmeldung automatisch öffnen.", "Ouvrir HorizonLoader à la connexion.", "Uruchamiaj HorizonLoader po zalogowaniu.", "Oturum açınca HorizonLoader'ı otomatik aç.", "登录 Windows 时自动打开 HorizonLoader。", "サインイン時にHorizonLoaderを自動起動。" },
+            ["SettingsStartTray"] = new[] { "Запускати згорнутим у трей", "Start minimized to tray", "Iniciar minimizado en bandeja", "Iniciar minimizado na bandeja", "Minimiert im Infobereich starten", "Démarrer dans la zone de notification", "Uruchamiaj w zasobniku", "Tepsiye küçültülmüş başlat", "启动时最小化到托盘", "トレイに最小化して起動" },
+            ["SettingsCloseTray"] = new[] { "Згортати в трей при закритті ×", "Minimize to tray on close", "Minimizar a bandeja al cerrar", "Minimizar para bandeja ao fechar", "Beim Schließen minimieren", "Réduire dans la zone de notification à la fermeture", "Minimalizuj do zasobnika po zamknięciu", "Kapatınca sistem tepsisine küçült", "关闭时最小化到托盘", "閉じるときにトレイへ最小化" },
+            ["SettingsGameTray"] = new[] { "Згортати в трей при запуску гри", "Minimize to tray when game starts", "Minimizar al iniciar el juego", "Minimizar ao iniciar o jogo", "Beim Spielstart minimieren", "Réduire au lancement du jeu", "Minimalizuj po uruchomieniu gry", "Oyun başladığında tepsiye küçült", "游戏启动时最小化到托盘", "ゲーム起動時にトレイへ最小化" },
+            ["SettingsDoubleClick"] = new[] { "Подвійний клік для запуску", "Double-click to install or launch", "Doble clic para instalar o iniciar", "Duplo clique para instalar ou iniciar", "Doppelklick zum Installieren/Starten", "Double-clic pour installer ou lancer", "Dwuklik, aby instalować lub uruchomić", "Yüklemek veya başlatmak için çift tıkla", "双击安装或启动", "ダブルクリックで導入・起動" },
+            ["SettingsStreamer"] = new[] { "Режим стрімера — приховувати особисті шляхи", "Streamer mode — hide personal paths", "Modo streamer: ocultar rutas personales", "Modo streamer: ocultar caminhos pessoais", "Streamermodus: persönliche Pfade verbergen", "Mode streamer : masquer les chemins personnels", "Tryb streamera — ukryj ścieżki osobiste", "Yayıncı modu — kişisel yolları gizle", "主播模式：隐藏个人路径", "配信者モード：個人パスを隠す" },
+            ["SettingsTheme"] = new[] { "Тема інтерфейсу", "Interface theme", "Tema de interfaz", "Tema da interface", "Oberflächendesign", "Thème de l’interface", "Motyw interfejsu", "Arayüz teması", "界面主题", "インターフェーステーマ" },
+            ["SettingsThemeSystem"] = new[] { "Система Windows", "Windows system", "Sistema Windows", "Sistema Windows", "Windows-System", "Système Windows", "System Windows", "Windows sistemi", "Windows 系统", "Windowsシステム" },
+            ["SettingsThemeLight"] = new[] { "Світла", "Light", "Claro", "Claro", "Hell", "Clair", "Jasny", "Açık", "浅色", "ライト" },
+            ["SettingsThemeDark"] = new[] { "Темна космічна", "Dark space", "Oscura espacial", "Escura espacial", "Dunkel", "Sombre", "Ciemny", "Koyu", "深色", "ダーク" },
+            ["SettingsThemeOled"] = new[] { "OLED — чорна", "OLED black", "Negro OLED", "Preto OLED", "OLED-Schwarz", "Noir OLED", "Czarny OLED", "OLED siyah", "OLED 黑色", "OLEDブラック" },
+            ["SettingsAccent"] = new[] { "Колір акценту", "Accent color", "Color de acento", "Cor de destaque", "Akzentfarbe", "Couleur d’accent", "Kolor akcentu", "Vurgu rengi", "强调色", "アクセントカラー" },
+            ["SettingsAccentMode"] = new[] { "Режим акценту", "Accent mode", "Modo de acento", "Modo de destaque", "Akzentmodus", "Mode d’accent", "Tryb akcentu", "Vurgu modu", "强调模式", "アクセントモード" },
+            ["SettingsGradient"] = new[] { "Градієнт", "Gradient", "Degradado", "Gradiente", "Verlauf", "Dégradé", "Gradient", "Gradyan", "渐变", "グラデーション" },
+            ["SettingsFlat"] = new[] { "Однотонний", "Flat", "Plano", "Sólido", "Einfarbig", "Uni", "Jednolity", "Düz", "纯色", "単色" },
+            ["SettingsCustomColor"] = new[] { "Власний колір…", "Custom color…", "Color personalizado…", "Cor personalizada…", "Eigene Farbe…", "Couleur personnalisée…", "Własny kolor…", "Özel renk…", "自定义颜色…", "カスタムカラー…" },
+            ["SettingsCatalogLayout"] = new[] { "Макет каталогу модів", "Mod catalog layout", "Diseño del catálogo de mods", "Layout do catálogo de mods", "Mod-Kataloglayout", "Disposition du catalogue", "Układ katalogu modów", "Mod kataloğu düzeni", "模组目录布局", "MODカタログのレイアウト" },
+            ["SettingsGrid"] = new[] { "Плитка / Сітка", "Grid", "Cuadrícula", "Grelha", "Raster", "Grille", "Siatka", "Izgara", "网格", "グリッド" },
+            ["SettingsList"] = new[] { "Компактний список", "Compact list", "Lista compacta", "Lista compacta", "Kompakte Liste", "Liste compacte", "Lista kompaktowa", "Kompakt liste", "紧凑列表", "コンパクトリスト" },
+            ["SettingsCosmic"] = new[] { "Космічне підсвічування фону", "Cosmic background glow", "Brillo cósmico de fondo", "Brilho cósmico de fundo", "Kosmisches Hintergrundlicht", "Lueur cosmique", "Kosmiczna poświata", "Kozmik arka plan parıltısı", "宇宙背景光效", "宇宙背景の光彩" },
+            ["SettingsTransparent"] = new[] { "Напівпрозорі панелі", "Transparent panels", "Paneles transparentes", "Painéis transparentes", "Transparente Bedienfelder", "Panneaux transparents", "Przezroczyste panele", "Şeffaf paneller", "半透明面板", "半透明パネル" },
+            ["SettingsGamePath"] = new[] { "Шлях до The Long Drive", "The Long Drive folder", "Carpeta de The Long Drive", "Pasta do The Long Drive", "The Long Drive-Ordner", "Dossier The Long Drive", "Folder The Long Drive", "The Long Drive klasörü", "The Long Drive 文件夹", "The Long Driveフォルダー" },
+            ["SettingsAutoSearchSteam"] = new[] { "Автопошук у Steam", "Auto-detect in Steam", "Buscar automáticamente en Steam", "Detetar automaticamente no Steam", "Steam automatisch suchen", "Détection automatique Steam", "Wykryj w Steam", "Steam'de otomatik bul", "在 Steam 中自动查找", "Steamで自動検出" },
+            ["SettingsOverlay"] = new[] { "Вбудований оверлей у грі (M)", "In-game overlay (M)", "Superposición en el juego (M)", "Overlay no jogo (M)", "Ingame-Overlay (M)", "Overlay en jeu (M)", "Nakładka w grze (M)", "Oyun içi katman (M)", "游戏内覆盖层 (M)", "ゲーム内オーバーレイ (M)" },
+            ["SettingsFastDelete"] = new[] { "Без підтвердження при видаленні модів", "Delete mods without confirmation", "Eliminar mods sin confirmar", "Excluir mods sem confirmação", "Mods ohne Bestätigung löschen", "Supprimer les mods sans confirmation", "Usuwaj mody bez potwierdzenia", "Onaysız mod sil", "删除模组时不再确认", "MOD削除時に確認しない" },
+            ["SettingsLaunchArgs"] = new[] { "Параметри запуску (необов’язково)", "Launch arguments (optional)", "Argumentos de inicio (opcional)", "Argumentos de inicialização (opcional)", "Startargumente (optional)", "Arguments de lancement (facultatif)", "Argumenty uruchamiania (opcjonalnie)", "Başlatma bağımsız değişkenleri", "启动参数（可选）", "起動引数（任意）" },
+            ["SettingsStoragePath"] = new[] { "Папка модів", "Mods folder", "Carpeta de mods", "Pasta de mods", "Mod-Ordner", "Dossier des mods", "Folder modów", "Mod klasörü", "模组文件夹", "MODフォルダー" },
+            ["SettingsOpenFolder"] = new[] { "Відкрити папку", "Open folder", "Abrir carpeta", "Abrir pasta", "Ordner öffnen", "Ouvrir le dossier", "Otwórz folder", "Klasörü aç", "打开文件夹", "フォルダーを開く" },
+            ["SettingsDiskUsage"] = new[] { "Використання диска", "Disk usage", "Uso del disco", "Uso do disco", "Speicherplatz", "Utilisation du disque", "Użycie dysku", "Disk kullanımı", "磁盘使用情况", "ディスク使用量" },
+            ["SettingsFreeSpace"] = new[] { "Вільно на диску", "Free on disk", "Espacio libre", "Espaço livre", "Freier Speicher", "Espace libre", "Wolne miejsce", "Boş alan", "磁盘可用空间", "空き容量" },
+            ["SettingsInstalledMods"] = new[] { "Встановлені моди", "Installed mods", "Mods instalados", "Mods instalados", "Installierte Mods", "Mods installés", "Zainstalowane mody", "Yüklü modlar", "已安装模组", "導入済みMOD" },
+            ["SettingsScanNow"] = new[] { "Сканувати зараз", "Scan now", "Analizar ahora", "Verificar agora", "Jetzt scannen", "Analyser maintenant", "Skanuj teraz", "Şimdi tara", "立即扫描", "今すぐスキャン" },
+            ["SettingsCreatorProgram"] = new[] { "Партнерська програма / Ключ креатора", "Creator program / Key", "Programa de creadores / Clave", "Programa de criadores / Chave", "Creator-Programm / Schlüssel", "Programme créateur / Clé", "Program twórców / Klucz", "İçerik üretici programı / Anahtar", "创作者计划 / 密钥", "クリエイタープログラム / キー" },
+            ["SettingsSystemNotifications"] = new[] { "Увімкнути системні сповіщення", "Enable notifications", "Activar notificaciones", "Ativar notificações", "Benachrichtigungen aktivieren", "Activer les notifications", "Włącz powiadomienia", "Bildirimleri etkinleştir", "启用通知", "通知を有効化" },
+            ["SettingsNotificationSound"] = new[] { "Звук сповіщень", "Notification sound", "Sonido de notificaciones", "Som de notificação", "Benachrichtigungston", "Son de notification", "Dźwięk powiadomień", "Bildirim sesi", "通知声音", "通知音" },
+            ["SettingsNotifyNewVersion"] = new[] { "Сповіщати про нову версію лаунчера", "Notify about launcher updates", "Avisar sobre nuevas versiones", "Notificar novas versões", "Über neue Launcher-Versionen informieren", "Signaler les nouvelles versions", "Powiadamiaj o nowych wersjach", "Yeni sürüm bildirimi", "通知启动器新版本", "新しいランチャー版を通知" },
+            ["SettingsNotifyModInstall"] = new[] { "Сповіщати про завершення встановлення модів", "Notify when mod installation completes", "Avisar al terminar la instalación", "Notificar ao concluir a instalação", "Nach Mod-Installation informieren", "Signaler la fin d’installation", "Powiadamiaj po instalacji moda", "Mod kurulumu tamamlandığında bildir", "模组安装完成时通知", "MOD導入完了を通知" },
+            ["SettingsNotifyModErrors"] = new[] { "Сповіщати про помилки модів після виходу з гри", "Notify about mod errors after gameplay", "Avisar de errores de mods al salir", "Notificar erros após sair do jogo", "Nach dem Spiel über Mod-Fehler informieren", "Signaler les erreurs après le jeu", "Powiadamiaj o błędach modów po grze", "Oyun sonrası mod hatalarını bildir", "退出游戏后通知模组错误", "ゲーム終了後にMODエラーを通知" },
+            ["SettingsOs"] = new[] { "Операційна система", "Operating system", "Sistema operativo", "Sistema operativo", "Betriebssystem", "Système d’exploitation", "System operacyjny", "İşletim sistemi", "操作系统", "OS" },
+            ["SettingsArchitecture"] = new[] { "Архітектура", "Architecture", "Arquitectura", "Arquitetura", "Architektur", "Architecture", "Architektura", "Mimari", "架构", "アーキテクチャ" },
+            ["SettingsChannel"] = new[] { "Канал оновлень", "Release channel", "Canal de versión", "Canal de lançamento", "Release-Kanal", "Canal de publication", "Kanał wydań", "Sürüm kanalı", "发布通道", "リリースチャンネル" },
+            ["SettingsOpenLogs"] = new[] { "Відкрити папку логів", "Open logs folder", "Abrir carpeta de registros", "Abrir pasta de logs", "Protokollordner öffnen", "Ouvrir le dossier des journaux", "Otwórz folder logów", "Günlük klasörünü aç", "打开日志文件夹", "ログフォルダーを開く" },
+            ["SettingsCopyLogs"] = new[] { "Скопіювати діагностику", "Copy diagnostics", "Copiar diagnóstico", "Copiar diagnóstico", "Diagnose kopieren", "Copier le diagnostic", "Kopiuj diagnostykę", "Tanılamayı kopyala", "复制诊断信息", "診断情報をコピー" },
+            ["SettingsScanDescription"] = new[] { "Перевіряє DLL, дублікати та підозрілі виконувані файли. Це базова перевірка структури, не антивірус.", "Checks DLLs, duplicates and unexpected executables. This is a structural check, not antivirus.", "Comprueba DLL, duplicados y ejecutables inesperados. No sustituye a un antivirus.", "Verifica DLLs, duplicados e executáveis inesperados. Não substitui um antivírus.", "Prüft DLLs, Duplikate und unerwartete ausführbare Dateien. Kein Virenscanner.", "Vérifie les DLL, doublons et exécutables inattendus. Ce n’est pas un antivirus.", "Sprawdza DLL, duplikaty i nieoczekiwane pliki wykonywalne. To nie antywirus.", "DLL'leri, yinelenen ve beklenmeyen çalıştırılabilirleri denetler. Antivirüs değildir.", "检查 DLL、重复文件和异常可执行文件。这是结构检查，不是杀毒软件。", "DLL、重複、想定外の実行ファイルを検査します。ウイルス対策ソフトではありません。" },
+            ["SettingsSearchMods"] = new[] { "Пошук мов за назвою", "Search languages by name", "Buscar idiomas", "Pesquisar idiomas", "Sprachen suchen", "Rechercher des langues", "Szukaj języków", "Dil ara", "搜索语言", "言語を検索" },
+            ["SettingsModsNone"] = new[] { "У папці модів не знайдено DLL.", "No DLL mods found in the selected folder.", "No se encontraron DLL en la carpeta de mods.", "Nenhuma DLL encontrada na pasta de mods.", "Keine DLL-Mods im Ordner gefunden.", "Aucune DLL trouvée dans le dossier des mods.", "Nie znaleziono DLL w folderze modów.", "Mod klasöründe DLL bulunamadı.", "所选模组目录中未找到 DLL。", "選択したMODフォルダーにDLLがありません。" },
             ["TrayOpen"] = new[] { "Відкрити HorizonLoader", "Open HorizonLoader", "Abrir HorizonLoader", "Abrir HorizonLoader", "HorizonLoader öffnen", "Ouvrir HorizonLoader", "Otwórz HorizonLoader", "HorizonLoader'ı aç", "打开 HorizonLoader", "HorizonLoaderを開く" },
             ["TrayLaunch"] = new[] { "Запустити гру", "Launch game", "Iniciar juego", "Iniciar jogo", "Spiel starten", "Lancer le jeu", "Uruchom grę", "Oyunu başlat", "启动游戏", "ゲームを起動" },
             ["TrayExit"] = new[] { "Вийти повністю", "Exit completely", "Salir por completo", "Sair completamente", "Vollständig beenden", "Quitter complètement", "Zakończ całkowicie", "Tamamen çık", "完全退出", "完全終了" },
@@ -171,25 +248,95 @@ public static class LocalizationService
 
     public static string Normalize(string? language)
     {
-        return (language ?? string.Empty).Trim().ToLowerInvariant() switch
+        var normalized = (language ?? string.Empty).Trim().Replace('_', '-').ToLowerInvariant();
+        if (normalized is "ua" or "uk")
+            return "uk";
+
+        if (Array.IndexOf(SupportedLanguages.ToArray(), normalized) >= 0)
+            return normalized;
+
+        return System.Text.RegularExpressions.Regex.IsMatch(
+            normalized,
+            @"^[a-z]{2,3}(-[a-z0-9]{2,8})*$",
+            System.Text.RegularExpressions.RegexOptions.CultureInvariant) &&
+            normalized.Length <= 35
+                ? normalized
+                : "uk";
+    }
+
+    public static void RegisterCloudTranslations(string language, IReadOnlyDictionary<string, string> translations)
+    {
+        var code = Normalize(language);
+        if (Array.IndexOf(SupportedLanguages.ToArray(), code) >= 0)
+            return;
+
+        var copy = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in translations)
         {
-            "uk" or "ua" => "uk",
-            "en" => "en",
-            "es" => "es",
-            "pt" => "pt",
-            "de" => "de",
-            "fr" => "fr",
-            "pl" => "pl",
-            "tr" => "tr",
-            "zh" => "zh",
-            "ja" => "ja",
-            _ => "uk"
-        };
+            if (!string.IsNullOrWhiteSpace(entry.Key) && entry.Value is not null)
+                copy[entry.Key] = entry.Value;
+        }
+
+        lock (CloudTranslationsLock)
+            CloudTranslations[code] = copy;
+    }
+
+    public static IReadOnlyDictionary<string, string> ExportTranslations(string? language)
+    {
+        var code = Normalize(language);
+        var exported = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var languageIndex = Array.IndexOf(SupportedLanguages.ToArray(), code);
+
+        if (languageIndex >= 0)
+        {
+            foreach (var entry in Strings)
+                exported[entry.Key] = entry.Value[languageIndex];
+
+            foreach (var entry in LiteralTranslations)
+                exported["literal:" + entry.Key] = entry.Value[languageIndex];
+
+            return exported;
+        }
+
+        lock (CloudTranslationsLock)
+        {
+            if (CloudTranslations.TryGetValue(code, out var cloud))
+            {
+                foreach (var entry in cloud)
+                    exported[entry.Key] = entry.Value;
+            }
+        }
+
+        return exported;
+    }
+
+    public static bool IsCloudLanguageLoaded(string? language)
+    {
+        var code = Normalize(language);
+        lock (CloudTranslationsLock)
+            return CloudTranslations.ContainsKey(code);
     }
 
     public static string T(string key, string? language = null)
     {
         var lang = Normalize(language);
+        if (Array.IndexOf(SupportedLanguages.ToArray(), lang) < 0)
+        {
+            lock (CloudTranslationsLock)
+            {
+                if (CloudTranslations.TryGetValue(lang, out var cloud) &&
+                    cloud.TryGetValue(key, out var translated))
+                {
+                    return translated;
+                }
+            }
+
+            if (Strings.TryGetValue(key, out var englishValues))
+                return englishValues[1];
+
+            return key;
+        }
+
         return Strings.TryGetValue(key, out var values)
             ? values[Array.IndexOf(SupportedLanguages.ToArray(), lang)]
             : key;
@@ -217,6 +364,39 @@ public static class LocalizationService
 
     private static void ApplyElement(DependencyObject element, string language)
     {
+        var localizationKey = element is FrameworkElement taggedElement &&
+                              taggedElement.Tag is string tag &&
+                              tag.StartsWith("loc:", StringComparison.OrdinalIgnoreCase)
+            ? tag[4..]
+            : null;
+
+        if (element is TextBlock localizedTextBlock &&
+            !string.IsNullOrWhiteSpace(localizationKey) &&
+            BindingOperations.GetBindingBase(localizedTextBlock, TextBlock.TextProperty) is null)
+        {
+            localizedTextBlock.Text = T(localizationKey, language);
+        }
+
+        if (element is ContentControl localizedContentControl &&
+            !string.IsNullOrWhiteSpace(localizationKey) &&
+            BindingOperations.GetBindingBase(localizedContentControl, ContentControl.ContentProperty) is null)
+        {
+            localizedContentControl.Content = T(localizationKey, language);
+        }
+
+        if (!string.IsNullOrWhiteSpace(localizationKey) && element is TextBox taggedTextBox)
+        {
+            var placeholderType = typeof(LocalizationService).Assembly.GetType("HorizonLoader.TextBoxHelper", false);
+            var setter = placeholderType?.GetMethod(
+                "SetPlaceholder",
+                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+            if (setter is not null)
+                setter.Invoke(null, new object[] { taggedTextBox, T(localizationKey, language) });
+        }
+
+        if (!string.IsNullOrWhiteSpace(localizationKey))
+            return;
+
         if (element is TextBlock textBlock &&
             BindingOperations.GetBindingBase(textBlock, TextBlock.TextProperty) is null &&
             !string.IsNullOrWhiteSpace(textBlock.Text))
@@ -275,15 +455,33 @@ public static class LocalizationService
 
     private static string TranslateLiteral(string value, string language)
     {
+        var languageIndex = Array.IndexOf(SupportedLanguages.ToArray(), language);
+
         if (LiteralTranslations.TryGetValue(value, out var literalValues))
-            return literalValues[Array.IndexOf(SupportedLanguages.ToArray(), language)];
+        {
+            if (languageIndex >= 0)
+                return literalValues[languageIndex];
+
+            var cloudLiteral = T("literal:" + value, language);
+            return string.Equals(cloudLiteral, "literal:" + value, StringComparison.Ordinal)
+                ? literalValues[1]
+                : cloudLiteral;
+        }
 
         foreach (var entry in Strings)
         {
             var values = entry.Value;
             if (string.Equals(values[0], value, StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(values[1], value, StringComparison.OrdinalIgnoreCase))
-                return values[Array.IndexOf(SupportedLanguages.ToArray(), language)];
+            {
+                if (languageIndex >= 0)
+                    return values[languageIndex];
+
+                var cloudValue = T(entry.Key, language);
+                return string.Equals(cloudValue, entry.Key, StringComparison.Ordinal)
+                    ? values[1]
+                    : cloudValue;
+            }
         }
 
         foreach (var entry in LiteralTranslations)
@@ -291,7 +489,15 @@ public static class LocalizationService
             var values = entry.Value;
             if (string.Equals(values[0], value, StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(values[1], value, StringComparison.OrdinalIgnoreCase))
-                return values[Array.IndexOf(SupportedLanguages.ToArray(), language)];
+            {
+                if (languageIndex >= 0)
+                    return values[languageIndex];
+
+                var cloudLiteral = T("literal:" + entry.Key, language);
+                return string.Equals(cloudLiteral, "literal:" + entry.Key, StringComparison.Ordinal)
+                    ? values[1]
+                    : cloudLiteral;
+            }
         }
 
         return value;

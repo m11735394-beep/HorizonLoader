@@ -1,0 +1,705 @@
+{
+  "version": 1,
+  "languages": [
+    {
+      "code": "uk",
+      "nativeName": "Українська",
+      "englishName": "Ukrainian",
+      "file": "uk.json",
+      "embedded": true
+    },
+    {
+      "code": "en",
+      "nativeName": "English",
+      "englishName": "English",
+      "file": "en.json",
+      "embedded": true
+    },
+    {
+      "code": "es",
+      "nativeName": "Español",
+      "englishName": "Spanish",
+      "file": "es.json",
+      "embedded": true
+    },
+    {
+      "code": "pt",
+      "nativeName": "Português",
+      "englishName": "Portuguese",
+      "file": "pt.json",
+      "embedded": true
+    },
+    {
+      "code": "de",
+      "nativeName": "Deutsch",
+      "englishName": "German",
+      "file": "de.json",
+      "embedded": true
+    },
+    {
+      "code": "fr",
+      "nativeName": "Français",
+      "englishName": "French",
+      "file": "fr.json",
+      "embedded": true
+    },
+    {
+      "code": "pl",
+      "nativeName": "Polski",
+      "englishName": "Polish",
+      "file": "pl.json",
+      "embedded": true
+    },
+    {
+      "code": "tr",
+      "nativeName": "Türkçe",
+      "englishName": "Turkish",
+      "file": "tr.json",
+      "embedded": true
+    },
+    {
+      "code": "zh",
+      "nativeName": "简体中文",
+      "englishName": "Chinese (Simplified)",
+      "file": "zh.json",
+      "embedded": true
+    },
+    {
+      "code": "ja",
+      "nativeName": "日本語",
+      "englishName": "Japanese",
+      "file": "ja.json",
+      "embedded": true
+    },
+    {
+      "code": "zh-cn",
+      "nativeName": "简体中文",
+      "englishName": "Chinese (Simplified, China)",
+      "file": "zh-cn.json",
+      "embedded": false
+    },
+    {
+      "code": "zh-tw",
+      "nativeName": "繁體中文",
+      "englishName": "Chinese (Traditional, Taiwan)",
+      "file": "zh-tw.json",
+      "embedded": false
+    },
+    {
+      "code": "ko",
+      "nativeName": "한국어",
+      "englishName": "Korean",
+      "file": "ko.json",
+      "embedded": false
+    },
+    {
+      "code": "it",
+      "nativeName": "Italiano",
+      "englishName": "Italian",
+      "file": "it.json",
+      "embedded": false
+    },
+    {
+      "code": "cs",
+      "nativeName": "Čeština",
+      "englishName": "Czech",
+      "file": "cs.json",
+      "embedded": false
+    },
+    {
+      "code": "ro",
+      "nativeName": "Română",
+      "englishName": "Romanian",
+      "file": "ro.json",
+      "embedded": false
+    },
+    {
+      "code": "hu",
+      "nativeName": "Magyar",
+      "englishName": "Hungarian",
+      "file": "hu.json",
+      "embedded": false
+    },
+    {
+      "code": "bg",
+      "nativeName": "Български",
+      "englishName": "Bulgarian",
+      "file": "bg.json",
+      "embedded": false
+    },
+    {
+      "code": "sr",
+      "nativeName": "Српски",
+      "englishName": "Serbian",
+      "file": "sr.json",
+      "embedded": false
+    },
+    {
+      "code": "hr",
+      "nativeName": "Hrvatski",
+      "englishName": "Croatian",
+      "file": "hr.json",
+      "embedded": false
+    },
+    {
+      "code": "sk",
+      "nativeName": "Slovenčina",
+      "englishName": "Slovak",
+      "file": "sk.json",
+      "embedded": false
+    },
+    {
+      "code": "sl",
+      "nativeName": "Slovenščina",
+      "englishName": "Slovenian",
+      "file": "sl.json",
+      "embedded": false
+    },
+    {
+      "code": "nl",
+      "nativeName": "Nederlands",
+      "englishName": "Dutch",
+      "file": "nl.json",
+      "embedded": false
+    },
+    {
+      "code": "sv",
+      "nativeName": "Svenska",
+      "englishName": "Swedish",
+      "file": "sv.json",
+      "embedded": false
+    },
+    {
+      "code": "no",
+      "nativeName": "Norsk",
+      "englishName": "Norwegian",
+      "file": "no.json",
+      "embedded": false
+    },
+    {
+      "code": "da",
+      "nativeName": "Dansk",
+      "englishName": "Danish",
+      "file": "da.json",
+      "embedded": false
+    },
+    {
+      "code": "fi",
+      "nativeName": "Suomi",
+      "englishName": "Finnish",
+      "file": "fi.json",
+      "embedded": false
+    },
+    {
+      "code": "el",
+      "nativeName": "Ελληνικά",
+      "englishName": "Greek",
+      "file": "el.json",
+      "embedded": false
+    },
+    {
+      "code": "ar",
+      "nativeName": "العربية",
+      "englishName": "Arabic",
+      "file": "ar.json",
+      "embedded": false
+    },
+    {
+      "code": "he",
+      "nativeName": "עברית",
+      "englishName": "Hebrew",
+      "file": "he.json",
+      "embedded": false
+    },
+    {
+      "code": "hi",
+      "nativeName": "हिन्दी",
+      "englishName": "Hindi",
+      "file": "hi.json",
+      "embedded": false
+    },
+    {
+      "code": "bn",
+      "nativeName": "বাংলা",
+      "englishName": "Bengali",
+      "file": "bn.json",
+      "embedded": false
+    },
+    {
+      "code": "ur",
+      "nativeName": "اردو",
+      "englishName": "Urdu",
+      "file": "ur.json",
+      "embedded": false
+    },
+    {
+      "code": "ta",
+      "nativeName": "தமிழ்",
+      "englishName": "Tamil",
+      "file": "ta.json",
+      "embedded": false
+    },
+    {
+      "code": "te",
+      "nativeName": "తెలుగు",
+      "englishName": "Telugu",
+      "file": "te.json",
+      "embedded": false
+    },
+    {
+      "code": "ml",
+      "nativeName": "മലയാളം",
+      "englishName": "Malayalam",
+      "file": "ml.json",
+      "embedded": false
+    },
+    {
+      "code": "vi",
+      "nativeName": "Tiếng Việt",
+      "englishName": "Vietnamese",
+      "file": "vi.json",
+      "embedded": false
+    },
+    {
+      "code": "th",
+      "nativeName": "ไทย",
+      "englishName": "Thai",
+      "file": "th.json",
+      "embedded": false
+    },
+    {
+      "code": "id",
+      "nativeName": "Bahasa Indonesia",
+      "englishName": "Indonesian",
+      "file": "id.json",
+      "embedded": false
+    },
+    {
+      "code": "ms",
+      "nativeName": "Bahasa Melayu",
+      "englishName": "Malay",
+      "file": "ms.json",
+      "embedded": false
+    },
+    {
+      "code": "tl",
+      "nativeName": "Filipino",
+      "englishName": "Filipino",
+      "file": "tl.json",
+      "embedded": false
+    },
+    {
+      "code": "lt",
+      "nativeName": "Lietuvių",
+      "englishName": "Lithuanian",
+      "file": "lt.json",
+      "embedded": false
+    },
+    {
+      "code": "lv",
+      "nativeName": "Latviešu",
+      "englishName": "Latvian",
+      "file": "lv.json",
+      "embedded": false
+    },
+    {
+      "code": "et",
+      "nativeName": "Eesti",
+      "englishName": "Estonian",
+      "file": "et.json",
+      "embedded": false
+    },
+    {
+      "code": "ka",
+      "nativeName": "ქართული",
+      "englishName": "Georgian",
+      "file": "ka.json",
+      "embedded": false
+    },
+    {
+      "code": "hy",
+      "nativeName": "Հայերեն",
+      "englishName": "Armenian",
+      "file": "hy.json",
+      "embedded": false
+    },
+    {
+      "code": "az",
+      "nativeName": "Azərbaycan",
+      "englishName": "Azerbaijani",
+      "file": "az.json",
+      "embedded": false
+    },
+    {
+      "code": "kk",
+      "nativeName": "Қазақша",
+      "englishName": "Kazakh",
+      "file": "kk.json",
+      "embedded": false
+    },
+    {
+      "code": "uz",
+      "nativeName": "Oʻzbekcha",
+      "englishName": "Uzbek",
+      "file": "uz.json",
+      "embedded": false
+    },
+    {
+      "code": "ru",
+      "nativeName": "Русский",
+      "englishName": "Russian",
+      "file": "ru.json",
+      "embedded": false
+    },
+    {
+      "code": "be",
+      "nativeName": "Беларуская",
+      "englishName": "Belarusian",
+      "file": "be.json",
+      "embedded": false
+    },
+    {
+      "code": "mk",
+      "nativeName": "Македонски",
+      "englishName": "Macedonian",
+      "file": "mk.json",
+      "embedded": false
+    },
+    {
+      "code": "sq",
+      "nativeName": "Shqip",
+      "englishName": "Albanian",
+      "file": "sq.json",
+      "embedded": false
+    },
+    {
+      "code": "is",
+      "nativeName": "Íslenska",
+      "englishName": "Icelandic",
+      "file": "is.json",
+      "embedded": false
+    },
+    {
+      "code": "ga",
+      "nativeName": "Gaeilge",
+      "englishName": "Irish",
+      "file": "ga.json",
+      "embedded": false
+    },
+    {
+      "code": "cy",
+      "nativeName": "Cymraeg",
+      "englishName": "Welsh",
+      "file": "cy.json",
+      "embedded": false
+    },
+    {
+      "code": "mt",
+      "nativeName": "Malti",
+      "englishName": "Maltese",
+      "file": "mt.json",
+      "embedded": false
+    },
+    {
+      "code": "eu",
+      "nativeName": "Euskara",
+      "englishName": "Basque",
+      "file": "eu.json",
+      "embedded": false
+    },
+    {
+      "code": "gl",
+      "nativeName": "Galego",
+      "englishName": "Galician",
+      "file": "gl.json",
+      "embedded": false
+    },
+    {
+      "code": "ca",
+      "nativeName": "Català",
+      "englishName": "Catalan",
+      "file": "ca.json",
+      "embedded": false
+    },
+    {
+      "code": "af",
+      "nativeName": "Afrikaans",
+      "englishName": "Afrikaans",
+      "file": "af.json",
+      "embedded": false
+    },
+    {
+      "code": "sw",
+      "nativeName": "Kiswahili",
+      "englishName": "Swahili",
+      "file": "sw.json",
+      "embedded": false
+    },
+    {
+      "code": "am",
+      "nativeName": "አማርኛ",
+      "englishName": "Amharic",
+      "file": "am.json",
+      "embedded": false
+    },
+    {
+      "code": "yo",
+      "nativeName": "Yorùbá",
+      "englishName": "Yoruba",
+      "file": "yo.json",
+      "embedded": false
+    },
+    {
+      "code": "ha",
+      "nativeName": "Hausa",
+      "englishName": "Hausa",
+      "file": "ha.json",
+      "embedded": false
+    },
+    {
+      "code": "ig",
+      "nativeName": "Igbo",
+      "englishName": "Igbo",
+      "file": "ig.json",
+      "embedded": false
+    },
+    {
+      "code": "zu",
+      "nativeName": "isiZulu",
+      "englishName": "Zulu",
+      "file": "zu.json",
+      "embedded": false
+    },
+    {
+      "code": "xh",
+      "nativeName": "isiXhosa",
+      "englishName": "Xhosa",
+      "file": "xh.json",
+      "embedded": false
+    },
+    {
+      "code": "fa",
+      "nativeName": "فارسی",
+      "englishName": "Persian",
+      "file": "fa.json",
+      "embedded": false
+    },
+    {
+      "code": "ps",
+      "nativeName": "پښتو",
+      "englishName": "Pashto",
+      "file": "ps.json",
+      "embedded": false
+    },
+    {
+      "code": "ku",
+      "nativeName": "Kurdî",
+      "englishName": "Kurdish",
+      "file": "ku.json",
+      "embedded": false
+    },
+    {
+      "code": "sd",
+      "nativeName": "سنڌي",
+      "englishName": "Sindhi",
+      "file": "sd.json",
+      "embedded": false
+    },
+    {
+      "code": "ne",
+      "nativeName": "नेपाली",
+      "englishName": "Nepali",
+      "file": "ne.json",
+      "embedded": false
+    },
+    {
+      "code": "si",
+      "nativeName": "සිංහල",
+      "englishName": "Sinhala",
+      "file": "si.json",
+      "embedded": false
+    },
+    {
+      "code": "km",
+      "nativeName": "ខ្មែរ",
+      "englishName": "Khmer",
+      "file": "km.json",
+      "embedded": false
+    },
+    {
+      "code": "lo",
+      "nativeName": "ລາວ",
+      "englishName": "Lao",
+      "file": "lo.json",
+      "embedded": false
+    },
+    {
+      "code": "my",
+      "nativeName": "မြန်မာ",
+      "englishName": "Burmese",
+      "file": "my.json",
+      "embedded": false
+    },
+    {
+      "code": "pa",
+      "nativeName": "ਪੰਜਾਬੀ",
+      "englishName": "Punjabi",
+      "file": "pa.json",
+      "embedded": false
+    },
+    {
+      "code": "gu",
+      "nativeName": "ગુજરાતી",
+      "englishName": "Gujarati",
+      "file": "gu.json",
+      "embedded": false
+    },
+    {
+      "code": "mr",
+      "nativeName": "मराठी",
+      "englishName": "Marathi",
+      "file": "mr.json",
+      "embedded": false
+    },
+    {
+      "code": "or",
+      "nativeName": "ଓଡ଼ିଆ",
+      "englishName": "Odia",
+      "file": "or.json",
+      "embedded": false
+    },
+    {
+      "code": "as",
+      "nativeName": "অসমীয়া",
+      "englishName": "Assamese",
+      "file": "as.json",
+      "embedded": false
+    },
+    {
+      "code": "bo",
+      "nativeName": "བོད་སྐད་",
+      "englishName": "Tibetan",
+      "file": "bo.json",
+      "embedded": false
+    },
+    {
+      "code": "mn",
+      "nativeName": "Монгол",
+      "englishName": "Mongolian",
+      "file": "mn.json",
+      "embedded": false
+    },
+    {
+      "code": "ug",
+      "nativeName": "ئۇيغۇرچە",
+      "englishName": "Uyghur",
+      "file": "ug.json",
+      "embedded": false
+    },
+    {
+      "code": "ky",
+      "nativeName": "Кыргызча",
+      "englishName": "Kyrgyz",
+      "file": "ky.json",
+      "embedded": false
+    },
+    {
+      "code": "tg",
+      "nativeName": "Тоҷикӣ",
+      "englishName": "Tajik",
+      "file": "tg.json",
+      "embedded": false
+    },
+    {
+      "code": "tk",
+      "nativeName": "Türkmençe",
+      "englishName": "Turkmen",
+      "file": "tk.json",
+      "embedded": false
+    },
+    {
+      "code": "tt",
+      "nativeName": "Татарча",
+      "englishName": "Tatar",
+      "file": "tt.json",
+      "embedded": false
+    },
+    {
+      "code": "ba",
+      "nativeName": "Башҡортса",
+      "englishName": "Bashkir",
+      "file": "ba.json",
+      "embedded": false
+    },
+    {
+      "code": "dv",
+      "nativeName": "ދިވެހި",
+      "englishName": "Dhivehi",
+      "file": "dv.json",
+      "embedded": false
+    },
+    {
+      "code": "en-gb",
+      "nativeName": "English (UK)",
+      "englishName": "English (United Kingdom)",
+      "file": "en-gb.json",
+      "embedded": false
+    },
+    {
+      "code": "en-us",
+      "nativeName": "English (US)",
+      "englishName": "English (United States)",
+      "file": "en-us.json",
+      "embedded": false
+    },
+    {
+      "code": "es-mx",
+      "nativeName": "Español (México)",
+      "englishName": "Spanish (Mexico)",
+      "file": "es-mx.json",
+      "embedded": false
+    },
+    {
+      "code": "pt-br",
+      "nativeName": "Português (Brasil)",
+      "englishName": "Portuguese (Brazil)",
+      "file": "pt-br.json",
+      "embedded": false
+    },
+    {
+      "code": "fr-ca",
+      "nativeName": "Français (Canada)",
+      "englishName": "French (Canada)",
+      "file": "fr-ca.json",
+      "embedded": false
+    },
+    {
+      "code": "de-at",
+      "nativeName": "Deutsch (Österreich)",
+      "englishName": "German (Austria)",
+      "file": "de-at.json",
+      "embedded": false
+    },
+    {
+      "code": "de-ch",
+      "nativeName": "Deutsch (Schweiz)",
+      "englishName": "German (Switzerland)",
+      "file": "de-ch.json",
+      "embedded": false
+    },
+    {
+      "code": "sr-latn",
+      "nativeName": "Srpski (latinica)",
+      "englishName": "Serbian (Latin)",
+      "file": "sr-latn.json",
+      "embedded": false
+    },
+    {
+      "code": "uz-cyrl",
+      "nativeName": "Ўзбекча",
+      "englishName": "Uzbek (Cyrillic)",
+      "file": "uz-cyrl.json",
+      "embedded": false
+    }
+  ]
+}

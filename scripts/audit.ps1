@@ -69,6 +69,36 @@ foreach ($settingsTextBlock in [regex]::Matches($settingsMarkup, '<TextBlock\b[^
     throw "Every Settings description and hint TextBlock must wrap."
   }
 }
+
+$requiredSettingsNavigation = @(
+  "SettingsNavGeneral",
+  "SettingsNavAppearance",
+  "SettingsNavGame",
+  "SettingsNavStorage",
+  "SettingsNavPrivacy",
+  "SettingsNavNotifications",
+  "SettingsNavAbout"
+)
+$requiredSettingsPanels = @(
+  "SettingsPanelGeneral",
+  "SettingsPanelAppearance",
+  "SettingsPanelGame",
+  "SettingsPanelStorage",
+  "SettingsPanelPrivacy",
+  "SettingsPanelNotifications",
+  "SettingsPanelAbout"
+)
+foreach ($controlName in $requiredSettingsNavigation + $requiredSettingsPanels) {
+  if ($main -notmatch ('x:Name="' + [regex]::Escape($controlName) + '"')) {
+    throw "The redesigned Settings page is missing $controlName."
+  }
+}
+if ($settingsMarkup -notmatch 'x:Name="SettingsNavigationCard"' -or
+    $settingsMarkup -notmatch 'x:Name="SettingsContentScroll"' -or
+    $settingsMarkup -notmatch 'x:Name="CloudLanguageSearchBox"' -or
+    $main -notmatch 'x:Name="SettingsSaveButton"') {
+  throw "Settings navigation, scrollable content, cloud language search or sticky save action is missing."
+}
 $splash = Get-Content -Raw "SplashWindow.xaml"
 $splashCode = Get-Content -Raw "SplashWindow.xaml.cs"
 $appCode = Get-Content -Raw "App.xaml.cs"

@@ -560,6 +560,65 @@
    </Setter>
   </Style>
 
+  <Style x:Key="SettingsNavButton" TargetType="Button">
+   <Setter Property="Foreground" Value="#A7B4C8"/>
+   <Setter Property="Background" Value="#0D1421"/>
+   <Setter Property="BorderBrush" Value="#202B3D"/>
+   <Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="Padding" Value="11,9"/>
+   <Setter Property="Margin" Value="0,0,0,7"/>
+   <Setter Property="Height" Value="45"/>
+   <Setter Property="HorizontalContentAlignment" Value="Left"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border x:Name="SettingsNavBorder"
+              Background="{TemplateBinding Background}"
+              BorderBrush="{TemplateBinding BorderBrush}"
+              BorderThickness="{TemplateBinding BorderThickness}"
+              CornerRadius="10">
+       <ContentPresenter Margin="{TemplateBinding Padding}"
+                         HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                         VerticalAlignment="Center"
+                         TextElement.Foreground="{TemplateBinding Foreground}"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True">
+        <Setter TargetName="SettingsNavBorder" Property="Background" Value="#172235"/>
+        <Setter TargetName="SettingsNavBorder" Property="BorderBrush" Value="#3B82F6"/>
+        <Setter Property="Foreground" Value="#F8FAFC"/>
+       </Trigger>
+       <Trigger Property="IsPressed" Value="True">
+        <Setter TargetName="SettingsNavBorder" Property="Opacity" Value="0.82"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+
+  <Style x:Key="SettingsModernCard" TargetType="Border">
+   <Setter Property="Background" Value="#111827"/>
+   <Setter Property="BorderBrush" Value="#1F2937"/>
+   <Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="CornerRadius" Value="12"/>
+   <Setter Property="Padding" Value="18"/>
+   <Style.Triggers>
+    <DataTrigger Binding="{Binding Config.TransparentIslands}" Value="True">
+     <Setter Property="Background" Value="#B3111827"/>
+    </DataTrigger>
+    <DataTrigger Binding="{Binding Config.Theme}" Value="Light">
+     <Setter Property="Background" Value="#F8FAFC"/>
+     <Setter Property="BorderBrush" Value="#CBD5E1"/>
+    </DataTrigger>
+    <DataTrigger Binding="{Binding Config.Theme}" Value="OLED">
+     <Setter Property="Background" Value="#000000"/>
+     <Setter Property="BorderBrush" Value="#27272A"/>
+    </DataTrigger>
+   </Style.Triggers>
+  </Style>
+
   <Style x:Key="SectionCard" TargetType="Border">
    <Setter Property="Background" Value="{StaticResource GlassCardBrush}"/>
    <Setter Property="BorderBrush" Value="#223047"/>

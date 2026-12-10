@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Collections.ObjectModel;
+using System.Security.Cryptography;
 using Forms = System.Windows.Forms;
 using DrawingIcon = System.Drawing.Icon;
 using Point = System.Windows.Point;
@@ -30,7 +32,7 @@ using HorizonLoader.ViewModels;
 
 namespace HorizonLoader;
 
-public partial class MainWindow : Window
+public partial class MainWindow : Window, INotifyPropertyChanged
 {
     private ModItem? _selectedMod;
     private CancellationTokenSource? _detailsCts;
@@ -55,6 +57,60 @@ public partial class MainWindow : Window
         @"^\[(?<level>Fatal|Error|Warning|Message|Info|Debug)\s*:",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
     private const int MaxLogParagraphs = 2000;
+    private readonly CloudLanguageService _cloudLanguageService = new();
+    private readonly ObservableCollection<CloudLanguageOption> _cloudLanguages = new();
+    private readonly ObservableCollection<InstalledModFileInfo> _installedModFiles = new();
+    private readonly List<CloudLanguageInfo> _cloudLanguageCatalog = new();
+    private readonly Dictionary<TextBlock, Brush> _settingsOriginalTextBrushes = new();
+    private Button[] _settingsNavButtons = Array.Empty<Button>();
+    private bool _isUpdatingAccentFields;
+    private bool _isSettingsConfigHandlerAttached;
+    private string _settingsSaveStatus = string.Empty;
+    private string _settingsActiveTab = "General";
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public ObservableCollection<CloudLanguageOption> CloudLanguages => _cloudLanguages;
+    public ObservableCollection<InstalledModFileInfo> InstalledModFiles => _installedModFiles;
+
+    private string SettingsLanguage => DataContext is MainViewModel vm ? vm.Language : "uk";
+    public string SettingsNavTitle => LocalizationService.T("SettingsNavTitle", SettingsLanguage);
+    public string SettingsAutoStartText => LocalizationService.T("SettingsAutoStart", SettingsLanguage);
+    public string SettingsStartTrayText => LocalizationService.T("SettingsStartTray", SettingsLanguage);
+    public string SettingsCloseTrayText => LocalizationService.T("SettingsCloseTray", SettingsLanguage);
+    public string SettingsGameTrayText => LocalizationService.T("SettingsGameTray", SettingsLanguage);
+    public string SettingsDoubleClickText => LocalizationService.T("SettingsDoubleClick", SettingsLanguage);
+    public string SettingsStreamerText => LocalizationService.T("SettingsStreamer", SettingsLanguage);
+    public string SettingsCustomColorText => LocalizationService.T("SettingsCustomColor", SettingsLanguage);
+    public string SettingsTransparentText => LocalizationService.T("SettingsTransparent", SettingsLanguage);
+    public string SettingsAutoSearchSteamText => LocalizationService.T("SettingsAutoSearchSteam", SettingsLanguage);
+    public string SettingsOverlayText => LocalizationService.T("SettingsOverlay", SettingsLanguage);
+    public string SettingsFastDeleteText => LocalizationService.T("SettingsFastDelete", SettingsLanguage);
+    public string SettingsOpenFolderText => LocalizationService.T("SettingsOpenFolder", SettingsLanguage);
+    public string SettingsScanNowText => LocalizationService.T("SettingsScanNow", SettingsLanguage);
+    public string SettingsSystemNotificationsText => LocalizationService.T("SettingsSystemNotifications", SettingsLanguage);
+    public string SettingsNotificationSoundText => LocalizationService.T("SettingsNotificationSound", SettingsLanguage);
+    public string SettingsNotifyNewVersionText => LocalizationService.T("SettingsNotifyNewVersion", SettingsLanguage);
+    public string SettingsNotifyModInstallText => LocalizationService.T("SettingsNotifyModInstall", SettingsLanguage);
+    public string SettingsNotifyModErrorsText => LocalizationService.T("SettingsNotifyModErrors", SettingsLanguage);
+    public string SettingsSaveText => LocalizationService.T("SettingsSave", SettingsLanguage);
+    public string SettingsSaveStatus
+    {
+        get => _settingsSaveStatus;
+        private set
+        {
+            if (string.Equals(_settingsSaveStatus, value, StringComparison.Ordinal))
+                return;
+            _settingsSaveStatus = value;
+            OnPropertyChanged(nameof(SettingsSaveStatus));
+        }
+    }
+
+    private void OnPropertyChanged(string? propertyName = null) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+
+    private void RefreshSettingsBindings() => OnPropertyChanged(string.Empty);
+
     private const string DefaultTldBannerUrl = "https://cdn.akamai.steamstatic.com/steam/apps/1017180/header.jpg";
     private double _lightboxZoom = 1d;
     private bool _lightboxDragging;
@@ -75,21 +131,41 @@ public partial class MainWindow : Window
     {
         DataContext = viewModel;
         InitializeComponent();
+        _settingsNavButtons = new[]
+        {
+            SettingsNavGeneral, SettingsNavAppearance, SettingsNavGame,
+            SettingsNavStorage, SettingsNavPrivacy, SettingsNavNotifications,
+            SettingsNavAbout
+        };
         InitializeSystemTray();
+        SelectSettingsTab("General");
+        UpdateOperatingSystemLabels();
+        ApplySettingsAppearance();
         _gameLogTimer.Tick += (_, _) => RefreshGameLogViewer();
         _gameProcessTimer.Tick += (_, _) => UpdateGameRuntimeState();
 
-        Loaded += (_, _) =>
+        Loaded += async (_, _) =>
         {
             if (DataContext is MainViewModel vm)
             {
                 vm.PropertyChanged += ViewModel_PropertyChanged;
                 vm.ModDetailsRequested += Vm_ModDetailsRequested;
+                vm.Config.PropertyChanged += SettingsConfig_PropertyChanged;
+                _isSettingsConfigHandlerAttached = true;
+
+                await LoadConfiguredCloudLanguageAsync(vm);
                 LocalizationService.ApplyToVisualTree(this, vm.Language);
+                RefreshSettingsBindings();
                 UpdateTrayLocalization();
                 SyncGitHubTokenInput();
                 if (CreatorKeyPasswordBox is not null)
                     CreatorKeyPasswordBox.Password = vm.Config.CreatorKey ?? string.Empty;
+
+                ApplyWindowsStartupSetting();
+                ApplySettingsAppearance();
+                RefreshSettingsInstalledModFiles();
+                RefreshSettingsStorageOverview();
+                _ = LoadCloudLanguagesAsync();
                 _gameLogTimer.Start();
                 _gameProcessTimer.Start();
             }
@@ -103,6 +179,8 @@ public partial class MainWindow : Window
             {
                 AnimatePageEnter(vm.SelectedSection);
                 ApplyLiveBackgroundAnimation(vm.IsLiveAnimatedBackground);
+                if (vm.Config.StartMinimizedToTray)
+                    Dispatcher.BeginInvoke(new Action(HideToTray));
             }
         };
 
@@ -118,6 +196,11 @@ public partial class MainWindow : Window
             {
                 vm.PropertyChanged -= ViewModel_PropertyChanged;
                 vm.ModDetailsRequested -= Vm_ModDetailsRequested;
+                if (_isSettingsConfigHandlerAttached)
+                {
+                    vm.Config.PropertyChanged -= SettingsConfig_PropertyChanged;
+                    _isSettingsConfigHandlerAttached = false;
+                }
                 vm.Dispose();
             }
 
@@ -153,6 +236,14 @@ public partial class MainWindow : Window
         if (sender is FrameworkElement element && element.DataContext is ModItem mod)
         {
             e.Handled = true;
+            if (DataContext is MainViewModel vm && vm.Config.DoubleClickActions)
+            {
+                if (e.ClickCount >= 2 && !mod.IsInstalled && mod.CanInstall)
+                    await vm.DownloadCommand.ExecuteAsync(mod);
+
+                return;
+            }
+
             await OpenModDetailsAsync(mod);
         }
     }
@@ -1149,6 +1240,8 @@ public partial class MainWindow : Window
         {
             _liveBackgroundStoryboard?.Pause(this);
             _gameLogTimer.Interval = TimeSpan.FromSeconds(3);
+            if (DataContext is MainViewModel vm && vm.Config.MinimizeToTrayOnGameLaunch && IsVisible)
+                HideToTray();
         }
         else
         {
@@ -1190,6 +1283,9 @@ public partial class MainWindow : Window
         {
             LocalizationService.ApplyToVisualTree(this, vm.Language);
             UpdateTrayLocalization();
+            RefreshSettingsBindings();
+            SelectSettingsTab(_settingsActiveTab);
+            RefreshCloudLanguageStatuses();
         }
     }
 
@@ -1226,6 +1322,862 @@ public partial class MainWindow : Window
         if (target.RenderTransform is TranslateTransform translate)
             translate.Y = 10;
         animation.Begin(target, true);
+    }
+
+    private void SettingsNav_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string section })
+            SelectSettingsTab(section);
+    }
+
+    private void SelectSettingsTab(string section)
+    {
+        _settingsActiveTab = section;
+        var panels = new (string Key, UIElement Panel)[]
+        {
+            ("General", SettingsPanelGeneral), ("Appearance", SettingsPanelAppearance),
+            ("Game", SettingsPanelGame), ("Storage", SettingsPanelStorage),
+            ("Privacy", SettingsPanelPrivacy), ("Notifications", SettingsPanelNotifications),
+            ("About", SettingsPanelAbout)
+        };
+        foreach (var (key, panel) in panels)
+            panel.Visibility = string.Equals(key, section, StringComparison.OrdinalIgnoreCase)
+                ? Visibility.Visible : Visibility.Collapsed;
+
+        var isLight = IsSettingsLightTheme();
+        foreach (var button in _settingsNavButtons)
+        {
+            var selected = string.Equals(button.Tag?.ToString(), section, StringComparison.OrdinalIgnoreCase);
+            button.Background = new SolidColorBrush(selected
+                ? (isLight ? System.Windows.Media.Color.FromRgb(219, 234, 254) : System.Windows.Media.Color.FromArgb(42, 59, 130, 246))
+                : (isLight ? System.Windows.Media.Color.FromRgb(241, 245, 249) : System.Windows.Media.Color.FromArgb(0, 13, 20, 33)));
+            button.BorderBrush = new SolidColorBrush(selected
+                ? System.Windows.Media.Color.FromRgb(59, 130, 246)
+                : (isLight ? System.Windows.Media.Color.FromRgb(203, 213, 225) : System.Windows.Media.Color.FromRgb(32, 43, 61)));
+            button.Foreground = new SolidColorBrush(selected
+                ? (isLight ? System.Windows.Media.Color.FromRgb(30, 64, 175) : System.Windows.Media.Color.FromRgb(248, 250, 252))
+                : (isLight ? System.Windows.Media.Color.FromRgb(71, 85, 105) : System.Windows.Media.Color.FromRgb(167, 180, 200)));
+        }
+
+        var titleKey = section switch
+        {
+            "Appearance" => "SettingsTabAppearance", "Game" => "SettingsTabGame",
+            "Storage" => "SettingsTabStorage", "Privacy" => "SettingsTabPrivacy",
+            "Notifications" => "SettingsTabNotifications", "About" => "SettingsTabAbout",
+            _ => "SettingsTabGeneral"
+        };
+        var descriptionKey = section switch
+        {
+            "Appearance" => "SettingsDescAppearance", "Game" => "SettingsDescGame",
+            "Storage" => "SettingsDescStorage", "Privacy" => "SettingsDescPrivacy",
+            "Notifications" => "SettingsDescNotifications", "About" => "SettingsDescAbout",
+            _ => "SettingsDescGeneral"
+        };
+        SettingsSectionTitle.Text = LocalizationService.T(titleKey, SettingsLanguage);
+        SettingsSectionDescription.Text = LocalizationService.T(descriptionKey, SettingsLanguage);
+        SettingsContentScroll.ScrollToTop();
+
+        if (section == "Storage")
+        {
+            RefreshSettingsInstalledModFiles();
+            RefreshSettingsStorageOverview();
+        }
+        else if (section == "General" && _cloudLanguageCatalog.Count == 0)
+        {
+            _ = LoadCloudLanguagesAsync();
+        }
+    }
+
+    private void SettingsConfig_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        if (e.PropertyName == nameof(AppConfig.AutoStartWithWindows))
+            ApplyWindowsStartupSetting();
+
+        if (e.PropertyName is nameof(AppConfig.Theme) or nameof(AppConfig.AccentColor)
+            or nameof(AppConfig.AccentMode) or nameof(AppConfig.AccentGradientColor1)
+            or nameof(AppConfig.AccentGradientColor2) or nameof(AppConfig.TransparentIslands))
+        {
+            ApplySettingsAppearance();
+        }
+
+        if (e.PropertyName is nameof(AppConfig.ModsPath) or nameof(AppConfig.CacheSizeBytes)
+            or nameof(AppConfig.GamePath))
+        {
+            RefreshSettingsStorageOverview();
+            RefreshSettingsInstalledModFiles();
+        }
+
+        if (e.PropertyName is nameof(AppConfig.NotificationsEnabled)
+            or nameof(AppConfig.NotificationSound)
+            or nameof(AppConfig.NotifyNewVersion)
+            or nameof(AppConfig.NotifyModInstallComplete)
+            or nameof(AppConfig.NotifyModErrors))
+        {
+            SettingsSaveStatus = "Notification preferences saved automatically.";
+        }
+        else
+        {
+            SettingsSaveStatus = "Зміни автоматично збережено в config.json.";
+        }
+
+        RefreshSettingsBindings();
+    }
+
+    private void ApplyWindowsStartupSetting()
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        const string runKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(runKeyPath);
+            if (key is null)
+                throw new InvalidOperationException("Windows startup registration is unavailable.");
+
+            if (vm.Config.AutoStartWithWindows)
+            {
+                var executable = Environment.ProcessPath ??
+                    Process.GetCurrentProcess().MainModule?.FileName;
+                if (string.IsNullOrWhiteSpace(executable))
+                    throw new InvalidOperationException("Could not resolve HorizonLoader.exe.");
+
+                key.SetValue("HorizonLoader", $"\\"{executable}\\"");
+            }
+            else
+            {
+                key.DeleteValue("HorizonLoader", throwOnMissingValue: false);
+            }
+        }
+        catch (Exception ex)
+        {
+            SettingsSaveStatus = "Startup setting could not be applied: " + ex.Message;
+        }
+    }
+
+    private async void SettingsSave_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        SettingsSaveButton.IsEnabled = false;
+        SettingsSaveStatus = "Збереження налаштувань...";
+        try
+        {
+            ApplyWindowsStartupSetting();
+            await vm.SaveSettingsCommand.ExecuteAsync(null);
+            SettingsSaveStatus = LocalizationService.T("SettingsSaved", SettingsLanguage);
+        }
+        catch (Exception ex)
+        {
+            SettingsSaveStatus = "Не вдалося зберегти: " + ex.GetBaseException().Message;
+        }
+        finally
+        {
+            SettingsSaveButton.IsEnabled = true;
+        }
+    }
+
+    private async Task LoadConfiguredCloudLanguageAsync(MainViewModel vm)
+    {
+        var code = LocalizationService.Normalize(vm.Language);
+        if (LocalizationService.SupportedLanguages.Contains(code, StringComparer.OrdinalIgnoreCase))
+        {
+            var embedded = new CloudLanguageInfo { Code = code, NativeName = code, EnglishName = code, Embedded = true };
+            await _cloudLanguageService.CacheBuiltInLanguageAsync(
+                embedded, LocalizationService.ExportTranslations(code));
+            return;
+        }
+
+        try
+        {
+            await _cloudLanguageService.TryLoadCachedLanguageAsync(code);
+        }
+        catch
+        {
+            vm.Language = "en";
+            vm.Config.Language = "en";
+            var fallback = new CloudLanguageInfo { Code = "en", NativeName = "English", EnglishName = "English", Embedded = true };
+            await _cloudLanguageService.CacheBuiltInLanguageAsync(
+                fallback, LocalizationService.ExportTranslations("en"));
+        }
+    }
+
+    private async Task LoadCloudLanguagesAsync()
+    {
+        if (CloudLanguageStatus is null)
+            return;
+
+        CloudLanguageStatus.Text = "Підключення до каталогу мов GitHub...";
+        try
+        {
+            var languages = await _cloudLanguageService.GetCatalogAsync();
+            _cloudLanguageCatalog.Clear();
+            _cloudLanguageCatalog.AddRange(languages);
+            RebuildCloudLanguageList();
+            CloudLanguageStatus.Text = $"Доступно мов: {languages.Count}. Завантажені пакети працюють офлайн.";
+        }
+        catch (Exception ex)
+        {
+            CloudLanguageStatus.Text = "Каталог мов недоступний. Перевір інтернет або спробуй пізніше. " +
+                                       ex.GetBaseException().Message;
+            RefreshCloudLanguageStatuses();
+        }
+    }
+
+    private void RebuildCloudLanguageList()
+    {
+        var search = CloudLanguageSearchBox?.Text?.Trim() ?? string.Empty;
+        var language = SettingsLanguage;
+        var filtered = _cloudLanguageCatalog.Where(item =>
+            string.IsNullOrWhiteSpace(search) ||
+            item.Code.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+            item.NativeName.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+            item.EnglishName.Contains(search, StringComparison.OrdinalIgnoreCase));
+
+        CloudLanguages.Clear();
+        foreach (var item in filtered)
+        {
+            var builtIn = item.Embedded ||
+                LocalizationService.SupportedLanguages.Contains(item.Code, StringComparer.OrdinalIgnoreCase);
+            var downloaded = _cloudLanguageService.IsLanguageCached(item.Code) ||
+                LocalizationService.IsCloudLanguageLoaded(item.Code);
+            var isSelected = string.Equals(item.Code, language, StringComparison.OrdinalIgnoreCase);
+            CloudLanguages.Add(new CloudLanguageOption
+            {
+                Info = item,
+                StatusText = builtIn
+                    ? LocalizationService.T("SettingsBuiltIn", language)
+                    : downloaded
+                        ? LocalizationService.T("SettingsDownloaded", language)
+                        : LocalizationService.T("SettingsDownload", language),
+                ActionText = builtIn || downloaded
+                    ? (isSelected ? "✓ " : "Use")
+                    : LocalizationService.T("SettingsDownload", language),
+                IsActionEnabled = !isSelected,
+                IsEmbedded = builtIn
+            });
+        }
+    }
+
+    private void RefreshCloudLanguageStatuses() => RebuildCloudLanguageList();
+
+    private void CloudLanguageSearch_TextChanged(object sender, TextChangedEventArgs e) =>
+        RebuildCloudLanguageList();
+
+    private async void RefreshCloudLanguages_Click(object sender, RoutedEventArgs e) =>
+        await LoadCloudLanguagesAsync();
+
+    private async void CloudLanguageAction_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: CloudLanguageOption option } || DataContext is not MainViewModel vm)
+            return;
+
+        try
+        {
+            if (option.IsEmbedded)
+            {
+                await _cloudLanguageService.CacheBuiltInLanguageAsync(
+                    option.Info, LocalizationService.ExportTranslations(option.Code));
+            }
+            else if (!_cloudLanguageService.IsLanguageCached(option.Code) &&
+                     !LocalizationService.IsCloudLanguageLoaded(option.Code))
+            {
+                CloudLanguageStatus.Text = $"Завантаження {option.NativeName}...";
+                var progress = new Progress<double>(value =>
+                    CloudLanguageStatus.Text = $"Завантаження {option.NativeName}: {value:P0}");
+                await _cloudLanguageService.DownloadLanguageAsync(option.Info, progress: progress);
+            }
+            else
+            {
+                await _cloudLanguageService.LoadCachedLanguageAsync(option.Info);
+            }
+
+            vm.Language = option.Code;
+            vm.Config.Language = option.Code;
+            await vm.SaveSettingsCommand.ExecuteAsync(null);
+            LocalizationService.ApplyToVisualTree(this, vm.Language);
+            RefreshSettingsBindings();
+            UpdateTrayLocalization();
+            CloudLanguageStatus.Text = $"Мову змінено: {option.NativeName}. Пакет доступний офлайн.";
+            RebuildCloudLanguageList();
+        }
+        catch (Exception ex)
+        {
+            CloudLanguageStatus.Text = "Не вдалося завантажити мовний пакет: " + ex.GetBaseException().Message;
+            MessageBox.Show(this, CloudLanguageStatus.Text, "HorizonLoader",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void ThemePreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string theme } && DataContext is MainViewModel vm)
+        {
+            vm.Config.Theme = theme;
+            ApplySettingsAppearance();
+        }
+    }
+
+    private void AccentSwatch_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string color } || DataContext is not MainViewModel vm)
+            return;
+
+        vm.Config.AccentColor = color;
+        vm.Config.AccentGradientColor1 = color;
+        vm.Config.AccentGradientColor2 = color;
+        vm.Config.AccentMode = "Flat";
+        _isUpdatingAccentFields = true;
+        AccentHex1Box.Text = color;
+        AccentHex2Box.Text = color;
+        _isUpdatingAccentFields = false;
+        ApplySettingsAppearance();
+    }
+
+    private void CustomAccentColor_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        using var dialog = new Forms.ColorDialog
+        {
+            FullOpen = true,
+            Color = System.Drawing.ColorTranslator.FromHtml(
+                IsValidHex(vm.Config.AccentGradientColor1)
+                    ? vm.Config.AccentGradientColor1
+                    : "#2CC7C9")
+        };
+
+        if (dialog.ShowDialog() != Forms.DialogResult.OK)
+            return;
+
+        var hex = $"#{dialog.Color.R:X2}{dialog.Color.G:X2}{dialog.Color.B:X2}";
+        vm.Config.AccentColor = hex;
+        vm.Config.AccentGradientColor1 = hex;
+        if (vm.Config.AccentMode == "Flat")
+            vm.Config.AccentGradientColor2 = hex;
+
+        _isUpdatingAccentFields = true;
+        AccentHex1Box.Text = vm.Config.AccentGradientColor1;
+        AccentHex2Box.Text = vm.Config.AccentGradientColor2;
+        _isUpdatingAccentFields = false;
+        ApplySettingsAppearance();
+    }
+
+    private void AccentHex_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_isUpdatingAccentFields || DataContext is not MainViewModel vm)
+            return;
+
+        var changed = false;
+        if (sender == AccentHex1Box && IsValidHex(AccentHex1Box.Text))
+        {
+            vm.Config.AccentGradientColor1 = AccentHex1Box.Text;
+            vm.Config.AccentColor = AccentHex1Box.Text;
+            changed = true;
+        }
+        else if (sender == AccentHex2Box && IsValidHex(AccentHex2Box.Text))
+        {
+            vm.Config.AccentGradientColor2 = AccentHex2Box.Text;
+            changed = true;
+        }
+
+        if (changed)
+            ApplySettingsAppearance();
+    }
+
+    private static bool IsValidHex(string? value) =>
+        !string.IsNullOrWhiteSpace(value) &&
+        System.Text.RegularExpressions.Regex.IsMatch(
+            value.Trim(),
+            "^#[0-9A-Fa-f]{6}$",
+            System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private bool IsSettingsLightTheme()
+    {
+        if (DataContext is not MainViewModel vm) return false;
+        if (vm.Config.Theme == "Light") return true;
+        if (vm.Config.Theme != "System") return false;
+        if (SystemParameters.HighContrast) return true;
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+            return Convert.ToInt32(key?.GetValue("AppsUseLightTheme") ?? 0) == 1;
+        }
+        catch { return false; }
+    }
+
+    private void ApplySettingsAppearance()
+    {
+        if (DataContext is not MainViewModel vm || AppearancePreviewAccent is null ||
+            SettingsPreviewCard is null || SettingsPage is null)
+            return;
+
+        var first = ParseHexColor(vm.Config.AccentGradientColor1, System.Windows.Media.Color.FromRgb(44, 199, 201));
+        var second = ParseHexColor(vm.Config.AccentGradientColor2, first);
+        Brush accentBrush = vm.Config.AccentMode == "Flat"
+            ? new SolidColorBrush(first)
+            : new LinearGradientBrush(first, second, 0d);
+        AppearancePreviewAccent.Background = accentBrush;
+        AppearancePreviewButton.Background = accentBrush;
+
+        var isLight = IsSettingsLightTheme();
+        var background = vm.Config.Theme switch
+        {
+            "OLED" => System.Windows.Media.Color.FromRgb(0, 0, 0),
+            "Light" => System.Windows.Media.Color.FromRgb(226, 232, 240),
+            "System" when isLight => System.Windows.Media.Color.FromRgb(226, 232, 240),
+            "System" when SystemParameters.HighContrast => SystemColors.WindowColor,
+            _ => System.Windows.Media.Color.FromRgb(11, 18, 32)
+        };
+        Background = new SolidColorBrush(background);
+        if (Application.Current is not null)
+            Application.Current.Resources["Bg"] = new SolidColorBrush(background);
+
+        SettingsPreviewCard.Background = isLight
+            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(248, 250, 252))
+            : vm.Config.Theme == "OLED" ? Brushes.Black : new SolidColorBrush(System.Windows.Media.Color.FromRgb(14, 23, 39));
+        AppearancePreviewSidebar.Background = isLight
+            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(203, 213, 225))
+            : new SolidColorBrush(System.Windows.Media.Color.FromRgb(16, 27, 43));
+        SettingsNavigationCard.Background = isLight
+            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(248, 250, 252))
+            : vm.Config.Theme == "OLED" ? Brushes.Black : new SolidColorBrush(System.Windows.Media.Color.FromRgb(13, 20, 33));
+        SettingsNavigationCard.BorderBrush = isLight
+            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(203, 213, 225))
+            : new SolidColorBrush(System.Windows.Media.Color.FromRgb(32, 43, 61));
+
+        var cardStyle = TryFindResource("SettingsModernCard") as Style;
+        foreach (var card in FindVisualChildren<Border>(SettingsPage))
+        {
+            if (!ReferenceEquals(card.Style, cardStyle)) continue;
+            card.Background = isLight
+                ? new SolidColorBrush(vm.Config.TransparentIslands
+                    ? System.Windows.Media.Color.FromRgb(238, 244, 251)
+                    : System.Windows.Media.Color.FromRgb(248, 250, 252))
+                : vm.Config.Theme == "OLED" ? Brushes.Black
+                    : new SolidColorBrush(vm.Config.TransparentIslands
+                        ? System.Windows.Media.Color.FromArgb(179, 17, 24, 39)
+                        : System.Windows.Media.Color.FromRgb(17, 24, 39));
+            card.BorderBrush = isLight
+                ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(203, 213, 225))
+                : new SolidColorBrush(System.Windows.Media.Color.FromRgb(31, 41, 55));
+        }
+
+        foreach (var textBlock in FindVisualChildren<TextBlock>(SettingsPage))
+        {
+            if (!_settingsOriginalTextBrushes.ContainsKey(textBlock))
+                _settingsOriginalTextBrushes[textBlock] = textBlock.Foreground;
+
+            if (!isLight)
+            {
+                textBlock.Foreground = _settingsOriginalTextBrushes[textBlock];
+                continue;
+            }
+            if (textBlock.Foreground is SolidColorBrush brush)
+            {
+                var maximum = Math.Max(brush.Color.R, Math.Max(brush.Color.G, brush.Color.B));
+                var minimum = Math.Min(brush.Color.R, Math.Min(brush.Color.G, brush.Color.B));
+                if (maximum - minimum < 75 && maximum > 105)
+                    textBlock.Foreground = new SolidColorBrush(maximum > 205
+                        ? System.Windows.Media.Color.FromRgb(15, 23, 42)
+                        : System.Windows.Media.Color.FromRgb(71, 85, 105));
+            }
+        }
+
+        SettingsNavTitleBlock.Foreground = isLight
+            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(15, 23, 42)) : Brushes.White;
+        SettingsSectionTitle.Foreground = isLight
+            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(15, 23, 42)) : Brushes.White;
+        SettingsSectionDescription.Foreground = isLight
+            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(71, 85, 105))
+            : new SolidColorBrush(System.Windows.Media.Color.FromRgb(148, 163, 184));
+
+        if (!_isUpdatingAccentFields)
+        {
+            _isUpdatingAccentFields = true;
+            AccentHex1Box.Text = vm.Config.AccentGradientColor1;
+            AccentHex2Box.Text = vm.Config.AccentGradientColor2;
+            _isUpdatingAccentFields = false;
+        }
+        SelectSettingsTab(_settingsActiveTab);
+    }
+
+    private static System.Windows.Media.Color ParseHexColor(string? value, System.Windows.Media.Color fallback)
+    {
+        if (!IsValidHex(value))
+            return fallback;
+
+        try
+        {
+            return (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(value)!;
+        }
+        catch
+        {
+            return fallback;
+        }
+    }
+
+    private void AutoSearchSteam_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+            vm.AutoDetectGameCommand.Execute(null);
+    }
+
+    private void OpenModsFolderFromSettings_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+        OpenFolderInExplorer(vm.Config.ModsPath);
+    }
+
+    private static void OpenFolderInExplorer(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return;
+
+        try
+        {
+            Directory.CreateDirectory(path);
+            Process.Start(new ProcessStartInfo("explorer.exe")
+            {
+                UseShellExecute = true,
+                ArgumentList = { path }
+            });
+        }
+        catch
+        {
+            // A missing shell or folder permission must not terminate the launcher.
+        }
+    }
+
+    private void RefreshSettingsStorage_Click(object sender, RoutedEventArgs e)
+    {
+        RefreshSettingsInstalledModFiles();
+        RefreshSettingsStorageOverview();
+    }
+
+    private void RefreshSettingsStorageOverview()
+    {
+        if (DataContext is not MainViewModel vm || StorageSummaryText is null)
+            return;
+
+        var modsBytes = GetDirectorySize(vm.Config.ModsPath);
+        var cacheBytes = GetDirectorySize(AppConfig.CacheDirectory);
+        long freeBytes = 0;
+        try
+        {
+            var root = Path.GetPathRoot(Path.GetFullPath(
+                string.IsNullOrWhiteSpace(vm.Config.ModsPath) ? AppConfig.AppDirectory : vm.Config.ModsPath));
+            if (!string.IsNullOrWhiteSpace(root))
+            {
+                var drive = new DriveInfo(root);
+                if (drive.IsReady)
+                    freeBytes = drive.AvailableFreeSpace;
+            }
+        }
+        catch
+        {
+        }
+
+        StorageSummaryText.Text =
+            $"Моди: {FormatBytes(modsBytes)}  •  Кеш зображень: {FormatBytes(cacheBytes)}  •  Вільно: {FormatBytes(freeBytes)}";
+
+        StorageModsColumn.Width = new GridLength(Math.Max(0.01d, modsBytes), GridUnitType.Star);
+        StorageCacheColumn.Width = new GridLength(Math.Max(0.01d, cacheBytes), GridUnitType.Star);
+        StorageFreeColumn.Width = new GridLength(Math.Max(0.01d, freeBytes), GridUnitType.Star);
+    }
+
+    private static long GetDirectorySize(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
+            return 0;
+
+        long bytes = 0;
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
+            {
+                try { bytes += new FileInfo(file).Length; }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+        }
+        catch
+        {
+        }
+
+        return bytes;
+    }
+
+    private static string FormatBytes(long bytes)
+    {
+        if (bytes < 1024)
+            return $"{bytes} B";
+        if (bytes < 1024L * 1024L)
+            return $"{bytes / 1024d:0.0} KB";
+        if (bytes < 1024L * 1024L * 1024L)
+            return $"{bytes / 1024d / 1024d:0.0} MB";
+        return $"{bytes / 1024d / 1024d / 1024d:0.00} GB";
+    }
+
+    private void RefreshSettingsInstalledModFiles()
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        InstalledModFiles.Clear();
+        var root = vm.Config.ModsPath;
+        if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
+        {
+            NoInstalledModFilesText.Visibility = Visibility.Visible;
+            return;
+        }
+
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(root, "*.dll", SearchOption.AllDirectories)
+                         .Take(1500)
+                         .OrderBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    var info = new FileInfo(file);
+                    InstalledModFiles.Add(new InstalledModFileInfo
+                    {
+                        Name = info.Name,
+                        FullPath = info.FullName,
+                        Path = Path.GetRelativePath(root, info.FullName),
+                        SizeText = FormatBytes(info.Length)
+                    });
+                }
+                catch (IOException)
+                {
+                }
+                catch (UnauthorizedAccessException)
+                {
+                }
+            }
+        }
+        catch
+        {
+        }
+
+        NoInstalledModFilesText.Visibility = InstalledModFiles.Count == 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
+    private void DeleteInstalledModFile_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: InstalledModFileInfo file })
+            return;
+
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        if (!vm.Config.FastModDelete)
+        {
+            var answer = MessageBox.Show(
+                this,
+                $"Видалити файл мода {file.Name}?",
+                "HorizonLoader",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+            if (answer != MessageBoxResult.Yes)
+                return;
+        }
+
+        try
+        {
+            File.Delete(file.FullPath);
+            RefreshSettingsInstalledModFiles();
+            RefreshSettingsStorageOverview();
+            SettingsSaveStatus = $"Видалено: {file.Name}";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "HorizonLoader", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async void ScanModsSafety_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        SettingsScanStatus.Text = "Сканування структури папки модів...";
+        try
+        {
+            var root = vm.Config.ModsPath;
+            var report = await Task.Run(() =>
+            {
+                if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
+                    return "Папка модів не знайдена.";
+
+                var duplicates = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+                var suspicious = new List<string>();
+                var dllCount = 0;
+
+                foreach (var path in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).Take(4000))
+                {
+                    var extension = Path.GetExtension(path);
+                    if (extension.Equals(".exe", StringComparison.OrdinalIgnoreCase) ||
+                        extension.Equals(".bat", StringComparison.OrdinalIgnoreCase) ||
+                        extension.Equals(".cmd", StringComparison.OrdinalIgnoreCase) ||
+                        extension.Equals(".ps1", StringComparison.OrdinalIgnoreCase) ||
+                        extension.Equals(".vbs", StringComparison.OrdinalIgnoreCase) ||
+                        extension.Equals(".scr", StringComparison.OrdinalIgnoreCase))
+                    {
+                        suspicious.Add(Path.GetRelativePath(root, path));
+                    }
+
+                    if (!extension.Equals(".dll", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    dllCount++;
+                    using var stream = File.OpenRead(path);
+                    if (stream.Length < 2 || stream.ReadByte() != 'M' || stream.ReadByte() != 'Z')
+                    {
+                        suspicious.Add(Path.GetRelativePath(root, path) + " (invalid PE header)");
+                        continue;
+                    }
+
+                    stream.Position = 0;
+                    var hash = Convert.ToHexString(SHA256.HashData(stream));
+                    if (!duplicates.TryGetValue(hash, out var files))
+                        duplicates[hash] = files = new List<string>();
+                    files.Add(Path.GetRelativePath(root, path));
+                }
+
+                var duplicateGroups = duplicates.Values.Count(files => files.Count > 1);
+                return $"DLL: {dllCount} • груп дублікатів: {duplicateGroups} • підозрілих / сторонніх файлів: {suspicious.Count}" +
+                       (suspicious.Count == 0 ? "
+Структурних відхилень не знайдено." :
+                           "
+" + string.Join("
+", suspicious.Take(12)));
+            });
+
+            SettingsScanStatus.Text = report + "
+Це структурна перевірка, не повноцінний антивірус.";
+        }
+        catch (Exception ex)
+        {
+            SettingsScanStatus.Text = "Перевірка завершилась помилкою: " + ex.GetBaseException().Message;
+        }
+    }
+
+    private void OpenLauncherLogs_Click(object sender, RoutedEventArgs e)
+    {
+        var logsDirectory = Path.Combine(AppConfig.AppDirectory, "logs");
+        Directory.CreateDirectory(logsDirectory);
+
+        if (DataContext is MainViewModel vm && !string.IsNullOrWhiteSpace(vm.Config.GamePath))
+        {
+            var gameLog = Path.Combine(vm.Config.GamePath, "BepInEx", "LogOutput.log");
+            if (File.Exists(gameLog))
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo(gameLog) { UseShellExecute = true });
+                    return;
+                }
+                catch
+                {
+                }
+            }
+        }
+
+        OpenFolderInExplorer(logsDirectory);
+    }
+
+    private void CopyLauncherLogs_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var report = new StringBuilder();
+            report.AppendLine("HorizonLoader diagnostics");
+            report.AppendLine($"Version: {DataContext is MainViewModel vm ? vm.CurrentLauncherVersionText : "unknown"}");
+            if (DataContext is MainViewModel currentVm)
+            {
+                report.AppendLine($"Game path: {currentVm.Config.GamePath}");
+                report.AppendLine($"Mods path: {currentVm.Config.ModsPath}");
+                report.AppendLine($"Target branch: {currentVm.Config.TargetGameVersion}");
+                report.AppendLine($"Loader: {currentVm.Config.ModLoaderStatus}");
+                var logPath = Path.Combine(currentVm.Config.GamePath ?? string.Empty, "BepInEx", "LogOutput.log");
+                if (File.Exists(logPath))
+                {
+                    report.AppendLine();
+                    report.AppendLine("BepInEx LogOutput.log (last 100 KB)");
+                    var info = new FileInfo(logPath);
+                    var start = Math.Max(0L, info.Length - 100 * 1024);
+                    using var stream = new FileStream(logPath, FileMode.Open, FileAccess.Read,
+                        FileShare.ReadWrite | FileShare.Delete);
+                    stream.Position = start;
+                    using var reader = new StreamReader(stream, Encoding.UTF8, true);
+                    report.Append(reader.ReadToEnd());
+                }
+            }
+
+            Clipboard.SetText(report.ToString());
+            SettingsSaveStatus = "Діагностику скопійовано в буфер обміну.";
+        }
+        catch (Exception ex)
+        {
+            SettingsSaveStatus = "Не вдалося скопіювати діагностику: " + ex.Message;
+        }
+    }
+
+    private void UpdateOperatingSystemLabels()
+    {
+        var isWindows11 = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000);
+        var os = isWindows11 ? "Windows 11" : "Windows 10";
+        SettingsOsFooter.Text = $"{os} • {(Environment.Is64BitProcess ? "x64" : "x86")}";
+        SettingsOsValue.Text = os;
+    }
+
+    private static IEnumerable<T> FindVisualChildren<T>(DependencyObject? parent)
+        where T : DependencyObject
+    {
+        if (parent is null)
+            yield break;
+
+        var count = VisualTreeHelper.GetChildrenCount(parent);
+        for (var index = 0; index < count; index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is T typedChild)
+                yield return typedChild;
+
+            foreach (var descendant in FindVisualChildren<T>(child))
+                yield return descendant;
+        }
+    }
+
+    public sealed class CloudLanguageOption
+    {
+        public CloudLanguageInfo Info { get; init; } = new();
+        public string Code => Info.Code;
+        public string NativeName => Info.NativeName;
+        public string EnglishName => Info.EnglishName;
+        public string StatusText { get; init; } = string.Empty;
+        public string ActionText { get; init; } = string.Empty;
+        public bool IsActionEnabled { get; init; }
+        public bool IsEmbedded { get; init; }
+    }
+
+    public sealed class InstalledModFileInfo
+    {
+        public string Name { get; init; } = string.Empty;
+        public string FullPath { get; init; } = string.Empty;
+        public string Path { get; init; } = string.Empty;
+        public string SizeText { get; init; } = string.Empty;
     }
 
     private void BrowseGame_Click(object sender, RoutedEventArgs e)
