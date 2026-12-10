@@ -1461,7 +1461,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 if (string.IsNullOrWhiteSpace(executable))
                     throw new InvalidOperationException("Could not resolve HorizonLoader.exe.");
 
-                key.SetValue("HorizonLoader", $"\\"{executable}\\"");
+                key.SetValue("HorizonLoader", $"\"{executable}\"");
             }
             else
             {
@@ -2073,14 +2073,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
                 var duplicateGroups = duplicates.Values.Count(files => files.Count > 1);
                 return $"DLL: {dllCount} • груп дублікатів: {duplicateGroups} • підозрілих / сторонніх файлів: {suspicious.Count}" +
-                       (suspicious.Count == 0 ? "
-Структурних відхилень не знайдено." :
-                           "
-" + string.Join("
-", suspicious.Take(12)));
+                       (suspicious.Count == 0
+                           ? "\nСтруктурних відхилень не знайдено."
+                           : "\n" + string.Join("\n", suspicious.Take(12)));
             });
 
-            SettingsScanStatus.Text = report + "
+            SettingsScanStatus.Text = report + "\nЦе структурна перевірка, не повноцінний антивірус.";
 Це структурна перевірка, не повноцінний антивірус.";
         }
         catch (Exception ex)
@@ -2119,7 +2117,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             var report = new StringBuilder();
             report.AppendLine("HorizonLoader diagnostics");
-            report.AppendLine($"Version: {DataContext is MainViewModel vm ? vm.CurrentLauncherVersionText : "unknown"}");
+            var launcherVersionText = DataContext is MainViewModel currentVersionVm ? currentVersionVm.CurrentLauncherVersionText : "unknown";
+            report.AppendLine($"Version: {launcherVersionText}");
             if (DataContext is MainViewModel currentVm)
             {
                 report.AppendLine($"Game path: {currentVm.Config.GamePath}");
