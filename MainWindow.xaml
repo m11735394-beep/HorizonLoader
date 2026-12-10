@@ -1442,8 +1442,8 @@
                        Foreground="#AEB7C7" FontSize="10" Margin="0,14,0,0" TextWrapping="Wrap"/>
             <ComboBox Height="38" Margin="0,5,0,0" SelectedValue="{Binding Config.LaunchParametersMode,Mode=TwoWay}"
                       SelectedValuePath="Tag" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-             <ComboBoxItem Tag="Auto" Content="Auto"/>
-             <ComboBoxItem Tag="Manual" Content="Manual"/>
+             <ComboBoxItem Tag="Auto" Content="Автопідбір під мій ПК"/>
+             <ComboBoxItem Tag="Manual" Content="Ручні параметри запуску"/>
             </ComboBox>
             <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B"
                      VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch"
