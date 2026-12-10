@@ -229,12 +229,15 @@
             </Border>
           </Grid>
 
-          <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-            <Button x:Name="InstallButton"
-                    Style="{StaticResource PrimaryButton}"
-                    Click="InstallButton_Click"
-                    MinWidth="230" />
-          </StackPanel>
+          <Border Grid.Row="2" Background="#0D1421" BorderBrush="#26344A" BorderThickness="1"
+                  CornerRadius="14" Padding="14,10" Margin="0,16,0,0">
+            <Grid>
+              <TextBlock Text="HorizonLoader" Foreground="#7F8DA2" FontSize="10" VerticalAlignment="Center"/>
+              <Button x:Name="InstallButton" Style="{StaticResource PrimaryButton}"
+                      Click="InstallButton_Click" MinWidth="230"
+                      HorizontalAlignment="Right" VerticalAlignment="Center"/>
+            </Grid>
+          </Border>
         </Grid>
 
         <Grid x:Name="ProgressPanel" Visibility="Collapsed">

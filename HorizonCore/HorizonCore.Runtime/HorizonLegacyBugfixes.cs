@@ -19,6 +19,10 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
     private const float ScanInterval = 2f;
     private const float PartSpeedLimit = 28f;
     private const float PartAngularLimit = 18f;
+    private const float VehicleSpeedLimit = 90f;
+    private const float VehicleAngularLimit = 35f;
+    private const float MaxInstantVehicleDeltaV = 18f;
+    private const float RundenAiRelativeSpeedLimit = 28f;
 
     private static HorizonLegacyBugfixes? _instance;
 
@@ -34,6 +38,7 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
     private readonly HashSet<int> _isolatedRadioComponents = new HashSet<int>();
     private readonly List<LockedBody> _spawnLocks = new List<LockedBody>();
     private readonly List<VehicleRecord> _vehicles = new List<VehicleRecord>();
+    private readonly Dictionary<int, Vector3> _previousVehicleVelocities = new Dictionary<int, Vector3>();
     private Coroutine? _stabilizationRoutine;
 
     private Action<string>? _log;
@@ -162,6 +167,14 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
 
         if (_antiTrailerWhipEnabled)
             RunFixSafely("Anti-trailer whip", DampenTrailerWhip, () => _antiTrailerWhipEnabled = false);
+
+        if (_antiFallThroughMapEnabled || _antiPartExplosionEnabled || _antiCarStickEnabled)
+        {
+            RunFixSafely(
+                "Vehicle collision impulse guard",
+                ClampVehicleRootImpulses,
+                () => _previousVehicleVelocities.Clear());
+        }
     }
 
     private void RunFixSafely(string name, Action action, Action pauseFix)
@@ -195,6 +208,7 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
         _safePositions.Clear();
         _safeRotations.Clear();
         _collisionWindows.Clear();
+        _previousVehicleVelocities.Clear();
         _fuelMasses.Clear();
         _fuelContainerCache.Clear();
         _isolatedRadioComponents.Clear();
@@ -414,6 +428,8 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
         {
             body.position = position;
             body.rotation = rotation;
+            body.velocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
         }
         else
         {
@@ -582,6 +598,75 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
         return false;
     }
 
+    private void ClampVehicleRootImpulses()
+    {
+        foreach (var vehicle in _vehicles)
+        {
+            var body = vehicle.RootBody;
+            if (body == null || body.isKinematic)
+                continue;
+
+            var id = body.GetInstanceID();
+            var velocity = body.velocity;
+
+            if (_previousVehicleVelocities.TryGetValue(id, out var previousVelocity))
+            {
+                var delta = velocity - previousVelocity;
+                if (delta.sqrMagnitude > MaxInstantVehicleDeltaV * MaxInstantVehicleDeltaV)
+                    velocity = previousVelocity + Vector3.ClampMagnitude(delta, MaxInstantVehicleDeltaV);
+            }
+
+            body.velocity = Vector3.ClampMagnitude(velocity, VehicleSpeedLimit);
+
+            if (body.angularVelocity.sqrMagnitude > VehicleAngularLimit * VehicleAngularLimit)
+                body.angularVelocity = Vector3.ClampMagnitude(body.angularVelocity, VehicleAngularLimit);
+
+            _previousVehicleVelocities[id] = body.velocity;
+        }
+    }
+
+    private static bool IsLikelyRundenAiVehicle(GameObject vehicle)
+    {
+        if (vehicle == null)
+            return false;
+
+        if (ContainsAny(vehicle.name, "runden", "runden_ai", "runden ai", "npc", "bot"))
+            return true;
+
+        foreach (var component in vehicle.GetComponentsInChildren<MonoBehaviour>(true))
+        {
+            if (component != null &&
+                ContainsAny(component.GetType().Name, "runden", "rundenai", "npc", "bot", "ai"))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static void LimitRundenAiCollisionImpulse(Rigidbody firstBody, Rigidbody secondBody)
+    {
+        if (firstBody == null || secondBody == null)
+            return;
+
+        var relative = firstBody.velocity - secondBody.velocity;
+        var relativeSpeed = relative.magnitude;
+        if (relativeSpeed <= RundenAiRelativeSpeedLimit)
+            return;
+
+        var correction = (relativeSpeed - RundenAiRelativeSpeedLimit) * 0.5f;
+        var direction = relative.normalized;
+
+        if (!firstBody.isKinematic)
+            firstBody.velocity -= direction * correction;
+        if (!secondBody.isKinematic)
+            secondBody.velocity += direction * correction;
+
+        if (!firstBody.isKinematic)
+            firstBody.velocity = Vector3.ClampMagnitude(firstBody.velocity, VehicleSpeedLimit);
+        if (!secondBody.isKinematic)
+            secondBody.velocity = Vector3.ClampMagnitude(secondBody.velocity, VehicleSpeedLimit);
+    }
+
     private void ClampVehiclePartImpulses()
     {
         foreach (var vehicle in _vehicles)
@@ -688,6 +773,14 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
         if (first == null || second == null || first == second)
             return;
 
+        var firstBody = first.GetComponent<Rigidbody>();
+        var secondBody = second.GetComponent<Rigidbody>();
+        if (firstBody != null && secondBody != null &&
+            (IsLikelyRundenAiVehicle(first) || IsLikelyRundenAiVehicle(second)))
+        {
+            LimitRundenAiCollisionImpulse(firstBody, secondBody);
+        }
+
         var firstId = first.GetInstanceID();
         var secondId = second.GetInstanceID();
         var key = firstId < secondId
@@ -709,8 +802,6 @@ public sealed class HorizonLegacyBugfixes : MonoBehaviour
             Time.fixedTime - window.LastCorrectionAt < 0.8f)
             return;
 
-        var firstBody = first.GetComponent<Rigidbody>();
-        var secondBody = second.GetComponent<Rigidbody>();
         if (firstBody == null || secondBody == null)
             return;
 

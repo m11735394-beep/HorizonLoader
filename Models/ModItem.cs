@@ -126,6 +126,9 @@ public partial class ModItem : ObservableObject
     public bool IsLegacy => AppConfig.IsLegacyGameVersion(SupportedGameVersion);
 
     [JsonIgnore]
+    public string VersionBadgeText => IsLegacy ? "2023 Legacy" : "2024+";
+
+    [JsonIgnore]
     public Brush CategoryAccentBrush => GetCategoryBrush(Category);
 
     private static readonly IReadOnlyDictionary<string, Brush> CategoryBrushes = CreateCategoryBrushes();
@@ -161,7 +164,12 @@ public partial class ModItem : ObservableObject
         : IsDownloading ? DownloadProgressText : IsInstalled ? (Language == "EN" ? "Installed" : "Встановлено") : (Language == "EN" ? "Install" : "Встановити");
 
     partial void OnFileSizeChanged(long value) => OnPropertyChanged(nameof(FileSizeText));
-    partial void OnSupportedGameVersionChanged(string value) => OnPropertyChanged(nameof(CompatibilityText));
+    partial void OnSupportedGameVersionChanged(string value)
+    {
+        OnPropertyChanged(nameof(CompatibilityText));
+        OnPropertyChanged(nameof(IsLegacy));
+        OnPropertyChanged(nameof(VersionBadgeText));
+    }
     partial void OnCategoryChanged(string value) => OnPropertyChanged(nameof(CategoryAccentBrush));
     partial void OnImageUrlChanged(string value)
     {

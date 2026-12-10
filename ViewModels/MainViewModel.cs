@@ -326,8 +326,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             var launcherCount = LauncherPresenceCount;
             var gameCount = HasLivePresence ? Math.Max(0, _onlinePresence!.InGameCount) : 0;
             return Language == "en"
-                ? $"• Launcher: {launcherCount:N0} • Game: {gameCount:N0}"
-                : $"• Лаунчер: {launcherCount:N0} • Гра: {gameCount:N0}";
+                ? $"Launcher: {launcherCount:N0} • Game: {gameCount:N0}"
+                : $"Лаунчер: {launcherCount:N0} • Гра: {gameCount:N0}";
         }
     }
 
@@ -1006,9 +1006,12 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             Mods.Where(mod => mod.IsLocalOnly).Select(mod => mod.Id),
             StringComparer.OrdinalIgnoreCase);
 
+        var catalogPreviewSources = Mods.Where(mod => !mod.IsLocalOnly).ToList();
+
         foreach (var mod in localMods)
         {
             mod.Language = Language;
+            ApplyCatalogPreviewMetadata(mod, catalogPreviewSources);
             var fileKey = GetNormalizedModFileKey(mod);
             if (!string.IsNullOrWhiteSpace(fileKey) && !installedFileKeys.Add(fileKey))
                 continue;
@@ -1016,6 +1019,34 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             if (localById.Add(mod.Id))
                 Mods.Add(mod);
         }
+    }
+
+    private static void ApplyCatalogPreviewMetadata(ModItem localMod, IReadOnlyList<ModItem> catalogMods)
+    {
+        if (localMod is null || catalogMods.Count == 0)
+            return;
+
+        var localKey = GetNormalizedModFileKey(localMod);
+        var identityText = string.Join(" | ", localMod.Id, localMod.FileName, localMod.InstallPath, localMod.SourceUrl);
+        var match = catalogMods.FirstOrDefault(candidate =>
+            (!string.IsNullOrWhiteSpace(localKey) &&
+             string.Equals(localKey, GetNormalizedModFileKey(candidate), StringComparison.OrdinalIgnoreCase)) ||
+            (!string.IsNullOrWhiteSpace(candidate.Id) && identityText.Contains(candidate.Id, StringComparison.OrdinalIgnoreCase)) ||
+            string.Equals(candidate.Name?.Trim(), localMod.Name?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        if (match is null)
+            return;
+
+        if (!string.IsNullOrWhiteSpace(match.ImageUrl)) localMod.ImageUrl = match.ImageUrl;
+        if (!string.IsNullOrWhiteSpace(match.BannerUrl)) localMod.BannerUrl = match.BannerUrl;
+        if (!string.IsNullOrWhiteSpace(match.Author)) localMod.Author = match.Author;
+        if (!string.IsNullOrWhiteSpace(match.Category)) localMod.Category = match.Category;
+        if (!string.IsNullOrWhiteSpace(match.SupportedGameVersion)) localMod.SupportedGameVersion = match.SupportedGameVersion;
+        if (!string.IsNullOrWhiteSpace(match.Version) && string.Equals(localMod.Version, "Local", StringComparison.OrdinalIgnoreCase))
+            localMod.Version = match.Version;
+        if (!string.IsNullOrWhiteSpace(match.Description) &&
+            string.Equals(localMod.Description, "Локальний мод, знайдений HorizonLoader на диску.", StringComparison.Ordinal))
+            localMod.Description = match.Description;
     }
 
     private static string GetNormalizedModFileKey(ModItem mod)

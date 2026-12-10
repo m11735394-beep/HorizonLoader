@@ -188,6 +188,7 @@
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="Padding" Value="9,0" />
       <Setter Property="FontSize" Value="11" />
+      <Setter Property="SelectionBoxItemStringFormat" Value="{0}" />
       <Setter Property="ItemContainerStyle" Value="{StaticResource DarkLanguageComboBoxItem}" />
       <Setter Property="MaxDropDownHeight" Value="280" />
       <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />

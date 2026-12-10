@@ -379,5 +379,8 @@ public partial class InstallerWindow : Window
             DragMove();
     }
 
-    private sealed record LanguageOptionItem(string Code, string Name);
+    private sealed record LanguageOptionItem(string Code, string Name)
+    {
+        public override string ToString() => Name;
+    }
 }
