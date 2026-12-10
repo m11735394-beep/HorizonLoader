@@ -144,7 +144,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _gameLogTimer.Tick += (_, _) => RefreshGameLogViewer();
         _gameProcessTimer.Tick += (_, _) => UpdateGameRuntimeState();
 
-        Loaded += async (_, _) =>
+        Loaded += (_, _) =>
         {
             if (DataContext is MainViewModel vm)
             {
@@ -153,10 +153,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 vm.Config.PropertyChanged += SettingsConfig_PropertyChanged;
                 _isSettingsConfigHandlerAttached = true;
 
-                await LoadConfiguredCloudLanguageAsync(vm);
-                LocalizationService.ApplyToVisualTree(this, vm.Language);
-                RefreshSettingsBindings();
-                UpdateTrayLocalization();
                 SyncGitHubTokenInput();
                 if (CreatorKeyPasswordBox is not null)
                     CreatorKeyPasswordBox.Password = vm.Config.CreatorKey ?? string.Empty;
@@ -165,6 +161,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 ApplySettingsAppearance();
                 RefreshSettingsInstalledModFiles();
                 RefreshSettingsStorageOverview();
+                _ = InitializeSettingsAfterLoadAsync(vm);
                 _ = LoadCloudLanguagesAsync();
                 _gameLogTimer.Start();
                 _gameProcessTimer.Start();
@@ -213,6 +210,25 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             _liveBackgroundStoryboard?.Remove(this);
             _liveBackgroundStoryboard = null;
         };
+    }
+
+    private async Task InitializeSettingsAfterLoadAsync(MainViewModel vm)
+    {
+        try
+        {
+            await LoadConfiguredCloudLanguageAsync(vm);
+            if (Dispatcher.HasShutdownStarted)
+                return;
+
+            LocalizationService.ApplyToVisualTree(this, vm.Language);
+            RefreshSettingsBindings();
+            UpdateTrayLocalization();
+            RefreshCloudLanguageStatuses();
+        }
+        catch (Exception ex)
+        {
+            SettingsSaveStatus = "Не вдалося підготувати мовний пакет: " + ex.GetBaseException().Message;
+        }
     }
 
     internal Task InitializeBeforeDisplayAsync()
