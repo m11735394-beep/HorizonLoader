@@ -1530,11 +1530,36 @@
              <Button Content="Скинути лічильник спроб" Command="{Binding ResetModRepairAttemptsCommand}"
                      Margin="8,0,0,0" Padding="12,7"/>
             </StackPanel>
+            <TextBlock Text="{Binding IntegrityCheckTitleText}" Foreground="#F8FAFC"
+                       FontSize="14" FontWeight="SemiBold" Margin="0,16,0,0"
+                       TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding IntegrityCheckDescriptionText}" Foreground="#94A3B8"
+                       FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"/>
             <TextBlock Text="{Binding IntegritySummaryText}" Foreground="#94A3B8"
                        FontSize="10" Margin="0,8,0,0" TextWrapping="Wrap"/>
             <Button Content="{Binding VerifyIntegrityText,TargetNullValue=Сканувати цілісність зараз}"
                     Command="{Binding VerifyIntegrityCommand}" Padding="12,7"
                     HorizontalAlignment="Left" Margin="0,8,0,0"/>
+            <ItemsControl ItemsSource="{Binding IntegrityResults}" Margin="0,10,0,0">
+             <ItemsControl.ItemTemplate>
+              <DataTemplate>
+               <Border Background="#0C1523" BorderBrush="#25344A" BorderThickness="1"
+                       CornerRadius="7" Padding="9" Margin="0,0,0,6">
+                <StackPanel>
+                 <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock Text="{Binding Name}" Foreground="#E2E8F0" FontSize="11"
+                             FontWeight="SemiBold" TextWrapping="Wrap"/>
+                  <TextBlock Grid.Column="1" Text="{Binding StatusText}" Foreground="#5EEAD4"
+                             FontSize="10" Margin="10,0,0,0" TextWrapping="Wrap"/>
+                 </Grid>
+                 <TextBlock Text="{Binding Details}" Foreground="#94A3B8" FontSize="10"
+                            Margin="0,4,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+               </Border>
+              </DataTemplate>
+             </ItemsControl.ItemTemplate>
+            </ItemsControl>
            </StackPanel>
           </Border>
          </StackPanel>
