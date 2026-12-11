@@ -932,11 +932,16 @@ if ($workflow -notmatch 'publish/HorizonCore/HorizonCore\.Runtime\.dll' -or
   throw "Release publishing must bundle and verify HorizonCore.Runtime.dll and HorizonInGameMenu.dll."
 }
 
+if ($viewModel -notmatch 'GetImageAsync\(string url, int decodePixelWidth = 360' -or
+    $windowCode -notmatch 'GetImageAsync\(url, 720, ct\)') {
+  throw "Catalog covers must default to 360 px while detailed gallery screenshots may decode at 720 px."
+}
+
 if ($imageCache -notmatch 'MaxMemoryEntries = 60' -or
     $imageCache -notmatch 'MaxMemoryBytes = 32L? ?\*? ?1024L? ?\*? ?1024L?' -or
     $imageCache -notmatch '_downloadSemaphore = new\(4, 4\)' -or
     $imageCache -notmatch 'BitmapCacheOption\.OnLoad' -or
-    $imageCache -notmatch 'DecodePixelWidth = Math\.Min\(decodePixelWidth, 360\)' -or
+    $imageCache -notmatch 'DecodePixelWidth = decodePixelWidth' -or
     $imageCache -notmatch '\.Freeze\(\)' -or
     $imageCache -notmatch 'CleanupExpiredCacheFilesAsync' -or
     $imageCache -notmatch 'TimeSpan' -or
