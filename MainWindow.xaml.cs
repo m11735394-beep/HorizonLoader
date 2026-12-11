@@ -2022,7 +2022,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         MainSidebar.Height = double.NaN;
         MainSidebar.Margin = horizontal ? new Thickness(0d) : docked ? new Thickness(0d) : new Thickness(8d);
         MainSidebar.BorderThickness = horizontal || !docked ? new Thickness(1d) : new Thickness(0d);
-        MainSidebar.Padding = horizontal ? new Thickness(12d, 6d) : new Thickness(0d);
+        MainSidebar.Padding = horizontal ? new Thickness(12d, 6d, 12d, 6d) : new Thickness(0d);
         MainSidebar.HorizontalAlignment = horizontal ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
         MainSidebar.VerticalAlignment = horizontal ? VerticalAlignment.Center : VerticalAlignment.Stretch;
         if (horizontal)
@@ -3296,7 +3296,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             MainSidebar.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(230, 15, 23, 42));
             MainSidebar.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(51, 65, 85));
             MainSidebar.BorderThickness = new Thickness(1d);
-            MainSidebar.Padding = new Thickness(12d, 6d);
+            MainSidebar.Padding = new Thickness(12d, 6d, 12d, 6d);
             MainSidebar.HorizontalAlignment = HorizontalAlignment.Center;
             MainSidebar.VerticalAlignment = VerticalAlignment.Center;
         }
