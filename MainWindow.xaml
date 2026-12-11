@@ -2148,7 +2148,7 @@
               <TextBlock Tag="loc:SettingsDefaultSound" Text="↺ Default sound" TextWrapping="Wrap"/>
              </Button>
             </WrapPanel>
-            <TextBlock x:Name="CustomNotificationSoundStatusText"
+            <TextBlock x:Name="CustomNotificationSoundStatusLabel"
                        Text="{Binding CustomNotificationSoundStatusText,RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
                        Foreground="{DynamicResource Muted}" FontSize="10"
                        Margin="0,2,0,0" TextWrapping="Wrap"/>
