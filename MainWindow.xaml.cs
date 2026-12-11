@@ -1961,11 +1961,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         const double buttonGap = 4d;
         var buttonBaseWidth = expanded ? (horizontal ? 112d : 130d) : 48d;
         var preferredWidth = horizontal
-            ? 40d + 26d + (5d * (buttonBaseWidth + buttonGap)) + 50d + 16d
+            ? 40d + 26d + (5d * (buttonBaseWidth + buttonGap)) + 50d + 18d
             : expanded ? 150d : 72d;
         var preferredHeight = horizontal
             ? 72d
-            : 48d + 24d + (5d * (buttonBaseHeight + buttonGap)) + 52d;
+            : 48d + 24d + (5d * (buttonBaseHeight + buttonGap)) + 54d;
 
         var scale = 1d;
         if (canvasWidth > 1d && canvasHeight > 1d)
