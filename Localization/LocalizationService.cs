@@ -104,6 +104,57 @@ public static class LocalizationService
             ["Натисніть на фото, щоб відкрити на весь екран"] = new[] { "Натисніть на фото, щоб відкрити на весь екран", "Click a photo to view it full screen", "Haz clic en una foto para verla a pantalla completa", "Clique em uma foto para vê-la em tela cheia", "Klicken Sie auf ein Foto, um es im Vollbild anzuzeigen", "Cliquez sur une photo pour l’afficher en plein écran", "Kliknij zdjęcie, aby wyświetlić je na pełnym ekranie", "Tam ekran görüntülemek için fotoğrafa tıklayın", "点击照片可全屏查看", "写真をクリックして全画面表示" },
         };
 
+    private static readonly IReadOnlyDictionary<string, string[]> AdditionalLiteralTranslations =
+        new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["System"] = new[] { "Система", "System", "Sistema", "Sistema", "System", "Système", "System", "Sistem", "系统", "システム" },
+            ["Light"] = new[] { "Світла", "Light", "Claro", "Claro", "Hell", "Clair", "Jasny", "Açık", "浅色", "ライト" },
+            ["Dark"] = new[] { "Темна", "Dark", "Oscuro", "Escuro", "Dunkel", "Sombre", "Ciemny", "Koyu", "深色", "ダーク" },
+            ["Standard"] = new[] { "Стандартний", "Standard", "Estándar", "Padrão", "Standard", "Standard", "Standardowy", "Standart", "标准", "標準" },
+            ["Balanced"] = new[] { "Збалансований", "Balanced", "Equilibrado", "Equilibrado", "Ausgewogen", "Équilibré", "Zrównoważony", "Dengeli", "均衡", "バランス" },
+            ["Stable"] = new[] { "Стабільний", "Stable", "Estable", "Estável", "Stabil", "Stable", "Stabilny", "Kararlı", "稳定", "安定" },
+            ["Max FPS"] = new[] { "Максимум FPS", "Max FPS", "FPS máximo", "FPS máximo", "Max. FPS", "FPS max.", "Maks. FPS", "Maks. FPS", "最高帧率", "最大FPS" },
+            ["Unlimited"] = new[] { "Без обмежень", "Unlimited", "Ilimitado", "Ilimitado", "Unbegrenzt", "Illimité", "Bez limitu", "Sınırsız", "不限", "無制限" },
+            ["Cosmic Background"] = new[] { "Космічне тло", "Cosmic Background", "Fondo cósmico", "Fundo cósmico", "Kosmischer Hintergrund", "Fond cosmique", "Kosmiczne tło", "Kozmik arka plan", "宇宙背景", "宇宙背景" },
+            ["Game & Engine"] = new[] { "Гра та рушій", "Game & Engine", "Juego y motor", "Jogo e motor", "Spiel & Engine", "Jeu et moteur", "Gra i silnik", "Oyun ve motor", "游戏与引擎", "ゲームとエンジン" },
+            ["Privacy & Security"] = new[] { "Приватність і безпека", "Privacy & Security", "Privacidad y seguridad", "Privacidade e segurança", "Datenschutz & Sicherheit", "Confidentialité et sécurité", "Prywatność i bezpieczeństwo", "Gizlilik ve güvenlik", "隐私与安全", "プライバシーとセキュリティ" },
+            ["Storage & Mods"] = new[] { "Сховище та моди", "Storage & Mods", "Almacenamiento y mods", "Armazenamento e mods", "Speicher & Mods", "Stockage et mods", "Pamięć i mody", "Depolama ve modlar", "存储与模组", "ストレージとMOD" },
+            ["Storage usage"] = new[] { "Використання сховища", "Storage usage", "Uso del almacenamiento", "Uso do armazenamento", "Speichernutzung", "Utilisation du stockage", "Użycie pamięci", "Depolama kullanımı", "存储用量", "ストレージ使用量" },
+            ["ADVANCED DIAGNOSTICS"] = new[] { "РОЗШИРЕНА ДІАГНОСТИКА", "ADVANCED DIAGNOSTICS", "DIAGNÓSTICO AVANZADO", "DIAGNÓSTICO AVANÇADO", "ERWEITERTE DIAGNOSE", "DIAGNOSTIC AVANCÉ", "ZAAWANSOWANA DIAGNOSTYKA", "GELİŞMİŞ TANILAMA", "高级诊断", "高度な诊断" },
+            ["LOGS & DIAGNOSTICS"] = new[] { "ЖУРНАЛИ ТА ДІАГНОСТИКА", "LOGS & DIAGNOSTICS", "REGISTROS Y DIAGNÓSTICO", "LOGS E DIAGNÓSTICO", "PROTOKOLLE & DIAGNOSE", "JOURNAUX & DIAGNOSTIC", "LOGI I DIAGNOSTYKA", "GÜNLÜKLER VE TANILAMA", "日志与诊断", "ログと診断" },
+            ["SECURITY SCAN"] = new[] { "ПЕРЕВІРКА БЕЗПЕКИ", "SECURITY SCAN", "ANÁLISIS DE SEGURIDAD", "VERIFICAÇÃO DE SEGURANÇA", "SICHERHEITSPRÜFUNG", "ANALYSE DE SÉCURITÉ", "SKANOWANIE BEZPIECZEŃSTWA", "GÜVENLİK TARAMASI", "安全扫描", "セキュリティスキャン" },
+            ["LIVE PREVIEW"] = new[] { "ПОПЕРЕДНІЙ ПЕРЕГЛЯД", "LIVE PREVIEW", "VISTA PREVIA", "PRÉ-VISUALIZAÇÃO", "LIVE-VORSCHAU", "APERÇU EN DIRECT", "PODGLĄD NA ŻYWO", "CANLI ÖNİZLEME", "实时预览", "ライブプレビュー" },
+            ["Edit first accent color"] = new[] { "Змінити перший колір акценту", "Edit first accent color", "Editar el primer color de acento", "Editar a primeira cor de destaque", "Erste Akzentfarbe bearbeiten", "Modifier la première couleur d’accent", "Edytuj pierwszy kolor akcentu", "İlk vurgu rengini düzenle", "编辑第一种强调色", "最初のアクセント色を編集" },
+            ["Edit second accent color"] = new[] { "Змінити другий колір акценту", "Edit second accent color", "Editar el segundo color de acento", "Editar a segunda cor de destaque", "Zweite Akzentfarbe bearbeiten", "Modifier la deuxième couleur d’accent", "Edytuj drugi kolor akcentu", "İkinci vurgu rengini düzenle", "编辑第二种强调色", "2番目のアクセント色を編集" },
+            ["Refresh language list"] = new[] { "Оновити список мов", "Refresh language list", "Actualizar lista de idiomas", "Atualizar lista de idiomas", "Sprachenliste aktualisieren", "Actualiser la liste des langues", "Odśwież listę języków", "Dil listesini yenile", "刷新语言列表", "言語リストを更新" },
+            ["Refresh storage data"] = new[] { "Оновити дані сховища", "Refresh storage data", "Actualizar datos de almacenamiento", "Atualizar dados de armazenamento", "Speicherdaten aktualisieren", "Actualiser les données de stockage", "Odśwież dane pamięci", "Depolama verilerini yenile", "刷新存储数据", "ストレージデータを更新" },
+            ["ВІДЕО-ОГЛЯД / ГЕЙМПЛЕЙ"] = new[] { "ВІДЕО-ОГЛЯД / ГЕЙМПЛЕЙ", "VIDEO REVIEW / GAMEPLAY", "RESEÑA EN VÍDEO / JUEGO", "ANÁLISE EM VÍDEO / JOGABILIDADE", "VIDEOREZENSION / GAMEPLAY", "APERÇU VIDÉO / JEU", "RECENZJA WIDEO / ROZGRYWKA", "VİDEO İNCELEME / OYNANIŞ", "视频介绍 / 实机演示", "動画レビュー / ゲームプレイ" },
+            ["ВЕРСІЇ МОДА"] = new[] { "ВЕРСІЇ МОДА", "MOD VERSIONS", "VERSIONES DEL MOD", "VERSÕES DO MOD", "MOD-VERSIONEN", "VERSIONS DU MOD", "WERSJE MODU", "MOD SÜRÜMLERİ", "模组版本", "MODのバージョン" },
+            ["ЩО РОБИТЬ ЦЕЙ МОД"] = new[] { "ЩО РОБИТЬ ЦЕЙ МОД", "WHAT THIS MOD DOES", "QUÉ HACE ESTE MOD", "O QUE ESTE MOD FAZ", "WAS DIESE MOD MACHT", "CE QUE FAIT CE MOD", "CO ROBI TEN MOD", "BU MOD NE YAPAR", "此模组的功能", "このMODの機能" },
+            ["3D-ОГЛЯД МОДЕЛІ"] = new[] { "3D-ОГЛЯД МОДЕЛІ", "3D MODEL VIEWER", "VISOR 3D DEL MODELO", "VISUALIZADOR 3D DO MODELO", "3D-MODELLANSICHT", "APERÇU 3D DU MODÈLE", "PODGLĄD MODELU 3D", "3B MODEL GÖRÜNTÜLEYİCİ", "3D模型预览", "3Dモデルビューアー" },
+            ["ФОТО / ПЕРЕГЛЯД"] = new[] { "ФОТО / ПЕРЕГЛЯД", "PHOTOS / VIEWER", "FOTOS / VISOR", "FOTOS / VISUALIZADOR", "FOTOS / ANSICHT", "PHOTOS / VISIONNEUSE", "ZDJĘCIA / PODGLĄD", "FOTOĞRAFLAR / GÖRÜNTÜLEYİCİ", "照片 / 查看器", "写真 / ビューアー" },
+            ["Відтінок"] = new[] { "Відтінок", "Hue", "Tono", "Matiz", "Farbton", "Teinte", "Odcień", "Ton", "色相", "色相" },
+            ["Візуальний вибір кольору"] = new[] { "Візуальний вибір кольору", "Visual color picker", "Selector visual de color", "Seletor visual de cores", "Visuelle Farbauswahl", "Sélecteur de couleur visuel", "Wizualny wybór koloru", "Görsel renk seçici", "可视化颜色选择器", "ビジュアルカラーピッカー" },
+            ["Дивитись відео-огляд на YouTube"] = new[] { "Дивитись відео-огляд на YouTube", "Watch video review on YouTube", "Ver reseña en YouTube", "Ver análise em vídeo no YouTube", "Videorezension auf YouTube ansehen", "Voir la présentation vidéo sur YouTube", "Obejrzyj recenzję na YouTube", "YouTube video incelemesini izle", "在 YouTube 观看视频介绍", "YouTubeで動画レビューを見る" },
+            ["Завантаження README…"] = new[] { "Завантаження README…", "Loading README…", "Cargando README…", "Carregando README…", "README wird geladen…", "Chargement du README…", "Ładowanie README…", "README yükleniyor…", "正在加载 README…", "READMEを読み込み中…" },
+            ["Пошук відео в README…"] = new[] { "Пошук відео в README…", "Searching README for video…", "Buscando vídeo en README…", "Procurando vídeo no README…", "Suche im README nach Video…", "Recherche de vidéo dans le README…", "Wyszukiwanie wideo w README…", "README içinde video aranıyor…", "正在 README 中查找视频…", "READMEで動画を検索中…" },
+            ["Доступна новіша версія"] = new[] { "Доступна новіша версія", "A newer version is available", "Hay una versión más reciente", "Há uma versão mais recente", "Eine neuere Version ist verfügbar", "Une version plus récente est disponible", "Dostępna jest nowsza wersja", "Daha yeni bir sürüm mevcut", "有更新版本可用", "新しいバージョンがあります" },
+            ["Показати / приховати токен"] = new[] { "Показати / приховати токен", "Show / hide token", "Mostrar / ocultar token", "Mostrar / ocultar token", "Token anzeigen / ausblenden", "Afficher / masquer le jeton", "Pokaż / ukryj token", "Belirteci göster / gizle", "显示 / 隐藏令牌", "トークンを表示 / 非表示" },
+            ["Фон не вибрано"] = new[] { "Фон не вибрано", "No background selected", "No se ha seleccionado ningún fondo", "Nenhum fundo selecionado", "Kein Hintergrund ausgewählt", "Aucun arrière-plan sélectionné", "Nie wybrano tła", "Arka plan seçilmedi", "未选择背景", "背景が選択されていません" },
+            ["Затемнення панелей"] = new[] { "Затемнення панелей", "Panel dimming", "Atenuación de paneles", "Escurecimento dos painéis", "Panelabdunklung", "Assombrissement des panneaux", "Przyciemnienie paneli", "Panel karartma", "面板变暗", "パネルの暗転" },
+            ["Оптимізація дзеркал"] = new[] { "Оптимізація дзеркал", "Mirror optimization", "Optimización de espejos", "Otimização de espelhos", "Spiegeloptimierung", "Optimisation des miroirs", "Optymalizacja luster", "Ayna optimizasyonu", "镜面优化", "ミラー最適化" },
+            ["Оптимізація рослинності"] = new[] { "Оптимізація рослинності", "Vegetation optimization", "Optimización de vegetación", "Otimização da vegetação", "Vegetationsoptimierung", "Optimisation de la végétation", "Optymalizacja roślinności", "Bitki örtüsü optimizasyonu", "植被优化", "植生の最適化" },
+            ["Спереду"] = new[] { "Спереду", "Front", "Frente", "Frente", "Vorne", "Avant", "Przód", "Ön", "前方", "正面" },
+            ["Збоку"] = new[] { "Збоку", "Side", "Lado", "Lado", "Seite", "Côté", "Bok", "Yan", "侧面", "側面" },
+            ["Ззаду"] = new[] { "Ззаду", "Back", "Atrás", "Traseira", "Hinten", "Arrière", "Tył", "Arka", "后方", "背面" },
+            ["Зверху"] = new[] { "Зверху", "Top", "Arriba", "Topo", "Oben", "Dessus", "Góra", "Üst", "顶部", "上面" },
+            ["Скинути"] = new[] { "Скинути", "Reset", "Restablecer", "Redefinir", "Zurücksetzen", "Réinitialiser", "Resetuj", "Sıfırla", "重置", "リセット" },
+            ["Потрібен AMT"] = new[] { "Потрібен AMT", "AMT required", "Se requiere AMT", "AMT necessário", "AMT erforderlich", "AMT requis", "Wymagany AMT", "AMT gerekli", "需要 AMT", "AMTが必要" },
+            ["Ручні параметри запуску"] = new[] { "Ручні параметри запуску", "Manual launch options", "Opciones de inicio manuales", "Opções manuais de inicialização", "Manuelle Startoptionen", "Options de lancement manuelles", "Ręczne opcje uruchamiania", "Manuel başlatma seçenekleri", "手动启动参数", "手動起動オプション" },
+            ["Вимкнути Physics Auto Sync"] = new[] { "Вимкнути Physics Auto Sync", "Disable Physics Auto Sync", "Desactivar Physics Auto Sync", "Desativar Physics Auto Sync", "Physics Auto Sync deaktivieren", "Désactiver Physics Auto Sync", "Wyłącz Physics Auto Sync", "Physics Auto Sync'i devre dışı bırak", "禁用 Physics Auto Sync", "Physics Auto Syncを無効化" },
+            ["Вимкнути Post Processing"] = new[] { "Вимкнути Post Processing", "Disable Post Processing", "Desactivar Post Processing", "Desativar Post Processing", "Post Processing deaktivieren", "Désactiver le post-traitement", "Wyłącz Post Processing", "Post Processing'i devre dışı bırak", "禁用后期处理", "ポストプロセスを無効化" },
+        };
+
     private static readonly IReadOnlyDictionary<string, string[]> Strings =
         new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
         {
@@ -319,6 +370,8 @@ public static class LocalizationService
 
             foreach (var entry in LiteralTranslations)
                 exported["literal:" + entry.Key] = entry.Value[languageIndex];
+            foreach (var entry in AdditionalLiteralTranslations)
+                exported["literal:" + entry.Key] = entry.Value[languageIndex];
 
             return exported;
         }
@@ -385,17 +438,27 @@ public static class LocalizationService
     }
 
     private static readonly ConditionalWeakTable<DependencyObject, OriginalText> OriginalTexts = new();
+    private static readonly ConditionalWeakTable<DependencyObject, OriginalText> OriginalHeaders = new();
+    private static readonly ConditionalWeakTable<DependencyObject, OriginalText> OriginalToolTips = new();
 
     public static void ApplyToVisualTree(DependencyObject root, string? language)
     {
         if (root is null)
             return;
 
-        var lang = Normalize(language);
-        ApplyElement(root, lang);
+        ApplyToVisualTreeCore(root, Normalize(language), new HashSet<DependencyObject>());
+    }
 
+    private static void ApplyToVisualTreeCore(
+        DependencyObject root,
+        string language,
+        HashSet<DependencyObject> visited)
+    {
+        if (!visited.Add(root))
+            return;
+        ApplyElement(root, language);
         foreach (var child in EnumerateChildren(root))
-            ApplyToVisualTree(child, lang);
+            ApplyToVisualTreeCore(child, language, visited);
     }
 
     private static void ApplyElement(DependencyObject element, string language)
@@ -430,6 +493,31 @@ public static class LocalizationService
                 setter.Invoke(null, new object[] { taggedTextBox, T(localizationKey, language) });
         }
 
+        if (element is HeaderedContentControl headeredContent &&
+            headeredContent.Header is string headerText &&
+            BindingOperations.GetBindingBase(headeredContent, HeaderedContentControl.HeaderProperty) is null)
+        {
+            var sourceHeader = GetOriginal(OriginalHeaders, headeredContent, headerText);
+            headeredContent.Header = TranslateLiteral(sourceHeader, language);
+        }
+
+        if (element is HeaderedItemsControl headeredItems &&
+            headeredItems.Header is string itemsHeader &&
+            BindingOperations.GetBindingBase(headeredItems, HeaderedItemsControl.HeaderProperty) is null)
+        {
+            var sourceHeader = GetOriginal(OriginalHeaders, headeredItems, itemsHeader);
+            headeredItems.Header = TranslateLiteral(sourceHeader, language);
+        }
+
+        if (element is FrameworkElement tooltipOwner &&
+            BindingOperations.GetBindingBase(element, FrameworkElement.ToolTipProperty) is null &&
+            tooltipOwner.ToolTip is string tooltipText &&
+            !string.IsNullOrWhiteSpace(tooltipText))
+        {
+            var sourceToolTip = GetOriginal(OriginalToolTips, element, tooltipText);
+            tooltipOwner.ToolTip = TranslateLiteral(sourceToolTip, language);
+        }
+
         if (!string.IsNullOrWhiteSpace(localizationKey))
             return;
 
@@ -447,15 +535,6 @@ public static class LocalizationService
         {
             var original = GetOriginal(contentControl, text);
             contentControl.Content = TranslateLiteral(original, language);
-        }
-
-        if (BindingOperations.GetBindingBase(element, FrameworkElement.ToolTipProperty) is null &&
-            element is FrameworkElement framework &&
-            framework.ToolTip is string tooltip &&
-            !string.IsNullOrWhiteSpace(tooltip))
-        {
-            var original = GetOriginal(element, tooltip);
-            framework.ToolTip = TranslateLiteral(original, language);
         }
 
         if (element is TextBox textBox)
@@ -480,20 +559,32 @@ public static class LocalizationService
         }
     }
 
-    private static string GetOriginal(DependencyObject element, string value)
-    {
-        if (OriginalTexts.TryGetValue(element, out var existing))
-            return existing.Value;
+    private static string GetOriginal(DependencyObject element, string value) =>
+        GetOriginal(OriginalTexts, element, value);
 
-        OriginalTexts.Add(element, new OriginalText(value));
+    private static string GetOriginal(
+        ConditionalWeakTable<DependencyObject, OriginalText> table,
+        DependencyObject element,
+        string value)
+    {
+        if (table.TryGetValue(element, out var existing))
+            return existing.Value;
+        table.Add(element, new OriginalText(value));
         return value;
+    }
+
+    private static bool TryGetLiteralValues(string value, out string[] values)
+    {
+        if (LiteralTranslations.TryGetValue(value, out values!))
+            return true;
+        return AdditionalLiteralTranslations.TryGetValue(value, out values!);
     }
 
     private static string TranslateLiteral(string value, string language)
     {
         var languageIndex = Array.IndexOf(SupportedLanguages.ToArray(), language);
 
-        if (LiteralTranslations.TryGetValue(value, out var literalValues))
+        if (TryGetLiteralValues(value, out var literalValues))
         {
             if (languageIndex >= 0)
                 return literalValues[languageIndex];
@@ -520,7 +611,7 @@ public static class LocalizationService
             }
         }
 
-        foreach (var entry in LiteralTranslations)
+        foreach (var entry in LiteralTranslations.Concat(AdditionalLiteralTranslations))
         {
             var values = entry.Value;
             if (string.Equals(values[0], value, StringComparison.OrdinalIgnoreCase) ||
@@ -541,19 +632,31 @@ public static class LocalizationService
 
     private static IEnumerable<DependencyObject> EnumerateChildren(DependencyObject parent)
     {
-        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent);
-        for (var i = 0; i < count; i++)
-            if (System.Windows.Media.VisualTreeHelper.GetChild(parent, i) is DependencyObject child)
-                yield return child;
+        if (parent is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D)
+        {
+            var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent);
+            for (var i = 0; i < count; i++)
+                if (System.Windows.Media.VisualTreeHelper.GetChild(parent, i) is DependencyObject child)
+                    yield return child;
+        }
 
         if (parent is ContentControl { Content: DependencyObject content })
             yield return content;
-
         if (parent is ItemsControl itemsControl)
         {
             foreach (var item in itemsControl.Items)
                 if (itemsControl.ItemContainerGenerator.ContainerFromItem(item) is DependencyObject itemContainer)
                     yield return itemContainer;
         }
+        if (parent is FrameworkElement fe)
+        {
+            if (fe.ContextMenu is DependencyObject contextMenu)
+                yield return contextMenu;
+            if (fe.ToolTip is DependencyObject toolTip)
+                yield return toolTip;
+        }
+        foreach (var logicalChild in LogicalTreeHelper.GetChildren(parent))
+            if (logicalChild is DependencyObject dependencyChild)
+                yield return dependencyChild;
     }
 }

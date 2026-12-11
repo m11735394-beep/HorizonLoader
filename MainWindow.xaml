@@ -1472,14 +1472,14 @@
               <ColumnDefinition Width="*"/><ColumnDefinition Width="38"/>
              </Grid.ColumnDefinitions>
              <TextBox x:Name="AccentHex1Box" Grid.Column="0" Style="{StaticResource DarkTextBoxStyle}"
-                      Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center"
+                      Foreground="{DynamicResource InputForeground}" CaretBrush="{DynamicResource AccentBrush}" VerticalContentAlignment="Center"
                       Height="38" HorizontalAlignment="Stretch" TextChanged="AccentHex_TextChanged"/>
              <Button Grid.Column="1" Tag="Accent1" Style="{x:Null}" Background="Transparent" BorderThickness="0"
                      Padding="0" Margin="8,0,0,0" Click="ColorPickerTarget_Click" ToolTip="Edit first accent color">
               <Ellipse x:Name="AccentPreview1Ellipse" Width="28" Height="28" Stroke="#CBD5E1" StrokeThickness="1"/>
              </Button>
              <TextBox x:Name="AccentHex2Box" Grid.Column="2" Style="{StaticResource DarkTextBoxStyle}"
-                      Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center"
+                      Foreground="{DynamicResource InputForeground}" CaretBrush="{DynamicResource AccentBrush}" VerticalContentAlignment="Center"
                       Height="38" HorizontalAlignment="Stretch" Margin="8,0,0,0"
                       TextChanged="AccentHex_TextChanged"/>
              <Button Grid.Column="3" Tag="Accent2" Style="{x:Null}" Background="Transparent" BorderThickness="0"
@@ -1509,12 +1509,16 @@
                 <Ellipse x:Name="ColorShadeThumb" Width="14" Height="14" Stroke="#FFFFFF" StrokeThickness="2" Fill="#00000000"/>
                </Canvas>
               </Grid>
-              <Slider x:Name="HueSpectrumSlider" Style="{StaticResource HueSlider}" Width="188"
+              <Border x:Name="HueSpectrumBorder" Width="188" Height="32" Padding="1"
                       Margin="0,8,0,0" HorizontalAlignment="Left"
-                      ValueChanged="HueSpectrumSlider_ValueChanged"
-                      PreviewMouseLeftButtonDown="HueSpectrumSlider_MouseLeftButtonDown"
-                      PreviewMouseMove="HueSpectrumSlider_MouseMove"
-                      PreviewMouseLeftButtonUp="HueSpectrumSlider_MouseLeftButtonUp"/>
+                      Background="{DynamicResource InputBackground}"
+                      BorderBrush="{DynamicResource InputBorder}" BorderThickness="1" CornerRadius="6">
+               <Slider x:Name="HueSpectrumSlider" Style="{StaticResource HueSlider}" Width="184"
+                       ValueChanged="HueSpectrumSlider_ValueChanged"
+                       PreviewMouseLeftButtonDown="HueSpectrumSlider_MouseLeftButtonDown"
+                       PreviewMouseMove="HueSpectrumSlider_MouseMove"
+                       PreviewMouseLeftButtonUp="HueSpectrumSlider_MouseLeftButtonUp"/>
+              </Border>
              </StackPanel>
              <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Top">
               <TextBlock Text="Відтінок" Foreground="#94A3B8" FontSize="9" FontWeight="Bold" TextWrapping="Wrap"/>
@@ -1972,15 +1976,16 @@
         </Grid>
        </ScrollViewer>
 
-       <Border Grid.Row="2" Background="#0D1421" BorderBrush="#243248"
+       <Border x:Name="SettingsSaveStatusPanel" Grid.Row="2"
+               Background="{DynamicResource Card}" BorderBrush="{DynamicResource Border}"
                BorderThickness="1" CornerRadius="12" Padding="12" Margin="0,12,8,0">
         <Grid>
          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
          <StackPanel VerticalAlignment="Center">
           <TextBlock Text="{Binding SettingsSaveStatus,RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
-                     Foreground="#5EEAD4" FontSize="10" TextWrapping="Wrap"/>
+                     Foreground="{DynamicResource Text}" FontSize="10" TextWrapping="Wrap"/>
           <TextBlock Tag="loc:SettingsSaveHint" Text="Settings are automatically synchronized with config.json."
-                     Foreground="#64748B" FontSize="9" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                     Foreground="{DynamicResource Muted}" FontSize="9" Margin="0,2,0,0" TextWrapping="Wrap"/>
          </StackPanel>
          <Button x:Name="SettingsSaveButton" Grid.Column="1" Style="{StaticResource AccentButton}"
                  Content="{Binding SettingsSaveText,RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
@@ -2213,11 +2218,12 @@
     </Border>
    </Grid>
 
-  <Grid x:Name="ModDetailsLightbox"
+  <Grid x:Name="PhotoLightboxOverlay"
        Focusable="True"
-       Grid.ColumnSpan="3"
+       Grid.RowSpan="10"
+       Grid.ColumnSpan="10"
        Visibility="Collapsed"
-       Panel.ZIndex="3000"
+       Panel.ZIndex="9999"
        Background="#F0090E17"
        HorizontalAlignment="Stretch"
        VerticalAlignment="Stretch"
@@ -2237,7 +2243,7 @@
              Foreground="#E2E8F0" Background="#331B2330"
              BorderBrush="#4B5563" BorderThickness="1"
              Click="LightboxClose_Click" ToolTip="Закрити"
-             DockPanel.Dock="Right"/>
+             Panel.ZIndex="10000" DockPanel.Dock="Right"/>
      <TextBlock x:Name="LightboxImageCounter" Text="1 / 1"
                 Foreground="#CBD5E1" FontSize="12" VerticalAlignment="Center"/>
     </DockPanel>

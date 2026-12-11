@@ -69,6 +69,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private readonly ObservableCollection<InstalledModFileInfo> _installedModFiles = new();
     private readonly List<CloudLanguageInfo> _cloudLanguageCatalog = new();
     private readonly Dictionary<TextBlock, Brush> _settingsOriginalTextBrushes = new();
+    private readonly Dictionary<Button, (Brush? Background, Brush? Foreground, Brush? BorderBrush)> _settingsOriginalButtonBrushes = new();
     private Button[] _settingsNavButtons = Array.Empty<Button>();
     private bool _isUpdatingAccentFields;
     private bool _isUpdatingColorPicker;
@@ -130,17 +131,16 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void OnPropertyChanged(string? propertyName = null) =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 
-    private void RefreshSettingsBindings() => OnPropertyChanged(string.Empty);
-
-    private void RefreshAllLocalizedTexts()
+    private void ApplyLocalizationToUi()
     {
         if (DataContext is not MainViewModel vm)
             return;
 
-        LocalizationService.SetCurrentLanguage(vm.Language);
+        var language = LocalizationService.Normalize(vm.Language);
+        LocalizationService.SetCurrentLanguage(language);
         vm.RefreshAllLocalizedTexts();
-        LocalizationService.ApplyToVisualTree(this, vm.Language);
-        RefreshSettingsBindings();
+        OnPropertyChanged(string.Empty);
+        LocalizationService.ApplyToVisualTree(this, language);
         UpdateTrayLocalization();
         SelectSettingsTab(_settingsActiveTab);
         RefreshCloudLanguageStatuses();
@@ -438,7 +438,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             if (Dispatcher.HasShutdownStarted)
                 return;
 
-            RefreshAllLocalizedTexts();
+            ApplyLocalizationToUi();
         }
         catch (Exception ex)
         {
@@ -854,8 +854,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         _lightboxIndex = index;
         UpdateLightboxImage();
-        ModDetailsLightbox.Visibility = Visibility.Visible;
-        Keyboard.Focus(ModDetailsLightbox);
+        PhotoLightboxOverlay.Visibility = Visibility.Visible;
+        Keyboard.Focus(PhotoLightboxOverlay);
     }
 
     private void UpdateLightboxImage()
@@ -902,9 +902,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void CloseLightbox()
     {
-        ModDetailsLightbox.Visibility = Visibility.Collapsed;
+        PhotoLightboxOverlay.Visibility = Visibility.Collapsed;
         LightboxImage.Source = null;
         ResetLightbox();
+        if (ModDetailsOverlay.Visibility == Visibility.Visible)
+            Keyboard.Focus(ModDetailsOverlay);
+        else
+            Focus();
     }
 
     private void LightboxClose_Click(object sender, RoutedEventArgs e) => CloseLightbox();
@@ -991,7 +995,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (ModDetailsLightbox.Visibility == Visibility.Visible)
+        if (PhotoLightboxOverlay.Visibility == Visibility.Visible)
         {
             if (e.Key == Key.Escape)
                 CloseLightbox();
@@ -1685,7 +1689,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             ApplyLiveBackgroundAnimation(vm.IsLiveAnimatedBackground);
 
         if (e.PropertyName == nameof(MainViewModel.Language))
-            RefreshAllLocalizedTexts();
+            ApplyLocalizationToUi();
     }
 
     private void ApplyLiveBackgroundAnimation(bool enabled)
@@ -2010,7 +2014,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             vm.Language = option.Code;
             vm.Config.Language = option.Code;
             await vm.SaveSettingsCommand.ExecuteAsync(null);
-            RefreshAllLocalizedTexts();
+            ApplyLocalizationToUi();
             CloudLanguageStatus.Text = $"Мову змінено: {option.NativeName}. Пакет доступний офлайн.";
             RebuildCloudLanguageList();
         }
@@ -2538,6 +2542,20 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (Application.Current is not null)
         {
             Application.Current.Resources["Bg"] = new SolidColorBrush(background);
+            Application.Current.Resources["InputBackground"] = new SolidColorBrush(
+                isLight ? System.Windows.Media.Color.FromRgb(255, 255, 255) : System.Windows.Media.Color.FromRgb(19, 27, 46));
+            Application.Current.Resources["InputForeground"] = new SolidColorBrush(
+                isLight ? System.Windows.Media.Color.FromRgb(15, 23, 42) : System.Windows.Media.Color.FromRgb(243, 244, 246));
+            Application.Current.Resources["InputBorder"] = new SolidColorBrush(
+                isLight ? System.Windows.Media.Color.FromRgb(203, 213, 225) : System.Windows.Media.Color.FromRgb(34, 50, 74));
+            Application.Current.Resources["InputFocusBackground"] = new SolidColorBrush(
+                isLight ? System.Windows.Media.Color.FromRgb(255, 255, 255) : System.Windows.Media.Color.FromRgb(19, 31, 52));
+            Application.Current.Resources["InputHoverBackground"] = new SolidColorBrush(
+                isLight ? System.Windows.Media.Color.FromRgb(226, 232, 240) : System.Windows.Media.Color.FromRgb(31, 36, 48));
+            Application.Current.Resources["InputSelectedBackground"] = new SolidColorBrush(
+                isLight ? System.Windows.Media.Color.FromRgb(219, 234, 254) : System.Windows.Media.Color.FromRgb(42, 28, 10));
+            Application.Current.Resources["InputPlaceholderForeground"] = new SolidColorBrush(
+                isLight ? System.Windows.Media.Color.FromRgb(100, 116, 139) : System.Windows.Media.Color.FromRgb(203, 213, 225));
             if (isLight)
             {
                 Application.Current.Resources["Sidebar"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(255,255,255));
@@ -2644,6 +2662,70 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                         : System.Windows.Media.Color.FromRgb(71, 85, 105));
             }
         }
+
+        var inputBackgroundBrush = new SolidColorBrush(isLight
+            ? System.Windows.Media.Color.FromRgb(255, 255, 255)
+            : System.Windows.Media.Color.FromRgb(19, 27, 46));
+        var inputForegroundBrush = new SolidColorBrush(isLight
+            ? System.Windows.Media.Color.FromRgb(15, 23, 42)
+            : System.Windows.Media.Color.FromRgb(243, 244, 246));
+        var inputBorderBrush = new SolidColorBrush(isLight
+            ? System.Windows.Media.Color.FromRgb(203, 213, 225)
+            : System.Windows.Media.Color.FromRgb(34, 50, 74));
+        foreach (var input in FindVisualChildren<TextBox>(SettingsPage))
+        {
+            input.Background = inputBackgroundBrush;
+            input.Foreground = inputForegroundBrush;
+            input.BorderBrush = inputBorderBrush;
+            input.CaretBrush = new SolidColorBrush(first);
+        }
+        foreach (var comboBox in FindVisualChildren<ComboBox>(SettingsPage))
+        {
+            comboBox.Background = inputBackgroundBrush;
+            comboBox.Foreground = inputForegroundBrush;
+            comboBox.BorderBrush = inputBorderBrush;
+        }
+        foreach (var checkBox in FindVisualChildren<CheckBox>(SettingsPage))
+        {
+            checkBox.Foreground = inputForegroundBrush;
+            checkBox.Background = inputBackgroundBrush;
+            checkBox.BorderBrush = inputBorderBrush;
+        }
+        var accentButtonStyle = TryFindResource("AccentButton") as Style;
+        foreach (var button in FindVisualChildren<Button>(SettingsPage))
+        {
+            if (button.Tag is string tag &&
+                (tag.StartsWith("#", StringComparison.Ordinal) || tag is "Accent1" or "Accent2"))
+                continue;
+            if (!_settingsOriginalButtonBrushes.ContainsKey(button))
+                _settingsOriginalButtonBrushes[button] = (button.Background, button.Foreground, button.BorderBrush);
+            var isAccentButton = ReferenceEquals(button, SettingsSaveButton) ||
+                (accentButtonStyle is not null && ReferenceEquals(button.Style, accentButtonStyle));
+            if (isAccentButton)
+            {
+                button.Foreground = Brushes.White;
+                continue;
+            }
+            if (isLight)
+            {
+                button.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(241, 245, 249));
+                button.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(203, 213, 225));
+                button.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(15, 23, 42));
+            }
+            else if (_settingsOriginalButtonBrushes.TryGetValue(button, out var original))
+            {
+                button.Background = original.Background;
+                button.Foreground = original.Foreground;
+                button.BorderBrush = original.BorderBrush;
+            }
+        }
+        SettingsSaveStatusPanel.Background = isLight
+            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 255, 255))
+            : new SolidColorBrush(System.Windows.Media.Color.FromRgb(13, 20, 33));
+        SettingsSaveStatusPanel.BorderBrush = isLight
+            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(203, 213, 225))
+            : new SolidColorBrush(System.Windows.Media.Color.FromRgb(36, 50, 72));
+        SettingsSaveButton.Foreground = Brushes.White;
 
         SettingsNavTitleBlock.Foreground = isLight
             ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(15, 23, 42)) : Brushes.White;
