@@ -9319,6 +9319,19 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                 immediateChanged = true;
             }
 
+            var antiStutter = GUILayout.Toggle(
+                _optimizer.AntiStutter,
+                "Anti-Stutter / Усунення мікрофризів (Unity GC & Physics)");
+            if (antiStutter != _optimizer.AntiStutter)
+            {
+                _optimizer.SetAntiStutter(antiStutter);
+                immediateChanged = true;
+            }
+
+            GUILayout.Label(
+                "2 мс incremental GC у спокійні кадри • maximumDeltaTime 33.3 мс • async upload 4 мс / 32 MB.",
+                _mutedStyle);
+
             var postEffects = GUILayout.Toggle(_optimizer.DisablePostProcessing, "Вимикати додаткові пост-ефекти");
             if (postEffects != _optimizer.DisablePostProcessing)
             {

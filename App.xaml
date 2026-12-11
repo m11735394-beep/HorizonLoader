@@ -61,30 +61,63 @@
    <GradientStop Color="#FF0000" Offset="1.00"/>
   </LinearGradientBrush>
 
-  <Style x:Key="HueSlider" TargetType="Slider">
-   <Setter Property="Height" Value="28"/>
+  <SolidColorBrush x:Key="SliderTrackBrush" Color="#334155"/>
+
+  <Style TargetType="Slider">
    <Setter Property="Minimum" Value="0"/>
-   <Setter Property="Maximum" Value="360"/>
-   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Maximum" Value="100"/>
+   <Setter Property="Height" Value="24"/>
+   <Setter Property="HorizontalAlignment" Value="Stretch"/>
+   <Setter Property="VerticalContentAlignment" Value="Center"/>
    <Setter Property="Template">
     <Setter.Value>
      <ControlTemplate TargetType="Slider">
-      <Grid Height="28">
-       <Border Height="10" VerticalAlignment="Center" CornerRadius="5"
-               Background="{StaticResource HueRainbowBrush}"/>
+      <Grid Height="24">
        <Track x:Name="PART_Track" VerticalAlignment="Center" Focusable="False">
         <Track.DecreaseRepeatButton>
-         <RepeatButton Command="Slider.DecreaseLarge" Background="Transparent" BorderThickness="0" IsTabStop="False"/>
+         <RepeatButton Command="Slider.DecreaseLarge"
+                       Height="6" VerticalAlignment="Center"
+                       Background="Transparent" BorderThickness="0"
+                       Focusable="False" IsTabStop="False">
+          <RepeatButton.Template>
+           <ControlTemplate TargetType="RepeatButton">
+            <Border Height="6" CornerRadius="3" Background="{DynamicResource AccentBrush}"/>
+           </ControlTemplate>
+          </RepeatButton.Template>
+         </RepeatButton>
         </Track.DecreaseRepeatButton>
         <Track.IncreaseRepeatButton>
-         <RepeatButton Command="Slider.IncreaseLarge" Background="Transparent" BorderThickness="0" IsTabStop="False"/>
+         <RepeatButton Command="Slider.IncreaseLarge"
+                       Height="6" VerticalAlignment="Center"
+                       Background="Transparent" BorderThickness="0"
+                       Focusable="False" IsTabStop="False">
+          <RepeatButton.Template>
+           <ControlTemplate TargetType="RepeatButton">
+            <Border Height="6" CornerRadius="3" Background="{DynamicResource SliderTrackBrush}"/>
+           </ControlTemplate>
+          </RepeatButton.Template>
+         </RepeatButton>
         </Track.IncreaseRepeatButton>
         <Track.Thumb>
-         <Thumb Width="20" Height="20" Background="#FFFFFF" BorderBrush="#11151E" BorderThickness="2">
+         <Thumb Width="16" Height="16" Background="#FFFFFF"
+                BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2">
           <Thumb.Template>
            <ControlTemplate TargetType="Thumb">
-            <Border Width="20" Height="20" CornerRadius="10"
-                    Background="#FFFFFF" BorderBrush="#11151E" BorderThickness="2"/>
+            <Border x:Name="ThumbBorder" Width="16" Height="16" CornerRadius="8"
+                    Background="#FFFFFF" BorderBrush="{DynamicResource AccentBrush}"
+                    BorderThickness="2" RenderTransformOrigin="0.5,0.5"/>
+            <ControlTemplate.Triggers>
+             <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="ThumbBorder" Property="RenderTransform">
+               <Setter.Value><ScaleTransform ScaleX="1.15" ScaleY="1.15"/></Setter.Value>
+              </Setter>
+             </Trigger>
+             <Trigger Property="IsDragging" Value="True">
+              <Setter TargetName="ThumbBorder" Property="RenderTransform">
+               <Setter.Value><ScaleTransform ScaleX="1.15" ScaleY="1.15"/></Setter.Value>
+              </Setter>
+             </Trigger>
+            </ControlTemplate.Triggers>
            </ControlTemplate>
           </Thumb.Template>
          </Thumb>
@@ -95,7 +128,6 @@
     </Setter.Value>
    </Setter>
   </Style>
-
 
   <Style TargetType="Button">
    <Setter Property="Foreground" Value="{StaticResource Text}"/>

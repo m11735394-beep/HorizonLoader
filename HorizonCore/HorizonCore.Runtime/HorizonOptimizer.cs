@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using UnityEngine;
+using UnityEngine.Scripting;
 
 namespace HorizonPerformance;
 
@@ -18,6 +19,7 @@ public sealed class HorizonPerformanceOptions
     public bool OptimizeVegetation { get; set; } = true;
     public bool OptimizeMirrors { get; set; } = true;
     public bool IncrementalGc { get; set; } = true;
+    public bool AntiStutter { get; set; } = true;
     public bool DisablePostProcessing { get; set; }
     public bool DisablePhysicsAutoSync { get; set; }
     public bool HighProcessPriority { get; set; }
@@ -32,6 +34,7 @@ public sealed class HorizonPerformanceOptions
             OptimizeVegetation = OptimizeVegetation,
             OptimizeMirrors = OptimizeMirrors,
             IncrementalGc = IncrementalGc,
+            AntiStutter = AntiStutter,
             DisablePostProcessing = DisablePostProcessing,
             DisablePhysicsAutoSync = DisablePhysicsAutoSync,
             HighProcessPriority = HighProcessPriority
@@ -47,6 +50,7 @@ public sealed class HorizonPerformanceOptions
             OptimizeVegetation,
             OptimizeMirrors,
             IncrementalGc,
+            AntiStutter,
             DisablePostProcessing,
             DisablePhysicsAutoSync,
             HighProcessPriority);
@@ -75,6 +79,7 @@ internal static class HorizonPerformanceConfigStore
             options.OptimizeVegetation = ReadBoolean(json, "PerformanceOptimizeVegetation", options.OptimizeVegetation);
             options.OptimizeMirrors = ReadBoolean(json, "PerformanceOptimizeMirrors", options.OptimizeMirrors);
             options.IncrementalGc = ReadBoolean(json, "PerformanceIncrementalGc", options.IncrementalGc);
+            options.AntiStutter = ReadBoolean(json, "PerformanceAntiStutter", options.AntiStutter);
             options.DisablePostProcessing = ReadBoolean(json, "PerformanceDisablePostProcessing", options.DisablePostProcessing);
             options.DisablePhysicsAutoSync = ReadBoolean(json, "PerformanceDisablePhysicsAutoSync", options.DisablePhysicsAutoSync);
             options.HighProcessPriority = ReadBoolean(json, "PerformanceHighProcessPriority", options.HighProcessPriority);
@@ -102,6 +107,7 @@ internal static class HorizonPerformanceConfigStore
             json = SetProperty(json, "PerformanceOptimizeVegetation", options.OptimizeVegetation ? "true" : "false");
             json = SetProperty(json, "PerformanceOptimizeMirrors", options.OptimizeMirrors ? "true" : "false");
             json = SetProperty(json, "PerformanceIncrementalGc", options.IncrementalGc ? "true" : "false");
+            json = SetProperty(json, "PerformanceAntiStutter", options.AntiStutter ? "true" : "false");
             json = SetProperty(json, "PerformanceDisablePostProcessing", options.DisablePostProcessing ? "true" : "false");
             json = SetProperty(json, "PerformanceDisablePhysicsAutoSync", options.DisablePhysicsAutoSync ? "true" : "false");
             json = SetProperty(json, "PerformanceHighProcessPriority", options.HighProcessPriority ? "true" : "false");
@@ -285,9 +291,12 @@ public sealed class HorizonOptimizer : IDisposable
     private int _originalAntiAliasing;
     private bool _originalAutoSyncTransforms;
     private bool _gcBaselineCaptured;
-    private MemberInfo? _gcIncrementalMember;
-    private MemberInfo? _gcIncrementalTimeSliceMember;
-    private object? _originalIncrementalTimeSlice;
+    private GarbageCollector.Mode _originalGcMode = GarbageCollector.Mode.Enabled;
+    private ulong _originalIncrementalTimeSlice;
+    private float _nextAntiStutterGcAt;
+    private float _originalMaximumDeltaTime;
+    private int _originalAsyncUploadTimeSlice;
+    private int _originalAsyncUploadBufferSize;
     private bool _priorityBaselineCaptured;
     private ProcessPriorityClass _originalPriority;
     private bool _priorityWarningLogged;
@@ -322,6 +331,7 @@ public sealed class HorizonOptimizer : IDisposable
     public bool OptimizeVegetation => _options.OptimizeVegetation;
     public bool OptimizeMirrors => _options.OptimizeMirrors;
     public bool IncrementalGc => _options.IncrementalGc;
+    public bool AntiStutter => _options.AntiStutter;
     public bool DisablePostProcessing => _options.DisablePostProcessing;
     public bool DisablePhysicsAutoSync => _options.DisablePhysicsAutoSync;
     public bool HighProcessPriority => _options.HighProcessPriority;
@@ -342,6 +352,14 @@ public sealed class HorizonOptimizer : IDisposable
             return;
 
         UpdateTelemetry();
+        if (_ownsUnitySettings &&
+            _options.Enabled &&
+            _options.Profile != "Standard" &&
+            _options.AntiStutter)
+        {
+            UpdateAntiStutterGc();
+        }
+
         if (Time.unscaledTime >= _nextSettingsPollAt)
         {
             _nextSettingsPollAt = Time.unscaledTime + 1.5f;
@@ -399,6 +417,7 @@ public sealed class HorizonOptimizer : IDisposable
     public void SetOptimizeVegetation(bool value) { _options.OptimizeVegetation = value; SaveAndApply(); }
     public void SetOptimizeMirrors(bool value) { _options.OptimizeMirrors = value; SaveAndApply(); }
     public void SetIncrementalGc(bool value) { _options.IncrementalGc = value; SaveAndApply(); }
+    public void SetAntiStutter(bool value) { _options.AntiStutter = value; SaveAndApply(); }
     public void SetDisablePostProcessing(bool value) { _options.DisablePostProcessing = value; SaveAndApply(); }
     public void SetDisablePhysicsAutoSync(bool value) { _options.DisablePhysicsAutoSync = value; SaveAndApply(); }
     public void SetHighProcessPriority(bool value) { _options.HighProcessPriority = value; SaveAndApply(); }
@@ -451,7 +470,10 @@ public sealed class HorizonOptimizer : IDisposable
         _originalSoftVegetation = QualitySettings.softVegetation;
         _originalAntiAliasing = QualitySettings.antiAliasing;
         _originalFixedDeltaTime = Time.fixedDeltaTime;
+        _originalMaximumDeltaTime = Time.maximumDeltaTime;
         _originalAutoSyncTransforms = Physics.autoSyncTransforms;
+        _originalAsyncUploadTimeSlice = QualitySettings.asyncUploadTimeSlice;
+        _originalAsyncUploadBufferSize = QualitySettings.asyncUploadBufferSize;
         CaptureIncrementalGcBaseline();
         _baselineCaptured = true;
     }
@@ -481,6 +503,13 @@ public sealed class HorizonOptimizer : IDisposable
                 ? ShadowQuality.Disable
                 : _originalShadows == ShadowQuality.Disable ? ShadowQuality.Disable : ShadowQuality.HardOnly;
             Time.fixedDeltaTime = 0.02f;
+
+            if (_options.AntiStutter)
+            {
+                Time.maximumDeltaTime = 0.0333f;
+                QualitySettings.asyncUploadTimeSlice = 4;
+                QualitySettings.asyncUploadBufferSize = 32;
+            }
 
             if (maximum)
             {
@@ -530,6 +559,9 @@ public sealed class HorizonOptimizer : IDisposable
         try { QualitySettings.softVegetation = _originalSoftVegetation; } catch { }
         try { QualitySettings.antiAliasing = _originalAntiAliasing; } catch { }
         try { Time.fixedDeltaTime = _originalFixedDeltaTime; } catch { }
+        try { Time.maximumDeltaTime = _originalMaximumDeltaTime; } catch { }
+        try { QualitySettings.asyncUploadTimeSlice = _originalAsyncUploadTimeSlice; } catch { }
+        try { QualitySettings.asyncUploadBufferSize = _originalAsyncUploadBufferSize; } catch { }
         try { Physics.autoSyncTransforms = _originalAutoSyncTransforms; } catch { }
         RestoreTerrainStates();
         RestoreMirrorStates();
@@ -791,27 +823,14 @@ public sealed class HorizonOptimizer : IDisposable
 
         try
         {
-            Type? gcType = null;
-            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
-            {
-                gcType = assembly.GetType("UnityEngine.Scripting.GarbageCollector", false);
-                if (gcType != null)
-                    break;
-            }
-
-            if (gcType != null)
-            {
-                const BindingFlags flags = BindingFlags.Public | BindingFlags.Static;
-                _gcIncrementalMember =
-                    (MemberInfo?)gcType.GetProperty("isIncremental", flags) ??
-                    gcType.GetField("isIncremental", flags);
-                _gcIncrementalTimeSliceMember =
-                    (MemberInfo?)gcType.GetProperty("incrementalTimeSliceNanoseconds", flags) ??
-                    gcType.GetField("incrementalTimeSliceNanoseconds", flags);
-                _originalIncrementalTimeSlice = ReadStaticMember(_gcIncrementalTimeSliceMember);
-            }
+            _originalGcMode = GarbageCollector.GCMode;
+            _originalIncrementalTimeSlice = GarbageCollector.incrementalTimeSliceNanoseconds;
         }
-        catch { }
+        catch
+        {
+            _originalGcMode = GarbageCollector.Mode.Enabled;
+            _originalIncrementalTimeSlice = 3_000_000UL;
+        }
 
         _gcBaselineCaptured = true;
     }
@@ -820,80 +839,73 @@ public sealed class HorizonOptimizer : IDisposable
     {
         CaptureIncrementalGcBaseline();
 
-        // Unity 2021.3 exposes isIncremental as a read-only status flag. It is
-        // controlled by the game's PlayerSettings/platform, not by GCMode.
-        // Do not switch GCMode to Manual: CollectIncremental is a no-op unless
-        // incremental GC was enabled when the game was built.
-        if (ReadStaticMember(_gcIncrementalMember) is not bool enabled || !enabled)
+        try
+        {
+            GarbageCollector.GCMode = GarbageCollector.Mode.Enabled;
+            if (!GarbageCollector.isIncremental)
+            {
+                if (!_incrementalGcWarningLogged)
+                {
+                    _incrementalGcWarningLogged = true;
+                    _log?.Invoke("Incremental GC is not enabled by the game build or is unsupported on this platform.");
+                }
+
+                return;
+            }
+
+            var targetBudget = _options.Profile == "MaxFps"
+                ? 1_000_000UL
+                : 1_500_000UL;
+            GarbageCollector.incrementalTimeSliceNanoseconds = targetBudget;
+
+            if (!_incrementalGcStatusLogged)
+            {
+                _incrementalGcStatusLogged = true;
+                _log?.Invoke(
+                    "Incremental GC is enabled; frame slice budget is " +
+                    (targetBudget / 1_000_000f).ToString("0.0", CultureInfo.InvariantCulture) +
+                    " ms.");
+            }
+        }
+        catch (Exception ex)
         {
             if (!_incrementalGcWarningLogged)
             {
                 _incrementalGcWarningLogged = true;
-                _log?.Invoke("Incremental GC is disabled by the game build or unsupported on this platform; it cannot be enabled safely at runtime. Automatic GC remains unchanged.");
+                _log?.Invoke("Incremental GC setup failed: " + ex.Message);
             }
-            return;
         }
+    }
 
-        var targetBudget = _options.Profile == "MaxFps"
-            ? 750_000UL
-            : 1_000_000UL;
-        if (_gcIncrementalTimeSliceMember != null)
+    private void UpdateAntiStutterGc()
+    {
+        if (Time.unscaledTime < _nextAntiStutterGcAt)
+            return;
+
+        if (Time.unscaledDeltaTime > 0.022f)
+            return;
+
+        try
         {
-            if (WriteStaticMember(_gcIncrementalTimeSliceMember, targetBudget))
-            {
-                if (!_incrementalGcStatusLogged)
-                {
-                    _incrementalGcStatusLogged = true;
-                    _log?.Invoke("Incremental GC is enabled by the game build; its frame slice budget is tuned to " +
-                        (targetBudget / 1_000_000f).ToString("0.00", CultureInfo.InvariantCulture) + " ms.");
-                }
-            }
-            else if (!_incrementalGcWarningLogged)
-            {
-                _incrementalGcWarningLogged = true;
-                _log?.Invoke("Incremental GC is enabled by the game build, but its time-slice setting is not writable; the game's default budget is preserved.");
-            }
+            if (!GarbageCollector.isIncremental)
+                return;
+
+            GarbageCollector.CollectIncremental(2_000_000UL);
+            _nextAntiStutterGcAt = Time.unscaledTime + 0.35f;
+        }
+        catch
+        {
+            _nextAntiStutterGcAt = Time.unscaledTime + 1f;
         }
     }
 
     private void RestoreIncrementalGc()
     {
-        if (!_gcBaselineCaptured || _originalIncrementalTimeSlice == null)
+        if (!_gcBaselineCaptured)
             return;
-        WriteStaticMember(_gcIncrementalTimeSliceMember, _originalIncrementalTimeSlice);
-    }
 
-    private static object? ReadStaticMember(MemberInfo? member)
-    {
-        try
-        {
-            if (member is PropertyInfo property && property.GetMethod != null)
-                return property.GetValue(null, null);
-            if (member is FieldInfo field)
-                return field.GetValue(null);
-        }
-        catch { }
-        return null;
-    }
-
-    private static bool WriteStaticMember(MemberInfo? member, object value)
-    {
-        try
-        {
-            if (member is PropertyInfo property && property.SetMethod != null)
-            {
-                property.SetValue(null, value, null);
-                return true;
-            }
-
-            if (member is FieldInfo field && !field.IsInitOnly)
-            {
-                field.SetValue(null, value);
-                return true;
-            }
-        }
-        catch { }
-        return false;
+        try { GarbageCollector.incrementalTimeSliceNanoseconds = _originalIncrementalTimeSlice; } catch { }
+        try { GarbageCollector.GCMode = _originalGcMode; } catch { }
     }
 
     private void TrySetHighProcessPriority()

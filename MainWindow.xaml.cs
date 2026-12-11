@@ -46,6 +46,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private Storyboard? _liveBackgroundStoryboard;
     private readonly DispatcherTimer _gameLogTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer _gameProcessTimer = new() { Interval = TimeSpan.FromSeconds(2) };
+    private readonly DispatcherTimer _paletteAppearanceTimer = new() { Interval = TimeSpan.FromMilliseconds(35) };
     private Forms.NotifyIcon? _trayIcon;
     private Forms.ContextMenuStrip? _trayMenu;
     private Forms.ToolStripMenuItem? _trayOpenItem;
@@ -72,9 +73,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private readonly Dictionary<Button, (Brush? Background, Brush? Foreground, Brush? BorderBrush)> _settingsOriginalButtonBrushes = new();
     private Button[] _settingsNavButtons = Array.Empty<Button>();
     private bool _isUpdatingAccentFields;
-    private bool _isUpdatingColorPicker;
+    private bool _isDraggingPalette;
     private bool _isDraggingColorShade;
     private bool _isDraggingHueSpectrum;
+    private bool _paletteAppearancePending;
     private readonly List<BitmapSource> _detailsGalleryImages = [];
     private int _lightboxIndex;
     private ScrollViewer? _smoothScrollViewer;
@@ -186,6 +188,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ApplySettingsAppearance();
         _gameLogTimer.Tick += (_, _) => RefreshGameLogViewer();
         _gameProcessTimer.Tick += (_, _) => UpdateGameRuntimeState();
+        _paletteAppearanceTimer.Tick += PaletteAppearanceTimer_Tick;
         StateChanged += (_, _) =>
         {
             UpdateEcoMode();
@@ -260,6 +263,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             _detailsCts?.Cancel();
             _detailsCts?.Dispose();
             _detailsCts = null;
+            _paletteAppearanceTimer.Stop();
 
             if (DataContext is MainViewModel vm)
             {
@@ -1753,18 +1757,34 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 ? Visibility.Visible : Visibility.Collapsed;
 
         var isLight = IsSettingsLightTheme();
+        var navVm = DataContext as MainViewModel;
+        var navFirst = navVm is not null
+            ? ParseHexColor(navVm.Config.AccentGradientColor1, System.Windows.Media.Color.FromRgb(44, 199, 201))
+            : System.Windows.Media.Color.FromRgb(44, 199, 201);
+        var navSecond = navVm is not null
+            ? ParseHexColor(navVm.Config.AccentGradientColor2, navFirst)
+            : navFirst;
+        var navBrush = CreateAccentBrush(navFirst, navSecond, navVm?.Config.AccentMode);
+        var navForeground = CreateAccentForeground(navFirst, navSecond, navVm?.Config.AccentMode);
+
         foreach (var button in _settingsNavButtons)
         {
             var selected = string.Equals(button.Tag?.ToString(), section, StringComparison.OrdinalIgnoreCase);
-            button.Background = new SolidColorBrush(selected
-                ? (isLight ? System.Windows.Media.Color.FromRgb(219, 234, 254) : System.Windows.Media.Color.FromArgb(42, 59, 130, 246))
-                : (isLight ? System.Windows.Media.Color.FromRgb(241, 245, 249) : System.Windows.Media.Color.FromArgb(0, 13, 20, 33)));
-            button.BorderBrush = new SolidColorBrush(selected
-                ? System.Windows.Media.Color.FromRgb(59, 130, 246)
-                : (isLight ? System.Windows.Media.Color.FromRgb(203, 213, 225) : System.Windows.Media.Color.FromRgb(32, 43, 61)));
-            button.Foreground = new SolidColorBrush(selected
-                ? (isLight ? System.Windows.Media.Color.FromRgb(30, 64, 175) : System.Windows.Media.Color.FromRgb(248, 250, 252))
-                : (isLight ? System.Windows.Media.Color.FromRgb(71, 85, 105) : System.Windows.Media.Color.FromRgb(167, 180, 200)));
+            button.Background = selected
+                ? navBrush
+                : new SolidColorBrush(isLight
+                    ? System.Windows.Media.Color.FromRgb(241, 245, 249)
+                    : System.Windows.Media.Color.FromArgb(0, 13, 20, 33));
+            button.BorderBrush = selected
+                ? navBrush
+                : new SolidColorBrush(isLight
+                    ? System.Windows.Media.Color.FromRgb(203, 213, 225)
+                    : System.Windows.Media.Color.FromRgb(32, 43, 61));
+            button.Foreground = selected
+                ? navForeground
+                : new SolidColorBrush(isLight
+                    ? System.Windows.Media.Color.FromRgb(71, 85, 105)
+                    : System.Windows.Media.Color.FromRgb(167, 180, 200));
         }
 
         var titleKey = section switch
@@ -1806,7 +1826,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             or nameof(AppConfig.AccentGradientColor2) or nameof(AppConfig.TransparentIslands)
             or nameof(AppConfig.CardBackdropOpacity))
         {
-            ApplySettingsAppearance();
+            if (_isDraggingPalette &&
+                (e.PropertyName is nameof(AppConfig.AccentColor)
+                    or nameof(AppConfig.AccentMode)
+                    or nameof(AppConfig.AccentGradientColor1)
+                    or nameof(AppConfig.AccentGradientColor2)))
+            {
+                QueuePaletteAppearanceRefresh();
+            }
+            else
+            {
+                ApplySettingsAppearance();
+            }
         }
 
         if (e.PropertyName == nameof(AppConfig.CustomBackgroundPath))
@@ -2098,6 +2129,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (sender is not FrameworkElement surface)
             return;
 
+        _isDraggingPalette = true;
         _isDraggingColorShade = surface.CaptureMouse();
         UpdatePickerSaturationValue(surface, e.GetPosition(surface));
         CommitPickedColor();
@@ -2118,56 +2150,52 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void ColorShadeSurface_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
-        _isDraggingColorShade = false;
-        if (sender is UIElement element && element.IsMouseCaptured)
-            element.ReleaseMouseCapture();
         e.Handled = true;
+        FinishPaletteDragAsync();
     }
 
-    private void HueSpectrumSlider_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    private void HueSpectrumSurface_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (sender is not Slider slider)
+        if (sender is not FrameworkElement surface)
             return;
 
-        _isDraggingHueSpectrum = slider.CaptureMouse();
-        UpdateHueFromPointer(slider, e.GetPosition(slider));
+        _isDraggingPalette = true;
+        _isDraggingHueSpectrum = surface.CaptureMouse();
+        UpdateHueFromPointer(surface, e.GetPosition(surface));
+        CommitPickedColor();
         e.Handled = true;
     }
 
-    private void HueSpectrumSlider_MouseMove(object sender, MouseEventArgs e)
+    private void HueSpectrumSurface_MouseMove(object sender, MouseEventArgs e)
     {
         if (!_isDraggingHueSpectrum ||
             e.LeftButton != MouseButtonState.Pressed ||
-            sender is not Slider slider)
+            sender is not FrameworkElement surface)
             return;
 
-        UpdateHueFromPointer(slider, e.GetPosition(slider));
-        e.Handled = true;
-    }
-
-    private void HueSpectrumSlider_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
-    {
-        _isDraggingHueSpectrum = false;
-        if (sender is UIElement element && element.IsMouseCaptured)
-            element.ReleaseMouseCapture();
-        e.Handled = true;
-    }
-
-    private void UpdateHueFromPointer(Slider slider, Point point)
-    {
-        var width = Math.Max(1d, slider.ActualWidth);
-        var normalized = Math.Clamp(point.X / width, 0d, 1d);
-        slider.Value = slider.Minimum + (slider.Maximum - slider.Minimum) * normalized;
-    }
-
-    private void HueSpectrumSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        if (_isUpdatingColorPicker)
-            return;
-
-        _colorPickerHue = e.NewValue;
-        UpdateColorPickerVisuals();
+        UpdateHueFromPointer(surface, e.GetPosition(surface));
         CommitPickedColor();
+        e.Handled = true;
+    }
+
+    private void HueSpectrumSurface_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        FinishPaletteDragAsync();
+    }
+
+    private void UpdateHueFromPointer(FrameworkElement surface, Point point)
+    {
+        var width = Math.Max(1d, surface.ActualWidth);
+        var normalized = Math.Clamp(point.X / width, 0d, 1d);
+        _colorPickerHue = 360d * normalized;
+        UpdateColorPickerVisuals();
+    }
+
+    private void MainWindow_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_isDraggingPalette)
+            FinishPaletteDragAsync();
     }
 
     private void UpdatePickerSaturationValue(FrameworkElement surface, Point point)
@@ -2181,13 +2209,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void UpdateColorPickerFromTarget()
     {
-        if (_isUpdatingColorPicker || DataContext is not MainViewModel vm || ColorShadeSurface is null) return;
+        // During pointer drag the HSV coordinates are authoritative; do not
+        // recalculate them from the just-updated HEX fields.
+        if (_isDraggingPalette || DataContext is not MainViewModel vm || ColorShadeSurface is null)
+            return;
+
         var hex = _colorPickerTarget == "Accent2" ? vm.Config.AccentGradientColor2 : vm.Config.AccentGradientColor1;
         var color = ParseHexColor(hex, System.Windows.Media.Color.FromRgb(44, 199, 201));
         ColorToHsv(color, out _colorPickerHue, out _colorPickerSaturation, out _colorPickerValue);
-        _isUpdatingColorPicker = true;
-        try { HueSpectrumSlider.Value = _colorPickerHue; }
-        finally { _isUpdatingColorPicker = false; }
         ColorPickerTargetText.Text = _colorPickerTarget == "Accent2" ? "HEX 2" : "HEX 1";
         UpdateColorPickerVisuals();
     }
@@ -2200,6 +2229,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var height = Math.Max(1d, ColorShadeSurface.ActualHeight);
         Canvas.SetLeft(ColorShadeThumb, Math.Clamp(_colorPickerSaturation * width - ColorShadeThumb.Width / 2d, 0d, Math.Max(0d, width - ColorShadeThumb.Width)));
         Canvas.SetTop(ColorShadeThumb, Math.Clamp((1d - _colorPickerValue) * height - ColorShadeThumb.Height / 2d, 0d, Math.Max(0d, height - ColorShadeThumb.Height)));
+
+        var hueWidth = Math.Max(1d, HueSpectrumSurface?.ActualWidth ?? 188d);
+        var hueHeight = Math.Max(1d, HueSpectrumSurface?.ActualHeight ?? 32d);
+        Canvas.SetLeft(HueSpectrumThumb, Math.Clamp(
+            (_colorPickerHue / 360d) * hueWidth - HueSpectrumThumb.Width / 2d,
+            0d,
+            Math.Max(0d, hueWidth - HueSpectrumThumb.Width)));
+        Canvas.SetTop(HueSpectrumThumb, Math.Max(0d, (hueHeight - HueSpectrumThumb.Height) / 2d));
+
         var brush = new SolidColorBrush(HsvToColor(_colorPickerHue, _colorPickerSaturation, _colorPickerValue));
         if (_colorPickerTarget == "Accent1") AccentPreview1Ellipse.Fill = brush;
         else AccentPreview2Ellipse.Fill = brush;
@@ -2213,17 +2251,128 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void CommitPickedColor(string hex)
     {
-        if (DataContext is not MainViewModel vm || !IsValidHex(hex)) return;
-        if (_colorPickerTarget == "Accent2") vm.Config.AccentGradientColor2 = hex;
-        else { vm.Config.AccentGradientColor1 = hex; vm.Config.AccentColor = hex; }
+        if (DataContext is not MainViewModel vm || !IsValidHex(hex))
+            return;
+
+        if (_colorPickerTarget == "Accent2")
+            vm.Config.AccentGradientColor2 = hex;
+        else
+        {
+            vm.Config.AccentGradientColor1 = hex;
+            vm.Config.AccentColor = hex;
+        }
+
         _isUpdatingAccentFields = true;
         try
         {
             AccentHex1Box.Text = vm.Config.AccentGradientColor1;
             AccentHex2Box.Text = vm.Config.AccentGradientColor2;
         }
-        finally { _isUpdatingAccentFields = false; }
+        finally
+        {
+            _isUpdatingAccentFields = false;
+        }
+
+        if (_isDraggingPalette)
+            QueuePaletteAppearanceRefresh();
+        else
+            ApplySettingsAppearance();
+    }
+
+    private void QueuePaletteAppearanceRefresh()
+    {
+        _paletteAppearancePending = true;
+        if (!_paletteAppearanceTimer.IsEnabled)
+            _paletteAppearanceTimer.Start();
+    }
+
+    private void PaletteAppearanceTimer_Tick(object? sender, EventArgs e)
+    {
+        if (!_paletteAppearancePending)
+        {
+            _paletteAppearanceTimer.Stop();
+            return;
+        }
+
+        _paletteAppearancePending = false;
+        ApplyPaletteAppearanceLightweight();
+    }
+
+    private async void FinishPaletteDragAsync()
+    {
+        if (!_isDraggingPalette)
+            return;
+
+        _isDraggingColorShade = false;
+        _isDraggingHueSpectrum = false;
+        _isDraggingPalette = false;
+
+        _paletteAppearanceTimer.Stop();
+        _paletteAppearancePending = false;
+
+        if (ColorShadeSurface.IsMouseCaptured)
+            ColorShadeSurface.ReleaseMouseCapture();
+        if (HueSpectrumSurface.IsMouseCaptured)
+            HueSpectrumSurface.ReleaseMouseCapture();
+
         ApplySettingsAppearance();
+        if (DataContext is MainViewModel vm)
+        {
+            try
+            {
+                await vm.SaveSettingsCommand.ExecuteAsync(null);
+            }
+            catch (Exception ex)
+            {
+                SettingsSaveStatus = "Не вдалося зберегти колір: " + ex.GetBaseException().Message;
+            }
+        }
+    }
+
+    private void ApplyPaletteAppearanceLightweight()
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        var first = ParseHexColor(vm.Config.AccentGradientColor1, System.Windows.Media.Color.FromRgb(44, 199, 201));
+        var second = ParseHexColor(vm.Config.AccentGradientColor2, first);
+        var isLight = IsSettingsLightTheme();
+        var accentBrush = CreateAccentBrush(first, second, vm.Config.AccentMode);
+        var accentForeground = CreateAccentForeground(first, second, vm.Config.AccentMode);
+
+        Application.Current.Resources["AccentBrush"] = accentBrush;
+        Application.Current.Resources["AccentGradientBrush"] = accentBrush;
+        Application.Current.Resources["SliderTrackBrush"] = new SolidColorBrush(
+            isLight ? System.Windows.Media.Color.FromRgb(203, 213, 225) : System.Windows.Media.Color.FromRgb(51, 65, 85));
+
+        AppearancePreviewAccent.Background = accentBrush;
+        AppearancePreviewButton.Background = accentBrush;
+        AppearancePreviewButton.Foreground = accentForeground;
+        SettingsSaveButton.Background = accentBrush;
+        SettingsSaveButton.BorderBrush = accentBrush;
+        SettingsSaveButton.Foreground = accentForeground;
+
+        foreach (var button in FindVisualChildren<Button>(SettingsPage))
+        {
+            if (button.Tag is string themeTag &&
+                (themeTag is "System" or "Light" or "Dark" or "OLED") &&
+                string.Equals(themeTag, vm.Config.Theme, StringComparison.OrdinalIgnoreCase))
+            {
+                button.Background = accentBrush;
+                button.BorderBrush = accentBrush;
+                button.Foreground = accentForeground;
+            }
+        }
+
+        foreach (var button in _settingsNavButtons)
+        {
+            if (string.Equals(button.Tag?.ToString(), _settingsActiveTab, StringComparison.OrdinalIgnoreCase))
+            {
+                button.Background = accentBrush;
+                button.BorderBrush = accentBrush;
+                button.Foreground = accentForeground;
+            }
+        }
     }
 
     private static string ColorToHex(System.Windows.Media.Color color) => $"#{color.R:X2}{color.G:X2}{color.B:X2}";
@@ -2524,11 +2673,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         var first = ParseHexColor(vm.Config.AccentGradientColor1, System.Windows.Media.Color.FromRgb(44, 199, 201));
         var second = ParseHexColor(vm.Config.AccentGradientColor2, first);
-        Brush accentBrush = vm.Config.AccentMode == "Flat"
-            ? new SolidColorBrush(first)
-            : new LinearGradientBrush(first, second, 0d);
+        Brush accentBrush = CreateAccentBrush(first, second, vm.Config.AccentMode);
+        var accentForeground = CreateAccentForeground(first, second, vm.Config.AccentMode);
         AppearancePreviewAccent.Background = accentBrush;
         AppearancePreviewButton.Background = accentBrush;
+        AppearancePreviewButton.Foreground = accentForeground;
 
         var isLight = IsSettingsLightTheme();
         foreach (var button in FindVisualChildren<Button>(SettingsPage))
@@ -2568,6 +2717,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 isLight ? System.Windows.Media.Color.FromRgb(219, 234, 254) : System.Windows.Media.Color.FromRgb(42, 28, 10));
             Application.Current.Resources["InputPlaceholderForeground"] = new SolidColorBrush(
                 isLight ? System.Windows.Media.Color.FromRgb(100, 116, 139) : System.Windows.Media.Color.FromRgb(203, 213, 225));
+            Application.Current.Resources["AccentBrush"] = accentBrush;
+            Application.Current.Resources["AccentGradientBrush"] = accentBrush;
+            Application.Current.Resources["SliderTrackBrush"] = new SolidColorBrush(
+                isLight ? System.Windows.Media.Color.FromRgb(203, 213, 225) : System.Windows.Media.Color.FromRgb(51, 65, 85));
             if (isLight)
             {
                 Application.Current.Resources["Sidebar"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(255,255,255));
@@ -2717,13 +2870,22 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             if (button.Tag is string tag &&
                 (tag.StartsWith("#", StringComparison.Ordinal) || tag is "Accent1" or "Accent2"))
                 continue;
+
+            var isThemePreset = button.Tag is string themeTag &&
+                (themeTag is "System" or "Light" or "Dark" or "OLED");
+            var isSelectedTheme = isThemePreset &&
+                string.Equals(button.Tag?.ToString(), vm.Config.Theme, StringComparison.OrdinalIgnoreCase);
             var isAccentButton = ReferenceEquals(button, SettingsSaveButton) ||
                 (accentButtonStyle is not null && ReferenceEquals(button.Style, accentButtonStyle));
-            if (isAccentButton)
+
+            if (isSelectedTheme || isAccentButton)
             {
-                button.Foreground = Brushes.White;
+                button.Background = accentBrush;
+                button.BorderBrush = accentBrush;
+                button.Foreground = accentForeground;
                 continue;
             }
+
             if (isLight)
             {
                 button.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(241, 245, 249));
@@ -2743,7 +2905,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         SettingsSaveStatusPanel.BorderBrush = isLight
             ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(203, 213, 225))
             : new SolidColorBrush(System.Windows.Media.Color.FromRgb(36, 50, 72));
-        SettingsSaveButton.Foreground = Brushes.White;
+        SettingsSaveButton.Background = accentBrush;
+        SettingsSaveButton.BorderBrush = accentBrush;
+        SettingsSaveButton.Foreground = accentForeground;
 
         SettingsNavTitleBlock.Foreground = isLight
             ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(15, 23, 42)) : Brushes.White;
@@ -2768,6 +2932,33 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         UpdateWallpaperPlaybackState();
         SelectSettingsTab(_settingsActiveTab);
+    }
+
+    private static Brush CreateAccentBrush(
+        System.Windows.Media.Color first,
+        System.Windows.Media.Color second,
+        string? mode)
+    {
+        return string.Equals(mode, "Flat", StringComparison.OrdinalIgnoreCase)
+            ? new SolidColorBrush(first)
+            : new LinearGradientBrush(first, second, 0d);
+    }
+
+    private static SolidColorBrush CreateAccentForeground(
+        System.Windows.Media.Color first,
+        System.Windows.Media.Color second,
+        string? mode)
+    {
+        var sample = string.Equals(mode, "Flat", StringComparison.OrdinalIgnoreCase)
+            ? first
+            : System.Windows.Media.Color.FromRgb(
+                (byte)((first.R + second.R) / 2),
+                (byte)((first.G + second.G) / 2),
+                (byte)((first.B + second.B) / 2));
+        var luma = (0.2126d * sample.R + 0.7152d * sample.G + 0.0722d * sample.B) / 255d;
+        return new SolidColorBrush(luma >= 0.64d
+            ? System.Windows.Media.Color.FromRgb(15, 23, 42)
+            : Colors.White);
     }
 
     private static System.Windows.Media.Color ParseHexColor(string? value, System.Windows.Media.Color fallback)

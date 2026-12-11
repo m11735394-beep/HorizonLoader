@@ -9,7 +9,8 @@
  WindowStyle="None" ResizeMode="CanResize"
  Background="{DynamicResource Bg}"
  PreviewKeyDown="MainWindow_PreviewKeyDown"
- PreviewMouseWheel="MainWindow_PreviewMouseWheel">
+ PreviewMouseWheel="MainWindow_PreviewMouseWheel"
+ PreviewMouseLeftButtonUp="MainWindow_PreviewMouseLeftButtonUp">
  <shell:WindowChrome.WindowChrome>
   <shell:WindowChrome CaptionHeight="62"
                      ResizeBorderThickness="7"
@@ -1509,16 +1510,21 @@
                 <Ellipse x:Name="ColorShadeThumb" Width="14" Height="14" Stroke="#FFFFFF" StrokeThickness="2" Fill="#00000000"/>
                </Canvas>
               </Grid>
-              <Border x:Name="HueSpectrumBorder" Width="188" Height="32" Padding="1"
-                      Margin="0,8,0,0" HorizontalAlignment="Left"
-                      Background="{DynamicResource InputBackground}"
-                      BorderBrush="{DynamicResource InputBorder}" BorderThickness="1" CornerRadius="6">
-               <Slider x:Name="HueSpectrumSlider" Style="{StaticResource HueSlider}" Width="184"
-                       ValueChanged="HueSpectrumSlider_ValueChanged"
-                       PreviewMouseLeftButtonDown="HueSpectrumSlider_MouseLeftButtonDown"
-                       PreviewMouseMove="HueSpectrumSlider_MouseMove"
-                       PreviewMouseLeftButtonUp="HueSpectrumSlider_MouseLeftButtonUp"/>
-              </Border>
+              <Grid x:Name="HueSpectrumSurface" Width="188" Height="32"
+                    Margin="0,8,0,0" HorizontalAlignment="Left"
+                    MouseLeftButtonDown="HueSpectrumSurface_MouseLeftButtonDown"
+                    MouseMove="HueSpectrumSurface_MouseMove"
+                    MouseLeftButtonUp="HueSpectrumSurface_MouseLeftButtonUp"
+                    Cursor="Hand">
+               <Border Margin="1" CornerRadius="5"
+                       Background="{StaticResource HueRainbowBrush}"
+                       BorderBrush="{DynamicResource InputBorder}" BorderThickness="1"/>
+               <Canvas IsHitTestVisible="False" ClipToBounds="True">
+                <Ellipse x:Name="HueSpectrumThumb" Width="16" Height="16"
+                         Fill="#FFFFFF" Stroke="{DynamicResource AccentBrush}"
+                         StrokeThickness="2"/>
+               </Canvas>
+              </Grid>
              </StackPanel>
              <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Top">
               <TextBlock Text="Відтінок" Foreground="#94A3B8" FontSize="9" FontWeight="Bold" TextWrapping="Wrap"/>
