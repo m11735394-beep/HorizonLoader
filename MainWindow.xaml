@@ -397,14 +397,16 @@
   <Border.RenderTransform>
    <ScaleTransform x:Name="MainWindowContentScale" ScaleX="1" ScaleY="1"/>
   </Border.RenderTransform>
-  <Grid>
+  <Grid x:Name="MainLayoutGrid">
    <Grid.ColumnDefinitions>
     <ColumnDefinition Width="72"/>
     <ColumnDefinition Width="*"/>
-    <ColumnDefinition Width="Auto"/>
    </Grid.ColumnDefinitions>
+   <Grid.RowDefinitions>
+    <RowDefinition Height="*"/>
+   </Grid.RowDefinitions>
 
-   <Grid x:Name="WallpaperBackgroundLayer" Grid.ColumnSpan="3" ClipToBounds="True"
+   <Grid x:Name="WallpaperBackgroundLayer" Grid.ColumnSpan="2" Grid.RowSpan="2" ClipToBounds="True"
          IsHitTestVisible="False" Panel.ZIndex="0">
     <Image x:Name="CustomWallpaperImage" Stretch="UniformToFill" Visibility="Collapsed"
            SnapsToDevicePixels="True" RenderOptions.BitmapScalingMode="HighQuality"/>
@@ -426,24 +428,57 @@
     </Border>
    </Grid>
 
-   <!-- LEFT NAV -->
+   <!-- Docking hints appear only while dragging the navigation handle. -->
+   <Border x:Name="DockZoneLeft" Grid.ColumnSpan="2" Grid.RowSpan="2"
+           HorizontalAlignment="Left" VerticalAlignment="Stretch" Width="92"
+           Margin="4" CornerRadius="10" Background="#262CC7C9"
+           BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2"
+           Visibility="Collapsed" IsHitTestVisible="False" Panel.ZIndex="99"/>
+   <Border x:Name="DockZoneRight" Grid.ColumnSpan="2" Grid.RowSpan="2"
+           HorizontalAlignment="Right" VerticalAlignment="Stretch" Width="92"
+           Margin="4" CornerRadius="10" Background="#262CC7C9"
+           BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2"
+           Visibility="Collapsed" IsHitTestVisible="False" Panel.ZIndex="99"/>
+   <Border x:Name="DockZoneTop" Grid.ColumnSpan="2" Grid.RowSpan="2"
+           HorizontalAlignment="Stretch" VerticalAlignment="Top" Height="78"
+           Margin="4" CornerRadius="10" Background="#262CC7C9"
+           BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2"
+           Visibility="Collapsed" IsHitTestVisible="False" Panel.ZIndex="99"/>
+   <Border x:Name="DockZoneBottom" Grid.ColumnSpan="2" Grid.RowSpan="2"
+           HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Height="78"
+           Margin="4" CornerRadius="10" Background="#262CC7C9"
+           BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2"
+           Visibility="Collapsed" IsHitTestVisible="False" Panel.ZIndex="99"/>
+
+   <!-- MAIN NAV -->
    <Border x:Name="MainSidebar" Grid.Column="0" Background="{DynamicResource Sidebar}" CornerRadius="18,0,0,18">
-    <Grid>
+    <Grid x:Name="MainSidebarLayoutGrid">
      <Grid.RowDefinitions>
       <RowDefinition Height="76"/>
       <RowDefinition Height="*"/>
       <RowDefinition Height="66"/>
      </Grid.RowDefinitions>
 
-     <Border Width="42" Height="42" CornerRadius="12"
+     <Border x:Name="MainNavigationLogo" Width="42" Height="42" CornerRadius="12"
              Background="{StaticResource Accent}"
              HorizontalAlignment="Center" VerticalAlignment="Center">
       <TextBlock Text="H" Foreground="White" FontSize="22" FontWeight="Black"
                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
      </Border>
+     <Border x:Name="NavigationDragHandle" Grid.Row="0" Width="22" Height="22"
+             HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
+             Background="#26334155" BorderBrush="{DynamicResource Border}"
+             BorderThickness="1" CornerRadius="6" Cursor="SizeAll"
+             ToolTip="{Binding SettingsNavPositionHintText, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+             MouseLeftButtonDown="NavigationDragHandle_MouseLeftButtonDown"
+             MouseMove="NavigationDragHandle_MouseMove"
+             MouseLeftButtonUp="NavigationDragHandle_MouseLeftButtonUp">
+      <TextBlock Text="⋮⋮" Foreground="{DynamicResource Muted}" FontSize="10"
+                 FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+     </Border>
 
-     <StackPanel Grid.Row="1" Margin="12,8">
-      <Button ToolTip="{Binding NavHomeText}" AutomationProperties.Name="{Binding NavHomeText}"
+     <StackPanel x:Name="MainNavigationStack" Grid.Row="1" Margin="12,8">
+      <Button x:Name="MainNavHomeButton" ToolTip="{Binding NavHomeText}" AutomationProperties.Name="{Binding NavHomeText}"
               Command="{Binding ShowHomeCommand}">
        <Button.Style>
         <Style TargetType="Button" BasedOn="{StaticResource NavButton}">
@@ -455,12 +490,18 @@
          </Style.Triggers>
         </Style>
        </Button.Style>
-       <Path Width="20" Height="20" Stretch="Uniform"
-             Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-             Data="M10,1 L18,8 L16.5,9.5 L16.5,18 L11.5,18 L11.5,12 L8.5,12 L8.5,18 L3.5,18 L3.5,9.5 L2,8 Z"/>
+       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <Path Width="20" Height="20" Stretch="Uniform"
+              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+              Data="M10,1 L18,8 L16.5,9.5 L16.5,18 L11.5,18 L11.5,12 L8.5,12 L8.5,18 L3.5,18 L3.5,9.5 L2,8 Z"/>
+        <TextBlock x:Name="MainNavHomeLabel" Tag="loc:NavHome" Text="Home"
+                   Margin="9,0,0,0" VerticalAlignment="Center" FontSize="12"
+                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                   Visibility="Collapsed"/>
+       </StackPanel>
       </Button>
 
-      <Button ToolTip="{Binding NavCatalogText}" AutomationProperties.Name="{Binding NavCatalogText}"
+      <Button x:Name="MainNavCatalogButton" ToolTip="{Binding NavCatalogText}" AutomationProperties.Name="{Binding NavCatalogText}"
               Command="{Binding ShowCatalogCommand}">
        <Button.Style>
         <Style TargetType="Button" BasedOn="{StaticResource NavButton}">
@@ -472,12 +513,18 @@
          </Style.Triggers>
         </Style>
        </Button.Style>
-       <Path Width="20" Height="20" Stretch="Uniform"
-             Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-             Data="M3,3 H17 V7 H3 Z M3,9 H17 V13 H3 Z M3,15 H17 V19 H3 Z"/>
+       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <Path Width="20" Height="20" Stretch="Uniform"
+              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+              Data="M3,3 H17 V7 H3 Z M3,9 H17 V13 H3 Z M3,15 H17 V19 H3 Z"/>
+        <TextBlock x:Name="MainNavCatalogLabel" Tag="loc:NavCatalog" Text="Catalog"
+                   Margin="9,0,0,0" VerticalAlignment="Center" FontSize="12"
+                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                   Visibility="Collapsed"/>
+       </StackPanel>
       </Button>
 
-      <Button ToolTip="{Binding NavInstalledText}" AutomationProperties.Name="{Binding NavInstalledText}"
+      <Button x:Name="MainNavInstalledButton" ToolTip="{Binding NavInstalledText}" AutomationProperties.Name="{Binding NavInstalledText}"
               Command="{Binding ShowInstalledCommand}">
        <Button.Style>
         <Style TargetType="Button" BasedOn="{StaticResource NavButton}">
@@ -489,12 +536,18 @@
          </Style.Triggers>
         </Style>
        </Button.Style>
-       <Path Width="20" Height="20" Stretch="Uniform"
-             Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-             Data="M2,5 H8 L10,7 H20 V19 H2 Z M6,10 H16 V12 H6 Z M6,14 H13 V16 H6 Z"/>
+       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <Path Width="20" Height="20" Stretch="Uniform"
+              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+              Data="M2,5 H8 L10,7 H20 V19 H2 Z M6,10 H16 V12 H6 Z M6,14 H13 V16 H6 Z"/>
+        <TextBlock x:Name="MainNavInstalledLabel" Tag="loc:NavInstalled" Text="Installed"
+                   Margin="9,0,0,0" VerticalAlignment="Center" FontSize="12"
+                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                   Visibility="Collapsed"/>
+       </StackPanel>
       </Button>
 
-      <Button ToolTip="{Binding NavLogsText}" AutomationProperties.Name="{Binding NavLogsText}" Command="{Binding ShowLogsCommand}">
+      <Button x:Name="MainNavLogsButton" ToolTip="{Binding NavLogsText}" AutomationProperties.Name="{Binding NavLogsText}" Command="{Binding ShowLogsCommand}">
        <Button.Style>
         <Style TargetType="Button" BasedOn="{StaticResource NavButton}">
          <Style.Triggers>
@@ -505,12 +558,18 @@
          </Style.Triggers>
         </Style>
        </Button.Style>
-       <Path Width="20" Height="20" Stretch="Uniform"
-             Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-             Data="M3,3 H21 V19 H3 Z M6,7 H18 V9 H6 Z M6,11 H18 V13 H6 Z M6,15 H14 V17 H6 Z"/>
+       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <Path Width="20" Height="20" Stretch="Uniform"
+              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+              Data="M3,3 H21 V19 H3 Z M6,7 H18 V9 H6 Z M6,11 H18 V13 H6 Z M6,15 H14 V17 H6 Z"/>
+        <TextBlock x:Name="MainNavLogsLabel" Tag="loc:NavLogs" Text="Logs"
+                   Margin="9,0,0,0" VerticalAlignment="Center" FontSize="12"
+                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                   Visibility="Collapsed"/>
+       </StackPanel>
       </Button>
 
-      <Button ToolTip="{Binding NavSettingsText}" AutomationProperties.Name="{Binding NavSettingsText}"
+      <Button x:Name="MainNavSettingsButton" ToolTip="{Binding NavSettingsText}" AutomationProperties.Name="{Binding NavSettingsText}"
               Command="{Binding ShowSettingsCommand}">
        <Button.Style>
         <Style TargetType="Button" BasedOn="{StaticResource NavButton}">
@@ -522,13 +581,19 @@
          </Style.Triggers>
         </Style>
        </Button.Style>
-       <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE713;" FontSize="20"
-                  HorizontalAlignment="Center" VerticalAlignment="Center"
-                  Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE713;" FontSize="20"
+                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+        <TextBlock x:Name="MainNavSettingsLabel" Tag="loc:NavSettings" Text="Settings"
+                   Margin="9,0,0,0" VerticalAlignment="Center" FontSize="12"
+                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                   Visibility="Collapsed"/>
+       </StackPanel>
       </Button>
      </StackPanel>
 
-     <Button Grid.Row="2" Style="{StaticResource NavButton}" ToolTip="{Binding OpenModsText}"
+     <Button x:Name="MainNavigationFolderButton" Grid.Row="2" Style="{StaticResource NavButton}" ToolTip="{Binding OpenModsText}"
              Command="{Binding OpenModsFolderCommand}">
       <Path Width="21" Height="21" Stretch="Uniform"
             Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -538,7 +603,7 @@
    </Border>
 
    <!-- CENTER -->
-   <Grid x:Name="MainContentHost" Grid.Column="1" Grid.ColumnSpan="2" Panel.ZIndex="1" Background="{DynamicResource Bg}">
+   <Grid x:Name="MainContentHost" Grid.Column="1" Grid.ColumnSpan="1" Panel.ZIndex="1" Background="{DynamicResource Bg}">
     <Grid.RowDefinitions>
      <RowDefinition Height="62"/>
      <RowDefinition Height="*"/>
@@ -1394,41 +1459,140 @@
          <!-- APPEARANCE -->
          <StackPanel x:Name="SettingsPanelAppearance" Visibility="Collapsed">
           <Border x:Name="SettingsPreviewCard" Style="{StaticResource SettingsModernCard}" Margin="0,0,0,12"
-                  Background="#0E1727">
+                  Background="#0E1727" Focusable="False"
+                  RequestBringIntoView="Preview_RequestBringIntoView">
            <StackPanel>
-            <TextBlock Text="LIVE PREVIEW" Foreground="#94A3B8" FontSize="9"
-                       FontWeight="Bold" TextWrapping="Wrap"/>
-            <Grid Margin="0,9,0,0" Height="112">
-             <Grid.ColumnDefinitions><ColumnDefinition Width="74"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-             <Border x:Name="AppearancePreviewSidebar" Grid.Column="0" Background="#101B2B"
-                     CornerRadius="8,0,0,8" Padding="8">
-              <StackPanel>
-               <Border Height="7" CornerRadius="4" Background="#64748B" Margin="0,3,8,10"/>
-               <Border Height="6" CornerRadius="3" Background="#334155" Margin="0,3,0,7"/>
-               <Border Height="6" CornerRadius="3" Background="#334155" Margin="0,3,7,7"/>
-               <Border Height="6" CornerRadius="3" Background="#334155" Margin="0,3,13,7"/>
-              </StackPanel>
-             </Border>
-             <Border Grid.Column="1" Background="#152235" CornerRadius="0,8,8,0" Padding="11">
-              <StackPanel>
-               <TextBlock Text="HorizonLoader" Foreground="#F8FAFC" FontWeight="SemiBold"
-                          FontSize="12" TextWrapping="Wrap"/>
-               <Border x:Name="AppearancePreviewAccent" Height="4" CornerRadius="2"
-                       Background="#2CC7C9" Margin="0,8,0,0"/>
-               <Grid Margin="0,9,0,0">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                <Border Background="#0D1726" BorderBrush="#2A3E58" BorderThickness="1"
-                        CornerRadius="6" Height="34" Margin="0,0,5,0"/>
-                <Border Grid.Column="1" Background="#0D1726" BorderBrush="#2A3E58"
-                        BorderThickness="1" CornerRadius="6" Height="34" Margin="5,0,0,0">
-                 <Border x:Name="AppearancePreviewButton" Background="#2CC7C9"
-                         CornerRadius="5" Width="58" Height="19" HorizontalAlignment="Center"
-                         VerticalAlignment="Center"/>
+            <TextBlock Tag="loc:SettingsLivePreview" Text="3D LIVE PREVIEW" Foreground="#94A3B8"
+                       FontSize="9" FontWeight="Bold" TextWrapping="Wrap"/>
+            <Border x:Name="AppearancePreviewFrame" Margin="0,9,0,0"
+                    BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
+                    CornerRadius="12" Padding="2" Effect="{x:Null}">
+             <Grid x:Name="AppearancePreviewLayout" Height="184" ClipToBounds="True">
+              <Grid.ColumnDefinitions>
+               <ColumnDefinition Width="64"/>
+               <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition Height="*"/></Grid.RowDefinitions>
+              <Border x:Name="AppearancePreviewSidebar" Grid.Column="0"
+                      Background="#101B2B" CornerRadius="8" Padding="6">
+               <StackPanel x:Name="AppearancePreviewNavStack" Orientation="Vertical"
+                           HorizontalAlignment="Stretch" VerticalAlignment="Center">
+                <Border Height="18" CornerRadius="5" Background="{DynamicResource AccentBrush}"
+                        Margin="0,0,0,8">
+                 <TextBlock Text="H" Foreground="White" FontWeight="Black"
+                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
+                <Border Height="6" CornerRadius="3" Background="#64748B" Margin="2,3"/>
+                <Border Height="6" CornerRadius="3" Background="#334155" Margin="2,3"/>
+                <Border Height="6" CornerRadius="3" Background="#334155" Margin="2,3"/>
+                <Border Height="6" CornerRadius="3" Background="#334155" Margin="2,3"/>
+               </StackPanel>
+              </Border>
+              <Border x:Name="AppearancePreviewContent" Grid.Column="1"
+                      Background="#152235" CornerRadius="8" Padding="10">
+               <Grid>
+                <Grid.RowDefinitions>
+                 <RowDefinition Height="Auto"/>
+                 <RowDefinition Height="4"/>
+                 <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="0,0,0,7">
+                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                 <StackPanel>
+                  <TextBlock Text="HorizonLoader" Foreground="#F8FAFC" FontWeight="Bold"
+                             FontSize="12" TextWrapping="Wrap"/>
+                  <TextBlock Text="THE LONG DRIVE • MOD HUB" Foreground="#94A3B8"
+                             FontSize="7" Margin="0,2,0,0"/>
+                 </StackPanel>
+                 <Button x:Name="AppearancePreviewPlayButton" Grid.Column="1"
+                         IsHitTestVisible="False" Focusable="False"
+                         Style="{StaticResource AccentButton}" Padding="8,4" Margin="5,0,0,0">
+                  <TextBlock Tag="loc:SettingsPreviewPlay" Text="▶ Play" FontSize="9"
+                             FontWeight="Bold" TextWrapping="Wrap"/>
+                 </Button>
+                </Grid>
+                <Border x:Name="AppearancePreviewAccent" Grid.Row="1" Height="4"
+                        CornerRadius="2" Background="{DynamicResource AccentBrush}"/>
+                <Grid Grid.Row="2" Margin="0,7,0,0">
+                 <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                 </Grid.ColumnDefinitions>
+                 <Border x:Name="AppearancePreviewModCard1" Grid.Column="0" Margin="2"
+                         Background="#0D1726" BorderBrush="#2A3E58" BorderThickness="1"
+                         CornerRadius="7" Padding="4">
+                  <StackPanel>
+                   <Grid Height="42" ClipToBounds="True">
+                    <Border Background="#1D4ED8" CornerRadius="4">
+                     <Border.Background>
+                      <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                       <GradientStop Color="#2563EB" Offset="0"/>
+                       <GradientStop Color="#0F172A" Offset="1"/>
+                      </LinearGradientBrush>
+                     </Border.Background>
+                    </Border>
+                    <Ellipse Width="42" Height="14" Fill="#64748B" Opacity="0.7"
+                             HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,5"/>
+                    <Path Data="M7,26 L16,15 L33,15 L40,26 Z" Fill="#E2E8F0"
+                          HorizontalAlignment="Center" VerticalAlignment="Bottom" Stretch="Fill"
+                          Width="42" Height="22" Margin="0,0,0,4"/>
+                   </Grid>
+                   <TextBlock Tag="loc:SettingsPreviewModOne" Text="Vehicle pack"
+                              Foreground="#E2E8F0" FontSize="8" FontWeight="SemiBold"
+                              Margin="0,5,0,0" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                 </Border>
+                 <Border x:Name="AppearancePreviewModCard2" Grid.Column="1" Margin="2"
+                         Background="#0D1726" BorderBrush="#2A3E58" BorderThickness="1"
+                         CornerRadius="7" Padding="4">
+                  <StackPanel>
+                   <Grid Height="42" ClipToBounds="True">
+                    <Border CornerRadius="4">
+                     <Border.Background>
+                      <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                       <GradientStop Color="#0F766E" Offset="0"/>
+                       <GradientStop Color="#064E3B" Offset="1"/>
+                      </LinearGradientBrush>
+                     </Border.Background>
+                    </Border>
+                    <Ellipse Width="24" Height="24" Fill="#FDE68A" Opacity="0.8"
+                             HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,7,0"/>
+                    <Path Data="M0,32 L18,13 L31,30 L44,17 L62,42 Z" Fill="#166534"
+                          HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                          Stretch="Fill" Width="76" Height="34"/>
+                   </Grid>
+                   <TextBlock Tag="loc:SettingsPreviewModTwo" Text="Survival"
+                              Foreground="#E2E8F0" FontSize="8" FontWeight="SemiBold"
+                              Margin="0,5,0,0" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                 </Border>
+                 <Border x:Name="AppearancePreviewModCard3" Grid.Column="2" Margin="2"
+                         Background="#0D1726" BorderBrush="#2A3E58" BorderThickness="1"
+                         CornerRadius="7" Padding="4">
+                  <StackPanel>
+                   <Grid Height="42" ClipToBounds="True">
+                    <Border CornerRadius="4">
+                     <Border.Background>
+                      <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                       <GradientStop Color="#7C3AED" Offset="0"/>
+                       <GradientStop Color="#0F172A" Offset="1"/>
+                      </LinearGradientBrush>
+                     </Border.Background>
+                    </Border>
+                    <Ellipse Width="26" Height="26" Fill="#F0ABFC" Opacity="0.85"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Ellipse Width="38" Height="38" Stroke="#C4B5FD" StrokeThickness="2"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                   </Grid>
+                   <TextBlock Tag="loc:SettingsPreviewModThree" Text="Visuals"
+                              Foreground="#E2E8F0" FontSize="8" FontWeight="SemiBold"
+                              Margin="0,5,0,0" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                 </Border>
+                </Grid>
                </Grid>
-              </StackPanel>
-             </Border>
-            </Grid>
+              </Border>
+             </Grid>
+            </Border>
            </StackPanel>
           </Border>
           <Border Style="{StaticResource SettingsModernCard}" Margin="0,0,0,12">
@@ -1538,6 +1702,64 @@
                       Margin="0,12,0,0" HorizontalAlignment="Left" BorderBrush="#CBD5E1" BorderThickness="2"/>
              </StackPanel>
             </Grid>
+            <Border Style="{StaticResource SettingsModernCard}" Margin="0,12,0,12">
+             <StackPanel>
+              <TextBlock Tag="loc:SettingsFlexibleLayout" Text="Flexible interface layout"
+                         Foreground="{DynamicResource Text}" FontSize="15"
+                         FontWeight="SemiBold" TextWrapping="Wrap"/>
+              <TextBlock Tag="loc:SettingsNavPosition" Text="Navigation position"
+                         Foreground="{DynamicResource Muted}" FontSize="11"
+                         Margin="0,10,0,4" TextWrapping="Wrap"/>
+              <UniformGrid Columns="4">
+               <Button Tag="Left" Click="SettingsNavPosition_Click" Margin="2" Padding="5">
+                <TextBlock Tag="loc:SettingsNavLeft" Text="Left"/>
+               </Button>
+               <Button Tag="Right" Click="SettingsNavPosition_Click" Margin="2" Padding="5">
+                <TextBlock Tag="loc:SettingsNavRight" Text="Right"/>
+               </Button>
+               <Button Tag="Bottom" Click="SettingsNavPosition_Click" Margin="2" Padding="5">
+                <TextBlock Tag="loc:SettingsNavBottom" Text="Bottom Dock"/>
+               </Button>
+               <Button Tag="Top" Click="SettingsNavPosition_Click" Margin="2" Padding="5">
+                <TextBlock Tag="loc:SettingsNavTop" Text="Top Bar"/>
+               </Button>
+              </UniformGrid>
+              <TextBlock Tag="loc:SettingsNavPositionHint" Text="Drag the ⋮⋮ handle to any window edge."
+                         Foreground="{DynamicResource Muted}" FontSize="10"
+                         Margin="0,4,0,0" TextWrapping="Wrap"/>
+              <TextBlock Tag="loc:SettingsNavDisplay" Text="Navigation display"
+                         Foreground="{DynamicResource Muted}" FontSize="11"
+                         Margin="0,12,0,4" TextWrapping="Wrap"/>
+              <ComboBox Height="36" SelectedValue="{Binding Config.NavigationDisplayMode,Mode=TwoWay}"
+                        SelectedValuePath="Tag">
+               <ComboBoxItem Tag="Compact"><TextBlock Tag="loc:SettingsNavCompact" Text="Compact (icons only)"/></ComboBoxItem>
+               <ComboBoxItem Tag="Expanded"><TextBlock Tag="loc:SettingsNavExpanded" Text="Expanded (icons + labels)"/></ComboBoxItem>
+              </ComboBox>
+              <TextBlock Tag="loc:SettingsNavStyle" Text="Navigation style"
+                         Foreground="{DynamicResource Muted}" FontSize="11"
+                         Margin="0,12,0,4" TextWrapping="Wrap"/>
+              <ComboBox Height="36" SelectedValue="{Binding Config.NavigationStyle,Mode=TwoWay}"
+                        SelectedValuePath="Tag">
+               <ComboBoxItem Tag="Floating"><TextBlock Tag="loc:SettingsNavFloating" Text="Floating Island"/></ComboBoxItem>
+               <ComboBoxItem Tag="Docked"><TextBlock Tag="loc:SettingsNavDocked" Text="Docked Edge"/></ComboBoxItem>
+              </ComboBox>
+              <TextBlock Tag="loc:SettingsInterfaceCornerRadius" Text="Interface corner radius"
+                         Foreground="{DynamicResource Muted}" FontSize="11"
+                         Margin="0,12,0,0" TextWrapping="Wrap"/>
+              <Grid Margin="0,3,0,0">
+               <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+               <Slider Minimum="4" Maximum="20" TickFrequency="1" IsSnapToTickEnabled="False"
+                       Value="{Binding Config.InterfaceCornerRadius,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+               <TextBlock Grid.Column="1" Text="{Binding Config.InterfaceCornerRadius,StringFormat={}{0:0}px}"
+                          Foreground="{DynamicResource Muted}" Margin="10,0,0,0"
+                          VerticalAlignment="Center" FontSize="10"/>
+              </Grid>
+              <Button Click="ResetInterfaceLayout_Click" Margin="0,12,0,0"
+                      HorizontalAlignment="Left" Padding="12,7">
+               <TextBlock Tag="loc:SettingsResetLayout" Text="↺ Reset layout to default"/>
+              </Button>
+             </StackPanel>
+            </Border>
             <TextBlock Tag="loc:SettingsCatalogLayout" Text="Mod catalog layout" Foreground="#F8FAFC"
                        FontSize="13" FontWeight="SemiBold" Margin="0,16,0,0" TextWrapping="Wrap"/>
             <ComboBox Height="38" Margin="0,5,0,0" SelectedValue="{Binding Config.CatalogLayoutMode,Mode=TwoWay}"
@@ -1902,6 +2124,34 @@
             <CheckBox Style="{StaticResource ModernToggleSwitchStyle}"
                       IsChecked="{Binding Config.NotificationSound}" Content="{Binding SettingsNotificationSoundText,RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
                       Margin="0,12,0,0"/>
+            <CheckBox Style="{StaticResource ModernToggleSwitchStyle}"
+                      IsChecked="{Binding Config.QuietModeOnSettingsChanges}"
+                      Margin="0,12,0,0">
+             <CheckBox.Content>
+              <TextBlock Tag="loc:SettingsQuietSettingsChanges" Text="Quiet mode while changing settings"
+                         TextWrapping="Wrap"/>
+             </CheckBox.Content>
+            </CheckBox>
+            <TextBlock Tag="loc:SettingsQuietSettingsChangesHint"
+                       Text="Suppress event sounds while settings are being changed."
+                       Foreground="{DynamicResource Muted}" FontSize="10"
+                       Margin="0,3,0,0" TextWrapping="Wrap"/>
+            <WrapPanel Margin="0,12,0,0">
+             <Button Click="ChooseNotificationSound_Click" Padding="10,7" Margin="0,0,6,6">
+              <TextBlock Tag="loc:SettingsChooseSound" Text="🎵 Choose custom sound (.wav / .mp3)…"
+                         TextWrapping="Wrap"/>
+             </Button>
+             <Button Click="PreviewNotificationSound_Click" Padding="10,7" Margin="0,0,6,6">
+              <TextBlock Tag="loc:SettingsPreviewSound" Text="▶ Preview"/>
+             </Button>
+             <Button Click="ResetNotificationSound_Click" Padding="10,7" Margin="0,0,0,6">
+              <TextBlock Tag="loc:SettingsDefaultSound" Text="↺ Default sound"/>
+             </Button>
+            </WrapPanel>
+            <TextBlock x:Name="CustomNotificationSoundStatusText"
+                       Text="{Binding CustomNotificationSoundStatusText,RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                       Foreground="{DynamicResource Muted}" FontSize="10"
+                       Margin="0,2,0,0" TextWrapping="Wrap"/>
             <CheckBox Style="{StaticResource ModernToggleSwitchStyle}"
                       IsChecked="{Binding Config.NotifyNewVersion}" Content="{Binding SettingsNotifyNewVersionText,RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
                       Margin="0,12,0,0"/>

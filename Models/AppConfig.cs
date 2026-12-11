@@ -135,6 +135,12 @@ public sealed class AppConfig : INotifyPropertyChanged
     private bool _notifyNewVersion = true;
     private bool _notifyModInstallComplete = true;
     private bool _notifyModErrors = true;
+    private string _customNotificationSoundPath = string.Empty;
+    private bool _quietModeOnSettingsChanges;
+    private string _navigationPosition = "Left";
+    private string _navigationDisplayMode = "Compact";
+    private string _navigationStyle = "Floating";
+    private double _interfaceCornerRadius = 12d;
 
     public string ModsPath { get => _modsPath; set => Set(ref _modsPath, value ?? string.Empty); }
     public string GamePath { get => _gamePath; set => Set(ref _gamePath, value ?? string.Empty); }
@@ -162,6 +168,48 @@ public sealed class AppConfig : INotifyPropertyChanged
     public bool NotifyNewVersion { get => _notifyNewVersion; set => Set(ref _notifyNewVersion, value); }
     public bool NotifyModInstallComplete { get => _notifyModInstallComplete; set => Set(ref _notifyModInstallComplete, value); }
     public bool NotifyModErrors { get => _notifyModErrors; set => Set(ref _notifyModErrors, value); }
+    public string CustomNotificationSoundPath
+    {
+        get => _customNotificationSoundPath;
+        set => Set(ref _customNotificationSoundPath, string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim());
+    }
+    public bool QuietModeOnSettingsChanges { get => _quietModeOnSettingsChanges; set => Set(ref _quietModeOnSettingsChanges, value); }
+
+    public string NavigationPosition
+    {
+        get => _navigationPosition;
+        set
+        {
+            var normalized = value?.Trim() switch
+            {
+                "Right" => "Right",
+                "Bottom" => "Bottom",
+                "Top" => "Top",
+                _ => "Left"
+            };
+            Set(ref _navigationPosition, normalized);
+        }
+    }
+
+    public string NavigationDisplayMode
+    {
+        get => _navigationDisplayMode;
+        set => Set(ref _navigationDisplayMode,
+            string.Equals(value, "Expanded", StringComparison.OrdinalIgnoreCase) ? "Expanded" : "Compact");
+    }
+
+    public string NavigationStyle
+    {
+        get => _navigationStyle;
+        set => Set(ref _navigationStyle,
+            string.Equals(value, "Docked", StringComparison.OrdinalIgnoreCase) ? "Docked" : "Floating");
+    }
+
+    public double InterfaceCornerRadius
+    {
+        get => _interfaceCornerRadius;
+        set => Set(ref _interfaceCornerRadius, Math.Clamp(value, 4d, 20d));
+    }
 
     public string Theme
     {

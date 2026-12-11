@@ -114,6 +114,21 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     public string SettingsScanNowText => LocalizationService.T("SettingsScanNow", SettingsLanguage);
     public string SettingsSystemNotificationsText => LocalizationService.T("SettingsSystemNotifications", SettingsLanguage);
     public string SettingsNotificationSoundText => LocalizationService.T("SettingsNotificationSound", SettingsLanguage);
+    public string CustomNotificationSoundStatusText
+    {
+        get
+        {
+            if (DataContext is not MainViewModel vm || string.IsNullOrWhiteSpace(vm.Config.CustomNotificationSoundPath))
+                return LocalizationService.T("SettingsSoundDefault", SettingsLanguage);
+            if (!File.Exists(vm.Config.CustomNotificationSoundPath))
+                return LocalizationService.T("SettingsSoundMissing", SettingsLanguage);
+            return string.Format(
+                System.Globalization.CultureInfo.CurrentCulture,
+                LocalizationService.T("SettingsSoundCustom", SettingsLanguage),
+                Path.GetFileName(vm.Config.CustomNotificationSoundPath));
+        }
+    }
+    public string SettingsNavPositionHintText => LocalizationService.T("SettingsNavPositionHint", SettingsLanguage);
     public string SettingsNotifyNewVersionText => LocalizationService.T("SettingsNotifyNewVersion", SettingsLanguage);
     public string SettingsNotifyModInstallText => LocalizationService.T("SettingsNotifyModInstall", SettingsLanguage);
     public string SettingsNotifyModErrorsText => LocalizationService.T("SettingsNotifyModErrors", SettingsLanguage);
@@ -236,6 +251,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
                     ApplyWindowsStartupSetting();
                     await LoadCustomWallpaperAsync();
+                    ApplyNavigationLayout();
                     ApplySettingsAppearance();
                     _ = InitializeSettingsAfterLoadAsync(vm);
                     _ = RefreshSettingsInstalledModFilesAsync();
@@ -1742,7 +1758,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             SelectSettingsTab(section);
     }
 
-    private void SelectSettingsTab(string section)
+    private void SelectSettingsTab(string section, bool scrollToTop = true)
     {
         _settingsActiveTab = section;
         var panels = new (string Key, UIElement Panel)[]
@@ -1803,7 +1819,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         };
         SettingsSectionTitle.Text = LocalizationService.T(titleKey, SettingsLanguage);
         SettingsSectionDescription.Text = LocalizationService.T(descriptionKey, SettingsLanguage);
-        SettingsContentScroll.ScrollToTop();
+        if (scrollToTop)
+            SettingsContentScroll.ScrollToTop();
         if (section == "Appearance") UpdateColorPickerFromTarget();
 
         if (section == "Storage")
@@ -1818,13 +1835,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (DataContext is not MainViewModel vm)
             return;
 
+        vm.MarkSettingsChange();
+
         if (e.PropertyName == nameof(AppConfig.AutoStartWithWindows))
             ApplyWindowsStartupSetting();
 
         if (e.PropertyName is nameof(AppConfig.Theme) or nameof(AppConfig.AccentColor)
             or nameof(AppConfig.AccentMode) or nameof(AppConfig.AccentGradientColor1)
             or nameof(AppConfig.AccentGradientColor2) or nameof(AppConfig.TransparentIslands)
-            or nameof(AppConfig.CardBackdropOpacity))
+            or nameof(AppConfig.CardBackdropOpacity) or nameof(AppConfig.InterfaceCornerRadius))
         {
             if (_isDraggingPalette &&
                 (e.PropertyName is nameof(AppConfig.AccentColor)
@@ -1839,6 +1858,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 ApplySettingsAppearance();
             }
         }
+
+        if (e.PropertyName is nameof(AppConfig.NavigationPosition)
+            or nameof(AppConfig.NavigationDisplayMode)
+            or nameof(AppConfig.NavigationStyle))
+        {
+            ApplyNavigationLayout();
+            ApplyAppearancePreviewLayout();
+        }
+
+        if (e.PropertyName == nameof(AppConfig.CustomNotificationSoundPath))
+            OnPropertyChanged(nameof(CustomNotificationSoundStatusText));
 
         if (e.PropertyName == nameof(AppConfig.CustomBackgroundPath))
         {
@@ -1871,6 +1901,396 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         RefreshSettingsBindings();
+    }
+
+    private void ApplyNavigationLayout()
+    {
+        if (DataContext is not MainViewModel vm ||
+            MainLayoutGrid is null ||
+            MainSidebarLayoutGrid is null)
+            return;
+
+        var position = vm.Config.NavigationPosition;
+        var horizontal = position is "Top" or "Bottom";
+        var expanded = vm.Config.NavigationDisplayMode == "Expanded";
+        var docked = vm.Config.NavigationStyle == "Docked";
+        var radius = Math.Clamp(vm.Config.InterfaceCornerRadius, 4d, 20d);
+        var sideWidth = expanded ? 150d : 72d;
+        var barHeight = expanded ? 72d : 62d;
+
+        MainLayoutGrid.ColumnDefinitions.Clear();
+        MainLayoutGrid.RowDefinitions.Clear();
+
+        if (horizontal)
+        {
+            MainLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1d, GridUnitType.Star) });
+            if (position == "Top")
+            {
+                MainLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(barHeight) });
+                MainLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1d, GridUnitType.Star) });
+                Grid.SetRow(MainSidebar, 0);
+                Grid.SetRow(MainContentHost, 1);
+            }
+            else
+            {
+                MainLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1d, GridUnitType.Star) });
+                MainLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(barHeight) });
+                Grid.SetRow(MainContentHost, 0);
+                Grid.SetRow(MainSidebar, 1);
+            }
+
+            Grid.SetColumn(MainSidebar, 0);
+            Grid.SetColumn(MainContentHost, 0);
+            Grid.SetColumnSpan(MainSidebar, 1);
+            Grid.SetColumnSpan(MainContentHost, 1);
+            Grid.SetRowSpan(MainSidebar, 1);
+            Grid.SetRowSpan(MainContentHost, 1);
+        }
+        else
+        {
+            MainLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1d, GridUnitType.Star) });
+            var firstWidth = position == "Left" ? sideWidth : 1d;
+            var secondWidth = position == "Right" ? sideWidth : 1d;
+            MainLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition
+            {
+                Width = position == "Left"
+                    ? new GridLength(firstWidth)
+                    : new GridLength(1d, GridUnitType.Star)
+            });
+            MainLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition
+            {
+                Width = position == "Right"
+                    ? new GridLength(secondWidth)
+                    : new GridLength(1d, GridUnitType.Star)
+            });
+
+            Grid.SetRow(MainSidebar, 0);
+            Grid.SetRow(MainContentHost, 0);
+            Grid.SetColumn(MainSidebar, position == "Left" ? 0 : 1);
+            Grid.SetColumn(MainContentHost, position == "Left" ? 1 : 0);
+            Grid.SetColumnSpan(MainSidebar, 1);
+            Grid.SetColumnSpan(MainContentHost, 1);
+            Grid.SetRowSpan(MainSidebar, 1);
+            Grid.SetRowSpan(MainContentHost, 1);
+        }
+
+        Grid.SetRow(WallpaperBackgroundLayer, 0);
+        Grid.SetColumn(WallpaperBackgroundLayer, 0);
+        Grid.SetRowSpan(WallpaperBackgroundLayer, horizontal ? 2 : 1);
+        Grid.SetColumnSpan(WallpaperBackgroundLayer, horizontal ? 1 : 2);
+
+        foreach (var zone in new[] { DockZoneLeft, DockZoneRight, DockZoneTop, DockZoneBottom })
+        {
+            Grid.SetRow(zone, 0);
+            Grid.SetColumn(zone, 0);
+            Grid.SetRowSpan(zone, horizontal ? 2 : 1);
+            Grid.SetColumnSpan(zone, horizontal ? 1 : 2);
+        }
+
+        MainSidebar.Width = double.NaN;
+        MainSidebar.Height = double.NaN;
+        MainSidebar.Margin = docked ? new Thickness(0d) : new Thickness(8d);
+        MainSidebar.BorderThickness = docked ? new Thickness(0d) : new Thickness(1d);
+        MainSidebar.CornerRadius = docked
+            ? position switch
+            {
+                "Left" => new CornerRadius(0d, radius, radius, 0d),
+                "Right" => new CornerRadius(radius, 0d, 0d, radius),
+                "Top" => new CornerRadius(0d, 0d, radius, radius),
+                _ => new CornerRadius(radius, radius, 0d, 0d)
+            }
+            : new CornerRadius(radius);
+        MainSidebar.Effect = docked
+            ? null
+            : new System.Windows.Media.Effects.DropShadowEffect
+            {
+                BlurRadius = 18d,
+                ShadowDepth = 3d,
+                Opacity = 0.22d,
+                Color = System.Windows.Media.Color.FromRgb(0, 0, 0)
+            };
+
+        MainSidebarLayoutGrid.RowDefinitions.Clear();
+        MainSidebarLayoutGrid.ColumnDefinitions.Clear();
+
+        if (horizontal)
+        {
+            MainSidebarLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1d, GridUnitType.Star) });
+            MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48d) });
+            MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28d) });
+            MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1d, GridUnitType.Star) });
+            MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(54d) });
+
+            Grid.SetRow(MainNavigationLogo, 0);
+            Grid.SetColumn(MainNavigationLogo, 0);
+            Grid.SetRow(NavigationDragHandle, 0);
+            Grid.SetColumn(NavigationDragHandle, 1);
+            Grid.SetRow(MainNavigationStack, 0);
+            Grid.SetColumn(MainNavigationStack, 2);
+            Grid.SetRow(MainNavigationFolderButton, 0);
+            Grid.SetColumn(MainNavigationFolderButton, 3);
+
+            MainNavigationLogo.Width = 36d;
+            MainNavigationLogo.Height = 36d;
+            MainNavigationLogo.Margin = new Thickness(4d);
+            NavigationDragHandle.Width = 24d;
+            NavigationDragHandle.Height = 28d;
+            NavigationDragHandle.Margin = new Thickness(0d);
+            NavigationDragHandle.HorizontalAlignment = HorizontalAlignment.Center;
+            NavigationDragHandle.VerticalAlignment = VerticalAlignment.Center;
+            MainNavigationStack.Orientation = Orientation.Horizontal;
+            MainNavigationStack.Margin = new Thickness(4d, 0d, 4d, 0d);
+            MainNavigationStack.HorizontalAlignment = HorizontalAlignment.Stretch;
+            MainNavigationStack.VerticalAlignment = VerticalAlignment.Center;
+        }
+        else
+        {
+            MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1d, GridUnitType.Star) });
+            MainSidebarLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(68d) });
+            MainSidebarLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1d, GridUnitType.Star) });
+            MainSidebarLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(60d) });
+
+            Grid.SetRow(MainNavigationLogo, 0);
+            Grid.SetColumn(MainNavigationLogo, 0);
+            Grid.SetRow(NavigationDragHandle, 0);
+            Grid.SetColumn(NavigationDragHandle, 0);
+            Grid.SetRow(MainNavigationStack, 1);
+            Grid.SetColumn(MainNavigationStack, 0);
+            Grid.SetRow(MainNavigationFolderButton, 2);
+            Grid.SetColumn(MainNavigationFolderButton, 0);
+
+            MainNavigationLogo.Width = 42d;
+            MainNavigationLogo.Height = 42d;
+            MainNavigationLogo.Margin = new Thickness(0d);
+            NavigationDragHandle.Width = 22d;
+            NavigationDragHandle.Height = 22d;
+            NavigationDragHandle.Margin = new Thickness(0d, 4d, 4d, 0d);
+            NavigationDragHandle.HorizontalAlignment = HorizontalAlignment.Right;
+            NavigationDragHandle.VerticalAlignment = VerticalAlignment.Top;
+            MainNavigationStack.Orientation = Orientation.Vertical;
+            MainNavigationStack.Margin = new Thickness(8d, 8d, 8d, 8d);
+            MainNavigationStack.HorizontalAlignment = HorizontalAlignment.Stretch;
+            MainNavigationStack.VerticalAlignment = VerticalAlignment.Top;
+        }
+
+        var labels = new[] { MainNavHomeLabel, MainNavCatalogLabel, MainNavInstalledLabel, MainNavLogsLabel, MainNavSettingsLabel };
+        foreach (var label in labels)
+            label.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+
+        var buttons = new[] { MainNavHomeButton, MainNavCatalogButton, MainNavInstalledButton, MainNavLogsButton, MainNavSettingsButton };
+        foreach (var button in buttons)
+        {
+            button.Width = expanded ? (horizontal ? 112d : 130d) : 48d;
+            button.Height = 48d;
+            button.Padding = expanded ? new Thickness(9d, 7d, 9d, 7d) : new Thickness(0d);
+            button.HorizontalContentAlignment = expanded ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+        }
+
+        MainNavigationFolderButton.Width = expanded ? 54d : 48d;
+        MainNavigationFolderButton.Height = 48d;
+        MainNavigationFolderButton.HorizontalAlignment = HorizontalAlignment.Center;
+        Panel.SetZIndex(MainSidebar, 4);
+        Panel.SetZIndex(MainContentHost, 1);
+
+        ApplyAppearancePreviewLayout();
+    }
+
+    private void ApplyAppearancePreviewLayout()
+    {
+        if (AppearancePreviewLayout is null || DataContext is not MainViewModel vm)
+            return;
+
+        var position = vm.Config.NavigationPosition;
+        var horizontal = position is "Top" or "Bottom";
+        AppearancePreviewLayout.ColumnDefinitions.Clear();
+        AppearancePreviewLayout.RowDefinitions.Clear();
+
+        if (horizontal)
+        {
+            AppearancePreviewLayout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1d, GridUnitType.Star) });
+            if (position == "Top")
+            {
+                AppearancePreviewLayout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(34d) });
+                AppearancePreviewLayout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1d, GridUnitType.Star) });
+                Grid.SetRow(AppearancePreviewSidebar, 0);
+                Grid.SetRow(AppearancePreviewContent, 1);
+            }
+            else
+            {
+                AppearancePreviewLayout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1d, GridUnitType.Star) });
+                AppearancePreviewLayout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(34d) });
+                Grid.SetRow(AppearancePreviewContent, 0);
+                Grid.SetRow(AppearancePreviewSidebar, 1);
+            }
+
+            Grid.SetColumn(AppearancePreviewSidebar, 0);
+            Grid.SetColumn(AppearancePreviewContent, 0);
+            AppearancePreviewSidebar.Width = double.NaN;
+            AppearancePreviewSidebar.Height = 34d;
+            AppearancePreviewNavStack.Orientation = Orientation.Horizontal;
+            AppearancePreviewNavStack.HorizontalAlignment = HorizontalAlignment.Stretch;
+            AppearancePreviewNavStack.VerticalAlignment = VerticalAlignment.Center;
+        }
+        else
+        {
+            AppearancePreviewLayout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1d, GridUnitType.Star) });
+            AppearancePreviewLayout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(62d) });
+            AppearancePreviewLayout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1d, GridUnitType.Star) });
+
+            Grid.SetRow(AppearancePreviewSidebar, 0);
+            Grid.SetRow(AppearancePreviewContent, 0);
+            Grid.SetColumn(AppearancePreviewSidebar, position == "Left" ? 0 : 1);
+            Grid.SetColumn(AppearancePreviewContent, position == "Left" ? 1 : 0);
+            AppearancePreviewSidebar.Width = 62d;
+            AppearancePreviewSidebar.Height = double.NaN;
+            AppearancePreviewNavStack.Orientation = Orientation.Vertical;
+            AppearancePreviewNavStack.HorizontalAlignment = HorizontalAlignment.Stretch;
+            AppearancePreviewNavStack.VerticalAlignment = VerticalAlignment.Center;
+        }
+    }
+
+    private void ScheduleSettingsScrollRestore(double offset)
+    {
+        var generation = ++_settingsScrollRestoreVersion;
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
+        {
+            if (generation != _settingsScrollRestoreVersion ||
+                SettingsContentScroll is null ||
+                !SettingsContentScroll.IsLoaded)
+                return;
+
+            SettingsContentScroll.ScrollToVerticalOffset(
+                Math.Clamp(offset, 0d, SettingsContentScroll.ScrollableHeight));
+        }));
+    }
+
+    private void Preview_RequestBringIntoView(object sender, RequestBringIntoViewEventArgs e)
+    {
+        // Hovering/changing a LIVE PREVIEW child must not steal scroll position.
+        e.Handled = true;
+    }
+
+    private void NavigationDragHandle_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _navigationDragStartPoint = e.GetPosition(MainLayoutGrid);
+        _isDraggingNavigation = NavigationDragHandle.CaptureMouse();
+        _activeDockZone = null;
+        e.Handled = true;
+    }
+
+    private void NavigationDragHandle_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_isDraggingNavigation || e.LeftButton != MouseButtonState.Pressed)
+            return;
+
+        var point = e.GetPosition(MainLayoutGrid);
+        if (_navigationDragStartPoint is Point dragStart &&
+            Math.Abs(point.X - dragStart.X) + Math.Abs(point.Y - dragStart.Y) < 5d)
+            return;
+
+        var distances = new Dictionary<string, double>(StringComparer.Ordinal)
+        {
+            ["Left"] = point.X,
+            ["Right"] = Math.Max(0d, MainLayoutGrid.ActualWidth - point.X),
+            ["Top"] = point.Y,
+            ["Bottom"] = Math.Max(0d, MainLayoutGrid.ActualHeight - point.Y)
+        };
+        var nearest = distances.OrderBy(pair => pair.Value).First();
+        _activeDockZone = nearest.Value <= 112d ? nearest.Key : null;
+        UpdateDockZoneHighlight(_activeDockZone);
+        e.Handled = true;
+    }
+
+    private void NavigationDragHandle_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_isDraggingNavigation)
+            return;
+
+        _isDraggingNavigation = false;
+        if (NavigationDragHandle.IsMouseCaptured)
+            NavigationDragHandle.ReleaseMouseCapture();
+
+        if (!string.IsNullOrWhiteSpace(_activeDockZone) && DataContext is MainViewModel vm)
+        {
+            vm.Config.NavigationPosition = _activeDockZone;
+            ApplyNavigationLayout();
+        }
+
+        _activeDockZone = null;
+        UpdateDockZoneHighlight(null);
+        e.Handled = true;
+    }
+
+    private void UpdateDockZoneHighlight(string? position)
+    {
+        DockZoneLeft.Visibility = position == "Left" ? Visibility.Visible : Visibility.Collapsed;
+        DockZoneRight.Visibility = position == "Right" ? Visibility.Visible : Visibility.Collapsed;
+        DockZoneTop.Visibility = position == "Top" ? Visibility.Visible : Visibility.Collapsed;
+        DockZoneBottom.Visibility = position == "Bottom" ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void SettingsNavPosition_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string position } && DataContext is MainViewModel vm)
+        {
+            vm.Config.NavigationPosition = position;
+            ApplyNavigationLayout();
+        }
+    }
+
+    private void ResetInterfaceLayout_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        vm.Config.NavigationPosition = "Left";
+        vm.Config.NavigationDisplayMode = "Compact";
+        vm.Config.NavigationStyle = "Floating";
+        vm.Config.InterfaceCornerRadius = 12d;
+        ApplyNavigationLayout();
+        ApplySettingsAppearance();
+    }
+
+    private void ChooseNotificationSound_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = LocalizationService.T("SettingsChooseSound", SettingsLanguage),
+            Filter = "Audio files (*.wav;*.mp3)|*.wav;*.mp3|WAV audio (*.wav)|*.wav|MP3 audio (*.mp3)|*.mp3",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        vm.Config.CustomNotificationSoundPath = dialog.FileName;
+        OnPropertyChanged(nameof(CustomNotificationSoundStatusText));
+    }
+
+    private void PreviewNotificationSound_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        var path = vm.Config.CustomNotificationSoundPath;
+        if (!string.IsNullOrWhiteSpace(path) && !File.Exists(path))
+            SettingsSaveStatus = LocalizationService.T("SettingsSoundMissing", SettingsLanguage);
+
+        NotificationSoundService.Play(path);
+    }
+
+    private void ResetNotificationSound_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        vm.Config.CustomNotificationSoundPath = string.Empty;
+        OnPropertyChanged(nameof(CustomNotificationSoundStatusText));
+        NotificationSoundService.Play();
     }
 
     private void ApplyWindowsStartupSetting()
@@ -2670,12 +3090,50 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             SettingsPreviewCard is null || SettingsPage is null)
             return;
 
+        var preservedScrollOffset = SettingsContentScroll?.VerticalOffset ?? 0d;
+        var cornerRadius = Math.Clamp(vm.Config.InterfaceCornerRadius, 4d, 20d);
+        MainWindowRootBorder.CornerRadius = new CornerRadius(cornerRadius);
+        var navigationIsDocked = vm.Config.NavigationStyle == "Docked";
+        MainSidebar.CornerRadius = navigationIsDocked
+            ? vm.Config.NavigationPosition switch
+            {
+                "Left" => new CornerRadius(0d, cornerRadius, cornerRadius, 0d),
+                "Right" => new CornerRadius(cornerRadius, 0d, 0d, cornerRadius),
+                "Top" => new CornerRadius(0d, 0d, cornerRadius, cornerRadius),
+                _ => new CornerRadius(cornerRadius, cornerRadius, 0d, 0d)
+            }
+            : new CornerRadius(cornerRadius);
+        SettingsPreviewCard.CornerRadius = new CornerRadius(cornerRadius);
+
         var first = ParseHexColor(vm.Config.AccentGradientColor1, System.Windows.Media.Color.FromRgb(44, 199, 201));
         var second = ParseHexColor(vm.Config.AccentGradientColor2, first);
         Brush accentBrush = CreateAccentBrush(first, second, vm.Config.AccentMode);
         var accentForeground = CreateAccentForeground(first, second, vm.Config.AccentMode);
         AppearancePreviewAccent.Background = accentBrush;
         AppearancePreviewButton.Background = accentBrush;
+        AppearancePreviewFrame.BorderBrush = accentBrush;
+        AppearancePreviewFrame.CornerRadius = new CornerRadius(Math.Max(4d, cornerRadius - 2d));
+        AppearancePreviewFrame.Effect = new System.Windows.Media.Effects.DropShadowEffect
+        {
+            BlurRadius = 20d,
+            ShadowDepth = 2d,
+            Opacity = 0.30d,
+            Color = first
+        };
+        SettingsPreviewCard.BorderBrush = accentBrush;
+        SettingsPreviewCard.Effect = new System.Windows.Media.Effects.DropShadowEffect
+        {
+            BlurRadius = 24d,
+            ShadowDepth = 5d,
+            Opacity = 0.25d,
+            Color = first
+        };
+        AppearancePreviewPlayButton.Background = accentBrush;
+        AppearancePreviewPlayButton.BorderBrush = accentBrush;
+        AppearancePreviewPlayButton.Foreground = accentForeground;
+
+        foreach (var previewCard in new[] { AppearancePreviewModCard1, AppearancePreviewModCard2, AppearancePreviewModCard3 })
+            previewCard.CornerRadius = new CornerRadius(Math.Max(4d, cornerRadius - 5d));
 
         var isLight = IsSettingsLightTheme();
         foreach (var button in FindVisualChildren<Button>(SettingsPage))
@@ -2778,6 +3236,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         AppearancePreviewSidebar.Background = isLight
             ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(226, 232, 240))
             : new SolidColorBrush(System.Windows.Media.Color.FromRgb(16, 27, 43));
+        AppearancePreviewContent.Background = isLight
+            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 255, 255))
+            : new SolidColorBrush(System.Windows.Media.Color.FromRgb(21, 34, 53));
+        AppearancePreviewSidebar.CornerRadius = new CornerRadius(Math.Max(4d, cornerRadius - 3d));
+        AppearancePreviewContent.CornerRadius = new CornerRadius(Math.Max(4d, cornerRadius - 3d));
         SettingsNavigationCard.Background = hasWallpaper
             ? isLight
                 ? new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha, 255, 255, 255))
@@ -2803,6 +3266,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             card.BorderBrush = isLight
                 ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(203, 213, 225))
                 : new SolidColorBrush(System.Windows.Media.Color.FromRgb(31, 41, 55));
+            card.CornerRadius = new CornerRadius(cornerRadius);
         }
 
         foreach (var textBlock in FindVisualChildren<TextBlock>(SettingsPage))
@@ -2928,8 +3392,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             ColorPickerCurrentPreview.Background = new SolidColorBrush(_colorPickerTarget == "Accent2" ? second : first);
         UpdateColorPickerFromTarget();
 
+        ApplyAppearancePreviewLayout();
         UpdateWallpaperPlaybackState();
-        SelectSettingsTab(_settingsActiveTab);
+        SelectSettingsTab(_settingsActiveTab, scrollToTop: false);
+        ScheduleSettingsScrollRestore(preservedScrollOffset);
     }
 
     private static Brush CreateAccentBrush(

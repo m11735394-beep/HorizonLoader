@@ -35,6 +35,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private string _lastDetectedGamePath = string.Empty;
     private ModItem? _trackedDownloadMod;
     private AppConfig? _observedConfig;
+    private DateTime _lastSettingsChangeUtc = DateTime.MinValue;
     private readonly HashSet<string> _verifiedPluginKeys = new(StringComparer.OrdinalIgnoreCase);
     private double _lastDashboardUpdatePaint = -1d;
 
@@ -1697,8 +1698,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
                 " помилок • " + report.BlockedCount + " зупинено після ліміту";
             StatusText = AutoRepairSummaryText;
             if (Config.NotifyModErrors && report.ErrorCount > 0)
-                if (Config.NotifyModErrors)
-                _ = ShowToastAsync(AutoRepairSummaryText);
+                _ = ShowToastAsync(AutoRepairSummaryText, importantNotification: true);
         }
         catch (OperationCanceledException) { AutoRepairSummaryText = "Перевірку та відновлення скасовано."; }
         catch (Exception ex)
@@ -2256,7 +2256,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             await _modService.SaveConfigAsync(Config);
             StatusText = $"Installed • {mod.Name}";
             if (Config.NotifyModInstallComplete)
-                _ = ShowToastAsync($"Installed {mod.Name}");
+                _ = ShowToastAsync($"Installed {mod.Name}", importantNotification: true);
         }
         catch (Exception ex)
         {
@@ -2320,7 +2320,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             await _modService.SaveConfigAsync(Config);
             StatusText = $"Installed • {mod.Name}";
             if (Config.NotifyModInstallComplete)
-                _ = ShowToastAsync($"Installed {mod.Name}");
+                _ = ShowToastAsync($"Installed {mod.Name}", importantNotification: true);
         }
         catch (Exception ex)
         {
@@ -2906,7 +2906,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
                     : $"Доступний новий реліз: {update.LatestVersion}";
                 RebuildDashboardTiles();
                 if (Config.NotificationsEnabled && Config.NotifyNewVersion)
-                    _ = ShowToastAsync(LauncherUpdateStatus);
+                    _ = ShowToastAsync(LauncherUpdateStatus, importantNotification: true);
             });
         }
         catch (OperationCanceledException) { }
@@ -2925,16 +2925,17 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
     public Task<string> TranslateToUkrainianAsync(string text, CancellationToken ct = default) =>
         _modService.TranslateToUkrainianAsync(text, ct);
 
-    private async Task ShowToastAsync(string message)
+    public void MarkSettingsChange() => _lastSettingsChangeUtc = DateTime.UtcNow;
+
+    private async Task ShowToastAsync(string message, bool importantNotification = false)
     {
         if (!Config.NotificationsEnabled)
             return;
 
-        if (Config.NotificationSound)
-        {
-            try { System.Media.SystemSounds.Asterisk.Play(); }
-            catch { }
-        }
+        var settingsQuietWindow = Config.QuietModeOnSettingsChanges &&
+            DateTime.UtcNow - _lastSettingsChangeUtc < TimeSpan.FromMilliseconds(1400);
+        if (importantNotification && Config.NotificationSound && !settingsQuietWindow)
+            NotificationSoundService.Play(Config.CustomNotificationSoundPath);
 
         ToastText = message;
         IsToastVisible = true;
