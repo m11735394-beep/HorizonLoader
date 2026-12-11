@@ -84,7 +84,7 @@
 
        <Border x:Name="TrackBorder"
                Width="44" Height="22"
-               CornerRadius="{DynamicResource UiCornerRadius}"
+               CornerRadius="11"
                Background="#334155"
                BorderBrush="#475569"
                BorderThickness="1"
@@ -903,13 +903,13 @@
         <TextBlock Text="{Binding CatalogSubtitleText}" Foreground="{DynamicResource Muted}" Margin="0,6,0,8" TextWrapping="Wrap"/>
         <TextBox x:Name="CatalogSearchBox" Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B"
                  VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch"
-                 local:TextBoxHelper.Placeholder="Пошук модів за назвою, автором, описом…"
+                 local:TextBoxHelper.Placeholder="{Binding CatalogSearchPlaceholderText, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
                  Text="{Binding SearchText,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
         <Grid Margin="0,8,0,0" Panel.ZIndex="11">
          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
          <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B"
                   VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch"
-                  local:TextBoxHelper.Placeholder="Посилання на GitHub-реліз, репозиторій або .dll/.zip"
+                  local:TextBoxHelper.Placeholder="{Binding CatalogUrlPlaceholderText, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
                   Text="{Binding CustomModUrl,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding UrlHintText}"/>
          <Button Grid.Column="1" Style="{StaticResource AccentButton}" Content="{Binding RefreshCatalogText}" Foreground="#F3F4F6"
                  Margin="8,0,0,0" Padding="12,8" Command="{Binding RefreshCatalogCommand}" IsEnabled="{Binding IsCatalogRefreshEnabled}" ToolTip="{Binding RefreshCatalogText}"/>
@@ -1609,7 +1609,7 @@
                      Style="{StaticResource AccentButton}" Padding="13,8" Margin="0,0,8,0"/>
              <Button Tag="loc:SettingsResetWallpaper" Content="✕ Reset background" Click="ResetWallpaper_Click" Padding="13,8"/>
             </WrapPanel>
-            <TextBlock x:Name="WallpaperStatusText" Text="Фон не вибрано" Foreground="{DynamicResource Muted}"
+            <TextBlock x:Name="WallpaperStatusText" Tag="loc:SettingsWallpaperNone" Text="No background selected" Foreground="{DynamicResource Muted}"
                        FontSize="10" Margin="0,8,0,0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
             <TextBlock Tag="loc:SettingsBackgroundVisibility" Text="Background visibility" Foreground="{DynamicResource Text}"
                        FontSize="11" FontWeight="SemiBold" Margin="0,12,0,0" TextWrapping="Wrap"/>
@@ -2320,7 +2320,7 @@
              Foreground="#E2E8F0" Background="#331B2330"
              BorderBrush="#4B5563" BorderThickness="1"
              Click="LightboxClose_Click" Focusable="True" IsTabStop="True"
-             shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Закрити"
+              shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="{Binding LightboxCloseText, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
              Panel.ZIndex="10000" DockPanel.Dock="Right"/>
      <TextBlock x:Name="LightboxImageCounter" Text="1 / 1"
                 Foreground="#CBD5E1" FontSize="12" VerticalAlignment="Center"/>

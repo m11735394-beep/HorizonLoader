@@ -112,6 +112,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     public string SettingsCustomColorText => LocalizationService.T("SettingsCustomColor", SettingsLanguage);
     public string SettingsAccentEditFirstText => LocalizationService.T("SettingsAccentEditFirst", SettingsLanguage);
     public string SettingsAccentEditSecondText => LocalizationService.T("SettingsAccentEditSecond", SettingsLanguage);
+    public string CatalogSearchPlaceholderText => LocalizationService.T("CatalogSearchPlaceholder", SettingsLanguage);
+    public string CatalogUrlPlaceholderText => LocalizationService.T("CatalogUrlPlaceholder", SettingsLanguage);
+    public string LightboxCloseText => LocalizationService.T("LightboxClose", SettingsLanguage);
     public string SettingsTransparentText => LocalizationService.T("SettingsTransparent", SettingsLanguage);
     public string SettingsAutoSearchSteamText => LocalizationService.T("SettingsAutoSearchSteam", SettingsLanguage);
     public string SettingsOverlayText => LocalizationService.T("SettingsOverlay", SettingsLanguage);
