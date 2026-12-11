@@ -1965,7 +1965,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             : expanded ? 150d : 72d;
         var preferredHeight = horizontal
             ? 72d
-            : 60d + (5d * (buttonBaseHeight + buttonGap)) + 52d;
+            : 48d + 24d + (5d * (buttonBaseHeight + buttonGap)) + 52d;
 
         var scale = 1d;
         if (canvasWidth > 1d && canvasHeight > 1d)
@@ -2040,17 +2040,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         else
         {
             MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1d, GridUnitType.Star) });
-            MainSidebarLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(60d * scale) });
+            MainSidebarLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(48d * scale) });
+            MainSidebarLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(24d * scale) });
             MainSidebarLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1d, GridUnitType.Star) });
             MainSidebarLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(52d * scale) });
 
             Grid.SetRow(MainNavigationLogo, 0);
             Grid.SetColumn(MainNavigationLogo, 0);
-            Grid.SetRow(NavigationDragHandle, 0);
+            Grid.SetRow(NavigationDragHandle, 1);
             Grid.SetColumn(NavigationDragHandle, 0);
-            Grid.SetRow(MainNavigationStack, 1);
+            Grid.SetRow(MainNavigationStack, 2);
             Grid.SetColumn(MainNavigationStack, 0);
-            Grid.SetRow(MainNavigationFolderButton, 2);
+            Grid.SetRow(MainNavigationFolderButton, 3);
             Grid.SetColumn(MainNavigationFolderButton, 0);
 
             MainNavigationLogo.Width = 42d * scale;
@@ -2059,9 +2060,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             NavigationDragHandle.Width = 24d * scale;
             NavigationDragHandle.Height = 24d * scale;
             NavigationDragHandle.Padding = new Thickness(0d);
-            NavigationDragHandle.Margin = new Thickness(0d, 2d * scale, 2d * scale, 0d);
-            NavigationDragHandle.HorizontalAlignment = HorizontalAlignment.Right;
-            NavigationDragHandle.VerticalAlignment = VerticalAlignment.Top;
+            NavigationDragHandle.Margin = new Thickness(0d);
+            NavigationDragHandle.HorizontalAlignment = HorizontalAlignment.Center;
+            NavigationDragHandle.VerticalAlignment = VerticalAlignment.Center;
             MainNavigationStack.Orientation = Orientation.Vertical;
             MainNavigationStack.Margin = new Thickness(4d * scale, 0d, 4d * scale, 0d);
             MainNavigationStack.HorizontalAlignment = HorizontalAlignment.Center;

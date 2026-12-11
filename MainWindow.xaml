@@ -392,15 +392,16 @@
            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
            ClipToBounds="True" Panel.ZIndex="8500"
            SizeChanged="NavigationOverlayCanvas_SizeChanged">
-    <Border x:Name="MainSidebar" Width="72" Height="372"
+    <Border x:Name="MainSidebar" Width="72" Height="384"
             Background="{DynamicResource Sidebar}" BorderBrush="{DynamicResource Border}"
             BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}"
             ClipToBounds="True">
     <Grid x:Name="MainSidebarLayoutGrid">
      <Grid.RowDefinitions>
-      <RowDefinition Height="76"/>
+      <RowDefinition Height="48"/>
+      <RowDefinition Height="24"/>
       <RowDefinition Height="*"/>
-      <RowDefinition Height="66"/>
+      <RowDefinition Height="52"/>
      </Grid.RowDefinitions>
 
      <Border x:Name="MainNavigationLogo" Width="42" Height="42" CornerRadius="{DynamicResource UiCornerRadius}"
@@ -409,7 +410,7 @@
       <TextBlock Text="H" Foreground="White" FontSize="22" FontWeight="Black"
                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
      </Border>
-     <Button x:Name="NavigationDragHandle" Grid.Row="0" Grid.Column="0"
+     <Button x:Name="NavigationDragHandle" Grid.Row="1" Grid.Column="0"
              Width="24" Height="24" Padding="0"
              HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
              HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -422,7 +423,7 @@
              MouseMove="NavigationDragHandle_MouseMove"
              MouseLeftButtonUp="NavigationDragHandle_MouseLeftButtonUp"/>
 
-     <StackPanel x:Name="MainNavigationStack" Grid.Row="1" Margin="8">
+     <StackPanel x:Name="MainNavigationStack" Grid.Row="2" Margin="8">
       <Button x:Name="MainNavHomeButton" ToolTip="{Binding NavHomeText}" AutomationProperties.Name="{Binding NavHomeText}"
               Command="{Binding ShowHomeCommand}">
        <Button.Style>
@@ -538,7 +539,7 @@
       </Button>
      </StackPanel>
 
-     <Button x:Name="MainNavigationFolderButton" Grid.Row="2" Grid.Column="0" Style="{StaticResource NavButton}" ToolTip="{Binding OpenModsText}"
+     <Button x:Name="MainNavigationFolderButton" Grid.Row="3" Grid.Column="0" Style="{StaticResource NavButton}" ToolTip="{Binding OpenModsText}"
              Command="{Binding OpenModsFolderCommand}">
       <Path Width="21" Height="21" Stretch="Uniform"
             Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
