@@ -45,7 +45,7 @@
     <Setter.Value>
      <ControlTemplate TargetType="Button">
       <Border x:Name="WindowControlBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-              BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+              BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource UiButtonCornerRadius}">
        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                          Margin="{TemplateBinding Padding}"/>
       </Border>
@@ -226,7 +226,7 @@
      <Border Grid.Row="0" Height="132" HorizontalAlignment="Stretch" CornerRadius="{DynamicResource UiCornerRadius}" ClipToBounds="True">
       <Grid ClipToBounds="True">
        <Grid.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#1B2A40" Offset="0"/><GradientStop Color="#111A2A" Offset="1"/></LinearGradientBrush></Grid.Background>
-       <Border Background="{Binding CategoryAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Width="42" Height="42" CornerRadius="10"><Path Data="{Binding CategoryIconGeometry}" Fill="#F8FAFC" Width="22" Height="22" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+       <Border Background="{Binding CategoryAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Width="42" Height="42" CornerRadius="{DynamicResource UiCornerRadius}"><Path Data="{Binding CategoryIconGeometry}" Fill="#F8FAFC" Width="22" Height="22" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
        <Image local:ImageCache.Url="{Binding ImageUrl}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="LowQuality" SnapsToDevicePixels="True" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Panel.ZIndex="1"/>
       </Grid>
      </Border>
@@ -236,11 +236,11 @@
       <TextBlock Grid.Row="1" Text="{Binding Author}" Foreground="{DynamicResource Muted}" FontSize="10" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
       <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,7,0,0">
        <TextBlock Text="{Binding CompatibilityText}" Foreground="#AFC0D5" FontSize="9" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-       <Border Background="#123D2A" BorderBrush="#1F9D5A" BorderThickness="1" CornerRadius="5" Padding="5,1" Margin="7,-2,0,0" Visibility="{Binding IsVerifiedInGame,Converter={StaticResource BooleanToVisibilityConverter}}"><TextBlock Text="{Binding WorkingText}" Foreground="#5EEA9A" FontSize="9" FontWeight="Bold"/></Border>
+       <Border Background="#123D2A" BorderBrush="#1F9D5A" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="5,1" Margin="7,-2,0,0" Visibility="{Binding IsVerifiedInGame,Converter={StaticResource BooleanToVisibilityConverter}}"><TextBlock Text="{Binding WorkingText}" Foreground="#5EEA9A" FontSize="9" FontWeight="Bold"/></Border>
       </StackPanel>
       <StackPanel Grid.Row="3" Margin="0,7,0,0">
        <TextBlock Text="{Binding CardDescription}" Foreground="#C5D0E0" FontSize="11" LineHeight="14" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="44"/>
-       <Border Background="#2A1C0A" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="5" Padding="5,1" Margin="0,6,0,0" HorizontalAlignment="Left" Visibility="{Binding RequiresAmt,Converter={StaticResource BooleanToVisibilityConverter}}"><TextBlock Text="Потрібен AMT" Foreground="#FBBF24" FontSize="9" FontWeight="Bold"/></Border>
+       <Border Background="#2A1C0A" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="5,1" Margin="0,6,0,0" HorizontalAlignment="Left" Visibility="{Binding RequiresAmt,Converter={StaticResource BooleanToVisibilityConverter}}"><TextBlock Text="Потрібен AMT" Foreground="#FBBF24" FontSize="9" FontWeight="Bold"/></Border>
       </StackPanel>
      </Grid>
      <StackPanel Grid.Row="2" Margin="12,8,12,12">
@@ -286,7 +286,7 @@
       <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Text}"
                  TextTrimming="CharacterEllipsis"/>
       <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
-       <Border BorderThickness="1" CornerRadius="7" Padding="7,2" Margin="0,0,6,0">
+       <Border BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="7,2" Margin="0,0,6,0">
         <Border.Style>
          <Style TargetType="Border">
           <Setter Property="Background" Value="#2A1C0A"/>
@@ -305,7 +305,7 @@
         </Border.Style>
         <TextBlock Text="{Binding VersionBadgeText}" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Text}"/>
        </Border>
-       <Border Background="#123D2A" BorderBrush="#1F9D5A" BorderThickness="1" CornerRadius="7" Padding="7,2"
+       <Border Background="#123D2A" BorderBrush="#1F9D5A" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="7,2"
                Visibility="{Binding IsEnabled,Converter={StaticResource BooleanToVisibilityConverter}}">
         <TextBlock Text="{Binding EnabledText}" Foreground="#34D399" FontSize="9" FontWeight="SemiBold"/>
        </Border>
@@ -368,28 +368,28 @@
 
    <!-- Docking hints appear only while dragging the navigation handle. -->
    <Border x:Name="DockZoneLeft" Grid.ColumnSpan="2" Grid.RowSpan="2"
-           HorizontalAlignment="Left" VerticalAlignment="Stretch" Width="92"
-           Margin="4" CornerRadius="10" Background="#262CC7C9"
+           HorizontalAlignment="Left" VerticalAlignment="Stretch" Width="90"
+           Margin="0" CornerRadius="{DynamicResource UiCornerRadius}" Background="#262CC7C9"
            BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2"
-           Visibility="Collapsed" IsHitTestVisible="False" Panel.ZIndex="99"/>
+           Visibility="Collapsed" IsHitTestVisible="False" Panel.ZIndex="9000"/>
    <Border x:Name="DockZoneRight" Grid.ColumnSpan="2" Grid.RowSpan="2"
-           HorizontalAlignment="Right" VerticalAlignment="Stretch" Width="92"
-           Margin="4" CornerRadius="10" Background="#262CC7C9"
+           HorizontalAlignment="Right" VerticalAlignment="Stretch" Width="90"
+           Margin="0" CornerRadius="{DynamicResource UiCornerRadius}" Background="#262CC7C9"
            BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2"
-           Visibility="Collapsed" IsHitTestVisible="False" Panel.ZIndex="99"/>
+           Visibility="Collapsed" IsHitTestVisible="False" Panel.ZIndex="9000"/>
    <Border x:Name="DockZoneTop" Grid.ColumnSpan="2" Grid.RowSpan="2"
-           HorizontalAlignment="Stretch" VerticalAlignment="Top" Height="78"
-           Margin="4" CornerRadius="10" Background="#262CC7C9"
+           HorizontalAlignment="Stretch" VerticalAlignment="Top" Height="90"
+           Margin="0" CornerRadius="{DynamicResource UiCornerRadius}" Background="#262CC7C9"
            BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2"
-           Visibility="Collapsed" IsHitTestVisible="False" Panel.ZIndex="99"/>
+           Visibility="Collapsed" IsHitTestVisible="False" Panel.ZIndex="9000"/>
    <Border x:Name="DockZoneBottom" Grid.ColumnSpan="2" Grid.RowSpan="2"
-           HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Height="78"
-           Margin="4" CornerRadius="10" Background="#262CC7C9"
+           HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Height="90"
+           Margin="0" CornerRadius="{DynamicResource UiCornerRadius}" Background="#262CC7C9"
            BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2"
-           Visibility="Collapsed" IsHitTestVisible="False" Panel.ZIndex="99"/>
+           Visibility="Collapsed" IsHitTestVisible="False" Panel.ZIndex="9000"/>
 
    <!-- MAIN NAV -->
-   <Border x:Name="MainSidebar" Grid.Column="0" Background="{DynamicResource Sidebar}" CornerRadius="18,0,0,18">
+   <Border x:Name="MainSidebar" Grid.Column="0" Background="{DynamicResource Sidebar}" CornerRadius="{DynamicResource UiCornerRadius}">
     <Grid x:Name="MainSidebarLayoutGrid">
      <Grid.RowDefinitions>
       <RowDefinition Height="76"/>
@@ -397,7 +397,7 @@
       <RowDefinition Height="66"/>
      </Grid.RowDefinitions>
 
-     <Border x:Name="MainNavigationLogo" Width="42" Height="42" CornerRadius="12"
+     <Border x:Name="MainNavigationLogo" Width="42" Height="42" CornerRadius="{DynamicResource UiCornerRadius}"
              Background="{StaticResource Accent}"
              HorizontalAlignment="Center" VerticalAlignment="Center">
       <TextBlock Text="H" Foreground="White" FontSize="22" FontWeight="Black"
@@ -406,7 +406,7 @@
      <Border x:Name="NavigationDragHandle" Grid.Row="0" Width="22" Height="22"
              HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
              Background="#26334155" BorderBrush="{DynamicResource Border}"
-             BorderThickness="1" CornerRadius="6" Cursor="SizeAll"
+             BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Cursor="SizeAll"
              ToolTip="{Binding SettingsNavPositionHintText, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
              MouseLeftButtonDown="NavigationDragHandle_MouseLeftButtonDown"
              MouseMove="NavigationDragHandle_MouseMove"
@@ -579,14 +579,14 @@
       <TextBlock Text="HorizonLoader" Foreground="{DynamicResource Text}"
                  FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
       <Border Background="#102A3A" BorderBrush="#2CC7C9"
-              BorderThickness="1" CornerRadius="7" Height="25" Padding="9,0" Margin="10,0,0,0"
+              BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Height="25" Padding="9,0" Margin="10,0,0,0"
               VerticalAlignment="Center"
               ToolTip="HorizonLoader • стабільний канал • поточний CI build"
               shell:WindowChrome.IsHitTestVisibleInChrome="True">
        <TextBlock Text="{Binding AppVersionBadgeText}" Foreground="#75E6E8" FontSize="9" FontWeight="Bold" VerticalAlignment="Center"/>
       </Border>
       <Border Background="#123D2A" BorderBrush="#1F9D5A" BorderThickness="1"
-              CornerRadius="6" Padding="7,3" Margin="8,0,0,0"
+              CornerRadius="{DynamicResource UiCornerRadius}" Padding="7,3" Margin="8,0,0,0"
               shell:WindowChrome.IsHitTestVisibleInChrome="True"
               Visibility="{Binding HasLauncherUpdate,Converter={StaticResource BoolToVis}}">
        <Button Content="Доступне оновлення • Оновити"
@@ -594,7 +594,7 @@
                Command="{Binding UpdateLauncherNowCommand}"
                IsEnabled="{Binding IsLauncherUpdateActionEnabled}"/>
       </Border>
-      <Border Background="#0F2A24" BorderBrush="#2A8F78" BorderThickness="1" CornerRadius="8" Padding="9,4" Margin="8,0,0,0" MaxWidth="320"
+      <Border Background="#0F2A24" BorderBrush="#2A8F78" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="9,4" Margin="8,0,0,0" MaxWidth="320"
               shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="{Binding HorizonOnlinePresenceText}"
               Visibility="{Binding Config.ShowOnlineCounterInHeader,Converter={StaticResource BooleanToVisibilityConverter}}">
        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -706,7 +706,7 @@
        </ItemsControl>
        </StackPanel>
        <StackPanel Visibility="{Binding IsClassicDashboard,Converter={StaticResource InverseBooleanToVisibilityConverter}}">
-        <Border Background="#111722" BorderBrush="#2C394C" BorderThickness="1" CornerRadius="16"
+        <Border Background="#111722" BorderBrush="#2C394C" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}"
                 Padding="20" Margin="0,0,0,16">
          <Grid>
           <Grid.ColumnDefinitions>
@@ -730,7 +730,7 @@
          </Grid>
         </Border>
 
-        <Border Background="{StaticResource GlassPanel}" BorderBrush="#223047" BorderThickness="1" CornerRadius="16" Padding="10">
+        <Border Background="{StaticResource GlassPanel}" BorderBrush="#223047" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="10">
          <ItemsControl x:Name="DashboardTilesPanel" ItemsSource="{Binding DashboardTiles}"
                        AllowDrop="True"
                        PreviewMouseLeftButtonDown="DashboardTile_MouseDown"
@@ -759,7 +759,7 @@
                 <ColumnDefinition Width="Auto"/>
                </Grid.ColumnDefinitions>
                <StackPanel Grid.Column="0" Orientation="Horizontal" MinWidth="0">
-                <Border Background="{DynamicResource AccentBrush}" Width="5" Height="22" CornerRadius="3" Margin="0,0,9,0"/>
+                <Border Background="{DynamicResource AccentBrush}" Width="5" Height="22" CornerRadius="{DynamicResource UiCornerRadius}" Margin="0,0,9,0"/>
                 <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Text}" FontSize="16" FontWeight="Bold"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                </StackPanel>
@@ -956,7 +956,7 @@
         <RowDefinition Height="*"/>
        </Grid.RowDefinitions>
        <Border Grid.Row="0" Background="#211A0D" BorderBrush="#7C5410"
-               BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,0,16"
+               BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="12" Margin="0,0,0,16"
                Visibility="{Binding IsCompatibilityWarningVisible,Converter={StaticResource BooleanToVisibilityConverter}}">
         <Grid>
          <Grid.ColumnDefinitions>
@@ -995,10 +995,10 @@
         </ListBox.ItemsPanel>
         <ListBox.ItemTemplate>
          <DataTemplate>
-          <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,0,7">
+          <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="12" Margin="0,0,0,7">
            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <StackPanel><TextBlock Text="{Binding Name}" Foreground="{DynamicResource Text}" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="{Binding Author}" Foreground="{DynamicResource Muted}" FontSize="10" Margin="0,2,0,0"/><TextBlock Text="{Binding Description}" Foreground="{DynamicResource Muted}" FontSize="10" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/></StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"><Border Background="#123C28" BorderBrush="#2BCF73" BorderThickness="1" CornerRadius="7" Padding="7,3" Margin="0,0,8,0" Visibility="{Binding IsInstalled,Converter={StaticResource BooleanToVisibilityConverter}}"><TextBlock Text="{Binding InstalledBadgeText}" Foreground="#74E3A3" FontSize="9" FontWeight="Bold"/></Border><Button Content="Детальніше" Command="{Binding DataContext.OpenModDetailsCommand,RelativeSource={RelativeSource AncestorType={x:Type Window}}}" CommandParameter="{Binding}" Padding="10,6"/></StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"><Border Background="#123C28" BorderBrush="#2BCF73" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="7,3" Margin="0,0,8,0" Visibility="{Binding IsInstalled,Converter={StaticResource BooleanToVisibilityConverter}}"><TextBlock Text="{Binding InstalledBadgeText}" Foreground="#74E3A3" FontSize="9" FontWeight="Bold"/></Border><Button Content="Детальніше" Command="{Binding DataContext.OpenModDetailsCommand,RelativeSource={RelativeSource AncestorType={x:Type Window}}}" CommandParameter="{Binding}" Padding="10,6"/></StackPanel>
            </Grid>
           </Border>
          </DataTemplate>
@@ -1068,7 +1068,7 @@
        </Border>
 
        <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource Border}" BorderThickness="1"
-               CornerRadius="12" Padding="18" Margin="0,8,0,0"
+               CornerRadius="{DynamicResource UiCornerRadius}" Padding="18" Margin="0,8,0,0"
                Visibility="{Binding HasInstalledMods,Converter={StaticResource InverseBooleanToVisibilityConverter}}">
         <TextBlock Text="{Binding NoModsText}"
                    Foreground="#8B93A5" FontSize="12"/>
@@ -1088,7 +1088,7 @@
         <TextBlock Text="BepInEx\LogOutput.log • оновлення в реальному часі" Foreground="{DynamicResource Muted}" Margin="0,5,0,0"/>
        </StackPanel>
       </DockPanel>
-      <Border Grid.Row="1" Background="#090D12" BorderBrush="#1E6670" BorderThickness="1" CornerRadius="12" Padding="8">
+      <Border Grid.Row="1" Background="#090D12" BorderBrush="#1E6670" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="8">
        <RichTextBox x:Name="GameLogViewer" IsReadOnly="True" Background="#090D12" BorderThickness="0" Foreground="#D9E4EF"
                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="11"/>
       </Border>
@@ -1228,7 +1228,7 @@
              <ItemsControl.ItemTemplate>
               <DataTemplate>
                <Border Background="#0D1625" BorderBrush="#233249" BorderThickness="1"
-                       CornerRadius="9" Padding="10" Margin="0,0,0,6">
+                       CornerRadius="{DynamicResource UiCornerRadius}" Padding="10" Margin="0,0,0,6">
                 <Grid>
                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                  <StackPanel VerticalAlignment="Center">
@@ -1298,7 +1298,7 @@
                        FontSize="9" FontWeight="Bold" TextWrapping="Wrap"/>
             <Border x:Name="AppearancePreviewFrame" Margin="0,9,0,0"
                     BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
-                    CornerRadius="12" Padding="2" Effect="{x:Null}">
+                    CornerRadius="{DynamicResource UiCornerRadius}" Padding="2" Effect="{x:Null}">
              <Grid x:Name="AppearancePreviewLayout" Height="184" ClipToBounds="True">
               <Grid.ColumnDefinitions>
                <ColumnDefinition Width="64"/>
@@ -1306,22 +1306,22 @@
               </Grid.ColumnDefinitions>
               <Grid.RowDefinitions><RowDefinition Height="*"/></Grid.RowDefinitions>
               <Border x:Name="AppearancePreviewSidebar" Grid.Column="0"
-                      Background="#101B2B" CornerRadius="8" Padding="6">
+                      Background="#101B2B" CornerRadius="{DynamicResource UiCornerRadius}" Padding="6">
                <StackPanel x:Name="AppearancePreviewNavStack" Orientation="Vertical"
                            HorizontalAlignment="Stretch" VerticalAlignment="Center">
-                <Border Height="18" CornerRadius="5" Background="{DynamicResource AccentBrush}"
+                <Border Height="18" CornerRadius="{DynamicResource UiCornerRadius}" Background="{DynamicResource AccentBrush}"
                         Margin="0,0,0,8">
                  <TextBlock Text="H" Foreground="White" FontWeight="Black"
                             HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"/>
                 </Border>
-                <Border Height="6" CornerRadius="3" Background="#64748B" Margin="2,3"/>
-                <Border Height="6" CornerRadius="3" Background="#334155" Margin="2,3"/>
-                <Border Height="6" CornerRadius="3" Background="#334155" Margin="2,3"/>
-                <Border Height="6" CornerRadius="3" Background="#334155" Margin="2,3"/>
+                <Border Height="6" CornerRadius="{DynamicResource UiCornerRadius}" Background="#64748B" Margin="2,3"/>
+                <Border Height="6" CornerRadius="{DynamicResource UiCornerRadius}" Background="#334155" Margin="2,3"/>
+                <Border Height="6" CornerRadius="{DynamicResource UiCornerRadius}" Background="#334155" Margin="2,3"/>
+                <Border Height="6" CornerRadius="{DynamicResource UiCornerRadius}" Background="#334155" Margin="2,3"/>
                </StackPanel>
               </Border>
               <Border x:Name="AppearancePreviewContent" Grid.Column="1"
-                      Background="#152235" CornerRadius="8" Padding="10">
+                      Background="#152235" CornerRadius="{DynamicResource UiCornerRadius}" Padding="10">
                <Grid>
                 <Grid.RowDefinitions>
                  <RowDefinition Height="Auto"/>
@@ -1344,17 +1344,17 @@
                  </Button>
                 </Grid>
                 <Border x:Name="AppearancePreviewAccent" Grid.Row="1" Height="4"
-                        CornerRadius="2" Background="{DynamicResource AccentBrush}"/>
+                        CornerRadius="{DynamicResource UiCornerRadius}" Background="{DynamicResource AccentBrush}"/>
                 <Grid Grid.Row="2" Margin="0,7,0,0">
                  <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
                  </Grid.ColumnDefinitions>
                  <Border x:Name="AppearancePreviewModCard1" Grid.Column="0" Margin="2"
                          Background="#0D1726" BorderBrush="#2A3E58" BorderThickness="1"
-                         CornerRadius="7" Padding="4">
+                         CornerRadius="{DynamicResource UiCornerRadius}" Padding="4">
                   <StackPanel>
                    <Grid Height="42" ClipToBounds="True">
-                    <Border CornerRadius="4">
+                    <Border CornerRadius="{DynamicResource UiCornerRadius}">
                      <Border.Background>
                       <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                        <GradientStop Color="#2563EB" Offset="0"/>
@@ -1375,10 +1375,10 @@
                  </Border>
                  <Border x:Name="AppearancePreviewModCard2" Grid.Column="1" Margin="2"
                          Background="#0D1726" BorderBrush="#2A3E58" BorderThickness="1"
-                         CornerRadius="7" Padding="4">
+                         CornerRadius="{DynamicResource UiCornerRadius}" Padding="4">
                   <StackPanel>
                    <Grid Height="42" ClipToBounds="True">
-                    <Border CornerRadius="4">
+                    <Border CornerRadius="{DynamicResource UiCornerRadius}">
                      <Border.Background>
                       <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                        <GradientStop Color="#0F766E" Offset="0"/>
@@ -1399,10 +1399,10 @@
                  </Border>
                  <Border x:Name="AppearancePreviewModCard3" Grid.Column="2" Margin="2"
                          Background="#0D1726" BorderBrush="#2A3E58" BorderThickness="1"
-                         CornerRadius="7" Padding="4">
+                         CornerRadius="{DynamicResource UiCornerRadius}" Padding="4">
                   <StackPanel>
                    <Grid Height="42" ClipToBounds="True">
-                    <Border CornerRadius="4">
+                    <Border CornerRadius="{DynamicResource UiCornerRadius}">
                      <Border.Background>
                       <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                        <GradientStop Color="#7C3AED" Offset="0"/>
@@ -1486,54 +1486,64 @@
             </Grid>
             <TextBlock Text="Візуальний вибір кольору" Foreground="#94A3B8" FontSize="10"
                        Margin="0,12,0,0" FontWeight="SemiBold" TextWrapping="Wrap"/>
-            <Grid Margin="0,7,0,0">
-             <Grid.ColumnDefinitions><ColumnDefinition Width="196"/><ColumnDefinition Width="*" MinWidth="150"/></Grid.ColumnDefinitions>
-             <StackPanel>
-              <Grid x:Name="ColorShadeSurface" Width="188" Height="132" HorizontalAlignment="Left"
-                    ClipToBounds="True" MouseLeftButtonDown="ColorShadeSurface_MouseLeftButtonDown"
-                    MouseMove="ColorShadeSurface_MouseMove"
-                    MouseLeftButtonUp="ColorShadeSurface_MouseLeftButtonUp" Cursor="Hand">
-               <Rectangle Fill="#FFFFFF"/>
-               <Rectangle x:Name="ColorShadeHueLayer"/>
-               <Rectangle>
-                <Rectangle.Fill>
-                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                  <GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#FF000000" Offset="1"/>
-                 </LinearGradientBrush>
-                </Rectangle.Fill>
-               </Rectangle>
-               <Canvas IsHitTestVisible="False">
-                <Ellipse x:Name="ColorShadeThumb" Width="14" Height="14" Stroke="#FFFFFF" StrokeThickness="2" Fill="#00000000"/>
-               </Canvas>
-              </Grid>
-              <Grid x:Name="HueSpectrumSurface" Width="188" Height="32"
-                    Margin="0,8,0,0" HorizontalAlignment="Left"
-                    MouseLeftButtonDown="HueSpectrumSlider_MouseLeftButtonDown"
-                    MouseMove="HueSpectrumSlider_MouseMove"
-                    MouseLeftButtonUp="HueSpectrumSlider_MouseLeftButtonUp"
-                    Cursor="Hand">
-               <Border Margin="1" CornerRadius="5"
-                       Background="{StaticResource HueRainbowBrush}"
-                       BorderBrush="{DynamicResource InputBorder}" BorderThickness="1"/>
-               <Canvas IsHitTestVisible="False" ClipToBounds="True">
-                <Ellipse x:Name="HueSpectrumThumb" Width="16" Height="16"
-                         Fill="#FFFFFF" Stroke="{DynamicResource AccentBrush}"
-                         StrokeThickness="2"/>
-               </Canvas>
-              </Grid>
-             </StackPanel>
-             <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Top">
-              <TextBlock Text="Відтінок" Foreground="#94A3B8" FontSize="9" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Stretch"/>
-              <TextBlock x:Name="ColorPickerTargetText" Text="HEX 1" Foreground="{DynamicResource Text}"
-                         FontSize="13" FontWeight="SemiBold" Margin="0,2,0,8" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"/>
-              <TextBlock x:Name="ColorPickerHintText"
-                         Text="Клацни на квадраті, щоб вибрати насиченість і яскравість. Перетягни повзунок нижче для відтінку."
-                         Foreground="#94A3B8" TextWrapping="Wrap" TextTrimming="None"
-                         FontSize="10" MinWidth="145" MaxWidth="176" VerticalAlignment="Top"/>
-              <Border x:Name="ColorPickerCurrentPreview" Width="58" Height="58" CornerRadius="29"
-                      Margin="0,12,0,0" HorizontalAlignment="Center" BorderBrush="#CBD5E1" BorderThickness="2"/>
-             </StackPanel>
-            </Grid>
+            <Border Margin="0,8,0,0" Padding="12"
+                    Background="#D90F172A" BorderBrush="#334155"
+                    BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}">
+             <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="196"/><ColumnDefinition Width="*" MinWidth="150"/></Grid.ColumnDefinitions>
+              <StackPanel>
+               <Border BorderBrush="#334155" BorderThickness="1"
+                       CornerRadius="{DynamicResource UiInputCornerRadius}" Padding="1"
+                       Background="#0F172A">
+                <Grid x:Name="ColorShadeSurface" Width="188" Height="132" HorizontalAlignment="Left"
+                      ClipToBounds="True" SizeChanged="ColorPickerSurface_SizeChanged"
+                      MouseLeftButtonDown="ColorShadeSurface_MouseLeftButtonDown"
+                      MouseMove="ColorShadeSurface_MouseMove"
+                      MouseLeftButtonUp="ColorShadeSurface_MouseLeftButtonUp" Cursor="Hand">
+                 <Rectangle Fill="#FFFFFF"/>
+                 <Rectangle x:Name="ColorShadeHueLayer"/>
+                 <Rectangle>
+                  <Rectangle.Fill>
+                   <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#FF000000" Offset="1"/>
+                   </LinearGradientBrush>
+                  </Rectangle.Fill>
+                 </Rectangle>
+                 <Canvas IsHitTestVisible="False">
+                  <Ellipse x:Name="ColorShadeThumb" Width="14" Height="14" Stroke="#FFFFFF" StrokeThickness="2" Fill="#00000000"/>
+                 </Canvas>
+                </Grid>
+               </Border>
+               <Grid x:Name="HueSpectrumSurface" Width="188" Height="32"
+                     Margin="0,8,0,0" HorizontalAlignment="Left"
+                     ClipToBounds="False" SizeChanged="ColorPickerSurface_SizeChanged"
+                     MouseLeftButtonDown="HueSpectrumSlider_MouseLeftButtonDown"
+                     MouseMove="HueSpectrumSlider_MouseMove"
+                     MouseLeftButtonUp="HueSpectrumSlider_MouseLeftButtonUp"
+                     Cursor="Hand">
+                <Border Margin="1" CornerRadius="{DynamicResource UiInputCornerRadius}"
+                        Background="{StaticResource HueRainbowBrush}"
+                        BorderBrush="{DynamicResource InputBorder}" BorderThickness="1"/>
+                <Canvas IsHitTestVisible="False" ClipToBounds="False">
+                 <Ellipse x:Name="HueSpectrumThumb" Width="16" Height="16"
+                          Fill="#FFFFFF" Stroke="{DynamicResource AccentBrush}"
+                          StrokeThickness="2"/>
+                </Canvas>
+               </Grid>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Top" MinWidth="0">
+               <TextBlock Text="Відтінок" Foreground="#94A3B8" FontSize="9" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Stretch"/>
+               <TextBlock x:Name="ColorPickerTargetText" Text="HEX 1" Foreground="{DynamicResource Text}"
+                          FontSize="13" FontWeight="SemiBold" Margin="0,2,0,8" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"/>
+               <TextBlock x:Name="ColorPickerHintText"
+                          Text="Клацни на квадраті, щоб вибрати насиченість і яскравість. Перетягни повзунок нижче для відтінку."
+                          Foreground="#94A3B8" TextWrapping="Wrap" TextTrimming="None"
+                          FontSize="10" MinWidth="145" MaxWidth="176" VerticalAlignment="Top"/>
+               <Border x:Name="ColorPickerCurrentPreview" Width="58" Height="58" CornerRadius="29"
+                       Margin="0,12,0,0" HorizontalAlignment="Center" BorderBrush="#CBD5E1" BorderThickness="2"/>
+              </StackPanel>
+             </Grid>
+            </Border>
 
             </StackPanel>
            </Border>
@@ -1639,7 +1649,7 @@
                        FontSize="11" FontWeight="SemiBold" Margin="0,10,0,0" TextWrapping="Wrap"/>
             <Grid Margin="0,3,0,0">
              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-             <Slider Minimum="40" Maximum="95" TickFrequency="5" IsSnapToTickEnabled="True"
+             <Slider Minimum="85" Maximum="95" TickFrequency="1" IsSnapToTickEnabled="True"
                      Value="{Binding Config.CardBackdropOpacity,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                      VerticalAlignment="Center"/>
              <TextBlock Grid.Column="1" Text="{Binding Config.CardBackdropOpacity,StringFormat={}{0:0}%}"
@@ -1671,7 +1681,7 @@
                      Click="AutoSearchSteam_Click" Margin="8,0,0,0" Padding="13,8"/>
             </StackPanel>
             <Border Background="#142B25" BorderBrush="#28664D" BorderThickness="1"
-                     CornerRadius="8" Padding="10,8" Margin="0,8,0,0">
+                     CornerRadius="{DynamicResource UiCornerRadius}" Padding="10,8" Margin="0,8,0,0">
              <TextBlock Text="{Binding InstalledGameBranchText}" Foreground="#9BE3B7"
                         FontSize="11" FontWeight="SemiBold" TextWrapping="Wrap"/>
             </Border>
@@ -1796,9 +1806,9 @@
               <ColumnDefinition x:Name="StorageCacheColumn" Width="1*"/>
               <ColumnDefinition x:Name="StorageFreeColumn" Width="2*"/>
              </Grid.ColumnDefinitions>
-             <Border Background="#22C55E" CornerRadius="6,0,0,6"/>
+             <Border Background="#22C55E" CornerRadius="{DynamicResource UiCornerRadius}"/>
              <Border Grid.Column="1" Background="#3B82F6"/>
-             <Border Grid.Column="2" Background="#334155" CornerRadius="0,6,6,0"/>
+             <Border Grid.Column="2" Background="#334155" CornerRadius="{DynamicResource UiCornerRadius}"/>
             </Grid>
             <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
              <TextBlock Text="● Mods" Foreground="#86EFAC" FontSize="9" Margin="0,0,12,0" TextWrapping="Wrap"/>
@@ -1865,7 +1875,7 @@
              <ItemsControl.ItemTemplate>
               <DataTemplate>
                <Border Background="#0C1523" BorderBrush="#25344A" BorderThickness="1"
-                       CornerRadius="7" Padding="9" Margin="0,0,0,6">
+                       CornerRadius="{DynamicResource UiCornerRadius}" Padding="9" Margin="0,0,0,6">
                 <StackPanel>
                  <Grid>
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -2067,7 +2077,7 @@
 
        <Border x:Name="SettingsSaveStatusPanel" Grid.Row="2"
                Background="{DynamicResource Card}" BorderBrush="{DynamicResource Border}"
-               BorderThickness="1" CornerRadius="12" Padding="12" Margin="0,12,8,0">
+               BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="12" Margin="0,12,8,0">
         <Grid>
          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
          <StackPanel VerticalAlignment="Center">
@@ -2087,7 +2097,7 @@
     <Border Grid.Row="2" Height="32" Margin="24,0,24,8"
             Padding="12,0" Background="#0E1117"
             BorderBrush="{DynamicResource Border}" BorderThickness="1"
-            CornerRadius="7" VerticalAlignment="Bottom"
+            CornerRadius="{DynamicResource UiCornerRadius}" VerticalAlignment="Bottom"
             Visibility="{Binding IsDownloadBarVisible,Converter={StaticResource BooleanToVisibilityConverter}}">
      <Grid>
       <Grid.ColumnDefinitions>
@@ -2121,7 +2131,7 @@
    <!-- UPDATE TOAST -->
    <Border Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Bottom"
            Background="#171C26" BorderBrush="#3A4354" BorderThickness="1"
-           CornerRadius="12" Padding="14,11" Margin="0,0,22,22" Panel.ZIndex="30"
+           CornerRadius="{DynamicResource UiCornerRadius}" Padding="14,11" Margin="0,0,22,22" Panel.ZIndex="30"
            Visibility="{Binding IsUpdateToastVisible,Converter={StaticResource BooleanToVisibilityConverter}}">
     <Border.RenderTransform>
      <TranslateTransform X="20"/>
@@ -2157,7 +2167,7 @@
    <Border Grid.Column="1" Grid.ColumnSpan="2"
            HorizontalAlignment="Center" VerticalAlignment="Bottom"
            Background="#171C26" BorderBrush="#3A4354" BorderThickness="1"
-           CornerRadius="10" Padding="14,9" Margin="0,0,0,18"
+           CornerRadius="{DynamicResource UiCornerRadius}" Padding="14,9" Margin="0,0,0,18"
            Panel.ZIndex="20"
            Visibility="{Binding IsToastVisible,Converter={StaticResource BooleanToVisibilityConverter}}">
     <TextBlock Text="{Binding ToastText}" Foreground="#F3F4F6" FontSize="11"/>
@@ -2167,7 +2177,7 @@
          Panel.ZIndex="999" Background="#CC07090E"
          HorizontalAlignment="Stretch" VerticalAlignment="Stretch" MouseLeftButtonUp="ModDetailsOverlay_MouseLeftButtonUp">
     <Border Width="920" MaxHeight="780" Background="#10141D"
-            BorderBrush="#303849" BorderThickness="1" CornerRadius="20" Padding="22"
+            BorderBrush="#303849" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="22"
             HorizontalAlignment="Center" VerticalAlignment="Center"
             RenderTransformOrigin="0.5,0.5"
             MouseLeftButtonUp="ModDetailsPanel_MouseLeftButtonUp">
@@ -2182,7 +2192,7 @@
        <RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
       <Border x:Name="ModDetailsBannerHost" Grid.Row="0" Height="240"
-              CornerRadius="10" ClipToBounds="True" Background="#171C27"
+              CornerRadius="{DynamicResource UiCornerRadius}" ClipToBounds="True" Background="#171C27"
               Visibility="Collapsed" Margin="0,0,0,12">
        <Grid>
         <Image x:Name="ModDetailsBanner" Stretch="UniformToFill"/>
@@ -2207,19 +2217,19 @@
                   FontSize="10" Margin="0,4,0,0"/>
       </StackPanel>
       <WrapPanel Grid.Row="1" Margin="0,14,0,12">
-       <Border Background="#1B202C" BorderBrush="#303849" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,8,6">
+       <Border Background="#1B202C" BorderBrush="#303849" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="10,6" Margin="0,0,8,6">
         <TextBlock x:Name="ModDetailsCategory" Foreground="#D7DCE5" FontSize="10" FontWeight="Bold"/>
        </Border>
-       <Border Background="#2A1C0A" BorderBrush="#8B5E16" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,8,6">
+       <Border Background="#2A1C0A" BorderBrush="#8B5E16" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="10,6" Margin="0,0,8,6">
         <TextBlock x:Name="ModDetailsCompatibility" Foreground="#FBBF24" FontSize="10" FontWeight="Bold"/>
        </Border>
-       <Border Background="#1B202C" BorderBrush="#303849" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,8,6">
+       <Border Background="#1B202C" BorderBrush="#303849" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="10,6" Margin="0,0,8,6">
         <TextBlock x:Name="ModDetailsStars" Foreground="#FBBF24" FontSize="10" FontWeight="Bold"/>
        </Border>
-       <Border Background="#1B202C" BorderBrush="#303849" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,8,6">
+       <Border Background="#1B202C" BorderBrush="#303849" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="10,6" Margin="0,0,8,6">
         <TextBlock x:Name="ModDetailsUpdated" Foreground="#B8C0CF" FontSize="10"/>
        </Border>
-       <Border x:Name="ModDetailsStatusBadge" Background="#16803CCC" BorderThickness="0" CornerRadius="8" Padding="10,6" Margin="0,0,8,6">
+       <Border x:Name="ModDetailsStatusBadge" Background="#16803CCC" BorderThickness="0" CornerRadius="{DynamicResource UiCornerRadius}" Padding="10,6" Margin="0,0,8,6">
         <TextBlock x:Name="ModDetailsStatus" Foreground="White" FontSize="10" FontWeight="Bold"/>
        </Border>
       </WrapPanel>
@@ -2243,7 +2253,7 @@
                       CanContentScroll="False" Visibility="Collapsed" Margin="0,0,0,8">
          <StackPanel x:Name="ModDetailsScreenshotsPanel" Orientation="Horizontal"/>
         </ScrollViewer>
-        <Border x:Name="ModDetailsModelPanel" Background="#0B0E14" BorderBrush="#262E3B" BorderThickness="1" CornerRadius="12" Padding="10" Margin="0,8,0,0" Visibility="Collapsed">
+        <Border x:Name="ModDetailsModelPanel" Background="#0B0E14" BorderBrush="#262E3B" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="10" Margin="0,8,0,0" Visibility="Collapsed">
          <StackPanel>
           <DockPanel Margin="0,0,0,8">
            <TextBlock Text="3D-ОГЛЯД МОДЕЛІ" Foreground="#F59E0B" FontSize="10" FontWeight="Bold" VerticalAlignment="Center"/>
@@ -2251,7 +2261,7 @@
             <Button Content="Спереду" Tag="Front" Click="ModelCamera_Click" Padding="8,4" Margin="4,0,0,0"/><Button Content="Збоку" Tag="Side" Click="ModelCamera_Click" Padding="8,4" Margin="4,0,0,0"/><Button Content="Ззаду" Tag="Back" Click="ModelCamera_Click" Padding="8,4" Margin="4,0,0,0"/><Button Content="Зверху" Tag="Top" Click="ModelCamera_Click" Padding="8,4" Margin="4,0,0,0"/><Button Content="Скинути" Tag="Reset" Click="ModelCamera_Click" Padding="8,4" Margin="4,0,0,0"/><Button x:Name="ModDetailsStudioLightButton" Content="Студійне світло: ON" Click="ModelStudioLight_Click" Padding="8,4" Margin="4,0,0,0"/>
            </StackPanel>
           </DockPanel>
-          <Border Height="330" Background="#080A0F" CornerRadius="8" ClipToBounds="True" MouseLeftButtonDown="ModelViewport_MouseLeftButtonDown" MouseLeftButtonUp="ModelViewport_MouseLeftButtonUp" MouseMove="ModelViewport_MouseMove" MouseRightButtonDown="ModelViewport_MouseRightButtonDown" MouseRightButtonUp="ModelViewport_MouseRightButtonUp" MouseWheel="ModelViewport_MouseWheel">
+          <Border Height="330" Background="#080A0F" CornerRadius="{DynamicResource UiCornerRadius}" ClipToBounds="True" MouseLeftButtonDown="ModelViewport_MouseLeftButtonDown" MouseLeftButtonUp="ModelViewport_MouseLeftButtonUp" MouseMove="ModelViewport_MouseMove" MouseRightButtonDown="ModelViewport_MouseRightButtonDown" MouseRightButtonUp="ModelViewport_MouseRightButtonUp" MouseWheel="ModelViewport_MouseWheel">
            <Viewport3D x:Name="ModDetailsViewport">
             <Viewport3D.Camera><PerspectiveCamera x:Name="ModDetailsCamera" Position="0,1.8,5" LookDirection="0,-0.2,-5" UpDirection="0,1,0" FieldOfView="45"/></Viewport3D.Camera>
             <ModelVisual3D x:Name="ModDetailsModelVisual"/>
@@ -2263,7 +2273,7 @@
         </Border>
         <Border x:Name="ModDetailsVideoPanel"
                 Background="{DynamicResource GlassCardBrush}" BorderBrush="#223047" BorderThickness="1"
-                CornerRadius="10" Padding="12" Margin="0,16,0,0"
+                CornerRadius="{DynamicResource UiCornerRadius}" Padding="12" Margin="0,16,0,0"
                 Visibility="Collapsed">
          <Grid>
           <Grid.ColumnDefinitions>

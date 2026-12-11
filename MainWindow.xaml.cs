@@ -2015,21 +2015,28 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             Grid.SetColumn(zone, 0);
             Grid.SetRowSpan(zone, horizontal ? 2 : 1);
             Grid.SetColumnSpan(zone, horizontal ? 1 : 2);
+            Panel.SetZIndex(zone, 9000);
         }
 
         MainSidebar.Width = double.NaN;
         MainSidebar.Height = double.NaN;
-        MainSidebar.Margin = docked ? new Thickness(0d) : new Thickness(8d);
-        MainSidebar.BorderThickness = docked ? new Thickness(0d) : new Thickness(1d);
-        MainSidebar.CornerRadius = docked
-            ? position switch
-            {
-                "Left" => new CornerRadius(0d, radius, radius, 0d),
-                "Right" => new CornerRadius(radius, 0d, 0d, radius),
-                "Top" => new CornerRadius(0d, 0d, radius, radius),
-                _ => new CornerRadius(radius, radius, 0d, 0d)
-            }
-            : new CornerRadius(radius);
+        MainSidebar.Margin = horizontal ? new Thickness(0d) : docked ? new Thickness(0d) : new Thickness(8d);
+        MainSidebar.BorderThickness = horizontal || !docked ? new Thickness(1d) : new Thickness(0d);
+        MainSidebar.Padding = horizontal ? new Thickness(12d, 6d) : new Thickness(0d);
+        MainSidebar.HorizontalAlignment = horizontal ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
+        MainSidebar.VerticalAlignment = horizontal ? VerticalAlignment.Center : VerticalAlignment.Stretch;
+        if (horizontal)
+            MainSidebar.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(51, 65, 85));
+        MainSidebar.CornerRadius = horizontal
+            ? new CornerRadius(radius)
+            : docked
+                ? position switch
+                {
+                    "Left" => new CornerRadius(0d, radius, radius, 0d),
+                    "Right" => new CornerRadius(radius, 0d, 0d, radius),
+                    _ => new CornerRadius(radius)
+                }
+                : new CornerRadius(radius);
         MainSidebar.Effect = docked
             ? null
             : new System.Windows.Media.Effects.DropShadowEffect
@@ -2048,7 +2055,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             MainSidebarLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1d, GridUnitType.Star) });
             MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48d) });
             MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28d) });
-            MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1d, GridUnitType.Star) });
+            MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(54d) });
 
             Grid.SetRow(MainNavigationLogo, 0);
@@ -2070,7 +2077,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             NavigationDragHandle.VerticalAlignment = VerticalAlignment.Center;
             MainNavigationStack.Orientation = Orientation.Horizontal;
             MainNavigationStack.Margin = new Thickness(4d, 0d, 4d, 0d);
-            MainNavigationStack.HorizontalAlignment = HorizontalAlignment.Stretch;
+            MainNavigationStack.HorizontalAlignment = HorizontalAlignment.Center;
             MainNavigationStack.VerticalAlignment = VerticalAlignment.Center;
         }
         else
@@ -2220,13 +2227,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         var distances = new Dictionary<string, double>(StringComparer.Ordinal)
         {
-            ["Left"] = point.X,
-            ["Right"] = Math.Max(0d, MainLayoutGrid.ActualWidth - point.X),
-            ["Top"] = point.Y,
-            ["Bottom"] = Math.Max(0d, MainLayoutGrid.ActualHeight - point.Y)
+            ["Left"] = Math.Abs(point.X),
+            ["Right"] = Math.Abs(MainLayoutGrid.ActualWidth - point.X),
+            ["Top"] = Math.Abs(point.Y),
+            ["Bottom"] = Math.Abs(MainLayoutGrid.ActualHeight - point.Y)
         };
         var nearest = distances.OrderBy(pair => pair.Value).First();
-        _activeDockZone = nearest.Value <= 112d ? nearest.Key : null;
+        _activeDockZone = nearest.Value <= 90d ? nearest.Key : null;
         UpdateDockZoneHighlight(_activeDockZone);
         e.Handled = true;
     }
@@ -2634,6 +2641,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         FinishPaletteDragAsync();
     }
 
+    private void ColorPickerSurface_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        UpdateColorPickerVisuals();
+    }
+
     private void UpdateHueFromPointer(FrameworkElement surface, Point point)
     {
         var width = Math.Max(1d, surface.ActualWidth);
@@ -2677,16 +2689,28 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ColorShadeHueLayer.Fill = new SolidColorBrush(HsvToColor(_colorPickerHue, 1d, 1d));
         var width = Math.Max(1d, ColorShadeSurface.ActualWidth);
         var height = Math.Max(1d, ColorShadeSurface.ActualHeight);
-        Canvas.SetLeft(ColorShadeThumb, Math.Clamp(_colorPickerSaturation * width - ColorShadeThumb.Width / 2d, 0d, Math.Max(0d, width - ColorShadeThumb.Width)));
-        Canvas.SetTop(ColorShadeThumb, Math.Clamp((1d - _colorPickerValue) * height - ColorShadeThumb.Height / 2d, 0d, Math.Max(0d, height - ColorShadeThumb.Height)));
+        var shadeInsetX = Math.Min(2d, Math.Max(0d, (width - ColorShadeThumb.Width) / 2d));
+        var shadeInsetY = Math.Min(2d, Math.Max(0d, (height - ColorShadeThumb.Height) / 2d));
+        Canvas.SetLeft(ColorShadeThumb, Math.Clamp(
+            _colorPickerSaturation * width - ColorShadeThumb.Width / 2d,
+            shadeInsetX,
+            Math.Max(shadeInsetX, width - ColorShadeThumb.Width - shadeInsetX)));
+        Canvas.SetTop(ColorShadeThumb, Math.Clamp(
+            (1d - _colorPickerValue) * height - ColorShadeThumb.Height / 2d,
+            shadeInsetY,
+            Math.Max(shadeInsetY, height - ColorShadeThumb.Height - shadeInsetY)));
 
         var hueWidth = Math.Max(1d, HueSpectrumSurface?.ActualWidth ?? 188d);
         var hueHeight = Math.Max(1d, HueSpectrumSurface?.ActualHeight ?? 32d);
+        var hueInset = Math.Min(2d, Math.Max(0d, (hueWidth - HueSpectrumThumb.Width) / 2d));
         Canvas.SetLeft(HueSpectrumThumb, Math.Clamp(
             (_colorPickerHue / 360d) * hueWidth - HueSpectrumThumb.Width / 2d,
+            hueInset,
+            Math.Max(hueInset, hueWidth - HueSpectrumThumb.Width - hueInset)));
+        Canvas.SetTop(HueSpectrumThumb, Math.Clamp(
+            (hueHeight - HueSpectrumThumb.Height) / 2d,
             0d,
-            Math.Max(0d, hueWidth - HueSpectrumThumb.Width)));
-        Canvas.SetTop(HueSpectrumThumb, Math.Max(0d, (hueHeight - HueSpectrumThumb.Height) / 2d));
+            Math.Max(0d, hueHeight - HueSpectrumThumb.Height)));
 
         var brush = new SolidColorBrush(HsvToColor(_colorPickerHue, _colorPickerSaturation, _colorPickerValue));
         if (_colorPickerTarget == "Accent1") AccentPreview1Ellipse.Fill = brush;
@@ -3123,13 +3147,24 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var preservedScrollOffset = SettingsContentScroll?.VerticalOffset ?? 0d;
         var cornerRadius = Math.Clamp(vm.Config.InterfaceCornerRadius, 4d, 20d);
         var dynamicCornerRadius = new CornerRadius(cornerRadius);
+        var buttonCornerRadius = new CornerRadius(Math.Max(4d, cornerRadius * 0.7d));
+        var inputCornerRadius = new CornerRadius(Math.Max(4d, cornerRadius * 0.6d));
         Resources["UiCornerRadius"] = dynamicCornerRadius;
+        Resources["UiButtonCornerRadius"] = buttonCornerRadius;
+        Resources["UiInputCornerRadius"] = inputCornerRadius;
         if (Application.Current is not null)
+        {
             Application.Current.Resources["UiCornerRadius"] = dynamicCornerRadius;
+            Application.Current.Resources["UiButtonCornerRadius"] = buttonCornerRadius;
+            Application.Current.Resources["UiInputCornerRadius"] = inputCornerRadius;
+        }
 
         MainWindowRootBorder.CornerRadius = dynamicCornerRadius;
         var navigationIsDocked = vm.Config.NavigationStyle == "Docked";
-        MainSidebar.CornerRadius = navigationIsDocked
+        var navigationIsHorizontal = vm.Config.NavigationPosition is "Top" or "Bottom";
+        MainSidebar.CornerRadius = navigationIsHorizontal
+            ? dynamicCornerRadius
+            : navigationIsDocked
             ? vm.Config.NavigationPosition switch
             {
                 "Left" => new CornerRadius(0d, cornerRadius, cornerRadius, 0d),
@@ -3180,8 +3215,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         var hasWallpaper = !string.IsNullOrWhiteSpace(vm.Config.CustomBackgroundPath) &&
                            File.Exists(vm.Config.CustomBackgroundPath);
-        var cardOpacity = Math.Clamp(vm.Config.CardBackdropOpacity, 40d, 95d) / 100d;
-        var cardAlpha = hasWallpaper ? (byte)Math.Round(cardOpacity * 255d) : (byte)255;
+        var cardOpacity = Math.Clamp(vm.Config.CardBackdropOpacity, 85d, 95d) / 100d;
+        var cardAlpha = hasWallpaper
+            ? (byte)Math.Max(217, (int)Math.Round(cardOpacity * 255d))
+            : (byte)255;
         var background = vm.Config.Theme switch
         {
             "OLED" => System.Windows.Media.Color.FromRgb(0, 0, 0),
@@ -3229,13 +3266,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             else
             {
                 Application.Current.Resources["Sidebar"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(16,19,26));
-                Application.Current.Resources["Card"] = new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha,21,25,35));
-                Application.Current.Resources["CardAlt"] = new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha,17,21,30));
-                Application.Current.Resources["Border"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(38,44,58));
+                Application.Current.Resources["Card"] = new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha,15,23,42));
+                Application.Current.Resources["CardAlt"] = new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha,15,23,42));
+                Application.Current.Resources["Border"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(51,65,85));
                 Application.Current.Resources["Text"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(243,244,246));
                 Application.Current.Resources["Muted"] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(156,163,175));
-                var darkCardBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha, 17, 24, 39));
-                var darkElevatedBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha, 23, 38, 59));
+                var darkCardBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha, 15, 23, 42));
+                var darkElevatedBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha, 15, 23, 42));
                 Application.Current.Resources["GlassCardBrush"] = darkCardBrush;
                 Application.Current.Resources["GlassElevatedBrush"] = darkElevatedBrush;
                 Application.Current.Resources["WindowAtmosphereBrush"] = new LinearGradientBrush(
@@ -3254,6 +3291,21 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             : isLight
                 ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(255,255,255))
                 : new SolidColorBrush(System.Windows.Media.Color.FromRgb(16,19,26));
+        if (navigationIsHorizontal)
+        {
+            MainSidebar.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(230, 15, 23, 42));
+            MainSidebar.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(51, 65, 85));
+            MainSidebar.BorderThickness = new Thickness(1d);
+            MainSidebar.Padding = new Thickness(12d, 6d);
+            MainSidebar.HorizontalAlignment = HorizontalAlignment.Center;
+            MainSidebar.VerticalAlignment = VerticalAlignment.Center;
+        }
+        else
+        {
+            MainSidebar.Padding = new Thickness(0d);
+            MainSidebar.HorizontalAlignment = HorizontalAlignment.Stretch;
+            MainSidebar.VerticalAlignment = VerticalAlignment.Stretch;
+        }
         MainHeader.Background = hasWallpaper
             ? new SolidColorBrush(System.Windows.Media.Color.FromArgb(isLight ? (byte)226 : (byte)190, isLight ? (byte)255 : (byte)11, isLight ? (byte)255 : (byte)17, isLight ? (byte)255 : (byte)26))
             : isLight
@@ -3281,13 +3333,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 ? new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha, 255, 255, 255))
                 : vm.Config.Theme == "OLED"
                     ? new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha, 0, 0, 0))
-                    : new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha, 13, 20, 33))
+                    : new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha, 15, 23, 42))
             : isLight
                 ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(248, 250, 252))
                 : vm.Config.Theme == "OLED" ? Brushes.Black : new SolidColorBrush(System.Windows.Media.Color.FromRgb(13, 20, 33));
         SettingsNavigationCard.BorderBrush = isLight
             ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(203, 213, 225))
-            : new SolidColorBrush(System.Windows.Media.Color.FromRgb(32, 43, 61));
+            : new SolidColorBrush(System.Windows.Media.Color.FromRgb(51, 65, 85));
 
         var cardStyle = TryFindResource("SettingsModernCard") as Style;
         foreach (var card in FindVisualChildren<Border>(SettingsPage))
@@ -3297,10 +3349,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 ? new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha, 255, 255, 255))
                 : vm.Config.Theme == "OLED"
                     ? new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha, 0, 0, 0))
-                    : new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha, 17, 24, 39));
+                    : new SolidColorBrush(System.Windows.Media.Color.FromArgb(cardAlpha, 15, 23, 42));
             card.BorderBrush = isLight
                 ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(203, 213, 225))
-                : new SolidColorBrush(System.Windows.Media.Color.FromRgb(31, 41, 55));
+                : new SolidColorBrush(System.Windows.Media.Color.FromRgb(51, 65, 85));
             card.CornerRadius = new CornerRadius(cornerRadius);
         }
 
