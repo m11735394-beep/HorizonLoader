@@ -1160,8 +1160,7 @@
           <StackPanel Orientation="Horizontal">
            <TextBlock Text="🛡" FontSize="15" Width="27" VerticalAlignment="Center" TextWrapping="Wrap"/>
            <TextBlock Tag="loc:SettingsTabPrivacy" Text="Privacy &amp; Security" FontSize="12.5"
-                      FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"
-                      TextWrapping="Wrap" MaxWidth="209"
+                      FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="209"
                       ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
           </StackPanel>
          </Button>
