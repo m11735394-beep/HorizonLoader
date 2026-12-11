@@ -1241,11 +1241,23 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
 
     private void RebuildCatalogRows()
     {
+        // Keep the actual collection view sorted as well as the legacy row
+        // projection so both grid and compact-list layouts share one ordering.
+        using (ModsView.DeferRefresh())
+        {
+            ModsView.SortDescriptions.Clear();
+            if (_catalogSort == "Спочатку встановлені")
+            {
+                ModsView.SortDescriptions.Add(
+                    new SortDescription(nameof(ModItem.IsInstalled), ListSortDirection.Descending));
+            }
+
+            ModsView.SortDescriptions.Add(
+                new SortDescription(nameof(ModItem.Name), ListSortDirection.Ascending));
+        }
+
         CatalogRows.Clear();
         var filtered = ModsView.Cast<ModItem>().ToList();
-        filtered = _catalogSort == "Спочатку встановлені"
-            ? filtered.OrderByDescending(m => m.IsInstalled).ThenBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase).ToList()
-            : filtered.OrderBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         for (var i = 0; i < filtered.Count; i += 5)
         {
             var row = new ObservableCollection<ModItem>();

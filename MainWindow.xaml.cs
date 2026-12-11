@@ -380,6 +380,22 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             SetDwmColor(hwnd, DwmwaBorderColor, 0x00342A24u);
             SetDwmColor(hwnd, DwmwaCaptionColor, 0x001A110Bu);
             SetDwmColor(hwnd, DwmwaTextColor, 0x00F6F4F3u);
+
+            // Windows 11 owns the native non-client rounded corners. Keep DWM
+            // composition enabled so snap/minimize/maximize animations remain native.
+            if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
+            {
+                const uint dwmWindowCornerRound = 2u;
+                var cornerPreference = dwmWindowCornerRound;
+                var result = DwmSetWindowAttribute(
+                    hwnd, DwmwaWindowCornerPreference, ref cornerPreference, sizeof(uint));
+                if (result < 0)
+                {
+                    System.Diagnostics.Trace.TraceWarning(
+                        "HorizonLoader: DWM rounded-window preference was rejected (HRESULT 0x" +
+                        result.ToString("X8") + ").");
+                }
+            }
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or
                                    BadImageFormatException or ExternalException)
@@ -399,6 +415,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private const uint SwpNoZOrder = 0x0004;
     private const uint SwpNoActivate = 0x0010;
     private const uint SwpFrameChanged = 0x0020;
+    private const int DwmwaWindowCornerPreference = 33;
     private const int DwmwaBorderColor = 34;
     private const int DwmwaCaptionColor = 35;
     private const int DwmwaTextColor = 36;
@@ -941,6 +958,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     }
 
     private void LightboxClose_Click(object sender, RoutedEventArgs e) => CloseLightbox();
+
+    private void PhotoLightboxOverlay_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape)
+            return;
+
+        CloseLightbox();
+        e.Handled = true;
+    }
 
     private void Lightbox_BackgroundMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
@@ -3096,7 +3122,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         var preservedScrollOffset = SettingsContentScroll?.VerticalOffset ?? 0d;
         var cornerRadius = Math.Clamp(vm.Config.InterfaceCornerRadius, 4d, 20d);
-        MainWindowRootBorder.CornerRadius = new CornerRadius(cornerRadius);
+        var dynamicCornerRadius = new CornerRadius(cornerRadius);
+        Resources["UiCornerRadius"] = dynamicCornerRadius;
+        if (Application.Current is not null)
+            Application.Current.Resources["UiCornerRadius"] = dynamicCornerRadius;
+
+        MainWindowRootBorder.CornerRadius = dynamicCornerRadius;
         var navigationIsDocked = vm.Config.NavigationStyle == "Docked";
         MainSidebar.CornerRadius = navigationIsDocked
             ? vm.Config.NavigationPosition switch
