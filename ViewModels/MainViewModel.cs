@@ -245,28 +245,39 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         get
         {
+            var ukrainian = string.Equals(Language, "uk", StringComparison.OrdinalIgnoreCase);
             if (string.IsNullOrWhiteSpace(InstalledGameBranch))
-                return Language == "en"
-                    ? "Auto-detected: version not detected"
-                    : "Автовизначено: версію не визначено";
+                return ukrainian
+                    ? "Автовизначено: версію не визначено"
+                    : "Auto-detected: version not detected";
 
-            var version = InstalledGameBranch.Trim();
-            if (string.Equals(version, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase))
-                version = "v2023.05.02d";
-            else if (version.Contains("2023", StringComparison.OrdinalIgnoreCase) &&
-                     !version.StartsWith("v", StringComparison.OrdinalIgnoreCase))
-                version = "v" + version;
+            if (InstalledGameBranch.Contains("2023", StringComparison.OrdinalIgnoreCase))
+            {
+                var version = InstalledGameBranch.Trim();
+                var suffixIndex = version.IndexOf('_');
+                if (suffixIndex >= 0)
+                    version = version[..suffixIndex];
 
-            var suffix = InstalledGameBranch.Contains("2023", StringComparison.OrdinalIgnoreCase)
-                ? "2023 Legacy"
-                : "2024+";
+                if (string.Equals(version, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase))
+                    version = "v2023.05.02d";
+                else if (version.StartsWith("2023", StringComparison.OrdinalIgnoreCase) && version.Contains('.'))
+                    version = "v" + version;
 
-            return Language == "en"
-                ? $"Auto-detected: {version} ({suffix})"
-                : $"Автовизначено: {version} ({suffix})";
+                if (!version.Contains('.'))
+                    return ukrainian
+                        ? "Автовизначено: 2023 Legacy"
+                        : "Auto-detected: 2023 Legacy";
+
+                return ukrainian
+                    ? $"Автовизначено: {version} (2023 Legacy)"
+                    : $"Auto-detected: {version} (2023 Legacy)";
+            }
+
+            return ukrainian
+                ? "Автовизначено: 2024+"
+                : "Auto-detected: 2024+";
         }
     }
-
     private int ActiveOnlineModCount =>
         InstalledMods.Count(mod => mod.IsInstalled && mod.IsEnabled);
 
@@ -829,13 +840,20 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             _ = _imageCache.CleanupExpiredCacheFilesAsync(
                 TimeSpan.FromDays(14), _shutdown.Token);
 
-            InstalledGameBranch = await Task.Run(
-                () => _modService.DetectInstalledGameBranch(Config.GamePath),
-                _shutdown.Token);
+            var startupDetection = await Task.Run(() =>
+            {
+                var branch = _modService.DetectInstalledGameBranch(Config.GamePath);
+                var hasBepInEx = !string.IsNullOrWhiteSpace(Config.GamePath) &&
+                                  ModService.HasBepInExInstallation(Config.GamePath);
+                return (Branch: branch, HasBepInEx: hasBepInEx);
+            }, _shutdown.Token);
+            InstalledGameBranch = startupDetection.Branch;
             _lastDetectedGamePath = Config.GamePath;
-            Config.TargetGameVersion = !string.IsNullOrWhiteSpace(InstalledGameBranch)
-                ? InstalledGameBranch
-                : AppConfig.CurrentTestBuild;
+            Config.TargetGameVersion = !string.IsNullOrWhiteSpace(startupDetection.Branch)
+                ? startupDetection.Branch
+                : startupDetection.HasBepInEx
+                    ? AppConfig.CurrentTestBuild
+                    : AppConfig.LegacyBuild;
             SyncModsPathWithGameTarget(force: true);
             if (!string.IsNullOrWhiteSpace(Config.ModsPath))
                 await Task.Run(
@@ -2628,9 +2646,14 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             // typing so only the final path starts a binary metadata scan.
             if (debounce)
                 await Task.Delay(TimeSpan.FromMilliseconds(350), token);
-            var detected = await Task.Run(
-                () => _modService.DetectInstalledGameBranch(gamePath),
-                token);
+            var detection = await Task.Run(() =>
+            {
+                var branch = _modService.DetectInstalledGameBranch(gamePath);
+                var hasBepInEx = !string.IsNullOrWhiteSpace(gamePath) &&
+                                  ModService.HasBepInExInstallation(gamePath);
+                return (Branch: branch, HasBepInEx: hasBepInEx);
+            }, token);
+            var detected = detection.Branch;
 
             if (token.IsCancellationRequested ||
                 generation != Volatile.Read(ref _gameBranchDetectionGeneration) ||
@@ -2641,7 +2664,9 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             _lastDetectedGamePath = gamePath;
             Config.TargetGameVersion = !string.IsNullOrWhiteSpace(detected)
                 ? detected
-                : AppConfig.CurrentTestBuild;
+                : detection.HasBepInEx
+                    ? AppConfig.CurrentTestBuild
+                    : AppConfig.LegacyBuild;
 
             SyncModsPathWithGameTarget(force: true);
             OnPropertyChanged(nameof(InstalledGameBranchText));
@@ -2671,8 +2696,9 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         if (string.IsNullOrWhiteSpace(Config.GamePath))
             return;
 
-        var desired = AppConfig.IsCurrentTestGameVersion(Config.TargetGameVersion) ||
-                      ModService.HasBepInExInstallation(Config.GamePath)
+        // The detected game build is authoritative. Loader files are used only
+        // as a fallback when no Unity/Steam build metadata was available.
+        var desired = AppConfig.IsCurrentTestGameVersion(Config.TargetGameVersion)
             ? Path.Combine(Config.GamePath, "BepInEx", "plugins")
             : AppConfig.DocumentsModsPath;
 

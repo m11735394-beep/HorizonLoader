@@ -572,6 +572,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ModDetailsReleasesPanel.Children.Clear();
         ModDetailsScreenshotsPanel.Children.Clear();
         ModDetailsScreenshotsScroll.ScrollToLeftEnd();
+        ModDetailsScreenshotsScroll.Visibility = Visibility.Collapsed;
         _detailsGalleryImages.Clear();
         ModDetailsMediaTitle.Visibility = Visibility.Collapsed;
         ModDetailsMediaHint.Visibility = Visibility.Collapsed;
@@ -784,7 +785,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private async Task PopulateDetailsMediaAsync(ModItem mod, BitmapSource? fallbackBanner, MainViewModel vm, CancellationToken ct)
     {
-        var urls = (mod.Screenshots ?? []).Where(x => Uri.TryCreate(x, UriKind.Absolute, out _)).Distinct(StringComparer.OrdinalIgnoreCase).Take(12).ToList();
+        var urls = (mod.Screenshots ?? []).Where(x => Uri.TryCreate(x, UriKind.Absolute, out _)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         foreach (var url in urls)
         {
             var image = await vm.GetImageAsync(url, 720, ct);
@@ -794,16 +795,19 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (ModDetailsScreenshotsPanel.Children.Count == 0 && fallbackBanner is not null)
             AddDetailsImage(fallbackBanner);
 
-        ModDetailsMediaHint.Visibility = _detailsGalleryImages.Count > 0
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-
         if (ModDetailsScreenshotsPanel.Children.Count == 0)
         {
             var fallback = new Border { Width = 120, Height = 76, Background = mod.CategoryAccentBrush, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 8, 8) };
             fallback.Child = new System.Windows.Shapes.Path { Data = Geometry.Parse(mod.CategoryIconGeometry), Fill = Brushes.White, Width = 34, Height = 34, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             ModDetailsScreenshotsPanel.Children.Add(fallback);
         }
+
+        ModDetailsScreenshotsScroll.Visibility = ModDetailsScreenshotsPanel.Children.Count > 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        ModDetailsMediaHint.Visibility = _detailsGalleryImages.Count > 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         ModDetailsMediaTitle.Visibility = Visibility.Visible;
 
         var modelUrl = (mod.ModelUrls ?? []).FirstOrDefault(IsSupportedModelUrl);
@@ -828,6 +832,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             ToolTip = "Натисніть на фото, щоб відкрити на весь екран"
         };
         button.Content = new Image { Source = image, Stretch = Stretch.UniformToFill };
+        LocalizationService.ApplyToVisualTree(button, SettingsLanguage);
         button.Click += DetailsImage_Click;
         ModDetailsScreenshotsPanel.Children.Add(button);
     }

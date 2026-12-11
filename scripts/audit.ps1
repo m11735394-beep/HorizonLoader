@@ -1026,8 +1026,16 @@ if ($main -notmatch 'MouseLeftButtonUp="ColorShadeSurface_MouseLeftButtonUp"' -o
   throw "HSV saturation/value and hue controls must support captured mouse dragging and update the selected accent live."
 }
 
+$detailsMediaStart = $windowCode.IndexOf('private async Task PopulateDetailsMediaAsync')
+$detailsMediaEnd = $windowCode.IndexOf('private void AddDetailsImage', $detailsMediaStart)
+$detailsMediaCode = if ($detailsMediaStart -ge 0 -and $detailsMediaEnd -gt $detailsMediaStart) {
+  $windowCode.Substring($detailsMediaStart, $detailsMediaEnd - $detailsMediaStart)
+} else { "" }
+
 if ($main -notmatch 'ModDetailsScreenshotsScroll' -or
     $main -notmatch 'StackPanel x:Name="ModDetailsScreenshotsPanel" Orientation="Horizontal"' -or
+    $windowCode -notmatch 'Stretch = Stretch\.UniformToFill' -or
+    $detailsMediaCode -match '\.Take\(12\)' -or
     $main -notmatch 'Натисніть на фото, щоб відкрити на весь екран' -or
     $main -notmatch 'x:Name="LightboxImage".*Stretch="Uniform"' -or
     $main -notmatch 'LightboxPrevious_Click' -or
@@ -1037,12 +1045,13 @@ if ($main -notmatch 'ModDetailsScreenshotsScroll' -or
     $windowCode -notmatch '_detailsGalleryImages' -or
     $windowCode -notmatch 'NavigateLightbox\(' -or
     $windowCode -notmatch 'e\.Key == Key\.Escape') {
-  throw "Mod screenshots must render as a horizontal gallery with fullscreen image navigation and close actions."
+  throw "Every mod screenshot must render in the horizontal gallery with fullscreen image navigation and close actions."
 }
 
 if ($localizationService -notmatch 'TranslationCache\.Clear\(\)' -or
     $localizationService -notmatch 'SetCurrentLanguage\(' -or
     $localizationService -notmatch 'TranslationCache\.TryGetValue' -or
+    $localizationService -notmatch 'Click a photo to view it full screen' -or
     $viewModel -notmatch 'public void RefreshAllLocalizedTexts\(' -or
     $viewModel -notmatch 'OnPropertyChanged\(string\.Empty\)' -or
     $windowCode -notmatch 'private void RefreshAllLocalizedTexts\(' -or
@@ -1052,9 +1061,15 @@ if ($localizationService -notmatch 'TranslationCache\.Clear\(\)' -or
 }
 
 if ($main -notmatch 'PreviewMouseWheel="MainWindow_PreviewMouseWheel"' -or
+    $main -notmatch 'x:Name="SettingsContentScroll"[\s\S]{0,260}VirtualizingPanel\.ScrollUnit="Pixel"' -or
+    $main -notmatch 'VirtualizingPanel\.ScrollUnit="Pixel"' -or
     $windowCode -notmatch 'CompositionTarget\.Rendering \+= SmoothScroll_Rendering' -or
     $windowCode -notmatch 'ScrollToVerticalOffset\(' -or
     $windowCode -notmatch 'FindVisualParent<Viewport3D>' -or
+    $app -notmatch 'x:Name="PART_LineUpButton"[\s\S]{0,300}Opacity="0"[\s\S]{0,120}Focusable="False"' -or
+    $app -notmatch 'x:Name="PART_LineDownButton"[\s\S]{0,300}Opacity="0"[\s\S]{0,120}Focusable="False"' -or
+    $app -notmatch 'PageUpCommand[\s\S]{0,350}Opacity="0"[\s\S]{0,120}Focusable="False"' -or
+    $app -notmatch 'PageDownCommand[\s\S]{0,350}Opacity="0"[\s\S]{0,120}Focusable="False"' -or
     $app -notmatch 'Opacity="0" Focusable="False"' -or
     $app -notmatch 'CornerRadius="4" Background="#334155"' -or
     $app -notmatch 'Value="#475569"' -or

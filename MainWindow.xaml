@@ -611,7 +611,7 @@
 
     <Grid Grid.Row="1" Margin="24,18,24,8">
      <!-- HOME -->
-     <ScrollViewer x:Name="HomePage" RenderTransformOrigin="0.5,0.5" Opacity="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+     <ScrollViewer x:Name="HomePage" RenderTransformOrigin="0.5,0.5" Opacity="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False" VirtualizingPanel.ScrollUnit="Pixel"
                    Visibility="{Binding SelectedSection,Converter={StaticResource SectionVisibilityConverter},ConverterParameter=Home}"><ScrollViewer.RenderTransform><TranslateTransform Y="0"/></ScrollViewer.RenderTransform>
       <StackPanel>
        <StackPanel Visibility="{Binding IsClassicDashboard,Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -1304,7 +1304,8 @@
 
        <ScrollViewer x:Name="SettingsContentScroll" Grid.Row="1"
                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                     CanContentScroll="True">
+                     CanContentScroll="False"
+                     VirtualizingPanel.ScrollUnit="Pixel">
         <Grid Margin="0,0,10,10">
          <!-- GENERAL -->
          <StackPanel x:Name="SettingsPanelGeneral" Visibility="Visible">
@@ -1511,9 +1512,9 @@
               <Slider x:Name="HueSpectrumSlider" Style="{StaticResource HueSlider}" Width="188"
                       Margin="0,8,0,0" HorizontalAlignment="Left"
                       ValueChanged="HueSpectrumSlider_ValueChanged"
-                      MouseLeftButtonDown="HueSpectrumSlider_MouseLeftButtonDown"
-                      MouseMove="HueSpectrumSlider_MouseMove"
-                      MouseLeftButtonUp="HueSpectrumSlider_MouseLeftButtonUp"/>
+                      PreviewMouseLeftButtonDown="HueSpectrumSlider_MouseLeftButtonDown"
+                      PreviewMouseMove="HueSpectrumSlider_MouseMove"
+                      PreviewMouseLeftButtonUp="HueSpectrumSlider_MouseLeftButtonUp"/>
              </StackPanel>
              <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Top">
               <TextBlock Text="Відтінок" Foreground="#94A3B8" FontSize="9" FontWeight="Bold" TextWrapping="Wrap"/>
@@ -2145,7 +2146,7 @@
         <ScrollViewer x:Name="ModDetailsScreenshotsScroll" Height="116"
                       HorizontalScrollBarVisibility="Auto"
                       VerticalScrollBarVisibility="Disabled"
-                      CanContentScroll="False" Margin="0,0,0,8">
+                      CanContentScroll="False" Visibility="Collapsed" Margin="0,0,0,8">
          <StackPanel x:Name="ModDetailsScreenshotsPanel" Orientation="Horizontal"/>
         </ScrollViewer>
         <Border x:Name="ModDetailsModelPanel" Background="#0B0E14" BorderBrush="#262E3B" BorderThickness="1" CornerRadius="12" Padding="10" Margin="0,8,0,0" Visibility="Collapsed">

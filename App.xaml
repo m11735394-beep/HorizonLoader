@@ -544,6 +544,28 @@
      <Setter.Value>
       <ControlTemplate TargetType="ScrollBar">
        <Grid Background="Transparent">
+        <RepeatButton x:Name="PART_LineUpButton"
+                      Command="ScrollBar.LineUpCommand"
+                      Width="0" Height="0" Background="Transparent"
+                      BorderBrush="Transparent" BorderThickness="0"
+                      Opacity="0" Focusable="False" IsTabStop="False">
+         <RepeatButton.Template>
+          <ControlTemplate TargetType="RepeatButton">
+           <Border Background="Transparent" BorderBrush="Transparent" Opacity="0"/>
+          </ControlTemplate>
+         </RepeatButton.Template>
+        </RepeatButton>
+        <RepeatButton x:Name="PART_LineDownButton"
+                      Command="ScrollBar.LineDownCommand"
+                      Width="0" Height="0" Background="Transparent"
+                      BorderBrush="Transparent" BorderThickness="0"
+                      Opacity="0" Focusable="False" IsTabStop="False">
+         <RepeatButton.Template>
+          <ControlTemplate TargetType="RepeatButton">
+           <Border Background="Transparent" BorderBrush="Transparent" Opacity="0"/>
+          </ControlTemplate>
+         </RepeatButton.Template>
+        </RepeatButton>
         <Track x:Name="PART_Track" IsDirectionReversed="True">
          <Track.DecreaseRepeatButton>
           <RepeatButton Command="ScrollBar.PageUpCommand"
