@@ -1078,7 +1078,7 @@ if ($main -notmatch 'PreviewMouseWheel="MainWindow_PreviewMouseWheel"' -or
     $app -notmatch 'Opacity="0" Focusable="False"' -or
     $app -notmatch 'CornerRadius="4" Background="#334155"' -or
     $app -notmatch 'Value="#475569"' -or
-    $app -notmatch 'VirtualizingPanel\.ScrollUnit="Pixel"') {
+    $main -notmatch 'VirtualizingPanel\.ScrollUnit="Pixel"') {
   throw "Smooth inertia scrolling and transparent scrollbar page buttons with a dark thumb are incomplete."
 }
 
