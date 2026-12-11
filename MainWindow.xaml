@@ -1472,14 +1472,14 @@
               <ColumnDefinition Width="*"/><ColumnDefinition Width="38"/>
              </Grid.ColumnDefinitions>
              <TextBox x:Name="AccentHex1Box" Grid.Column="0" Style="{StaticResource DarkTextBoxStyle}"
-                      Foreground="{DynamicResource InputForeground}" CaretBrush="{DynamicResource AccentBrush}" VerticalContentAlignment="Center"
+                      Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center"
                       Height="38" HorizontalAlignment="Stretch" TextChanged="AccentHex_TextChanged"/>
              <Button Grid.Column="1" Tag="Accent1" Style="{x:Null}" Background="Transparent" BorderThickness="0"
                      Padding="0" Margin="8,0,0,0" Click="ColorPickerTarget_Click" ToolTip="Edit first accent color">
               <Ellipse x:Name="AccentPreview1Ellipse" Width="28" Height="28" Stroke="#CBD5E1" StrokeThickness="1"/>
              </Button>
              <TextBox x:Name="AccentHex2Box" Grid.Column="2" Style="{StaticResource DarkTextBoxStyle}"
-                      Foreground="{DynamicResource InputForeground}" CaretBrush="{DynamicResource AccentBrush}" VerticalContentAlignment="Center"
+                      Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center"
                       Height="38" HorizontalAlignment="Stretch" Margin="8,0,0,0"
                       TextChanged="AccentHex_TextChanged"/>
              <Button Grid.Column="3" Tag="Accent2" Style="{x:Null}" Background="Transparent" BorderThickness="0"
