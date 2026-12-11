@@ -146,6 +146,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         RefreshCloudLanguageStatuses();
     }
 
+    // Preserve the public refresh entry point expected by startup and settings refresh paths.
+    private void RefreshAllLocalizedTexts() => ApplyLocalizationToUi();
+
     private const string DefaultTldBannerUrl = "https://cdn.akamai.steamstatic.com/steam/apps/1017180/header.jpg";
     private double _lightboxZoom = 1d;
     private bool _lightboxDragging;
@@ -438,7 +441,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             if (Dispatcher.HasShutdownStarted)
                 return;
 
-            ApplyLocalizationToUi();
+            RefreshAllLocalizedTexts();
         }
         catch (Exception ex)
         {
@@ -1689,7 +1692,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             ApplyLiveBackgroundAnimation(vm.IsLiveAnimatedBackground);
 
         if (e.PropertyName == nameof(MainViewModel.Language))
-            ApplyLocalizationToUi();
+            RefreshAllLocalizedTexts();
     }
 
     private void ApplyLiveBackgroundAnimation(bool enabled)
@@ -2014,7 +2017,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             vm.Language = option.Code;
             vm.Config.Language = option.Code;
             await vm.SaveSettingsCommand.ExecuteAsync(null);
-            ApplyLocalizationToUi();
+            RefreshAllLocalizedTexts();
             CloudLanguageStatus.Text = $"Мову змінено: {option.NativeName}. Пакет доступний офлайн.";
             RebuildCloudLanguageList();
         }
