@@ -2347,7 +2347,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         AppearancePreviewAccent.Background = accentBrush;
         AppearancePreviewButton.Background = accentBrush;
-        AppearancePreviewButton.Foreground = accentForeground;
         SettingsSaveButton.Background = accentBrush;
         SettingsSaveButton.BorderBrush = accentBrush;
         SettingsSaveButton.Foreground = accentForeground;
@@ -2677,7 +2676,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var accentForeground = CreateAccentForeground(first, second, vm.Config.AccentMode);
         AppearancePreviewAccent.Background = accentBrush;
         AppearancePreviewButton.Background = accentBrush;
-        AppearancePreviewButton.Foreground = accentForeground;
 
         var isLight = IsSettingsLightTheme();
         foreach (var button in FindVisualChildren<Button>(SettingsPage))
