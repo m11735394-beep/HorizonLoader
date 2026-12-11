@@ -2154,31 +2154,31 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         FinishPaletteDragAsync();
     }
 
-    private void HueSpectrumSurface_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    private void HueSpectrumSlider_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (sender is not FrameworkElement surface)
+        if (sender is not FrameworkElement slider)
             return;
 
         _isDraggingPalette = true;
-        _isDraggingHueSpectrum = surface.CaptureMouse();
-        UpdateHueFromPointer(surface, e.GetPosition(surface));
+        _isDraggingHueSpectrum = slider.CaptureMouse();
+        UpdateHueFromPointer(slider, e.GetPosition(slider));
         CommitPickedColor();
         e.Handled = true;
     }
 
-    private void HueSpectrumSurface_MouseMove(object sender, MouseEventArgs e)
+    private void HueSpectrumSlider_MouseMove(object sender, MouseEventArgs e)
     {
         if (!_isDraggingHueSpectrum ||
             e.LeftButton != MouseButtonState.Pressed ||
-            sender is not FrameworkElement surface)
+            sender is not FrameworkElement slider)
             return;
 
-        UpdateHueFromPointer(surface, e.GetPosition(surface));
+        UpdateHueFromPointer(slider, e.GetPosition(slider));
         CommitPickedColor();
         e.Handled = true;
     }
 
-    private void HueSpectrumSurface_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    private void HueSpectrumSlider_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true;
         FinishPaletteDragAsync();

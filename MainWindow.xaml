@@ -1512,9 +1512,9 @@
               </Grid>
               <Grid x:Name="HueSpectrumSurface" Width="188" Height="32"
                     Margin="0,8,0,0" HorizontalAlignment="Left"
-                    MouseLeftButtonDown="HueSpectrumSurface_MouseLeftButtonDown"
-                    MouseMove="HueSpectrumSurface_MouseMove"
-                    MouseLeftButtonUp="HueSpectrumSurface_MouseLeftButtonUp"
+                    MouseLeftButtonDown="HueSpectrumSlider_MouseLeftButtonDown"
+                    MouseMove="HueSpectrumSlider_MouseMove"
+                    MouseLeftButtonUp="HueSpectrumSlider_MouseLeftButtonUp"
                     Cursor="Hand">
                <Border Margin="1" CornerRadius="5"
                        Background="{StaticResource HueRainbowBrush}"
