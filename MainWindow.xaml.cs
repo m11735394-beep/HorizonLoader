@@ -2531,6 +2531,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         AppearancePreviewButton.Background = accentBrush;
 
         var isLight = IsSettingsLightTheme();
+        foreach (var button in FindVisualChildren<Button>(SettingsPage))
+        {
+            if (!_settingsOriginalButtonBrushes.ContainsKey(button))
+                _settingsOriginalButtonBrushes[button] =
+                    (button.Background, button.Foreground, button.BorderBrush);
+        }
+
         var hasWallpaper = !string.IsNullOrWhiteSpace(vm.Config.CustomBackgroundPath) &&
                            File.Exists(vm.Config.CustomBackgroundPath);
         var cardOpacity = Math.Clamp(vm.Config.CardBackdropOpacity, 40d, 95d) / 100d;
@@ -2649,22 +2656,30 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         foreach (var textBlock in FindVisualChildren<TextBlock>(SettingsPage))
         {
-            if (!_settingsOriginalTextBrushes.ContainsKey(textBlock))
-                _settingsOriginalTextBrushes[textBlock] = textBlock.Foreground;
-
             if (!isLight)
             {
-                textBlock.Foreground = _settingsOriginalTextBrushes[textBlock];
+                if (_settingsOriginalTextBrushes.TryGetValue(textBlock, out var originalForeground))
+                {
+                    textBlock.Foreground = originalForeground;
+                    _settingsOriginalTextBrushes.Remove(textBlock);
+                }
+
                 continue;
             }
-            if (textBlock.Foreground is SolidColorBrush brush)
+
+            if (textBlock.Foreground is not SolidColorBrush brush)
+                continue;
+
+            var maximum = Math.Max((int)brush.Color.R, Math.Max((int)brush.Color.G, (int)brush.Color.B));
+            var minimum = Math.Min((int)brush.Color.R, Math.Min((int)brush.Color.G, (int)brush.Color.B));
+            if ((maximum - minimum) / (double)Math.Max(1, maximum) < 0.28 && maximum > 105)
             {
-                var maximum = Math.Max((int)brush.Color.R, Math.Max((int)brush.Color.G, (int)brush.Color.B));
-                var minimum = Math.Min((int)brush.Color.R, Math.Min((int)brush.Color.G, (int)brush.Color.B));
-                if ((maximum - minimum) / (double)Math.Max(1, maximum) < 0.28 && maximum > 105)
-                    textBlock.Foreground = new SolidColorBrush(maximum > 205
-                        ? System.Windows.Media.Color.FromRgb(15, 23, 42)
-                        : System.Windows.Media.Color.FromRgb(71, 85, 105));
+                if (!_settingsOriginalTextBrushes.ContainsKey(textBlock))
+                    _settingsOriginalTextBrushes[textBlock] = textBlock.Foreground;
+
+                textBlock.Foreground = new SolidColorBrush(maximum > 205
+                    ? System.Windows.Media.Color.FromRgb(15, 23, 42)
+                    : System.Windows.Media.Color.FromRgb(71, 85, 105));
             }
         }
 
@@ -2702,8 +2717,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             if (button.Tag is string tag &&
                 (tag.StartsWith("#", StringComparison.Ordinal) || tag is "Accent1" or "Accent2"))
                 continue;
-            if (!_settingsOriginalButtonBrushes.ContainsKey(button))
-                _settingsOriginalButtonBrushes[button] = (button.Background, button.Foreground, button.BorderBrush);
             var isAccentButton = ReferenceEquals(button, SettingsSaveButton) ||
                 (accentButtonStyle is not null && ReferenceEquals(button.Style, accentButtonStyle));
             if (isAccentButton)

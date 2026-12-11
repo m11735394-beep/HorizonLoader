@@ -153,6 +153,30 @@ public static class LocalizationService
             ["Ручні параметри запуску"] = new[] { "Ручні параметри запуску", "Manual launch options", "Opciones de inicio manuales", "Opções manuais de inicialização", "Manuelle Startoptionen", "Options de lancement manuelles", "Ręczne opcje uruchamiania", "Manuel başlatma seçenekleri", "手动启动参数", "手動起動オプション" },
             ["Вимкнути Physics Auto Sync"] = new[] { "Вимкнути Physics Auto Sync", "Disable Physics Auto Sync", "Desactivar Physics Auto Sync", "Desativar Physics Auto Sync", "Physics Auto Sync deaktivieren", "Désactiver Physics Auto Sync", "Wyłącz Physics Auto Sync", "Physics Auto Sync'i devre dışı bırak", "禁用 Physics Auto Sync", "Physics Auto Syncを無効化" },
             ["Вимкнути Post Processing"] = new[] { "Вимкнути Post Processing", "Disable Post Processing", "Desactivar Post Processing", "Desativar Post Processing", "Post Processing deaktivieren", "Désactiver le post-traitement", "Wyłącz Post Processing", "Post Processing'i devre dışı bırak", "禁用后期处理", "ポストプロセスを無効化" },
+            ["GitHub Token потрібен лише для розширеної діагностики; звичайним гравцям його не потрібно вводити."] = new[] { "GitHub Token потрібен лише для розширеної діагностики; звичайним гравцям його не потрібно вводити.", "A GitHub token is only needed for advanced diagnostics; regular players do not need to enter one.", "El token de GitHub solo se necesita para diagnósticos avanzados; los jugadores normales no tienen que introducirlo.", "O token do GitHub só é necessário para diagnósticos avançados; jogadores comuns não precisam informá-lo.", "Ein GitHub-Token wird nur für erweiterte Diagnosen benötigt; normale Spieler müssen keines eingeben.", "Un jeton GitHub est nécessaire uniquement pour les diagnostics avancés ; les joueurs n’ont pas besoin d’en saisir un.", "Token GitHub jest potrzebny tylko do zaawansowanej diagnostyki; zwykli gracze nie muszą go podawać.", "GitHub belirteci yalnızca gelişmiş tanılama için gerekir; normal oyuncuların girmesi gerekmez.", "GitHub 令牌仅用于高级诊断；普通玩家无需输入。", "GitHubトークンは高度な診断にのみ必要です。通常のプレイヤーは入力する必要はありません。" },
+            ["Автопідбір під мій ПК"] = new[] { "Автопідбір під мій ПК", "Auto-detect for my PC", "Ajustar automáticamente a mi PC", "Ajustar automaticamente ao meu PC", "Automatisch an meinen PC anpassen", "Adapter automatiquement à mon PC", "Automatycznie dopasuj do mojego komputera", "Bilgisayarıma göre otomatik ayarla", "自动适配我的电脑", "PCに合わせて自動調整" },
+            ["Видалення з бібліотеки виконується без діалогового підтвердження."] = new[] { "Видалення з бібліотеки виконується без діалогового підтвердження.", "Removing an item from the library does not show a confirmation dialog.", "La eliminación de la biblioteca no pide confirmación.", "A remoção da biblioteca não pede confirmação.", "Das Entfernen aus der Bibliothek erfordert keine Bestätigung.", "La suppression de la bibliothèque ne demande aucune confirmation.", "Usunięcie z biblioteki nie wymaga potwierdzenia.", "Kitaplıktan kaldırma işlemi onay istemez.", "从库中删除项目时不会显示确认对话框。", "ライブラリから削除する際に確認ダイアログは表示されません。" },
+            ["Видимість фону"] = new[] { "Видимість фону", "Background visibility", "Visibilidad del fondo", "Visibilidade do fundo", "Hintergrundsichtbarkeit", "Visibilité de l’arrière-plan", "Widoczność tła", "Arka plan görünürlüğü", "背景可见性", "背景の表示" },
+            ["Встав сюди HLD-PACK-... або залиш порожнім — код буде взято з буфера обміну."] = new[] { "Встав сюди HLD-PACK-... або залиш порожнім — код буде взято з буфера обміну.", "Paste HLD-PACK-... here or leave it empty to use the clipboard code.", "Pega aquí HLD-PACK-... o déjalo vacío para usar el código del portapapeles.", "Cole HLD-PACK-... aqui ou deixe vazio para usar o código da área de transferência.", "Füge HLD-PACK-... hier ein oder lasse das Feld leer, um den Code aus der Zwischenablage zu verwenden.", "Collez HLD-PACK-... ici ou laissez vide pour utiliser le code du presse-papiers.", "Wklej tutaj HLD-PACK-... lub pozostaw puste, aby użyć kodu ze schowka.", "HLD-PACK-... kodunu buraya yapıştırın veya panodakini kullanmak için boş bırakın.", "在此粘贴 HLD-PACK-...，或留空以使用剪贴板中的代码。", "HLD-PACK-...を貼り付けるか、空欄にしてクリップボードのコードを使います。" },
+            ["Дозволяє HorizonCore перетворювати сумісні класичні 2023 моди для запуску на гілці 2024+."] = new[] { "Дозволяє HorizonCore перетворювати сумісні класичні моди 2023 року для запуску на гілці 2024+.", "Allows HorizonCore to adapt compatible classic 2023 mods for use on the 2024+ branch.", "Permite a HorizonCore adaptar mods clásicos compatibles de 2023 para la rama 2024+.", "Permite que o HorizonCore adapte mods clássicos compatíveis de 2023 para a versão 2024+.", "Ermöglicht HorizonCore, kompatible klassische Mods von 2023 für den 2024+-Zweig anzupassen.", "Permet à HorizonCore d’adapter les mods classiques compatibles de 2023 pour la branche 2024+.", "Umożliwia HorizonCore dostosowanie zgodnych klasycznych modów z 2023 roku do gałęzi 2024+.", "HorizonCore'un uyumlu 2023 klasik modlarını 2024+ dalında çalışacak şekilde uyarlamasını sağlar.", "允许 HorizonCore 调整兼容的 2023 经典模组，使其能在 2024+ 分支运行。", "HorizonCoreが互換性のある2023年のクラシックMODを2024以降のブランチで動作するように調整します。" },
+            ["Доступне оновлення • Оновити"] = new[] { "Доступне оновлення • Оновити", "Update available • Update", "Actualización disponible • Actualizar", "Atualização disponível • Atualizar", "Update verfügbar • Aktualisieren", "Mise à jour disponible • Mettre à jour", "Dostępna aktualizacja • Aktualizuj", "Güncelleme var • Güncelle", "有可用更新 • 更新", "更新があります • 更新" },
+            ["Діагностичні події HorizonCore записуються до журналу BepInEx; переглянути їх можна у вкладці «Журнали»."] = new[] { "Діагностичні події HorizonCore записуються до журналу BepInEx; переглянути їх можна у вкладці «Журнали».", "HorizonCore diagnostic events are written to the BepInEx log and can be viewed in the Logs tab.", "Los eventos de diagnóstico de HorizonCore se guardan en el registro de BepInEx y se pueden ver en la pestaña Registros.", "Os eventos de diagnóstico do HorizonCore são gravados no log do BepInEx e podem ser vistos na guia Logs.", "HorizonCore-Diagnoseereignisse werden im BepInEx-Protokoll gespeichert und können im Protokoll-Tab angezeigt werden.", "Les événements de diagnostic HorizonCore sont enregistrés dans le journal BepInEx et consultables dans l’onglet Journaux.", "Zdarzenia diagnostyczne HorizonCore są zapisywane w logu BepInEx i dostępne na karcie Logi.", "HorizonCore tanılama olayları BepInEx günlüğüne yazılır ve Günlükler sekmesinde görüntülenebilir.", "HorizonCore 诊断事件会写入 BepInEx 日志，可在“日志”选项卡中查看。", "HorizonCoreの診断イベントはBepInExログに記録され、「ログ」タブで確認できます。" },
+            ["ЛКМ — обертання • ПКМ — переміщення • колесо — масштаб"] = new[] { "ЛКМ — обертання • ПКМ — переміщення • колесо — масштаб", "LMB — rotate • RMB — pan • wheel — zoom", "Clic izquierdo — girar • derecho — mover • rueda — zoom", "Botão esquerdo — girar • direito — mover • roda — zoom", "Linke Maustaste — drehen • rechte — verschieben • Rad — zoomen", "Clic gauche — tourner • clic droit — déplacer • molette — zoom", "LPM — obrót • PPM — przesuwanie • kółko — powiększenie", "Sol tık — döndür • sağ tık — kaydır • tekerlek — yakınlaştır", "左键—旋转 • 右键—平移 • 滚轮—缩放", "左クリック—回転 • 右クリック—移動 • ホイール—ズーム" },
+            ["ОБМІН ЗБІРКАМИ МОДІВ"] = new[] { "ОБМІН ЗБІРКАМИ МОДІВ", "MOD PACK SHARING", "COMPARTIR PAQUETES DE MODS", "COMPARTILHAMENTO DE PACOTES DE MODS", "MOD-PAKETE TEILEN", "PARTAGE DE PACKS DE MODS", "UDOSTĘPNIANIE PACZEK MODÓW", "MOD PAKETİ PAYLAŞIMI", "模组包共享", "MODパックの共有" },
+            ["Повне дискове логування HorizonCore Engine"] = new[] { "Повне дискове журналювання HorizonCore Engine", "Full disk logging for HorizonCore Engine", "Registro completo en disco de HorizonCore Engine", "Registro completo em disco do HorizonCore Engine", "Vollständige Festplattenprotokollierung für HorizonCore Engine", "Journalisation complète sur disque de HorizonCore Engine", "Pełne logowanie HorizonCore Engine na dysku", "HorizonCore Engine için tam disk günlüğü", "HorizonCore Engine 完整磁盘日志记录", "HorizonCore Engineの完全ディスクログ" },
+            ["Подвійний клік по картці каталогу одразу встановлює мод."] = new[] { "Подвійний клік по картці каталогу одразу встановлює мод.", "Double-click a catalog card to install the mod immediately.", "Haz doble clic en una tarjeta del catálogo para instalar el mod.", "Clique duas vezes em um cartão do catálogo para instalar o mod.", "Doppelklick auf eine Katalogkarte installiert den Mod sofort.", "Double-cliquez sur une carte du catalogue pour installer le mod.", "Kliknij dwukrotnie kartę katalogu, aby natychmiast zainstalować mod.", "Modu hemen yüklemek için katalog kartına çift tıklayın.", "双击目录卡片即可立即安装模组。", "カタログカードをダブルクリックするとMODをすぐに導入します。" },
+            ["Поділись однаковим набором модів для мультиплеєра."] = new[] { "Поділись однаковим набором модів для мультиплеєра.", "Share the same mod set for multiplayer.", "Comparte el mismo conjunto de mods para jugar en multijugador.", "Compartilhe o mesmo conjunto de mods no multijogador.", "Teile dasselbe Mod-Set für Multiplayer.", "Partagez le même ensemble de mods en multijoueur.", "Udostępnij ten sam zestaw modów do gry wieloosobowej.", "Çok oyunculu için aynı mod paketini paylaş.", "分享相同的模组组合以进行多人游戏。", "マルチプレイ用に同じMODセットを共有します。" },
+            ["Показувати живий онлайн у шапці лаунчера"] = new[] { "Показувати живий онлайн у шапці лаунчера", "Show live online count in launcher header", "Mostrar usuarios en línea en el encabezado", "Mostrar usuários online no cabeçalho", "Live-Onlinezahl im Launcher-Kopf anzeigen", "Afficher le nombre de joueurs en ligne dans l’en-tête", "Pokazuj liczbę online w nagłówku", "Canlı çevrimiçi sayısını başlıkta göster", "在启动器标题栏显示实时在线人数", "ランチャーのヘッダーにオンライン人数を表示" },
+            ["При натисканні хрестика лаунчер продовжує працювати у фоні."] = new[] { "При натисканні хрестика лаунчер продовжує працювати у фоні.", "Clicking the close button keeps the launcher running in the background.", "Al pulsar cerrar, el lanzador sigue ejecutándose en segundo plano.", "Ao clicar em fechar, o launcher continua em execução em segundo plano.", "Beim Schließen läuft der Launcher im Hintergrund weiter.", "En cliquant sur fermer, le lanceur continue de fonctionner en arrière-plan.", "Po kliknięciu zamknięcia launcher nadal działa w tle.", "Kapat düğmesine basıldığında başlatıcı arka planda çalışmaya devam eder.", "点击关闭后，启动器仍会在后台运行。", "閉じるボタンを押してもランチャーはバックグラウンドで動作し続けます。" },
+            ["Після виходу з гри аналізує логи та відновлює конфігурації; максимум дві спроби на мод."] = new[] { "Після виходу з гри аналізує журнали та відновлює конфігурації; максимум дві спроби на мод.", "After the game closes, analyzes logs and restores configurations; up to two attempts per mod.", "Al salir del juego, analiza los registros y restaura configuraciones; máximo dos intentos por mod.", "Após sair do jogo, analisa os logs e restaura configurações; no máximo duas tentativas por mod.", "Analysiert nach Spielende Protokolle und stellt Konfigurationen wieder her; höchstens zwei Versuche pro Mod.", "Après le jeu, analyse les journaux et restaure les configurations ; deux tentatives maximum par mod.", "Po wyjściu z gry analizuje logi i przywraca konfiguracje; maksymalnie dwie próby na mod.", "Oyun kapandıktan sonra günlükleri analiz eder ve yapılandırmaları geri yükler; mod başına en fazla iki deneme.", "游戏退出后分析日志并恢复配置；每个模组最多尝试两次。", "ゲーム終了後にログを分析して設定を復元します。MODごとに最大2回まで試行します。" },
+            ["Підключення до каталогу мов GitHub..."] = new[] { "Підключення до каталогу мов GitHub...", "Connecting to the GitHub language catalog...", "Conectando al catálogo de idiomas de GitHub...", "Conectando ao catálogo de idiomas do GitHub...", "Verbindung zum GitHub-Sprachkatalog wird hergestellt...", "Connexion au catalogue de langues GitHub...", "Łączenie z katalogiem języków GitHub...", "GitHub dil kataloğuna bağlanılıyor...", "正在连接 GitHub 语言目录...", "GitHub言語カタログに接続しています..." },
+            ["Каталог мов недоступний. Перевір інтернет або спробуй пізніше. "] = new[] { "Каталог мов недоступний. Перевір інтернет або спробуй пізніше. ", "The language catalog is unavailable. Check your connection and try again later. ", "El catálogo de idiomas no está disponible. Comprueba tu conexión e inténtalo más tarde. ", "O catálogo de idiomas está indisponível. Verifique a conexão e tente novamente mais tarde. ", "Der Sprachkatalog ist nicht verfügbar. Prüfe deine Verbindung und versuche es später erneut. ", "Le catalogue de langues est indisponible. Vérifiez votre connexion et réessayez plus tard. ", "Katalog języków jest niedostępny. Sprawdź połączenie i spróbuj ponownie później. ", "Dil kataloğu kullanılamıyor. Bağlantınızı kontrol edip daha sonra tekrar deneyin. ", "语言目录不可用。请检查网络连接后重试。 ", "言語カタログを利用できません。接続を確認して、後でもう一度お試しください。 " },
+            ["Не вдалося завантажити мовний пакет: "] = new[] { "Не вдалося завантажити мовний пакет: ", "Could not download language pack: ", "No se pudo descargar el paquete de idioma: ", "Não foi possível baixar o pacote de idioma: ", "Sprachpaket konnte nicht heruntergeladen werden: ", "Impossible de télécharger le pack de langue : ", "Nie udało się pobrać pakietu językowego: ", "Dil paketi indirilemedi: ", "无法下载语言包：", "言語パックをダウンロードできませんでした: " },
+            ["Файл фону не знайдено. Виберіть його повторно."] = new[] { "Файл фону не знайдено. Виберіть його повторно.", "Background file not found. Please select it again.", "No se encontró el archivo de fondo. Selecciónalo de nuevo.", "Arquivo de fundo não encontrado. Selecione-o novamente.", "Hintergrunddatei nicht gefunden. Bitte erneut auswählen.", "Fichier d’arrière-plan introuvable. Veuillez le sélectionner à nouveau.", "Nie znaleziono pliku tła. Wybierz go ponownie.", "Arka plan dosyası bulunamadı. Lütfen yeniden seçin.", "未找到背景文件。请重新选择。", "背景ファイルが見つかりません。もう一度選択してください。" },
+            ["Цей формат фону не підтримується."] = new[] { "Цей формат фону не підтримується.", "This background format is not supported.", "Este formato de fondo no es compatible.", "Este formato de plano de fundo não é compatível.", "Dieses Hintergrundformat wird nicht unterstützt.", "Ce format d’arrière-plan n’est pas pris en charge.", "Ten format tła nie jest obsługiwany.", "Bu arka plan biçimi desteklenmiyor.", "不支持此背景格式。", "この背景形式はサポートされていません。" },
+            ["Сканування структури папки модів..."] = new[] { "Сканування структури папки модів...", "Scanning the mod folder structure...", "Analizando la estructura de la carpeta de mods...", "Verificando a estrutura da pasta de mods...", "Mod-Ordnerstruktur wird überprüft...", "Analyse de la structure du dossier des mods...", "Skanowanie struktury folderu modów...", "Mod klasörü yapısı taranıyor...", "正在扫描模组文件夹结构...", "MODフォルダー構造をスキャンしています..." },
+            ["Перевірка завершилась помилкою: "] = new[] { "Перевірка завершилась помилкою: ", "The check failed: ", "La comprobación falló: ", "A verificação falhou: ", "Die Prüfung ist fehlgeschlagen: ", "La vérification a échoué : ", "Kontrola nie powiodła się: ", "Denetim başarısız oldu: ", "检查失败：", "確認に失敗しました: " },
+
         };
 
     private static readonly IReadOnlyDictionary<string, string[]> Strings =
@@ -317,6 +341,30 @@ public static class LocalizationService
             ["TrayLaunch"] = new[] { "Запустити гру", "Launch game", "Iniciar juego", "Iniciar jogo", "Spiel starten", "Lancer le jeu", "Uruchom grę", "Oyunu başlat", "启动游戏", "ゲームを起動" },
             ["TrayExit"] = new[] { "Вийти повністю", "Exit completely", "Salir por completo", "Sair completamente", "Vollständig beenden", "Quitter complètement", "Zakończ całkowicie", "Tamamen çık", "完全退出", "完全終了" },
             ["TrayTooltip"] = new[] { "HorizonLoader", "HorizonLoader", "HorizonLoader", "HorizonLoader", "HorizonLoader", "HorizonLoader", "HorizonLoader", "HorizonLoader", "HorizonLoader", "HorizonLoader" }
+            ["CatalogFilterAll"] = new[] { "Усі", "All", "Todos", "Todos", "Alle", "Tous", "Wszystkie", "Tümü", "全部", "すべて" },
+            ["CatalogFilterGameplay"] = new[] { "Ігровий процес", "Gameplay", "Jugabilidad", "Jogabilidade", "Gameplay", "Jeu", "Rozgrywka", "Oynanış", "游戏玩法", "ゲームプレイ" },
+            ["CatalogFilterVehicles"] = new[] { "Транспорт", "Vehicles", "Vehículos", "Veículos", "Fahrzeuge", "Véhicules", "Pojazdy", "Araçlar", "载具", "乗り物" },
+            ["CatalogFilterGraphics"] = new[] { "Графіка", "Graphics", "Gráficos", "Gráficos", "Grafik", "Graphismes", "Grafika", "Grafikler", "图形", "グラフィック" },
+            ["CatalogFilterOptimization"] = new[] { "Оптимізація", "Optimization", "Optimización", "Otimização", "Optimierung", "Optimisation", "Optymalizacja", "Optimizasyon", "优化", "最適化" },
+            ["CatalogFilterWeapons"] = new[] { "Зброя", "Weapons", "Armas", "Armas", "Waffen", "Armes", "Broń", "Silahlar", "武器", "武器" },
+            ["CatalogFilterCoreLoader"] = new[] { "Завантажувач", "Core Loader", "Cargador principal", "Carregador principal", "Core-Loader", "Chargeur principal", "Główny loader", "Çekirdek yükleyici", "核心加载器", "コアローダー" },
+            ["CatalogAllVersions"] = new[] { "Усі версії", "All versions", "Todas las versiones", "Todas as versões", "Alle Versionen", "Toutes les versions", "Wszystkie wersje", "Tüm sürümler", "所有版本", "すべてのバージョン" },
+            ["CatalogInstalledVersion"] = new[] { "Встановлена версія", "Installed version", "Versión instalada", "Versão instalada", "Installierte Version", "Version installée", "Zainstalowana wersja", "Yüklü sürüm", "已安装版本", "インストール済みバージョン" },
+            ["CatalogLegacyVersion"] = new[] { "Застаріла версія 2023", "2023 Legacy", "Versión heredada 2023", "Versão legada 2023", "Legacy-Version 2023", "Version héritée 2023", "Wersja Legacy 2023", "2023 Eski sürüm", "2023 旧版", "2023 レガシー" },
+            ["CatalogStatusTitle"] = new[] { "Статус", "Status", "Estado", "Status", "Status", "Statut", "Status", "Durum", "状态", "ステータス" },
+            ["CatalogStatusInstalled"] = new[] { "Встановлені", "Installed", "Instalados", "Instalados", "Installiert", "Installés", "Zainstalowane", "Yüklü", "已安装", "インストール済み" },
+            ["CatalogStatusNotInstalled"] = new[] { "Не встановлені", "Not installed", "No instalados", "Não instalados", "Nicht installiert", "Non installés", "Niezainstalowane", "Yüklü değil", "未安装", "未インストール" },
+            ["CatalogSortTitle"] = new[] { "Сортування", "Sorting", "Ordenar", "Ordenação", "Sortierung", "Tri", "Sortowanie", "Sıralama", "排序", "並べ替え" },
+            ["CatalogViewTitle"] = new[] { "Вигляд", "Layout", "Diseño", "Visualização", "Ansicht", "Affichage", "Widok", "Görünüm", "布局", "表示" },
+            ["LibraryEnabled"] = new[] { "Увімкнені", "Enabled", "Activados", "Ativados", "Aktiviert", "Activés", "Włączone", "Etkin", "已启用", "有効" },
+            ["LibraryDisabled"] = new[] { "Вимкнені", "Disabled", "Desactivados", "Desativados", "Deaktiviert", "Désactivés", "Wyłączone", "Devre dışı", "已禁用", "無効" },
+            ["LibraryLegacyVersion"] = new[] { "2023 Legacy", "2023 Legacy", "Legacy 2023", "Legacy 2023", "Legacy 2023", "Legacy 2023", "Legacy 2023", "2023 Eski", "2023 旧版", "2023 レガシー" },
+            ["LibraryTestVersion"] = new[] { "2024 Test", "2024 Test", "Prueba 2024", "Teste 2024", "Test 2024", "Test 2024", "Test 2024", "2024 Test", "2024 测试版", "2024 テスト" },
+            ["CatalogViewGrid"] = new[] { "Сітка", "Grid", "Cuadrícula", "Grade", "Raster", "Grille", "Siatka", "Izgara", "网格", "グリッド" },
+            ["CatalogViewCompactList"] = new[] { "Компактний список", "Compact list", "Lista compacta", "Lista compacta", "Kompaktliste", "Liste compacte", "Kompaktowa lista", "Kompakt liste", "紧凑列表", "コンパクトリスト" },
+            ["CatalogSortNameAz"] = new[] { "За назвою А–Я", "Name A–Z", "Nombre A–Z", "Nome A–Z", "Name A–Z", "Nom A–Z", "Nazwa A–Z", "Ada göre A–Z", "名称 A–Z", "名前 A–Z" },
+            ["CatalogSortInstalledFirst"] = new[] { "Спочатку встановлені", "Installed first", "Instalados primero", "Instalados primeiro", "Installierte zuerst", "Installés en premier", "Najpierw zainstalowane", "Önce yüklüler", "已安装优先", "インストール済みを先に" },
+
         };
 
     public static string Normalize(string? language)
@@ -433,8 +481,14 @@ public static class LocalizationService
 
     private sealed class OriginalText
     {
-        public string Value { get; }
-        public OriginalText(string value) => Value = value;
+        public string Value { get; set; }
+        public string LastTranslated { get; set; }
+
+        public OriginalText(string value)
+        {
+            Value = value;
+            LastTranslated = value;
+        }
     }
 
     private static readonly ConditionalWeakTable<DependencyObject, OriginalText> OriginalTexts = new();
@@ -497,16 +551,16 @@ public static class LocalizationService
             headeredContent.Header is string headerText &&
             BindingOperations.GetBindingBase(headeredContent, HeaderedContentControl.HeaderProperty) is null)
         {
-            var sourceHeader = GetOriginal(OriginalHeaders, headeredContent, headerText);
-            headeredContent.Header = TranslateLiteral(sourceHeader, language);
+            headeredContent.Header = TranslateAndRemember(
+                OriginalHeaders, headeredContent, headerText, language);
         }
 
         if (element is HeaderedItemsControl headeredItems &&
             headeredItems.Header is string itemsHeader &&
             BindingOperations.GetBindingBase(headeredItems, HeaderedItemsControl.HeaderProperty) is null)
         {
-            var sourceHeader = GetOriginal(OriginalHeaders, headeredItems, itemsHeader);
-            headeredItems.Header = TranslateLiteral(sourceHeader, language);
+            headeredItems.Header = TranslateAndRemember(
+                OriginalHeaders, headeredItems, itemsHeader, language);
         }
 
         if (element is FrameworkElement tooltipOwner &&
@@ -514,8 +568,8 @@ public static class LocalizationService
             tooltipOwner.ToolTip is string tooltipText &&
             !string.IsNullOrWhiteSpace(tooltipText))
         {
-            var sourceToolTip = GetOriginal(OriginalToolTips, element, tooltipText);
-            tooltipOwner.ToolTip = TranslateLiteral(sourceToolTip, language);
+            tooltipOwner.ToolTip = TranslateAndRemember(
+                OriginalToolTips, element, tooltipText, language);
         }
 
         if (!string.IsNullOrWhiteSpace(localizationKey))
@@ -525,16 +579,16 @@ public static class LocalizationService
             BindingOperations.GetBindingBase(textBlock, TextBlock.TextProperty) is null &&
             !string.IsNullOrWhiteSpace(textBlock.Text))
         {
-            var original = GetOriginal(textBlock, textBlock.Text);
-            textBlock.Text = TranslateLiteral(original, language);
+            textBlock.Text = TranslateAndRemember(
+                OriginalTexts, textBlock, textBlock.Text, language);
         }
 
         if (element is ContentControl contentControl &&
             BindingOperations.GetBindingBase(contentControl, ContentControl.ContentProperty) is null &&
             contentControl.Content is string text)
         {
-            var original = GetOriginal(contentControl, text);
-            contentControl.Content = TranslateLiteral(original, language);
+            contentControl.Content = TranslateAndRemember(
+                OriginalTexts, contentControl, text, language);
         }
 
         if (element is TextBox textBox)
@@ -552,8 +606,9 @@ public static class LocalizationService
                 var placeholder = getter.Invoke(null, new object[] { textBox }) as string;
                 if (!string.IsNullOrWhiteSpace(placeholder))
                 {
-                    var originalPlaceholder = GetOriginal(textBox, placeholder);
-                    setter.Invoke(null, new object[] { textBox, TranslateLiteral(originalPlaceholder, language) });
+                    var translatedPlaceholder = TranslateAndRemember(
+                        OriginalTexts, textBox, placeholder, language);
+                    setter.Invoke(null, new object[] { textBox, translatedPlaceholder });
                 }
             }
         }
@@ -568,9 +623,27 @@ public static class LocalizationService
         string value)
     {
         if (table.TryGetValue(element, out var existing))
+        {
+            if (!string.Equals(value, existing.LastTranslated, StringComparison.Ordinal))
+                existing.Value = value;
             return existing.Value;
+        }
+
         table.Add(element, new OriginalText(value));
         return value;
+    }
+
+    private static string TranslateAndRemember(
+        ConditionalWeakTable<DependencyObject, OriginalText> table,
+        DependencyObject element,
+        string value,
+        string language)
+    {
+        var original = GetOriginal(table, element, value);
+        var translated = TranslateLiteral(original, language);
+        if (table.TryGetValue(element, out var cached))
+            cached.LastTranslated = translated;
+        return translated;
     }
 
     private static bool TryGetLiteralValues(string value, out string[] values)

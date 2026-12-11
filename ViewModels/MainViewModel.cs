@@ -115,31 +115,65 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public string[] InstalledFilters { get; } = ["All", "Enabled", "Disabled", "Legacy2023", "Test2024"];
 
-    public string AllFilterText => Language == "en" ? "All" : "Усі";
-    public string GameplayFilterText => Language == "en" ? "Gameplay" : "Ігровий процес";
-    public string VehiclesFilterText => Language == "en" ? "Vehicles" : "Транспорт";
-    public string GraphicsFilterText => Language == "en" ? "Graphics" : "Графіка";
-    public string OptimizationFilterText => Language == "en" ? "Optimization" : "Оптимізація";
-    public string WeaponsFilterText => Language == "en" ? "Weapons" : "Зброя";
-    public string CoreLoaderFilterText => Language == "en" ? "Core Loader" : "Завантажувач";
-    public string AllVersionsFilterText => Language == "en" ? "All versions" : "Усі версії";
-    public string InstalledVersionFilterText => Language == "en" ? "Installed version" : "Встановлена версія";
+    public string AllFilterText => Loc.T("CatalogFilterAll", Language);
+    public string GameplayFilterText => Loc.T("CatalogFilterGameplay", Language);
+    public string VehiclesFilterText => Loc.T("CatalogFilterVehicles", Language);
+    public string GraphicsFilterText => Loc.T("CatalogFilterGraphics", Language);
+    public string OptimizationFilterText => Loc.T("CatalogFilterOptimization", Language);
+    public string WeaponsFilterText => Loc.T("CatalogFilterWeapons", Language);
+    public string CoreLoaderFilterText => Loc.T("CatalogFilterCoreLoader", Language);
+    public string AllVersionsFilterText => Loc.T("CatalogAllVersions", Language);
+    public string InstalledVersionFilterText => Loc.T("CatalogInstalledVersion", Language);
     public string CurrentTestVersionFilterText => AppConfig.CurrentTestBuild;
-    public string LegacyVersionFilterText => Language == "en" ? "2023 Legacy" : "2023 Legacy";
-    public string CatalogStatusFilterTitle => Language == "en" ? "Status" : "Статус";
-    public string CatalogStatusAllText => Language == "en" ? "All" : "Усі";
-    public string CatalogStatusInstalledText => Language == "en" ? "Installed" : "Встановлені";
-    public string CatalogStatusNotInstalledText => Language == "en" ? "Not installed" : "Не встановлені";
-    public string CatalogSortFilterTitle => Language == "en" ? "Sorting" : "Сортування";
-    public string CatalogViewFilterTitle => Language == "en" ? "Layout" : "Вигляд";
-    public string EnabledFilterText => Language == "en" ? "Enabled" : "Увімкнені";
-    public string DisabledFilterText => Language == "en" ? "Disabled" : "Вимкнені";
-    public string LegacyInstalledFilterText => Language == "en" ? "2023 Legacy" : "2023 Legacy";
-    public string CurrentInstalledFilterText => Language == "en" ? "2024 Test" : "2024 Test";
-    public string CatalogViewMode { get => _catalogViewMode; set { _catalogViewMode = value is "Компактний список" ? "Компактний список" : "Сітка"; OnPropertyChanged(nameof(CatalogViewMode)); } }
-    public string[] CatalogViewModes { get; } = ["Сітка", "Компактний список"];
-    public string CatalogSort { get => _catalogSort; set { _catalogSort = value is "Спочатку встановлені" ? "Спочатку встановлені" : "За назвою А–Я"; OnPropertyChanged(nameof(CatalogSort)); RebuildCatalogRows(); } }
-    public string[] CatalogSortOptions { get; } = ["За назвою А–Я", "Спочатку встановлені"];
+    public string LegacyVersionFilterText => Loc.T("CatalogLegacyVersion", Language);
+    public string CatalogStatusFilterTitle => Loc.T("CatalogStatusTitle", Language);
+    public string CatalogStatusAllText => Loc.T("CatalogFilterAll", Language);
+    public string CatalogStatusInstalledText => Loc.T("CatalogStatusInstalled", Language);
+    public string CatalogStatusNotInstalledText => Loc.T("CatalogStatusNotInstalled", Language);
+    public string CatalogSortFilterTitle => Loc.T("CatalogSortTitle", Language);
+    public string CatalogViewFilterTitle => Loc.T("CatalogViewTitle", Language);
+    public string EnabledFilterText => Loc.T("LibraryEnabled", Language);
+    public string DisabledFilterText => Loc.T("LibraryDisabled", Language);
+    public string LegacyInstalledFilterText => Loc.T("LibraryLegacyVersion", Language);
+    public string CurrentInstalledFilterText => Loc.T("LibraryTestVersion", Language);
+
+    // Keep stable internal values for configuration and filtering; localize only the visible labels.
+    public string CatalogViewMode
+    {
+        get => _catalogViewMode == "Компактний список"
+            ? Loc.T("CatalogViewCompactList", Language)
+            : Loc.T("CatalogViewGrid", Language);
+        set
+        {
+            var compact = string.Equals(value, "Компактний список", StringComparison.Ordinal) ||
+                string.Equals(value, "CompactList", StringComparison.Ordinal) ||
+                string.Equals(value, Loc.T("CatalogViewCompactList", Language), StringComparison.Ordinal);
+            _catalogViewMode = compact ? "Компактний список" : "Сітка";
+            OnPropertyChanged(nameof(CatalogViewMode));
+            OnPropertyChanged(nameof(CatalogViewModeKey));
+        }
+    }
+    public string CatalogViewModeKey => _catalogViewMode == "Компактний список" ? "CompactList" : "Grid";
+    public string[] CatalogViewModes =>
+        [Loc.T("CatalogViewGrid", Language), Loc.T("CatalogViewCompactList", Language)];
+
+    public string CatalogSort
+    {
+        get => _catalogSort == "Спочатку встановлені"
+            ? Loc.T("CatalogSortInstalledFirst", Language)
+            : Loc.T("CatalogSortNameAz", Language);
+        set
+        {
+            var installedFirst = string.Equals(value, "Спочатку встановлені", StringComparison.Ordinal) ||
+                string.Equals(value, "InstalledFirst", StringComparison.Ordinal) ||
+                string.Equals(value, Loc.T("CatalogSortInstalledFirst", Language), StringComparison.Ordinal);
+            _catalogSort = installedFirst ? "Спочатку встановлені" : "За назвою А–Я";
+            OnPropertyChanged(nameof(CatalogSort));
+            RebuildCatalogRows();
+        }
+    }
+    public string[] CatalogSortOptions =>
+        [Loc.T("CatalogSortNameAz", Language), Loc.T("CatalogSortInstalledFirst", Language)];
     public string[] BuildProfiles { get; } = ["За замовчуванням", "Онлайн з другом", "Максимальний тюнінг"];
     public string SelectedBuildProfile { get => Config.BuildProfile; set { Config.BuildProfile = value; OnPropertyChanged(nameof(SelectedBuildProfile)); } }
 
@@ -1208,7 +1242,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
     {
         CatalogRows.Clear();
         var filtered = ModsView.Cast<ModItem>().ToList();
-        filtered = CatalogSort == "Спочатку встановлені"
+        filtered = _catalogSort == "Спочатку встановлені"
             ? filtered.OrderByDescending(m => m.IsInstalled).ThenBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase).ToList()
             : filtered.OrderBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         for (var i = 0; i < filtered.Count; i += 5)
