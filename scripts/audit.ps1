@@ -177,15 +177,28 @@ $catalogMarkup = if ($catalogStart -ge 0 -and $catalogEnd -gt $catalogStart) {
 } else {
   ""
 }
+$catalogFilterStart = $catalogMarkup.IndexOf('<Grid Margin="0,10,0,0" Height="84">')
+$catalogListStart = $catalogMarkup.IndexOf('<ListBox Grid.Row="1"', $catalogFilterStart)
+$catalogFilterMarkup = if ($catalogFilterStart -ge 0 -and $catalogListStart -gt $catalogFilterStart) {
+  $catalogMarkup.Substring($catalogFilterStart, $catalogListStart - $catalogFilterStart)
+} else {
+  ""
+}
+$catalogFilterCardCount = [regex]::Matches(
+  $catalogFilterMarkup,
+  '<Border Grid.Column="[0-3]" Height="82"'
+).Count
 if ([string]::IsNullOrWhiteSpace($catalogMarkup) -or
-    $catalogMarkup -notmatch '<WrapPanel' -or
+    [string]::IsNullOrWhiteSpace($catalogFilterMarkup) -or
+    $catalogFilterCardCount -ne 4 -or
+    $catalogFilterMarkup -notmatch '<ColumnDefinition Width="\*"/>\s*<ColumnDefinition Width="\*"/>\s*<ColumnDefinition Width="\*"/>\s*<ColumnDefinition Width="\*"/>' -or
     $catalogMarkup -notmatch 'CategoriesText' -or
     $catalogMarkup -notmatch 'GameBuildText' -or
     $catalogMarkup -notmatch 'CatalogStatusFilter' -or
     $catalogMarkup -notmatch 'CatalogSortOptions' -or
     $catalogMarkup -notmatch 'CatalogViewModes' -or
     $main -match '<!-- RIGHT FILTERS -->') {
-  throw "Catalog category, game-version, status and sorting filters must stay in the Catalog page WrapPanel."
+  throw "Catalog categories, game version, status and sort filters must remain in one compact four-column Grid."
 }
 
 if ($main -notmatch 'x:Name="WallpaperBackgroundLayer"' -or
@@ -711,11 +724,14 @@ foreach ($requiredOverlayToken in @(
   }
 }
 
-if ($main -notmatch 'CatalogRows' -or
+if ($main -notmatch 'ItemsSource="{Binding ModsView}"' -or
+    $main -notmatch 'CatalogViewModeKey.*?Value="Grid"' -or
+    $main -notmatch 'CatalogViewModeKey.*?Value="CompactList"' -or
     $main -notmatch 'VirtualizingPanel.IsVirtualizing="True"' -or
     $main -notmatch 'VirtualizingPanel.VirtualizationMode="Recycling"' -or
-    $main -notmatch 'ScrollViewer.CanContentScroll="True"') {
-  throw "Virtualized catalog rows are missing."
+    $main -notmatch 'ScrollViewer.CanContentScroll="True"' -or
+    $main -notmatch '<VirtualizingStackPanel\s*/>') {
+  throw "Direct per-mod catalog cards and the virtualized compact list are required."
 }
 
 if ($main -match 'Width="344"' -or
