@@ -84,7 +84,7 @@
 
        <Border x:Name="TrackBorder"
                Width="44" Height="22"
-               CornerRadius="11"
+               CornerRadius="{DynamicResource UiCornerRadius}"
                Background="#334155"
                BorderBrush="#475569"
                BorderThickness="1"
@@ -246,8 +246,8 @@
      <StackPanel Grid.Row="2" Margin="12,8,12,12">
       <TextBlock Text="{Binding Category}" Foreground="#8A97AD" FontSize="10" TextTrimming="CharacterEllipsis"/>
       <ProgressBar Value="{Binding DownloadProgress}" Visibility="{Binding IsDownloading,Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,5,0,0"/>
-      <Button Style="{StaticResource AccentButton}" Padding="10,6" FontSize="10" HorizontalAlignment="Stretch" Content="{Binding DownloadButtonText}" Command="{Binding DataContext.DownloadCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Click="ModDownload_Click" IsEnabled="{Binding CanInstallOrRemove}"/>
-      <Button Padding="10,6" Margin="0,5,0,0" FontSize="10" HorizontalAlignment="Stretch" Content="{Binding DataContext.DetailsButtonText, RelativeSource={RelativeSource AncestorType=Window}}" Command="{Binding DataContext.OpenModDetailsCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+      <Button Style="{StaticResource AccentButton}" Padding="10,6" FontSize="10" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" MinWidth="0" Content="{Binding DownloadButtonText}" Command="{Binding DataContext.DownloadCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Click="ModDownload_Click" IsEnabled="{Binding CanInstallOrRemove}"/>
+      <Button Padding="10,6" Margin="0,5,0,0" FontSize="10" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" MinWidth="0" Content="{Binding DataContext.DetailsButtonText, RelativeSource={RelativeSource AncestorType=Window}}" Command="{Binding DataContext.OpenModDetailsCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
      </StackPanel>
     </Grid>
    </Border>
@@ -273,7 +273,7 @@
       <ColumnDefinition Width="*"/>
       <ColumnDefinition Width="Auto"/>
      </Grid.ColumnDefinitions>
-     <Border Width="58" Height="58" CornerRadius="11" VerticalAlignment="Center" ClipToBounds="True"
+     <Border Width="58" Height="58" CornerRadius="{DynamicResource UiCornerRadius}" VerticalAlignment="Center" ClipToBounds="True"
              Background="{Binding CategoryAccentBrush}">
       <Grid>
        <Path Data="{Binding CategoryIconGeometry}" Width="25" Height="25" Stretch="Uniform" Fill="#FFFFFF"
@@ -863,101 +863,59 @@
      <!-- CATALOG -->
      <Grid x:Name="CatalogPage" RenderTransformOrigin="0.5,0.5" Opacity="1"
            Visibility="{Binding SelectedSection,Converter={StaticResource SectionVisibilityConverter},ConverterParameter=Catalog}">
-      <Grid.RenderTransform>
-       <TranslateTransform Y="0"/>
-      </Grid.RenderTransform>
-      <Grid.RowDefinitions>
-       <RowDefinition Height="Auto"/>
-       <RowDefinition Height="*"/>
-      </Grid.RowDefinitions>
-
-      <!-- Fixed catalog header and search controls -->
-      <Grid Grid.Row="0" Margin="0,0,0,18">
-       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*"/>
-        <ColumnDefinition Width="420"/>
-       </Grid.ColumnDefinitions>
-       <StackPanel>
-        <TextBlock Text="{Binding CatalogLabel}" Foreground="#F59E0B" FontSize="10" FontWeight="Bold"/>
-        <TextBlock Text="{Binding CatalogTitleText}" Foreground="White" FontSize="28" FontWeight="Bold" Margin="0,4,0,0"/>
-        <TextBlock Text="{Binding CatalogSubtitleText}" Foreground="{DynamicResource Muted}" Margin="0,6,0,8"/>
-        <TextBlock Text="{Binding FiltersText}" Foreground="{DynamicResource Muted}"
-                   FontSize="9" FontWeight="Bold" Margin="0,8,0,2" TextWrapping="Wrap"/>
-        <Grid Margin="0,10,0,0" Height="84">
-          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-          <Border Grid.Column="0" Height="82" Margin="0,0,8,0" Padding="9" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}">
-           <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-            <TextBlock Text="{Binding CategoriesText}" Foreground="{DynamicResource Text}" FontSize="11" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
-            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" CanContentScroll="True" Margin="0,4,0,0"><StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-             <ToggleButton Content="{Binding AllFilterText}" Style="{StaticResource Chip}" IsChecked="{Binding SelectedCategory,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=All}" Command="{Binding SelectCategoryCommand}" CommandParameter="All" Padding="7,4" FontSize="9" Margin="0,0,5,0"/>
-             <ToggleButton Content="{Binding GameplayFilterText}" Style="{StaticResource Chip}" IsChecked="{Binding SelectedCategory,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Gameplay}" Command="{Binding SelectCategoryCommand}" CommandParameter="Gameplay" Padding="7,4" FontSize="9" Margin="0,0,5,0"/>
-             <ToggleButton Content="{Binding VehiclesFilterText}" Style="{StaticResource Chip}" IsChecked="{Binding SelectedCategory,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Vehicles}" Command="{Binding SelectCategoryCommand}" CommandParameter="Vehicles" Padding="7,4" FontSize="9" Margin="0,0,5,0"/>
-             <ToggleButton Content="{Binding GraphicsFilterText}" Style="{StaticResource Chip}" IsChecked="{Binding SelectedCategory,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Graphics}" Command="{Binding SelectCategoryCommand}" CommandParameter="Graphics" Padding="7,4" FontSize="9" Margin="0,0,5,0"/>
-             <ToggleButton Content="{Binding OptimizationFilterText}" Style="{StaticResource Chip}" IsChecked="{Binding SelectedCategory,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Optimization}" Command="{Binding SelectCategoryCommand}" CommandParameter="Optimization" Padding="7,4" FontSize="9" Margin="0,0,5,0"/>
-             <ToggleButton Content="{Binding WeaponsFilterText}" Style="{StaticResource Chip}" IsChecked="{Binding SelectedCategory,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Weapons}" Command="{Binding SelectCategoryCommand}" CommandParameter="Weapons" Padding="7,4" FontSize="9" Margin="0,0,5,0"/>
-             <ToggleButton Content="{Binding CoreLoaderFilterText}" Style="{StaticResource Chip}" IsChecked="{Binding SelectedCategory,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Core Loader}" Command="{Binding SelectCategoryCommand}" CommandParameter="Core Loader" Padding="7,4" FontSize="9" Margin="0,0,5,0"/>
-            </StackPanel></ScrollViewer></Grid>
-          </Border>
-          <Border Grid.Column="1" Height="82" Margin="0,0,8,0" Padding="9" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}">
-           <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-            <TextBlock Text="{Binding GameBuildText}" Foreground="{DynamicResource Text}" FontSize="11" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
-            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" CanContentScroll="True" Margin="0,4,0,0"><StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-             <ToggleButton Content="{Binding AllVersionsFilterText}" Style="{StaticResource Chip}" IsChecked="{Binding SelectedGameVersion,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=All versions}" Command="{Binding SelectGameVersionCommand}" CommandParameter="All versions" Padding="7,4" FontSize="9" Margin="0,0,5,0"/>
-             <ToggleButton Content="{Binding InstalledVersionFilterText}" Style="{StaticResource Chip}" IsChecked="{Binding SelectedGameVersion,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Installed version}" Command="{Binding SelectGameVersionCommand}" CommandParameter="Installed version" Padding="7,4" FontSize="9" Margin="0,0,5,0"/>
-             <ToggleButton Content="{Binding CurrentTestVersionFilterText}" Style="{StaticResource Chip}" IsChecked="{Binding SelectedGameVersion,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=V2024.11.26b_test}" Command="{Binding SelectGameVersionCommand}" CommandParameter="V2024.11.26b_test" Padding="7,4" FontSize="9" Margin="0,0,5,0"/>
-             <ToggleButton Content="{Binding LegacyVersionFilterText}" Style="{StaticResource Chip}" IsChecked="{Binding SelectedGameVersion,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=2023 Legacy}" Command="{Binding SelectGameVersionCommand}" CommandParameter="2023 Legacy" Padding="7,4" FontSize="9" Margin="0,0,5,0"/>
-            </StackPanel></ScrollViewer></Grid>
-          </Border>
-          <Border Grid.Column="2" Height="82" Margin="0,0,8,0" Padding="9" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}">
-           <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-            <TextBlock Text="{Binding CatalogStatusFilterTitle}" Foreground="{DynamicResource Text}" FontSize="11" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
-            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" CanContentScroll="True" Margin="0,4,0,0"><StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-             <ToggleButton Content="{Binding CatalogStatusAllText}" Style="{StaticResource Chip}" IsChecked="{Binding CatalogStatusFilter,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=All}" Command="{Binding SelectCatalogStatusCommand}" CommandParameter="All" Padding="7,4" FontSize="9" Margin="0,0,5,0"/>
-             <ToggleButton Content="{Binding CatalogStatusInstalledText}" Style="{StaticResource Chip}" IsChecked="{Binding CatalogStatusFilter,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Installed}" Command="{Binding SelectCatalogStatusCommand}" CommandParameter="Installed" Padding="7,4" FontSize="9" Margin="0,0,5,0"/>
-             <ToggleButton Content="{Binding CatalogStatusNotInstalledText}" Style="{StaticResource Chip}" IsChecked="{Binding CatalogStatusFilter,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=NotInstalled}" Command="{Binding SelectCatalogStatusCommand}" CommandParameter="NotInstalled" Padding="7,4" FontSize="9" Margin="0,0,5,0"/>
-            </StackPanel></ScrollViewer></Grid>
-          </Border>
-          <Border Grid.Column="3" Height="82" Padding="9" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}">
-           <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-            <TextBlock Text="{Binding CatalogSortFilterTitle}" Foreground="{DynamicResource Text}" FontSize="11" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
-            <Grid Grid.Row="1" Margin="0,4,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="0.9*"/></Grid.ColumnDefinitions>
-             <ComboBox Grid.Column="0" ItemsSource="{Binding CatalogSortOptions}" SelectedItem="{Binding CatalogSort,Mode=TwoWay}" HorizontalAlignment="Stretch" Height="28" ToolTip="{Binding CatalogSortFilterTitle}"/>
-             <ComboBox Grid.Column="1" Margin="5,0,0,0" ItemsSource="{Binding CatalogViewModes}" SelectedItem="{Binding CatalogViewMode,Mode=TwoWay}" HorizontalAlignment="Stretch" Height="28" ToolTip="{Binding CatalogViewFilterTitle}"/>
-            </Grid>
-           </Grid>
-          </Border>
-         </Grid>
-        <TextBox x:Name="CatalogSearchBox" Style="{StaticResource DarkTextBoxStyle}"
-                 Foreground="#F3F4F6" CaretBrush="#F59E0B"
-                 VerticalContentAlignment="Center" Height="38"
-                 HorizontalAlignment="Stretch"
+      <Grid.RenderTransform><TranslateTransform Y="0"/></Grid.RenderTransform>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="230" MinWidth="230"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Border Grid.Column="0" MinWidth="230" Background="{DynamicResource GlassCardBrush}"
+              BorderBrush="{DynamicResource Border}" BorderThickness="1"
+              CornerRadius="{DynamicResource UiCornerRadius}" Padding="14" Margin="0,0,14,0">
+       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
+        <StackPanel>
+         <TextBlock Text="{Binding FiltersText}" Foreground="{DynamicResource AccentBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,8" TextWrapping="Wrap"/>
+         <TextBlock Tag="loc:Categories" Text="Categories" Foreground="{DynamicResource Text}" FontSize="11" FontWeight="Bold" Margin="0,2,0,5" TextWrapping="Wrap"/>
+         <ToggleButton Style="{StaticResource Chip}" HorizontalAlignment="Stretch" IsChecked="{Binding SelectedCategory,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=All}" Command="{Binding SelectCategoryCommand}" CommandParameter="All"><TextBlock Text="{Binding AllFilterText}" TextWrapping="Wrap"/></ToggleButton>
+         <ToggleButton Style="{StaticResource Chip}" HorizontalAlignment="Stretch" IsChecked="{Binding SelectedCategory,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Gameplay}" Command="{Binding SelectCategoryCommand}" CommandParameter="Gameplay"><TextBlock Text="{Binding GameplayFilterText}" TextWrapping="Wrap"/></ToggleButton>
+         <ToggleButton Style="{StaticResource Chip}" HorizontalAlignment="Stretch" IsChecked="{Binding SelectedCategory,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Vehicles}" Command="{Binding SelectCategoryCommand}" CommandParameter="Vehicles"><TextBlock Text="{Binding VehiclesFilterText}" TextWrapping="Wrap"/></ToggleButton>
+         <ToggleButton Style="{StaticResource Chip}" HorizontalAlignment="Stretch" IsChecked="{Binding SelectedCategory,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Graphics}" Command="{Binding SelectCategoryCommand}" CommandParameter="Graphics"><TextBlock Text="{Binding GraphicsFilterText}" TextWrapping="Wrap"/></ToggleButton>
+         <ToggleButton Style="{StaticResource Chip}" HorizontalAlignment="Stretch" IsChecked="{Binding SelectedCategory,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Optimization}" Command="{Binding SelectCategoryCommand}" CommandParameter="Optimization"><TextBlock Text="{Binding OptimizationFilterText}" TextWrapping="Wrap"/></ToggleButton>
+         <ToggleButton Style="{StaticResource Chip}" HorizontalAlignment="Stretch" IsChecked="{Binding SelectedCategory,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Weapons}" Command="{Binding SelectCategoryCommand}" CommandParameter="Weapons"><TextBlock Text="{Binding WeaponsFilterText}" TextWrapping="Wrap"/></ToggleButton>
+         <ToggleButton Style="{StaticResource Chip}" HorizontalAlignment="Stretch" IsChecked="{Binding SelectedCategory,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Core Loader}" Command="{Binding SelectCategoryCommand}" CommandParameter="Core Loader"><TextBlock Text="{Binding CoreLoaderFilterText}" TextWrapping="Wrap"/></ToggleButton>
+         <TextBlock Tag="loc:GameBuild" Text="Game build" Foreground="{DynamicResource Text}" FontSize="11" FontWeight="Bold" Margin="0,10,0,5" TextWrapping="Wrap"/>
+         <ToggleButton Style="{StaticResource Chip}" HorizontalAlignment="Stretch" IsChecked="{Binding SelectedGameVersion,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=All versions}" Command="{Binding SelectGameVersionCommand}" CommandParameter="All versions"><TextBlock Text="{Binding AllVersionsFilterText}" TextWrapping="Wrap"/></ToggleButton>
+         <ToggleButton Style="{StaticResource Chip}" HorizontalAlignment="Stretch" IsChecked="{Binding SelectedGameVersion,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Installed version}" Command="{Binding SelectGameVersionCommand}" CommandParameter="Installed version"><TextBlock Text="{Binding InstalledVersionFilterText}" TextWrapping="Wrap"/></ToggleButton>
+         <ToggleButton Style="{StaticResource Chip}" HorizontalAlignment="Stretch" IsChecked="{Binding SelectedGameVersion,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=V2024.11.26b_test}" Command="{Binding SelectGameVersionCommand}" CommandParameter="V2024.11.26b_test"><TextBlock Text="{Binding CurrentTestVersionFilterText}" TextWrapping="Wrap"/></ToggleButton>
+         <ToggleButton Style="{StaticResource Chip}" HorizontalAlignment="Stretch" IsChecked="{Binding SelectedGameVersion,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=2023 Legacy}" Command="{Binding SelectGameVersionCommand}" CommandParameter="2023 Legacy"><TextBlock Text="{Binding LegacyVersionFilterText}" TextWrapping="Wrap"/></ToggleButton>
+         <TextBlock Text="{Binding CatalogStatusFilterTitle}" Foreground="{DynamicResource Text}" FontSize="11" FontWeight="Bold" Margin="0,10,0,5" TextWrapping="Wrap"/>
+         <ToggleButton Style="{StaticResource Chip}" HorizontalAlignment="Stretch" IsChecked="{Binding CatalogStatusFilter,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=All}" Command="{Binding SelectCatalogStatusCommand}" CommandParameter="All"><TextBlock Text="{Binding CatalogStatusAllText}" TextWrapping="Wrap"/></ToggleButton>
+         <ToggleButton Style="{StaticResource Chip}" HorizontalAlignment="Stretch" IsChecked="{Binding CatalogStatusFilter,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=Installed}" Command="{Binding SelectCatalogStatusCommand}" CommandParameter="Installed"><TextBlock Text="{Binding CatalogStatusInstalledText}" TextWrapping="Wrap"/></ToggleButton>
+         <ToggleButton Style="{StaticResource Chip}" HorizontalAlignment="Stretch" IsChecked="{Binding CatalogStatusFilter,Mode=OneWay,Converter={StaticResource EqualsConverter},ConverterParameter=NotInstalled}" Command="{Binding SelectCatalogStatusCommand}" CommandParameter="NotInstalled"><TextBlock Text="{Binding CatalogStatusNotInstalledText}" TextWrapping="Wrap"/></ToggleButton>
+         <TextBlock Text="{Binding CatalogSortFilterTitle}" Foreground="{DynamicResource Text}" FontSize="11" FontWeight="Bold" Margin="0,10,0,5" TextWrapping="Wrap"/>
+         <ComboBox ItemsSource="{Binding CatalogSortOptions}" SelectedItem="{Binding CatalogSort,Mode=TwoWay}" HorizontalAlignment="Stretch" MinWidth="0" Height="34" ToolTip="{Binding CatalogSortFilterTitle}"/>
+         <TextBlock Text="{Binding CatalogViewFilterTitle}" Foreground="{DynamicResource Text}" FontSize="11" FontWeight="Bold" Margin="0,10,0,5" TextWrapping="Wrap"/>
+         <ComboBox ItemsSource="{Binding CatalogViewModes}" SelectedItem="{Binding CatalogViewMode,Mode=TwoWay}" HorizontalAlignment="Stretch" MinWidth="0" Height="34" ToolTip="{Binding CatalogViewFilterTitle}"/>
+        </StackPanel>
+       </ScrollViewer>
+      </Border>
+      <Grid Grid.Column="1">
+       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+       <StackPanel Grid.Row="0" Margin="0,0,0,18">
+        <TextBlock Text="{Binding CatalogLabel}" Foreground="#F59E0B" FontSize="10" FontWeight="Bold" TextWrapping="Wrap"/>
+        <TextBlock Text="{Binding CatalogTitleText}" Foreground="{DynamicResource Text}" FontSize="28" FontWeight="Bold" Margin="0,4,0,0" TextWrapping="Wrap"/>
+        <TextBlock Text="{Binding CatalogSubtitleText}" Foreground="{DynamicResource Muted}" Margin="0,6,0,8" TextWrapping="Wrap"/>
+        <TextBox x:Name="CatalogSearchBox" Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B"
+                 VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch"
                  local:TextBoxHelper.Placeholder="Пошук модів за назвою, автором, описом…"
                  Text="{Binding SearchText,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
         <Grid Margin="0,8,0,0" Panel.ZIndex="11">
-         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*"/>
-          <ColumnDefinition Width="Auto"/>
-          <ColumnDefinition Width="Auto"/>
-         </Grid.ColumnDefinitions>
-         <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6"
-                  CaretBrush="#F59E0B" VerticalContentAlignment="Center" Height="38"
-                  HorizontalAlignment="Stretch"
+         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+         <TextBox Style="{StaticResource DarkTextBoxStyle}" Foreground="#F3F4F6" CaretBrush="#F59E0B"
+                  VerticalContentAlignment="Center" Height="38" HorizontalAlignment="Stretch"
                   local:TextBoxHelper.Placeholder="Посилання на GitHub-реліз, репозиторій або .dll/.zip"
-                  Text="{Binding CustomModUrl,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                  ToolTip="{Binding UrlHintText}"/>
-         <Button Grid.Column="1" Style="{StaticResource AccentButton}"
-                 Content="{Binding RefreshCatalogText}" Foreground="#F3F4F6"
-                 Margin="8,0,0,0" Padding="12,8"
-                 Command="{Binding RefreshCatalogCommand}"
-                 IsEnabled="{Binding IsCatalogRefreshEnabled}"
-                 ToolTip="Reload the bundled and online mod catalog"/>
-         <Button Grid.Column="2" Style="{StaticResource AccentButton}"
-                 Content="{Binding AddByUrlText}" Margin="8,0,0,0" Padding="14,8"
-                 Command="{Binding AddModFromUrlCommand}"/>
+                  Text="{Binding CustomModUrl,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding UrlHintText}"/>
+         <Button Grid.Column="1" Style="{StaticResource AccentButton}" Content="{Binding RefreshCatalogText}" Foreground="#F3F4F6"
+                 Margin="8,0,0,0" Padding="12,8" Command="{Binding RefreshCatalogCommand}" IsEnabled="{Binding IsCatalogRefreshEnabled}" ToolTip="{Binding RefreshCatalogText}"/>
+         <Button Grid.Column="2" Style="{StaticResource AccentButton}" Content="{Binding AddByUrlText}" Margin="8,0,0,0" Padding="14,8" Command="{Binding AddModFromUrlCommand}"/>
         </Grid>
        </StackPanel>
-      </Grid>
-
       <!-- The list owns its scroll viewer so VirtualizingStackPanel can recycle rows -->
       <Grid Grid.Row="1">
        <Grid.RowDefinitions>
@@ -985,7 +943,7 @@
 
                <ListBox Grid.Row="1" ItemsSource="{Binding ModsView}" Background="Transparent" BorderThickness="0" ScrollViewer.CanContentScroll="False" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
          <ListBox.Style><Style TargetType="{x:Type ListBox}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding CatalogViewModeKey}" Value="Grid"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></ListBox.Style>
-         <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="5"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+         <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate></ListBox.ItemsPanel>
          <ListBox.ItemContainerStyle><Style TargetType="{x:Type ListBoxItem}">
           <Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Focusable" Value="False"/>
           <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="{x:Type ListBoxItem}"><ContentPresenter/></ControlTemplate></Setter.Value></Setter>
@@ -1007,12 +965,16 @@
           <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="12" Margin="0,0,0,7">
            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <StackPanel><TextBlock Text="{Binding Name}" Foreground="{DynamicResource Text}" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="{Binding Author}" Foreground="{DynamicResource Muted}" FontSize="10" Margin="0,2,0,0"/><TextBlock Text="{Binding Description}" Foreground="{DynamicResource Muted}" FontSize="10" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/></StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"><Border Background="#123C28" BorderBrush="#2BCF73" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="7,3" Margin="0,0,8,0" Visibility="{Binding IsInstalled,Converter={StaticResource BooleanToVisibilityConverter}}"><TextBlock Text="{Binding InstalledBadgeText}" Foreground="#74E3A3" FontSize="9" FontWeight="Bold"/></Border><Button Content="Детальніше" Command="{Binding DataContext.OpenModDetailsCommand,RelativeSource={RelativeSource AncestorType={x:Type Window}}}" CommandParameter="{Binding}" Padding="10,6"/></StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"><Border Background="#123C28" BorderBrush="#2BCF73" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="7,3" Margin="0,0,8,0" Visibility="{Binding IsInstalled,Converter={StaticResource BooleanToVisibilityConverter}}"><TextBlock Text="{Binding InstalledBadgeText}" Foreground="#74E3A3" FontSize="9" FontWeight="Bold"/></Border><Button Content="{Binding DataContext.DetailsButtonText, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                    Command="{Binding DataContext.OpenModDetailsCommand,RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                    CommandParameter="{Binding}" Padding="10,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/></StackPanel>
            </Grid>
           </Border>
          </DataTemplate>
         </ListBox.ItemTemplate>
        </ListBox>
+      </Grid>
+
       </Grid>
      </Grid>
 
@@ -1111,7 +1073,7 @@
        <TranslateTransform Y="0"/>
       </Grid.RenderTransform>
       <Grid.ColumnDefinitions>
-       <ColumnDefinition Width="275"/>
+       <ColumnDefinition Width="275" MinWidth="240"/>
        <ColumnDefinition Width="*"/>
       </Grid.ColumnDefinitions>
 
@@ -1133,7 +1095,7 @@
         </StackPanel>
         <StackPanel>
          <Button x:Name="SettingsNavGeneral" Tag="General" Style="{StaticResource SettingsNavButton}"
-                 Click="SettingsNav_Click">
+                 Click="SettingsNav_Click" HorizontalAlignment="Stretch">
           <StackPanel Orientation="Horizontal">
            <TextBlock Text="⚙" FontSize="16" Width="27" VerticalAlignment="Center" TextWrapping="Wrap"/>
            <TextBlock Tag="loc:SettingsTabGeneral" Text="General" FontSize="12.5"
@@ -1141,7 +1103,7 @@
           </StackPanel>
          </Button>
          <Button x:Name="SettingsNavAppearance" Tag="Appearance" Style="{StaticResource SettingsNavButton}"
-                 Click="SettingsNav_Click">
+                 Click="SettingsNav_Click" HorizontalAlignment="Stretch">
           <StackPanel Orientation="Horizontal">
            <TextBlock Text="🎨" FontSize="15" Width="27" VerticalAlignment="Center" TextWrapping="Wrap"/>
            <TextBlock Tag="loc:SettingsTabAppearance" Text="Appearance" FontSize="12.5"
@@ -1149,7 +1111,7 @@
           </StackPanel>
          </Button>
          <Button x:Name="SettingsNavGame" Tag="Game" Style="{StaticResource SettingsNavButton}"
-                 Click="SettingsNav_Click">
+                 Click="SettingsNav_Click" HorizontalAlignment="Stretch">
           <StackPanel Orientation="Horizontal">
            <TextBlock Text="🚗" FontSize="15" Width="27" VerticalAlignment="Center" TextWrapping="Wrap"/>
            <TextBlock Tag="loc:SettingsTabGame" Text="Game &amp; Engine" FontSize="12.5"
@@ -1157,7 +1119,7 @@
           </StackPanel>
          </Button>
          <Button x:Name="SettingsNavStorage" Tag="Storage" Style="{StaticResource SettingsNavButton}"
-                 Click="SettingsNav_Click">
+                 Click="SettingsNav_Click" HorizontalAlignment="Stretch">
           <StackPanel Orientation="Horizontal">
            <TextBlock Text="💾" FontSize="15" Width="27" VerticalAlignment="Center" TextWrapping="Wrap"/>
            <TextBlock Tag="loc:SettingsTabStorage" Text="Storage &amp; Mods" FontSize="12.5"
@@ -1165,7 +1127,7 @@
           </StackPanel>
          </Button>
          <Button x:Name="SettingsNavPrivacy" Tag="Privacy" Style="{StaticResource SettingsNavButton}"
-                 Click="SettingsNav_Click">
+                 Click="SettingsNav_Click" HorizontalAlignment="Stretch">
           <StackPanel Orientation="Horizontal">
            <TextBlock Text="🛡" FontSize="15" Width="27" VerticalAlignment="Center" TextWrapping="Wrap"/>
            <TextBlock Tag="loc:SettingsTabPrivacy" Text="Privacy &amp; Security" FontSize="12.5"
@@ -1174,7 +1136,7 @@
           </StackPanel>
          </Button>
          <Button x:Name="SettingsNavNotifications" Tag="Notifications" Style="{StaticResource SettingsNavButton}"
-                 Click="SettingsNav_Click">
+                 Click="SettingsNav_Click" HorizontalAlignment="Stretch">
           <StackPanel Orientation="Horizontal">
            <TextBlock Text="🔔" FontSize="15" Width="27" VerticalAlignment="Center" TextWrapping="Wrap"/>
            <TextBlock Tag="loc:SettingsTabNotifications" Text="Notifications" FontSize="12.5"
@@ -1182,7 +1144,7 @@
           </StackPanel>
          </Button>
          <Button x:Name="SettingsNavAbout" Tag="About" Style="{StaticResource SettingsNavButton}"
-                 Click="SettingsNav_Click">
+                 Click="SettingsNav_Click" HorizontalAlignment="Stretch">
           <StackPanel Orientation="Horizontal">
            <TextBlock Text="ℹ" FontSize="16" Width="27" VerticalAlignment="Center" TextWrapping="Wrap"/>
            <TextBlock Tag="loc:SettingsTabAbout" Text="About" FontSize="12.5"
@@ -1441,13 +1403,13 @@
             <TextBlock Tag="loc:SettingsTheme" Text="Interface theme" Foreground="#F8FAFC"
                        FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
             <UniformGrid Columns="4" Margin="0,12,0,0">
-             <Button Content="System" Tag="System" Click="ThemePreset_Click" Margin="3" Padding="7"/>
-             <Button Content="Light" Tag="Light" Click="ThemePreset_Click" Margin="3" Padding="7"/>
-             <Button Content="Dark" Tag="Dark" Click="ThemePreset_Click" Margin="3" Padding="7"/>
-             <Button Content="OLED" Tag="OLED" Click="ThemePreset_Click" Margin="3" Padding="7"/>
+             <Button Tag="System" Click="ThemePreset_Click" Margin="3" Padding="7" HorizontalContentAlignment="Center"><TextBlock Tag="loc:SettingsThemeSystem" Text="Windows system" TextWrapping="Wrap" TextAlignment="Center"/></Button>
+             <Button Tag="Light" Click="ThemePreset_Click" Margin="3" Padding="7" HorizontalContentAlignment="Center"><TextBlock Tag="loc:SettingsThemeLight" Text="Light" TextWrapping="Wrap" TextAlignment="Center"/></Button>
+             <Button Tag="Dark" Click="ThemePreset_Click" Margin="3" Padding="7" HorizontalContentAlignment="Center"><TextBlock Tag="loc:SettingsThemeDark" Text="Dark space" TextWrapping="Wrap" TextAlignment="Center"/></Button>
+             <Button Tag="OLED" Click="ThemePreset_Click" Margin="3" Padding="7" HorizontalContentAlignment="Center"><TextBlock Tag="loc:SettingsThemeOled" Text="OLED black" TextWrapping="Wrap" TextAlignment="Center"/></Button>
             </UniformGrid>
-            <TextBlock Text="Тема застосовується до тла головного вікна та прев’ю."
-                       Foreground="#94A3B8" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"/>
+            <TextBlock Tag="loc:SettingsThemeHint" Text="The selected theme is applied throughout the interface and live preview."
+                       Foreground="{DynamicResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"/>
            </StackPanel>
           </Border>
           <Border Style="{StaticResource SettingsModernCard}" Margin="0,0,0,12">
@@ -1481,7 +1443,7 @@
                       Foreground="#F3F4F6" CaretBrush="#F59E0B" VerticalContentAlignment="Center"
                       Height="38" HorizontalAlignment="Stretch" TextChanged="AccentHex_TextChanged"/>
              <Button Grid.Column="1" Tag="Accent1" Style="{x:Null}" Background="Transparent" BorderThickness="0"
-                     Padding="0" Margin="8,0,0,0" Click="ColorPickerTarget_Click" ToolTip="Edit first accent color">
+                     Padding="0" Margin="8,0,0,0" Click="ColorPickerTarget_Click" ToolTip="{Binding SettingsAccentEditFirstText, RelativeSource={RelativeSource AncestorType={x:Type Window}}}">
               <Ellipse x:Name="AccentPreview1Ellipse" Width="28" Height="28" Stroke="#CBD5E1" StrokeThickness="1"/>
              </Button>
              <TextBox x:Name="AccentHex2Box" Grid.Column="2" Style="{StaticResource DarkTextBoxStyle}"
@@ -1489,12 +1451,12 @@
                       Height="38" HorizontalAlignment="Stretch" Margin="8,0,0,0"
                       TextChanged="AccentHex_TextChanged"/>
              <Button Grid.Column="3" Tag="Accent2" Style="{x:Null}" Background="Transparent" BorderThickness="0"
-                     Padding="0" Margin="8,0,0,0" Click="ColorPickerTarget_Click" ToolTip="Edit second accent color">
+                     Padding="0" Margin="8,0,0,0" Click="ColorPickerTarget_Click" ToolTip="{Binding SettingsAccentEditSecondText, RelativeSource={RelativeSource AncestorType={x:Type Window}}}">
               <Ellipse x:Name="AccentPreview2Ellipse" Width="28" Height="28" Stroke="#CBD5E1" StrokeThickness="1"/>
              </Button>
             </Grid>
-            <TextBlock Text="Візуальний вибір кольору" Foreground="#94A3B8" FontSize="10"
-                       Margin="0,12,0,0" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            <TextBlock Tag="loc:SettingsAccentPickerTitle" Text="Visual color picker" Foreground="{DynamicResource Muted}"
+                       FontSize="10" Margin="0,12,0,0" FontWeight="SemiBold" TextWrapping="Wrap"/>
             <Border Margin="0,8,0,0" Padding="12"
                     Background="#D90F172A" BorderBrush="#334155"
                     BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}">
@@ -1541,12 +1503,12 @@
                </Grid>
               </StackPanel>
               <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Top" MinWidth="0">
-               <TextBlock Text="Відтінок" Foreground="#94A3B8" FontSize="9" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Stretch"/>
+               <TextBlock Tag="loc:SettingsAccentHue" Text="Hue" Foreground="{DynamicResource Muted}" FontSize="9" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Stretch"/>
                <TextBlock x:Name="ColorPickerTargetText" Text="HEX 1" Foreground="{DynamicResource Text}"
                           FontSize="13" FontWeight="SemiBold" Margin="0,2,0,8" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"/>
-               <TextBlock x:Name="ColorPickerHintText"
-                          Text="Клацни на квадраті, щоб вибрати насиченість і яскравість. Перетягни повзунок нижче для відтінку."
-                          Foreground="#94A3B8" TextWrapping="Wrap" TextTrimming="None"
+               <TextBlock x:Name="ColorPickerHintText" Tag="loc:SettingsAccentPickerHint"
+                          Text="Drag inside the square to change saturation and brightness. Drag the spectrum below to change hue."
+                          Foreground="{DynamicResource Muted}" TextWrapping="Wrap" TextTrimming="None"
                           FontSize="10" MinWidth="145" MaxWidth="176" VerticalAlignment="Top"/>
                <Border x:Name="ColorPickerCurrentPreview" Width="58" Height="58" CornerRadius="29"
                        Margin="0,12,0,0" HorizontalAlignment="Center" BorderBrush="#CBD5E1" BorderThickness="2"/>
@@ -1612,38 +1574,44 @@
                       HorizontalAlignment="Left" Padding="12,7">
                <TextBlock Tag="loc:SettingsResetLayout" Text="↺ Reset layout to default" TextWrapping="Wrap"/>
               </Button>
-                         <TextBlock Tag="loc:SettingsCatalogLayout" Text="Mod catalog layout" Foreground="#F8FAFC"
+                         
+           </StackPanel>
+          </Border>
+
+                    <Border Style="{StaticResource SettingsModernCard}" Margin="0,0,0,12">
+           <StackPanel>
+<TextBlock Tag="loc:SettingsCatalogLayout" Text="Mod catalog layout" Foreground="#F8FAFC"
                        FontSize="13" FontWeight="SemiBold" Margin="0,16,0,0" TextWrapping="Wrap"/>
             <ComboBox Height="38" Margin="0,5,0,0" SelectedValue="{Binding Config.CatalogLayoutMode,Mode=TwoWay}"
                       SelectedValuePath="Tag">
-             <ComboBoxItem Tag="Grid" Content="Grid"/>
-             <ComboBoxItem Tag="List" Content="Compact list"/>
+             <ComboBoxItem Tag="Grid"><TextBlock Tag="loc:SettingsGrid" Text="Grid" TextWrapping="Wrap"/></ComboBoxItem>
+             <ComboBoxItem Tag="List"><TextBlock Tag="loc:SettingsList" Text="Compact list" TextWrapping="Wrap"/></ComboBoxItem>
             </ComboBox>
             <CheckBox Style="{StaticResource ModernToggleSwitchStyle}"
-                      IsChecked="{Binding Config.LiveAnimatedBackground}" Content="Cosmic Background"
+                      IsChecked="{Binding Config.LiveAnimatedBackground}" Tag="loc:SettingsCosmic" Content="Cosmic background glow"
                       Margin="0,14,0,0"/>
             <CheckBox Style="{StaticResource ModernToggleSwitchStyle}"
                       IsChecked="{Binding Config.TransparentIslands}" Content="{Binding SettingsTransparentText, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
                       Margin="0,10,0,0"/>
-            <TextBlock Text="Ефекти використовують більше ресурсів GPU; анімація фону зупиняється під час гри."
+            <TextBlock Tag="loc:SettingsEffectsHint" Text="Visual effects use additional GPU resources; background animation pauses while the game is running."
                        Foreground="#94A3B8" FontSize="11" Margin="0,5,0,0" TextWrapping="Wrap"/>
            </StackPanel>
           </Border>
 
-          <Border Style="{StaticResource SettingsModernCard}" Margin="0,0,0,12">
+<Border Style="{StaticResource SettingsModernCard}" Margin="0,0,0,12">
            <StackPanel>
-            <TextBlock Text="Живі шпалери (Відео / Фото на фон)" Foreground="{DynamicResource Text}"
+            <TextBlock Tag="loc:SettingsWallpaperTitle" Text="Live wallpapers (video / photo background)" Foreground="{DynamicResource Text}"
                        FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
-            <TextBlock Text="Оберіть власне відео або зображення. Фон автоматично зупиняється під час гри, згортання або приховування лаунчера."
+            <TextBlock Tag="loc:SettingsWallpaperDescription" Text="Choose a video or image. Playback pauses while the game is running or the launcher is minimized or hidden."
                        Foreground="{DynamicResource Muted}" FontSize="11" Margin="0,5,0,10" TextWrapping="Wrap"/>
             <WrapPanel>
-             <Button Content="🎬 Обрати відео або фото..." Click="ChooseWallpaper_Click"
+             <Button Tag="loc:SettingsChooseWallpaper" Content="🎬 Choose video or photo..." Click="ChooseWallpaper_Click"
                      Style="{StaticResource AccentButton}" Padding="13,8" Margin="0,0,8,0"/>
-             <Button Content="✕ Скинути фон" Click="ResetWallpaper_Click" Padding="13,8"/>
+             <Button Tag="loc:SettingsResetWallpaper" Content="✕ Reset background" Click="ResetWallpaper_Click" Padding="13,8"/>
             </WrapPanel>
             <TextBlock x:Name="WallpaperStatusText" Text="Фон не вибрано" Foreground="{DynamicResource Muted}"
                        FontSize="10" Margin="0,8,0,0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
-            <TextBlock Text="Видимість фону" Foreground="{DynamicResource Text}"
+            <TextBlock Tag="loc:SettingsBackgroundVisibility" Text="Background visibility" Foreground="{DynamicResource Text}"
                        FontSize="11" FontWeight="SemiBold" Margin="0,12,0,0" TextWrapping="Wrap"/>
             <Grid Margin="0,3,0,0">
              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -1654,11 +1622,11 @@
                         Foreground="{DynamicResource Muted}" FontSize="10" Margin="10,0,0,0"
                         VerticalAlignment="Center" TextWrapping="Wrap"/>
             </Grid>
-            <TextBlock Text="Затемнення панелей" Foreground="{DynamicResource Text}"
+            <TextBlock Tag="loc:SettingsPanelDarkening" Text="Panel opacity" Foreground="{DynamicResource Text}"
                        FontSize="11" FontWeight="SemiBold" Margin="0,10,0,0" TextWrapping="Wrap"/>
             <Grid Margin="0,3,0,0">
              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-             <Slider Minimum="85" Maximum="95" TickFrequency="1" IsSnapToTickEnabled="True"
+             <Slider Minimum="88" Maximum="95" TickFrequency="1" IsSnapToTickEnabled="True"
                      Value="{Binding Config.CardBackdropOpacity,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                      VerticalAlignment="Center"/>
              <TextBlock Grid.Column="1" Text="{Binding Config.CardBackdropOpacity,StringFormat={}{0:0}%}"
@@ -2351,7 +2319,7 @@
              HorizontalAlignment="Right" FontSize="23"
              Foreground="#E2E8F0" Background="#331B2330"
              BorderBrush="#4B5563" BorderThickness="1"
-             Click="LightboxClose_Click"
+             Click="LightboxClose_Click" Focusable="True" IsTabStop="True"
              shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Закрити"
              Panel.ZIndex="10000" DockPanel.Dock="Right"/>
      <TextBlock x:Name="LightboxImageCounter" Text="1 / 1"

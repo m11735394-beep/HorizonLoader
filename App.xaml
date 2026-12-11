@@ -706,7 +706,7 @@
    <Setter Property="Padding" Value="18"/>
    <Style.Triggers>
     <DataTrigger Binding="{Binding Config.TransparentIslands}" Value="True">
-     <Setter Property="Background" Value="#D90F172A"/>
+     <Setter Property="Background" Value="#E00F172A"/>
     </DataTrigger>
     <DataTrigger Binding="{Binding Config.Theme}" Value="Light">
      <Setter Property="Background" Value="#F8FAFC"/>

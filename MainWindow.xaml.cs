@@ -110,6 +110,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     public string SettingsDoubleClickText => LocalizationService.T("SettingsDoubleClick", SettingsLanguage);
     public string SettingsStreamerText => LocalizationService.T("SettingsStreamer", SettingsLanguage);
     public string SettingsCustomColorText => LocalizationService.T("SettingsCustomColor", SettingsLanguage);
+    public string SettingsAccentEditFirstText => LocalizationService.T("SettingsAccentEditFirst", SettingsLanguage);
+    public string SettingsAccentEditSecondText => LocalizationService.T("SettingsAccentEditSecond", SettingsLanguage);
     public string SettingsTransparentText => LocalizationService.T("SettingsTransparent", SettingsLanguage);
     public string SettingsAutoSearchSteamText => LocalizationService.T("SettingsAutoSearchSteam", SettingsLanguage);
     public string SettingsOverlayText => LocalizationService.T("SettingsOverlay", SettingsLanguage);
@@ -1900,6 +1902,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             (e.PropertyName is nameof(AppConfig.NavCustomXPercent) or nameof(AppConfig.NavCustomYPercent)))
         {
             ApplySavedNavigationPosition();
+            ApplyNavigationContentInset();
         }
 
         if (e.PropertyName == nameof(AppConfig.CustomNotificationSoundPath))
@@ -2140,6 +2143,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         else
             ApplySavedNavigationPosition();
 
+        ApplyNavigationContentInset();
         ApplyAppearancePreviewLayout();
     }
 
@@ -2195,10 +2199,60 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void NavigationOverlayCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (_isDraggingNavigation)
-            SetNavigationCanvasPosition(Canvas.GetLeft(MainSidebar), Canvas.GetTop(MainSidebar));
+        // Recalculate island scale and available page bounds on resize/maximize.
+        ApplyNavigationLayout(preserveCurrentPosition: _isDraggingNavigation);
+    }
+
+    private void ApplyNavigationContentInset()
+    {
+        if (MainContentHost is null || NavigationOverlayCanvas is null || MainSidebar is null ||
+            !MainSidebar.IsLoaded)
+            return;
+
+        var canvasWidth = Math.Max(0d, NavigationCanvasWidth);
+        var canvasHeight = Math.Max(0d, NavigationCanvasHeight);
+        var panelWidth = Math.Clamp(NavigationPanelWidth, 0d, canvasWidth);
+        var panelHeight = Math.Clamp(NavigationPanelHeight, 0d, canvasHeight);
+        if (canvasWidth <= 0d || canvasHeight <= 0d || panelWidth <= 0d || panelHeight <= 0d)
+        {
+            MainContentHost.Margin = new Thickness(0d);
+            return;
+        }
+
+        var left = Math.Clamp(Canvas.GetLeft(MainSidebar), 0d, Math.Max(0d, canvasWidth - panelWidth));
+        var top = Math.Clamp(Canvas.GetTop(MainSidebar), 0d, Math.Max(0d, canvasHeight - panelHeight));
+        const double gap = 14d;
+
+        if (MainNavigationStack.Orientation == Orientation.Horizontal)
+        {
+            var topSpace = top;
+            var bottomSpace = Math.Max(0d, canvasHeight - top - panelHeight);
+            if (bottomSpace >= topSpace)
+            {
+                var inset = Math.Min(canvasHeight, top + panelHeight + gap);
+                MainContentHost.Margin = new Thickness(0d, inset, 0d, 0d);
+            }
+            else
+            {
+                var inset = Math.Min(canvasHeight, canvasHeight - top + gap);
+                MainContentHost.Margin = new Thickness(0d, 0d, 0d, inset);
+            }
+        }
         else
-            ApplySavedNavigationPosition();
+        {
+            var leftSpace = left;
+            var rightSpace = Math.Max(0d, canvasWidth - left - panelWidth);
+            if (rightSpace >= leftSpace)
+            {
+                var inset = Math.Min(canvasWidth, left + panelWidth + gap);
+                MainContentHost.Margin = new Thickness(inset, 0d, 0d, 0d);
+            }
+            else
+            {
+                var inset = Math.Min(canvasWidth, canvasWidth - left + gap);
+                MainContentHost.Margin = new Thickness(0d, 0d, inset, 0d);
+            }
+        }
     }
 
     private void ApplyAppearancePreviewLayout()
@@ -2329,6 +2383,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         SetNavigationCanvasPosition(desiredLeft, desiredTop);
+        ApplyNavigationContentInset();
         _activeDockZone = distance <= 90d ? edge : null;
         UpdateDockZoneHighlight(_activeDockZone);
         e.Handled = true;
@@ -2375,6 +2430,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             NavigationDragHandle.ReleaseMouseCapture();
 
         PersistNavigationPosition();
+        ApplyNavigationContentInset();
         _activeDockZone = null;
         UpdateDockZoneHighlight(null);
         e.Handled = true;
@@ -3060,7 +3116,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (string.IsNullOrWhiteSpace(path))
         {
             if (WallpaperStatusText is not null)
-                WallpaperStatusText.Text = "Фон не вибрано";
+                WallpaperStatusText.Text = LocalizationService.T("SettingsWallpaperNone", SettingsLanguage);
             UpdateWallpaperPlaybackState();
             return;
         }
@@ -3077,7 +3133,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             if (!fileExists)
             {
                 if (WallpaperStatusText is not null)
-                    WallpaperStatusText.Text = "Файл фону не знайдено. Виберіть його повторно.";
+                    WallpaperStatusText.Text = LocalizationService.T("SettingsWallpaperFileMissing", SettingsLanguage);
                 UpdateWallpaperPlaybackState();
                 return;
             }
@@ -3112,7 +3168,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 CustomWallpaperImage.Source = image;
                 CustomWallpaperImage.Visibility = Visibility.Visible;
                 if (WallpaperStatusText is not null)
-                    WallpaperStatusText.Text = "Фото-фон: " + Path.GetFileName(path);
+                    WallpaperStatusText.Text = string.Format(System.Globalization.CultureInfo.CurrentCulture, LocalizationService.T("SettingsWallpaperPhoto", SettingsLanguage), Path.GetFileName(path));
             }
             else if (extension.Equals(".mp4", StringComparison.OrdinalIgnoreCase) ||
                      extension.Equals(".webm", StringComparison.OrdinalIgnoreCase) ||
@@ -3122,11 +3178,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 CustomWallpaperVideo.Source = new Uri(Path.GetFullPath(path), UriKind.Absolute);
                 CustomWallpaperVideo.Visibility = Visibility.Visible;
                 if (WallpaperStatusText is not null)
-                    WallpaperStatusText.Text = "Відео-фон: " + Path.GetFileName(path);
+                    WallpaperStatusText.Text = string.Format(System.Globalization.CultureInfo.CurrentCulture, LocalizationService.T("SettingsWallpaperVideo", SettingsLanguage), Path.GetFileName(path));
             }
             else if (WallpaperStatusText is not null)
             {
-                WallpaperStatusText.Text = "Цей формат фону не підтримується.";
+                WallpaperStatusText.Text = LocalizationService.T("SettingsWallpaperUnsupported", SettingsLanguage);
             }
         }
         catch (Exception ex)
@@ -3137,7 +3193,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 CustomWallpaperImage.Visibility = Visibility.Collapsed;
                 CustomWallpaperVideo.Visibility = Visibility.Collapsed;
                 if (WallpaperStatusText is not null)
-                    WallpaperStatusText.Text = "Не вдалося відкрити фон: " + ex.GetBaseException().Message;
+                    WallpaperStatusText.Text = string.Format(System.Globalization.CultureInfo.CurrentCulture, LocalizationService.T("SettingsWallpaperLoadError", SettingsLanguage), ex.GetBaseException().Message);
             }
         }
 
@@ -3215,7 +3271,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         CustomWallpaperVideo.Visibility = Visibility.Collapsed;
         if (WallpaperStatusText is not null)
-            WallpaperStatusText.Text = "Windows не зміг відкрити відео (формат або кодек не підтримується).";
+            WallpaperStatusText.Text = LocalizationService.T("SettingsWallpaperCodecError", SettingsLanguage);
     }
 
     private void AccentHex_TextChanged(object sender, TextChangedEventArgs e)
@@ -3339,9 +3395,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         var hasWallpaper = !string.IsNullOrWhiteSpace(vm.Config.CustomBackgroundPath) &&
                            File.Exists(vm.Config.CustomBackgroundPath);
-        var cardOpacity = Math.Clamp(vm.Config.CardBackdropOpacity, 85d, 95d) / 100d;
+        var cardOpacity = Math.Clamp(vm.Config.CardBackdropOpacity, 88d, 95d) / 100d;
         var cardAlpha = hasWallpaper
-            ? (byte)Math.Max(217, (int)Math.Round(cardOpacity * 255d))
+            ? (byte)Math.Max(224, (int)Math.Round(cardOpacity * 255d))
             : (byte)255;
         var background = vm.Config.Theme switch
         {
