@@ -1522,7 +1522,7 @@
                          CornerRadius="7" Padding="4">
                   <StackPanel>
                    <Grid Height="42" ClipToBounds="True">
-                    <Border Background="#1D4ED8" CornerRadius="4">
+                    <Border CornerRadius="4">
                      <Border.Background>
                       <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                        <GradientStop Color="#2563EB" Offset="0"/>
