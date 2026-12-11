@@ -85,7 +85,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private long _smoothScrollStartedAt;
     private bool _smoothScrollActive;
     private int _settingsScrollRestoreVersion;
-    private Point? _navigationDragStartPoint;
+    private Point _navigationDragOffset;
     private bool _isDraggingNavigation;
     private string? _activeDockZone;
     private string _colorPickerTarget = "Accent1";
@@ -1893,8 +1893,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             or nameof(AppConfig.NavigationDisplayMode)
             or nameof(AppConfig.NavigationStyle))
         {
-            ApplyNavigationLayout();
-            ApplyAppearancePreviewLayout();
+            ApplyNavigationLayout(preserveCurrentPosition: _isDraggingNavigation);
+        }
+
+        if (!_isDraggingNavigation &&
+            (e.PropertyName is nameof(AppConfig.NavCustomXPercent) or nameof(AppConfig.NavCustomYPercent)))
+        {
+            ApplySavedNavigationPosition();
         }
 
         if (e.PropertyName == nameof(AppConfig.CustomNotificationSoundPath))
@@ -1933,110 +1938,61 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         RefreshSettingsBindings();
     }
 
-    private void ApplyNavigationLayout()
+    private void ApplyNavigationLayout(bool preserveCurrentPosition = false)
     {
         if (DataContext is not MainViewModel vm ||
-            MainLayoutGrid is null ||
+            NavigationOverlayCanvas is null ||
             MainSidebarLayoutGrid is null)
             return;
 
-        var position = vm.Config.NavigationPosition;
-        var horizontal = position is "Top" or "Bottom";
+        var currentLeft = Canvas.GetLeft(MainSidebar);
+        var currentTop = Canvas.GetTop(MainSidebar);
+        if (!double.IsFinite(currentLeft)) currentLeft = 0d;
+        if (!double.IsFinite(currentTop)) currentTop = 0d;
+
+        var horizontal = vm.Config.NavigationPosition is "Top" or "Bottom";
         var expanded = vm.Config.NavigationDisplayMode == "Expanded";
         var docked = vm.Config.NavigationStyle == "Docked";
         var radius = Math.Clamp(vm.Config.InterfaceCornerRadius, 4d, 20d);
-        var sideWidth = expanded ? 150d : 72d;
-        var barHeight = expanded ? 72d : 62d;
+        var canvasWidth = Math.Max(1d, NavigationOverlayCanvas.ActualWidth);
+        var canvasHeight = Math.Max(1d, NavigationOverlayCanvas.ActualHeight);
 
-        MainLayoutGrid.ColumnDefinitions.Clear();
-        MainLayoutGrid.RowDefinitions.Clear();
+        const double buttonBaseHeight = 48d;
+        const double buttonGap = 4d;
+        var buttonBaseWidth = expanded ? (horizontal ? 112d : 130d) : 48d;
+        var preferredWidth = horizontal
+            ? 40d + 26d + (5d * (buttonBaseWidth + buttonGap)) + 50d + 16d
+            : expanded ? 150d : 72d;
+        var preferredHeight = horizontal
+            ? 72d
+            : 60d + (5d * (buttonBaseHeight + buttonGap)) + 52d;
 
-        if (horizontal)
+        var scale = 1d;
+        if (canvasWidth > 1d && canvasHeight > 1d)
         {
-            MainLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1d, GridUnitType.Star) });
-            if (position == "Top")
-            {
-                MainLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(barHeight) });
-                MainLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1d, GridUnitType.Star) });
-                Grid.SetRow(MainSidebar, 0);
-                Grid.SetRow(MainContentHost, 1);
-            }
-            else
-            {
-                MainLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1d, GridUnitType.Star) });
-                MainLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(barHeight) });
-                Grid.SetRow(MainContentHost, 0);
-                Grid.SetRow(MainSidebar, 1);
-            }
-
-            Grid.SetColumn(MainSidebar, 0);
-            Grid.SetColumn(MainContentHost, 0);
-            Grid.SetColumnSpan(MainSidebar, 1);
-            Grid.SetColumnSpan(MainContentHost, 1);
-            Grid.SetRowSpan(MainSidebar, 1);
-            Grid.SetRowSpan(MainContentHost, 1);
+            scale = Math.Min(1d, Math.Min(
+                canvasWidth / Math.Max(1d, preferredWidth),
+                canvasHeight / Math.Max(1d, preferredHeight)));
         }
-        else
-        {
-            MainLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1d, GridUnitType.Star) });
-            var firstWidth = position == "Left" ? sideWidth : 1d;
-            var secondWidth = position == "Right" ? sideWidth : 1d;
-            MainLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition
-            {
-                Width = position == "Left"
-                    ? new GridLength(firstWidth)
-                    : new GridLength(1d, GridUnitType.Star)
-            });
-            MainLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition
-            {
-                Width = position == "Right"
-                    ? new GridLength(secondWidth)
-                    : new GridLength(1d, GridUnitType.Star)
-            });
+        scale = Math.Clamp(scale, 0.05d, 1d);
 
-            Grid.SetRow(MainSidebar, 0);
-            Grid.SetRow(MainContentHost, 0);
-            Grid.SetColumn(MainSidebar, position == "Left" ? 0 : 1);
-            Grid.SetColumn(MainContentHost, position == "Left" ? 1 : 0);
-            Grid.SetColumnSpan(MainSidebar, 1);
-            Grid.SetColumnSpan(MainContentHost, 1);
-            Grid.SetRowSpan(MainSidebar, 1);
-            Grid.SetRowSpan(MainContentHost, 1);
-        }
+        var scaledButtonWidth = buttonBaseWidth * scale;
+        var scaledButtonHeight = (horizontal ? 44d : buttonBaseHeight) * scale;
+        var gap = buttonGap * scale;
+        var panelWidth = Math.Min(canvasWidth, preferredWidth * scale);
+        var panelHeight = Math.Min(canvasHeight, preferredHeight * scale);
+        var orientationChanged = (MainNavigationStack.Orientation == Orientation.Horizontal) != horizontal;
 
-        Grid.SetRow(WallpaperBackgroundLayer, 0);
-        Grid.SetColumn(WallpaperBackgroundLayer, 0);
-        Grid.SetRowSpan(WallpaperBackgroundLayer, horizontal ? 2 : 1);
-        Grid.SetColumnSpan(WallpaperBackgroundLayer, horizontal ? 1 : 2);
-
-        foreach (var zone in new[] { DockZoneLeft, DockZoneRight, DockZoneTop, DockZoneBottom })
-        {
-            Grid.SetRow(zone, 0);
-            Grid.SetColumn(zone, 0);
-            Grid.SetRowSpan(zone, horizontal ? 2 : 1);
-            Grid.SetColumnSpan(zone, horizontal ? 1 : 2);
-            Panel.SetZIndex(zone, 9000);
-        }
-
-        MainSidebar.Width = double.NaN;
-        MainSidebar.Height = double.NaN;
-        MainSidebar.Margin = horizontal ? new Thickness(0d) : docked ? new Thickness(0d) : new Thickness(8d);
-        MainSidebar.BorderThickness = horizontal || !docked ? new Thickness(1d) : new Thickness(0d);
-        MainSidebar.Padding = horizontal ? new Thickness(12d, 6d, 12d, 6d) : new Thickness(0d);
-        MainSidebar.HorizontalAlignment = horizontal ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
-        MainSidebar.VerticalAlignment = horizontal ? VerticalAlignment.Center : VerticalAlignment.Stretch;
-        if (horizontal)
-            MainSidebar.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(51, 65, 85));
-        MainSidebar.CornerRadius = horizontal
-            ? new CornerRadius(radius)
-            : docked
-                ? position switch
-                {
-                    "Left" => new CornerRadius(0d, radius, radius, 0d),
-                    "Right" => new CornerRadius(radius, 0d, 0d, radius),
-                    _ => new CornerRadius(radius)
-                }
-                : new CornerRadius(radius);
+        MainSidebar.Width = panelWidth;
+        MainSidebar.Height = panelHeight;
+        MainSidebar.Margin = new Thickness(0d);
+        MainSidebar.Padding = horizontal
+            ? new Thickness(8d * scale, 4d * scale, 8d * scale, 4d * scale)
+            : new Thickness(0d);
+        MainSidebar.HorizontalAlignment = HorizontalAlignment.Left;
+        MainSidebar.VerticalAlignment = VerticalAlignment.Top;
+        MainSidebar.BorderThickness = new Thickness(1d);
+        MainSidebar.CornerRadius = new CornerRadius(radius);
         MainSidebar.Effect = docked
             ? null
             : new System.Windows.Media.Effects.DropShadowEffect
@@ -2053,10 +2009,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (horizontal)
         {
             MainSidebarLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1d, GridUnitType.Star) });
-            MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48d) });
-            MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28d) });
+            MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40d * scale) });
+            MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(26d * scale) });
             MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(54d) });
+            MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(50d * scale) });
 
             Grid.SetRow(MainNavigationLogo, 0);
             Grid.SetColumn(MainNavigationLogo, 0);
@@ -2067,25 +2023,26 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             Grid.SetRow(MainNavigationFolderButton, 0);
             Grid.SetColumn(MainNavigationFolderButton, 3);
 
-            MainNavigationLogo.Width = 36d;
-            MainNavigationLogo.Height = 36d;
-            MainNavigationLogo.Margin = new Thickness(4d);
-            NavigationDragHandle.Width = 24d;
-            NavigationDragHandle.Height = 28d;
+            MainNavigationLogo.Width = 36d * scale;
+            MainNavigationLogo.Height = 36d * scale;
+            MainNavigationLogo.Margin = new Thickness(2d * scale);
+            NavigationDragHandle.Width = 24d * scale;
+            NavigationDragHandle.Height = 28d * scale;
+            NavigationDragHandle.Padding = new Thickness(0d);
             NavigationDragHandle.Margin = new Thickness(0d);
             NavigationDragHandle.HorizontalAlignment = HorizontalAlignment.Center;
             NavigationDragHandle.VerticalAlignment = VerticalAlignment.Center;
             MainNavigationStack.Orientation = Orientation.Horizontal;
-            MainNavigationStack.Margin = new Thickness(4d, 0d, 4d, 0d);
+            MainNavigationStack.Margin = new Thickness(0d);
             MainNavigationStack.HorizontalAlignment = HorizontalAlignment.Center;
             MainNavigationStack.VerticalAlignment = VerticalAlignment.Center;
         }
         else
         {
             MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1d, GridUnitType.Star) });
-            MainSidebarLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(68d) });
+            MainSidebarLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(60d * scale) });
             MainSidebarLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1d, GridUnitType.Star) });
-            MainSidebarLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(60d) });
+            MainSidebarLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(52d * scale) });
 
             Grid.SetRow(MainNavigationLogo, 0);
             Grid.SetColumn(MainNavigationLogo, 0);
@@ -2096,40 +2053,151 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             Grid.SetRow(MainNavigationFolderButton, 2);
             Grid.SetColumn(MainNavigationFolderButton, 0);
 
-            MainNavigationLogo.Width = 42d;
-            MainNavigationLogo.Height = 42d;
+            MainNavigationLogo.Width = 42d * scale;
+            MainNavigationLogo.Height = 42d * scale;
             MainNavigationLogo.Margin = new Thickness(0d);
-            NavigationDragHandle.Width = 22d;
-            NavigationDragHandle.Height = 22d;
-            NavigationDragHandle.Margin = new Thickness(0d, 4d, 4d, 0d);
+            NavigationDragHandle.Width = 24d * scale;
+            NavigationDragHandle.Height = 24d * scale;
+            NavigationDragHandle.Padding = new Thickness(0d);
+            NavigationDragHandle.Margin = new Thickness(0d, 2d * scale, 2d * scale, 0d);
             NavigationDragHandle.HorizontalAlignment = HorizontalAlignment.Right;
             NavigationDragHandle.VerticalAlignment = VerticalAlignment.Top;
             MainNavigationStack.Orientation = Orientation.Vertical;
-            MainNavigationStack.Margin = new Thickness(8d, 8d, 8d, 8d);
-            MainNavigationStack.HorizontalAlignment = HorizontalAlignment.Stretch;
-            MainNavigationStack.VerticalAlignment = VerticalAlignment.Top;
+            MainNavigationStack.Margin = new Thickness(4d * scale, 0d, 4d * scale, 0d);
+            MainNavigationStack.HorizontalAlignment = HorizontalAlignment.Center;
+            MainNavigationStack.VerticalAlignment = VerticalAlignment.Center;
         }
 
-        var labels = new[] { MainNavHomeLabel, MainNavCatalogLabel, MainNavInstalledLabel, MainNavLogsLabel, MainNavSettingsLabel };
+        var labels = new[]
+        {
+            MainNavHomeLabel, MainNavCatalogLabel, MainNavInstalledLabel,
+            MainNavLogsLabel, MainNavSettingsLabel
+        };
         foreach (var label in labels)
+        {
             label.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+            label.Margin = new Thickness(7d * scale, 0d, 0d, 0d);
+            label.FontSize = 12d * scale;
+        }
 
-        var buttons = new[] { MainNavHomeButton, MainNavCatalogButton, MainNavInstalledButton, MainNavLogsButton, MainNavSettingsButton };
+        var buttons = new[]
+        {
+            MainNavHomeButton, MainNavCatalogButton, MainNavInstalledButton,
+            MainNavLogsButton, MainNavSettingsButton
+        };
         foreach (var button in buttons)
         {
-            button.Width = expanded ? (horizontal ? 112d : 130d) : 48d;
-            button.Height = 48d;
-            button.Padding = expanded ? new Thickness(9d, 7d, 9d, 7d) : new Thickness(0d);
-            button.HorizontalContentAlignment = expanded ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+            var previousWidth = button.ActualWidth;
+            var previousHeight = button.ActualHeight;
+            button.BeginAnimation(FrameworkElement.WidthProperty, null);
+            button.BeginAnimation(FrameworkElement.HeightProperty, null);
+            button.Width = scaledButtonWidth;
+            button.Height = scaledButtonHeight;
+            if (orientationChanged && previousWidth > 0d && Math.Abs(previousWidth - scaledButtonWidth) > 0.5d)
+            {
+                button.BeginAnimation(FrameworkElement.WidthProperty,
+                    new DoubleAnimation(previousWidth, scaledButtonWidth, new Duration(TimeSpan.FromMilliseconds(150d)))
+                    {
+                        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                    });
+            }
+            if (orientationChanged && previousHeight > 0d && Math.Abs(previousHeight - scaledButtonHeight) > 0.5d)
+            {
+                button.BeginAnimation(FrameworkElement.HeightProperty,
+                    new DoubleAnimation(previousHeight, scaledButtonHeight, new Duration(TimeSpan.FromMilliseconds(150d)))
+                    {
+                        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                    });
+            }
+
+            button.Padding = expanded
+                ? new Thickness(9d * scale, 7d * scale, 9d * scale, 7d * scale)
+                : new Thickness(0d);
+            button.Margin = horizontal
+                ? new Thickness(gap / 2d, 0d, gap / 2d, 0d)
+                : new Thickness(0d, gap / 2d, 0d, gap / 2d);
+            button.HorizontalAlignment = HorizontalAlignment.Center;
+            button.VerticalAlignment = VerticalAlignment.Center;
+            button.HorizontalContentAlignment = expanded
+                ? HorizontalAlignment.Left
+                : HorizontalAlignment.Center;
+            button.VerticalContentAlignment = VerticalAlignment.Center;
         }
 
-        MainNavigationFolderButton.Width = expanded ? 54d : 48d;
-        MainNavigationFolderButton.Height = 48d;
+        MainNavigationFolderButton.Width = 48d * scale;
+        MainNavigationFolderButton.Height = 48d * scale;
+        MainNavigationFolderButton.Padding = new Thickness(0d);
+        MainNavigationFolderButton.Margin = new Thickness(0d);
         MainNavigationFolderButton.HorizontalAlignment = HorizontalAlignment.Center;
-        Panel.SetZIndex(MainSidebar, 4);
+        MainNavigationFolderButton.VerticalAlignment = VerticalAlignment.Center;
+        Panel.SetZIndex(NavigationOverlayCanvas, 8500);
+        Panel.SetZIndex(MainSidebar, 0);
         Panel.SetZIndex(MainContentHost, 1);
 
+        if (preserveCurrentPosition && _isDraggingNavigation)
+            SetNavigationCanvasPosition(currentLeft, currentTop);
+        else
+            ApplySavedNavigationPosition();
+
         ApplyAppearancePreviewLayout();
+    }
+
+    private double NavigationCanvasWidth =>
+        NavigationOverlayCanvas.ActualWidth > 0d ? NavigationOverlayCanvas.ActualWidth : MainLayoutGrid.ActualWidth;
+
+    private double NavigationCanvasHeight =>
+        NavigationOverlayCanvas.ActualHeight > 0d ? NavigationOverlayCanvas.ActualHeight : MainLayoutGrid.ActualHeight;
+
+    private double NavigationPanelWidth =>
+        double.IsFinite(MainSidebar.Width) ? MainSidebar.Width : MainSidebar.ActualWidth;
+
+    private double NavigationPanelHeight =>
+        double.IsFinite(MainSidebar.Height) ? MainSidebar.Height : MainSidebar.ActualHeight;
+
+    private void GetNavigationTravelBounds(out double maxX, out double maxY)
+    {
+        maxX = Math.Max(0d, NavigationCanvasWidth - Math.Max(0d, NavigationPanelWidth));
+        maxY = Math.Max(0d, NavigationCanvasHeight - Math.Max(0d, NavigationPanelHeight));
+    }
+
+    private void SetNavigationCanvasPosition(double left, double top)
+    {
+        GetNavigationTravelBounds(out var maxX, out var maxY);
+        Canvas.SetLeft(MainSidebar, Math.Clamp(double.IsFinite(left) ? left : 0d, 0d, maxX));
+        Canvas.SetTop(MainSidebar, Math.Clamp(double.IsFinite(top) ? top : 0d, 0d, maxY));
+    }
+
+    private void ApplySavedNavigationPosition()
+    {
+        if (DataContext is not MainViewModel vm || NavigationOverlayCanvas is null || MainSidebar is null)
+            return;
+
+        GetNavigationTravelBounds(out var maxX, out var maxY);
+        var left = Math.Clamp(vm.Config.NavCustomXPercent, 0d, 1d) * maxX;
+        var top = Math.Clamp(vm.Config.NavCustomYPercent, 0d, 1d) * maxY;
+        SetNavigationCanvasPosition(left, top);
+    }
+
+    private void PersistNavigationPosition()
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        GetNavigationTravelBounds(out var maxX, out var maxY);
+        var left = Canvas.GetLeft(MainSidebar);
+        var top = Canvas.GetTop(MainSidebar);
+        if (!double.IsFinite(left)) left = 0d;
+        if (!double.IsFinite(top)) top = 0d;
+        vm.Config.NavCustomXPercent = maxX > 0d ? Math.Clamp(left / maxX, 0d, 1d) : 0d;
+        vm.Config.NavCustomYPercent = maxY > 0d ? Math.Clamp(top / maxY, 0d, 1d) : 0.5d;
+    }
+
+    private void NavigationOverlayCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (_isDraggingNavigation)
+            SetNavigationCanvasPosition(Canvas.GetLeft(MainSidebar), Canvas.GetTop(MainSidebar));
+        else
+            ApplySavedNavigationPosition();
     }
 
     private void ApplyAppearancePreviewLayout()
@@ -2209,7 +2277,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void NavigationDragHandle_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        _navigationDragStartPoint = e.GetPosition(MainLayoutGrid);
+        var pointer = e.GetPosition(NavigationOverlayCanvas);
+        var left = Canvas.GetLeft(MainSidebar);
+        var top = Canvas.GetTop(MainSidebar);
+        if (!double.IsFinite(left)) left = 0d;
+        if (!double.IsFinite(top)) top = 0d;
+        _navigationDragOffset = new Point(pointer.X - left, pointer.Y - top);
         _isDraggingNavigation = NavigationDragHandle.CaptureMouse();
         _activeDockZone = null;
         e.Handled = true;
@@ -2220,22 +2293,75 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (!_isDraggingNavigation || e.LeftButton != MouseButtonState.Pressed)
             return;
 
-        var point = e.GetPosition(MainLayoutGrid);
-        if (_navigationDragStartPoint is Point dragStart &&
-            Math.Abs(point.X - dragStart.X) + Math.Abs(point.Y - dragStart.Y) < 5d)
-            return;
+        var pointer = e.GetPosition(NavigationOverlayCanvas);
+        var desiredLeft = pointer.X - _navigationDragOffset.X;
+        var desiredTop = pointer.Y - _navigationDragOffset.Y;
+        SetNavigationCanvasPosition(desiredLeft, desiredTop);
+        desiredLeft = Canvas.GetLeft(MainSidebar);
+        desiredTop = Canvas.GetTop(MainSidebar);
 
-        var distances = new Dictionary<string, double>(StringComparer.Ordinal)
+        GetNavigationTravelBounds(out var maxX, out var maxY);
+        var (edge, distance) = GetNearestNavigationEdge(desiredLeft, desiredTop, maxX, maxY);
+        if (DataContext is MainViewModel vm &&
+            !string.Equals(vm.Config.NavigationPosition, edge, StringComparison.Ordinal))
         {
-            ["Left"] = Math.Abs(point.X),
-            ["Right"] = Math.Abs(MainLayoutGrid.ActualWidth - point.X),
-            ["Top"] = Math.Abs(point.Y),
-            ["Bottom"] = Math.Abs(MainLayoutGrid.ActualHeight - point.Y)
-        };
-        var nearest = distances.OrderBy(pair => pair.Value).First();
-        _activeDockZone = nearest.Value <= 90d ? nearest.Key : null;
+            vm.Config.NavigationPosition = edge;
+            // Retain the same mouse grab point while the panel changes shape.
+            desiredLeft = pointer.X - _navigationDragOffset.X;
+            desiredTop = pointer.Y - _navigationDragOffset.Y;
+            SetNavigationCanvasPosition(desiredLeft, desiredTop);
+            desiredLeft = Canvas.GetLeft(MainSidebar);
+            desiredTop = Canvas.GetTop(MainSidebar);
+            GetNavigationTravelBounds(out maxX, out maxY);
+            (edge, distance) = GetNearestNavigationEdge(desiredLeft, desiredTop, maxX, maxY);
+        }
+
+        if (distance <= 72d)
+        {
+            switch (edge)
+            {
+                case "Left": desiredLeft = 0d; break;
+                case "Right": desiredLeft = maxX; break;
+                case "Top": desiredTop = 0d; break;
+                case "Bottom": desiredTop = maxY; break;
+            }
+        }
+
+        SetNavigationCanvasPosition(desiredLeft, desiredTop);
+        _activeDockZone = distance <= 90d ? edge : null;
         UpdateDockZoneHighlight(_activeDockZone);
         e.Handled = true;
+    }
+
+    private static (string Position, double Distance) GetNearestNavigationEdge(
+        double left,
+        double top,
+        double maxX,
+        double maxY)
+    {
+        var position = "Left";
+        var distance = Math.Max(0d, left);
+        var rightDistance = Math.Max(0d, maxX - left);
+        var topDistance = Math.Max(0d, top);
+        var bottomDistance = Math.Max(0d, maxY - top);
+
+        if (rightDistance < distance)
+        {
+            position = "Right";
+            distance = rightDistance;
+        }
+        if (topDistance < distance)
+        {
+            position = "Top";
+            distance = topDistance;
+        }
+        if (bottomDistance < distance)
+        {
+            position = "Bottom";
+            distance = bottomDistance;
+        }
+
+        return (position, distance);
     }
 
     private void NavigationDragHandle_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
@@ -2247,12 +2373,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (NavigationDragHandle.IsMouseCaptured)
             NavigationDragHandle.ReleaseMouseCapture();
 
-        if (!string.IsNullOrWhiteSpace(_activeDockZone) && DataContext is MainViewModel vm)
-        {
-            vm.Config.NavigationPosition = _activeDockZone;
-            ApplyNavigationLayout();
-        }
-
+        PersistNavigationPosition();
         _activeDockZone = null;
         UpdateDockZoneHighlight(null);
         e.Handled = true;
@@ -2283,6 +2404,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         vm.Config.NavigationPosition = "Left";
         vm.Config.NavigationDisplayMode = "Compact";
         vm.Config.NavigationStyle = "Floating";
+        vm.Config.NavCustomXPercent = 0.02d;
+        vm.Config.NavCustomYPercent = 0.5d;
         vm.Config.InterfaceCornerRadius = 12d;
         ApplyNavigationLayout();
         ApplySettingsAppearance();

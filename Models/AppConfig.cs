@@ -140,6 +140,8 @@ public sealed class AppConfig : INotifyPropertyChanged
     private string _navigationPosition = "Left";
     private string _navigationDisplayMode = "Compact";
     private string _navigationStyle = "Floating";
+    private double _navCustomXPercent = 0.02d;
+    private double _navCustomYPercent = 0.5d;
     private double _interfaceCornerRadius = 12d;
 
     public string ModsPath { get => _modsPath; set => Set(ref _modsPath, value ?? string.Empty); }
@@ -203,6 +205,20 @@ public sealed class AppConfig : INotifyPropertyChanged
         get => _navigationStyle;
         set => Set(ref _navigationStyle,
             string.Equals(value, "Docked", StringComparison.OrdinalIgnoreCase) ? "Docked" : "Floating");
+    }
+
+    /// <summary>Horizontal position as a fraction of the available travel range (0..1).</summary>
+    public double NavCustomXPercent
+    {
+        get => _navCustomXPercent;
+        set => Set(ref _navCustomXPercent, double.IsFinite(value) ? Math.Clamp(value, 0d, 1d) : 0.02d);
+    }
+
+    /// <summary>Vertical position as a fraction of the available travel range (0..1).</summary>
+    public double NavCustomYPercent
+    {
+        get => _navCustomYPercent;
+        set => Set(ref _navCustomYPercent, double.IsFinite(value) ? Math.Clamp(value, 0d, 1d) : 0.5d);
     }
 
     public double InterfaceCornerRadius
