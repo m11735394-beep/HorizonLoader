@@ -84,6 +84,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private double _smoothScrollTargetOffset;
     private long _smoothScrollStartedAt;
     private bool _smoothScrollActive;
+    private int _settingsScrollRestoreVersion;
+    private Point? _navigationDragStartPoint;
+    private bool _isDraggingNavigation;
+    private string? _activeDockZone;
     private string _colorPickerTarget = "Accent1";
     private double _colorPickerHue;
     private double _colorPickerSaturation;
@@ -2766,7 +2770,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             isLight ? System.Windows.Media.Color.FromRgb(203, 213, 225) : System.Windows.Media.Color.FromRgb(51, 65, 85));
 
         AppearancePreviewAccent.Background = accentBrush;
-        AppearancePreviewButton.Background = accentBrush;
+        AppearancePreviewPlayButton.Background = accentBrush;
         SettingsSaveButton.Background = accentBrush;
         SettingsSaveButton.BorderBrush = accentBrush;
         SettingsSaveButton.Foreground = accentForeground;
@@ -3110,7 +3114,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         Brush accentBrush = CreateAccentBrush(first, second, vm.Config.AccentMode);
         var accentForeground = CreateAccentForeground(first, second, vm.Config.AccentMode);
         AppearancePreviewAccent.Background = accentBrush;
-        AppearancePreviewButton.Background = accentBrush;
+        AppearancePreviewPlayButton.Background = accentBrush;
         AppearancePreviewFrame.BorderBrush = accentBrush;
         AppearancePreviewFrame.CornerRadius = new CornerRadius(Math.Max(4d, cornerRadius - 2d));
         AppearancePreviewFrame.Effect = new System.Windows.Media.Effects.DropShadowEffect
