@@ -340,7 +340,7 @@ public static class LocalizationService
             ["TrayOpen"] = new[] { "Відкрити HorizonLoader", "Open HorizonLoader", "Abrir HorizonLoader", "Abrir HorizonLoader", "HorizonLoader öffnen", "Ouvrir HorizonLoader", "Otwórz HorizonLoader", "HorizonLoader'ı aç", "打开 HorizonLoader", "HorizonLoaderを開く" },
             ["TrayLaunch"] = new[] { "Запустити гру", "Launch game", "Iniciar juego", "Iniciar jogo", "Spiel starten", "Lancer le jeu", "Uruchom grę", "Oyunu başlat", "启动游戏", "ゲームを起動" },
             ["TrayExit"] = new[] { "Вийти повністю", "Exit completely", "Salir por completo", "Sair completamente", "Vollständig beenden", "Quitter complètement", "Zakończ całkowicie", "Tamamen çık", "完全退出", "完全終了" },
-            ["TrayTooltip"] = new[] { "HorizonLoader", "HorizonLoader", "HorizonLoader", "HorizonLoader", "HorizonLoader", "HorizonLoader", "HorizonLoader", "HorizonLoader", "HorizonLoader", "HorizonLoader" }
+            ["TrayTooltip"] = new[] { "HorizonLoader", "HorizonLoader", "HorizonLoader", "HorizonLoader", "HorizonLoader", "HorizonLoader", "HorizonLoader", "HorizonLoader", "HorizonLoader", "HorizonLoader" },
             ["CatalogFilterAll"] = new[] { "Усі", "All", "Todos", "Todos", "Alle", "Tous", "Wszystkie", "Tümü", "全部", "すべて" },
             ["CatalogFilterGameplay"] = new[] { "Ігровий процес", "Gameplay", "Jugabilidad", "Jogabilidade", "Gameplay", "Jeu", "Rozgrywka", "Oynanış", "游戏玩法", "ゲームプレイ" },
             ["CatalogFilterVehicles"] = new[] { "Транспорт", "Vehicles", "Vehículos", "Veículos", "Fahrzeuge", "Véhicules", "Pojazdy", "Araçlar", "载具", "乗り物" },
