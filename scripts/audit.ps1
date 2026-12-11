@@ -742,7 +742,7 @@ if ($main -notmatch 'ItemsSource="{Binding ModsView}"' -or
 }
 
 if ($main -match 'Width="344"' -or
-    $main -notmatch 'HorizontalAlignment="Stretch"\s+Margin="5"' -or
+    $main -notmatch 'HorizontalAlignment="Stretch"\s+HorizontalContentAlignment="Center"' -or
     $main -notmatch '<UniformGrid Columns="5"\s*/>' -or
     $viewModel -notmatch 'i \+= 5' -or
     $viewModel -notmatch 'var end = Math\.Min\(i \+ 5, filtered\.Count\)' -or
