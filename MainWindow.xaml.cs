@@ -149,6 +149,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     // Preserve the public refresh entry point expected by startup and settings refresh paths.
     private void RefreshAllLocalizedTexts() => ApplyLocalizationToUi();
 
+    private void RefreshSettingsBindings() => OnPropertyChanged(string.Empty);
+
     private const string DefaultTldBannerUrl = "https://cdn.akamai.steamstatic.com/steam/apps/1017180/header.jpg";
     private double _lightboxZoom = 1d;
     private bool _lightboxDragging;
