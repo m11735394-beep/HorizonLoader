@@ -133,7 +133,7 @@ public sealed class ImageCacheService
             var image = new BitmapImage();
             image.BeginInit();
             image.CacheOption = BitmapCacheOption.OnLoad;
-            image.DecodePixelWidth = Math.Min(decodePixelWidth, 360);
+            image.DecodePixelWidth = decodePixelWidth;
             image.StreamSource = imageStream;
             image.EndInit();
             image.Freeze();

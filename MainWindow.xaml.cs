@@ -72,6 +72,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private Button[] _settingsNavButtons = Array.Empty<Button>();
     private bool _isUpdatingAccentFields;
     private bool _isUpdatingColorPicker;
+    private bool _isDraggingColorShade;
+    private bool _isDraggingHueSpectrum;
+    private readonly List<BitmapSource> _detailsGalleryImages = [];
+    private int _lightboxIndex;
+    private ScrollViewer? _smoothScrollViewer;
+    private double _smoothScrollStartOffset;
+    private double _smoothScrollTargetOffset;
+    private long _smoothScrollStartedAt;
+    private bool _smoothScrollActive;
     private string _colorPickerTarget = "Accent1";
     private double _colorPickerHue;
     private double _colorPickerSaturation;
@@ -122,6 +131,20 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 
     private void RefreshSettingsBindings() => OnPropertyChanged(string.Empty);
+
+    private void RefreshAllLocalizedTexts()
+    {
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        LocalizationService.SetCurrentLanguage(vm.Language);
+        vm.RefreshAllLocalizedTexts();
+        LocalizationService.ApplyToVisualTree(this, vm.Language);
+        RefreshSettingsBindings();
+        UpdateTrayLocalization();
+        SelectSettingsTab(_settingsActiveTab);
+        RefreshCloudLanguageStatuses();
+    }
 
     private const string DefaultTldBannerUrl = "https://cdn.akamai.steamstatic.com/steam/apps/1017180/header.jpg";
     private double _lightboxZoom = 1d;
@@ -247,6 +270,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
             _gameLogTimer.Stop();
             _gameProcessTimer.Stop();
+            StopSmoothScroll();
             _trayIcon?.Dispose();
             _trayIcon = null;
             _trayMenu?.Dispose();
@@ -414,10 +438,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             if (Dispatcher.HasShutdownStarted)
                 return;
 
-            LocalizationService.ApplyToVisualTree(this, vm.Language);
-            RefreshSettingsBindings();
-            UpdateTrayLocalization();
-            RefreshCloudLanguageStatuses();
+            RefreshAllLocalizedTexts();
         }
         catch (Exception ex)
         {
@@ -547,9 +568,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ModDetailsTextHeader.Visibility = Visibility.Visible;
         ModDetailsFallbackTitle.Text = mod.Name;
         ModDetailsVideoPreview.Source = null;
+        LightboxImage.Source = null;
         ModDetailsReleasesPanel.Children.Clear();
         ModDetailsScreenshotsPanel.Children.Clear();
+        ModDetailsScreenshotsScroll.ScrollToLeftEnd();
+        _detailsGalleryImages.Clear();
         ModDetailsMediaTitle.Visibility = Visibility.Collapsed;
+        ModDetailsMediaHint.Visibility = Visibility.Collapsed;
         ModDetailsModelPanel.Visibility = Visibility.Collapsed;
         ModDetailsModelVisual.Content = null;
         ResetModelCamera();
@@ -769,6 +794,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (ModDetailsScreenshotsPanel.Children.Count == 0 && fallbackBanner is not null)
             AddDetailsImage(fallbackBanner);
 
+        ModDetailsMediaHint.Visibility = _detailsGalleryImages.Count > 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
         if (ModDetailsScreenshotsPanel.Children.Count == 0)
         {
             var fallback = new Border { Width = 120, Height = 76, Background = mod.CategoryAccentBrush, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 8, 8) };
@@ -785,7 +814,19 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void AddDetailsImage(BitmapSource image)
     {
-        var button = new Button { Width = 170, Height = 100, Padding = new Thickness(0), Margin = new Thickness(0, 0, 8, 8), Background = new SolidColorBrush(Color.FromRgb(23, 28, 39)), BorderBrush = new SolidColorBrush(Color.FromRgb(48, 56, 73)), BorderThickness = new Thickness(1), Tag = image };
+        _detailsGalleryImages.Add(image);
+        var button = new Button
+        {
+            Width = 170,
+            Height = 100,
+            Padding = new Thickness(0),
+            Margin = new Thickness(0, 0, 8, 0),
+            Background = new SolidColorBrush(Color.FromRgb(23, 28, 39)),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(48, 56, 73)),
+            BorderThickness = new Thickness(1),
+            Tag = image,
+            ToolTip = "Натисніть на фото, щоб відкрити на весь екран"
+        };
         button.Content = new Image { Source = image, Stretch = Stretch.UniformToFill };
         button.Click += DetailsImage_Click;
         ModDetailsScreenshotsPanel.Children.Add(button);
@@ -793,15 +834,50 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void DetailsImage_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: BitmapSource image }) OpenLightbox(image);
+        if (sender is Button { Tag: BitmapSource image })
+            OpenLightbox(image);
     }
 
     private void OpenLightbox(BitmapSource image)
     {
-        LightboxImage.Source = image;
-        ResetLightbox();
+        var index = _detailsGalleryImages.FindIndex(candidate => ReferenceEquals(candidate, image));
+        if (index < 0)
+        {
+            _detailsGalleryImages.Add(image);
+            index = _detailsGalleryImages.Count - 1;
+        }
+
+        _lightboxIndex = index;
+        UpdateLightboxImage();
         ModDetailsLightbox.Visibility = Visibility.Visible;
+        Keyboard.Focus(ModDetailsLightbox);
     }
+
+    private void UpdateLightboxImage()
+    {
+        if (_detailsGalleryImages.Count == 0)
+            return;
+
+        _lightboxIndex = Math.Clamp(_lightboxIndex, 0, _detailsGalleryImages.Count - 1);
+        LightboxImage.Source = _detailsGalleryImages[_lightboxIndex];
+        LightboxImageCounter.Text = $"{_lightboxIndex + 1} / {_detailsGalleryImages.Count}";
+        var hasNavigation = _detailsGalleryImages.Count > 1;
+        LightboxPreviousButton.Visibility = hasNavigation ? Visibility.Visible : Visibility.Collapsed;
+        LightboxNextButton.Visibility = hasNavigation ? Visibility.Visible : Visibility.Collapsed;
+        ResetLightbox();
+    }
+
+    private void NavigateLightbox(int offset)
+    {
+        if (_detailsGalleryImages.Count <= 1)
+            return;
+
+        _lightboxIndex = (_lightboxIndex + offset + _detailsGalleryImages.Count) % _detailsGalleryImages.Count;
+        UpdateLightboxImage();
+    }
+
+    private void LightboxPrevious_Click(object sender, RoutedEventArgs e) => NavigateLightbox(-1);
+    private void LightboxNext_Click(object sender, RoutedEventArgs e) => NavigateLightbox(1);
 
     private void ResetLightbox()
     {
@@ -822,6 +898,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void CloseLightbox()
     {
         ModDetailsLightbox.Visibility = Visibility.Collapsed;
+        LightboxImage.Source = null;
         ResetLightbox();
     }
 
@@ -829,28 +906,108 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void Lightbox_BackgroundMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (ReferenceEquals(e.OriginalSource, ModDetailsLightbox))
+        var source = e.OriginalSource as DependencyObject;
+        if (FindVisualParent<Image>(source) is null &&
+            FindVisualParent<Button>(source) is null)
+        {
             CloseLightbox();
+            e.Handled = true;
+        }
+    }
+
+    private void MainWindow_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (e.Delta == 0 || (Keyboard.Modifiers & ModifierKeys.Control) != 0)
+            return;
+
+        var source = e.OriginalSource as DependencyObject;
+        // Preserve wheel gestures owned by the 3D model viewport and editable
+        // text controls instead of stealing them for page scrolling.
+        if (FindVisualParent<Viewport3D>(source) is not null ||
+            FindVisualParent<TextBox>(source) is not null)
+            return;
+
+        var viewer = FindVisualParent<ScrollViewer>(source);
+        if (viewer is null || viewer.ScrollableHeight <= 0)
+            return;
+
+        var baseTarget = _smoothScrollActive && ReferenceEquals(_smoothScrollViewer, viewer)
+            ? _smoothScrollTargetOffset
+            : viewer.VerticalOffset;
+
+        _smoothScrollViewer = viewer;
+        _smoothScrollStartOffset = viewer.VerticalOffset;
+        _smoothScrollTargetOffset = Math.Clamp(
+            baseTarget - (e.Delta / 120d) * 96d,
+            0d,
+            viewer.ScrollableHeight);
+        _smoothScrollStartedAt = Stopwatch.GetTimestamp();
+
+        if (!_smoothScrollActive)
+        {
+            _smoothScrollActive = true;
+            CompositionTarget.Rendering += SmoothScroll_Rendering;
+        }
+
+        e.Handled = true;
+    }
+
+    private void SmoothScroll_Rendering(object? sender, EventArgs e)
+    {
+        var viewer = _smoothScrollViewer;
+        if (!_smoothScrollActive || viewer is null || !viewer.IsLoaded)
+        {
+            StopSmoothScroll();
+            return;
+        }
+
+        var elapsed = (Stopwatch.GetTimestamp() - _smoothScrollStartedAt) / (double)Stopwatch.Frequency;
+        var progress = Math.Clamp(elapsed / 0.22d, 0d, 1d);
+        var easedProgress = 1d - Math.Pow(1d - progress, 3d);
+        var offset = _smoothScrollStartOffset +
+                     (_smoothScrollTargetOffset - _smoothScrollStartOffset) * easedProgress;
+
+        viewer.ScrollToVerticalOffset(offset);
+        if (progress >= 1d)
+        {
+            viewer.ScrollToVerticalOffset(_smoothScrollTargetOffset);
+            StopSmoothScroll();
+        }
+    }
+
+    private void StopSmoothScroll()
+    {
+        if (_smoothScrollActive)
+            CompositionTarget.Rendering -= SmoothScroll_Rendering;
+
+        _smoothScrollActive = false;
+        _smoothScrollViewer = null;
     }
 
     private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Escape)
-            return;
-
         if (ModDetailsLightbox.Visibility == Visibility.Visible)
         {
-            CloseLightbox();
+            if (e.Key == Key.Escape)
+                CloseLightbox();
+            else if (e.Key == Key.Left)
+                NavigateLightbox(-1);
+            else if (e.Key == Key.Right)
+                NavigateLightbox(1);
+            else
+                return;
+
             e.Handled = true;
             return;
         }
 
-        if (ModDetailsOverlay.Visibility == Visibility.Visible)
+        if (e.Key == Key.Escape && ModDetailsOverlay.Visibility == Visibility.Visible)
         {
             CloseModDetails();
             e.Handled = true;
         }
     }
+
     private void LightboxImage_MouseWheel(object sender, MouseWheelEventArgs e) { SetLightboxZoom(_lightboxZoom + (e.Delta > 0 ? 0.2 : -0.2)); e.Handled = true; }
     private void LightboxImage_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) { _lightboxDragging = true; _lightboxLastPoint = e.GetPosition(this); LightboxImage.CaptureMouse(); }
     private void LightboxImage_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) { _lightboxDragging = false; LightboxImage.ReleaseMouseCapture(); }
@@ -1523,13 +1680,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             ApplyLiveBackgroundAnimation(vm.IsLiveAnimatedBackground);
 
         if (e.PropertyName == nameof(MainViewModel.Language))
-        {
-            LocalizationService.ApplyToVisualTree(this, vm.Language);
-            UpdateTrayLocalization();
-            RefreshSettingsBindings();
-            SelectSettingsTab(_settingsActiveTab);
-            RefreshCloudLanguageStatuses();
-        }
+            RefreshAllLocalizedTexts();
     }
 
     private void ApplyLiveBackgroundAnimation(bool enabled)
@@ -1749,6 +1900,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
         catch
         {
+            // A delayed cache read must never replace a newer user selection.
+            if (!string.Equals(LocalizationService.Normalize(vm.Language), code, StringComparison.OrdinalIgnoreCase))
+                return;
+
             vm.Language = "en";
             vm.Config.Language = "en";
             var fallback = new CloudLanguageInfo { Code = "en", NativeName = "English", EnglishName = "English", Embedded = true };
@@ -1850,9 +2005,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             vm.Language = option.Code;
             vm.Config.Language = option.Code;
             await vm.SaveSettingsCommand.ExecuteAsync(null);
-            LocalizationService.ApplyToVisualTree(this, vm.Language);
-            RefreshSettingsBindings();
-            UpdateTrayLocalization();
+            RefreshAllLocalizedTexts();
             CloudLanguageStatus.Text = $"Мову змінено: {option.NativeName}. Пакет доступний офлайн.";
             RebuildCloudLanguageList();
         }
@@ -1928,7 +2081,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void ColorShadeSurface_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (sender is not FrameworkElement surface) return;
+        if (sender is not FrameworkElement surface)
+            return;
+
+        _isDraggingColorShade = surface.CaptureMouse();
         UpdatePickerSaturationValue(surface, e.GetPosition(surface));
         CommitPickedColor();
         e.Handled = true;
@@ -1936,15 +2092,65 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void ColorShadeSurface_MouseMove(object sender, MouseEventArgs e)
     {
-        if (e.LeftButton != MouseButtonState.Pressed || sender is not FrameworkElement surface) return;
+        if (!_isDraggingColorShade ||
+            e.LeftButton != MouseButtonState.Pressed ||
+            sender is not FrameworkElement surface)
+            return;
+
         UpdatePickerSaturationValue(surface, e.GetPosition(surface));
         CommitPickedColor();
         e.Handled = true;
     }
 
+    private void ColorShadeSurface_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        _isDraggingColorShade = false;
+        if (sender is UIElement element && element.IsMouseCaptured)
+            element.ReleaseMouseCapture();
+        e.Handled = true;
+    }
+
+    private void HueSpectrumSlider_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not Slider slider)
+            return;
+
+        _isDraggingHueSpectrum = slider.CaptureMouse();
+        UpdateHueFromPointer(slider, e.GetPosition(slider));
+        e.Handled = true;
+    }
+
+    private void HueSpectrumSlider_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_isDraggingHueSpectrum ||
+            e.LeftButton != MouseButtonState.Pressed ||
+            sender is not Slider slider)
+            return;
+
+        UpdateHueFromPointer(slider, e.GetPosition(slider));
+        e.Handled = true;
+    }
+
+    private void HueSpectrumSlider_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        _isDraggingHueSpectrum = false;
+        if (sender is UIElement element && element.IsMouseCaptured)
+            element.ReleaseMouseCapture();
+        e.Handled = true;
+    }
+
+    private void UpdateHueFromPointer(Slider slider, Point point)
+    {
+        var width = Math.Max(1d, slider.ActualWidth);
+        var normalized = Math.Clamp(point.X / width, 0d, 1d);
+        slider.Value = slider.Minimum + (slider.Maximum - slider.Minimum) * normalized;
+    }
+
     private void HueSpectrumSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (_isUpdatingColorPicker) return;
+        if (_isUpdatingColorPicker)
+            return;
+
         _colorPickerHue = e.NewValue;
         UpdateColorPickerVisuals();
         CommitPickedColor();

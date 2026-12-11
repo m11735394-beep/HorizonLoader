@@ -8,7 +8,8 @@
  Width="1440" Height="900" MinWidth="1120" MinHeight="700"
  WindowStyle="None" ResizeMode="CanResize"
  Background="{DynamicResource Bg}"
- PreviewKeyDown="MainWindow_PreviewKeyDown">
+ PreviewKeyDown="MainWindow_PreviewKeyDown"
+ PreviewMouseWheel="MainWindow_PreviewMouseWheel">
  <shell:WindowChrome.WindowChrome>
   <shell:WindowChrome CaptionHeight="62"
                      ResizeBorderThickness="7"
@@ -1488,11 +1489,12 @@
             <TextBlock Text="Візуальний вибір кольору" Foreground="#94A3B8" FontSize="10"
                        Margin="0,12,0,0" FontWeight="SemiBold" TextWrapping="Wrap"/>
             <Grid Margin="0,7,0,0">
-             <Grid.ColumnDefinitions><ColumnDefinition Width="196"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+             <Grid.ColumnDefinitions><ColumnDefinition Width="196"/><ColumnDefinition Width="*" MinWidth="150"/></Grid.ColumnDefinitions>
              <StackPanel>
               <Grid x:Name="ColorShadeSurface" Width="188" Height="132" HorizontalAlignment="Left"
                     ClipToBounds="True" MouseLeftButtonDown="ColorShadeSurface_MouseLeftButtonDown"
-                    MouseMove="ColorShadeSurface_MouseMove" Cursor="Hand">
+                    MouseMove="ColorShadeSurface_MouseMove"
+                    MouseLeftButtonUp="ColorShadeSurface_MouseLeftButtonUp" Cursor="Hand">
                <Rectangle Fill="#FFFFFF"/>
                <Rectangle x:Name="ColorShadeHueLayer"/>
                <Rectangle>
@@ -1507,14 +1509,20 @@
                </Canvas>
               </Grid>
               <Slider x:Name="HueSpectrumSlider" Style="{StaticResource HueSlider}" Width="188"
-                      Margin="0,8,0,0" HorizontalAlignment="Left" ValueChanged="HueSpectrumSlider_ValueChanged"/>
+                      Margin="0,8,0,0" HorizontalAlignment="Left"
+                      ValueChanged="HueSpectrumSlider_ValueChanged"
+                      MouseLeftButtonDown="HueSpectrumSlider_MouseLeftButtonDown"
+                      MouseMove="HueSpectrumSlider_MouseMove"
+                      MouseLeftButtonUp="HueSpectrumSlider_MouseLeftButtonUp"/>
              </StackPanel>
              <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Top">
               <TextBlock Text="Відтінок" Foreground="#94A3B8" FontSize="9" FontWeight="Bold" TextWrapping="Wrap"/>
               <TextBlock x:Name="ColorPickerTargetText" Text="HEX 1" Foreground="{DynamicResource Text}"
                          FontSize="13" FontWeight="SemiBold" Margin="0,2,0,8" TextWrapping="Wrap"/>
-              <TextBlock Text="Клацни на квадраті, щоб вибрати насиченість і яскравість. Перетягни повзунок нижче для відтінку."
-                         Foreground="#94A3B8" TextWrapping="Wrap" FontSize="10"/>
+              <TextBlock x:Name="ColorPickerHintText"
+                         Text="Клацни на квадраті, щоб вибрати насиченість і яскравість. Перетягни повзунок нижче для відтінку."
+                         Foreground="#94A3B8" TextWrapping="Wrap" TextTrimming="None"
+                         FontSize="10" MinWidth="145" MaxWidth="176" VerticalAlignment="Top"/>
               <Border x:Name="ColorPickerCurrentPreview" Width="58" Height="58" CornerRadius="29"
                       Margin="0,12,0,0" HorizontalAlignment="Left" BorderBrush="#CBD5E1" BorderThickness="2"/>
              </StackPanel>
@@ -1596,18 +1604,11 @@
              <Button Content="{Binding SettingsAutoSearchSteamText, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
                      Click="AutoSearchSteam_Click" Margin="8,0,0,0" Padding="13,8"/>
             </StackPanel>
-            <TextBlock Text="{Binding InstalledGameBranchText}" Foreground="#94A3B8"
-                       FontSize="11" Margin="0,7,0,0" TextWrapping="Wrap"/>
-            <TextBlock Text="Гілка гри / Engine branch" Foreground="#AEB7C7"
-                       FontSize="10" Margin="0,14,0,0" TextWrapping="Wrap"/>
-            <ComboBox Height="38" Margin="0,5,0,0"
-                      SelectedValue="{Binding Config.TargetGameVersion,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-                      SelectedValuePath="Tag">
-             <ComboBoxItem Tag="2023 Legacy" Content="2023 Legacy"/>
-             <ComboBoxItem Tag="V2024.11.26b_test" Content="2024+ (HorizonCore Engine)"/>
-            </ComboBox>
-            <TextBlock Text="2023 Legacy потрібна для класичних модів: турбін, рюкзака, поліції та Attach Everything."
-                       Foreground="#94A3B8" FontSize="11" Margin="0,5,0,0" TextWrapping="Wrap"/>
+            <Border Background="#142B25" BorderBrush="#28664D" BorderThickness="1"
+                     CornerRadius="8" Padding="10,8" Margin="0,8,0,0">
+             <TextBlock Text="{Binding InstalledGameBranchText}" Foreground="#9BE3B7"
+                        FontSize="11" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            </Border>
             <CheckBox Style="{StaticResource ModernToggleSwitchStyle}"
                       IsChecked="{Binding Config.EnableLegacyCompatibilityEmulator}"
                       Content="Емулятор 2023 → 2024" Margin="0,13,0,0"/>
@@ -2137,7 +2138,16 @@
         <TextBlock Text="ВЕРСІЇ МОДА" Foreground="#F59E0B" FontSize="10" FontWeight="Bold" Margin="0,18,0,8"/>
         <StackPanel x:Name="ModDetailsReleasesPanel" Margin="0,0,0,8"/>
         <TextBlock x:Name="ModDetailsMediaTitle" Text="ФОТО / ПЕРЕГЛЯД" Foreground="#F59E0B" FontSize="10" FontWeight="Bold" Margin="0,12,0,8" Visibility="Collapsed"/>
-        <WrapPanel x:Name="ModDetailsScreenshotsPanel" Margin="0,0,0,8"/>
+        <TextBlock x:Name="ModDetailsMediaHint"
+                   Text="Натисніть на фото, щоб відкрити на весь екран"
+                   Foreground="#8C9AAF" FontSize="9" TextWrapping="Wrap"
+                   Margin="0,0,0,8" Visibility="Collapsed"/>
+        <ScrollViewer x:Name="ModDetailsScreenshotsScroll" Height="116"
+                      HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Disabled"
+                      CanContentScroll="False" Margin="0,0,0,8">
+         <StackPanel x:Name="ModDetailsScreenshotsPanel" Orientation="Horizontal"/>
+        </ScrollViewer>
         <Border x:Name="ModDetailsModelPanel" Background="#0B0E14" BorderBrush="#262E3B" BorderThickness="1" CornerRadius="12" Padding="10" Margin="0,8,0,0" Visibility="Collapsed">
          <StackPanel>
           <DockPanel Margin="0,0,0,8">
@@ -2202,72 +2212,75 @@
     </Border>
    </Grid>
 
- <Grid x:Name="ModDetailsLightbox"
+  <Grid x:Name="ModDetailsLightbox"
+       Focusable="True"
        Grid.ColumnSpan="3"
        Visibility="Collapsed"
-       Panel.ZIndex="2000"
-       Background="#CC090E17"
+       Panel.ZIndex="3000"
+       Background="#F0090E17"
        HorizontalAlignment="Stretch"
        VerticalAlignment="Stretch"
        MouseLeftButtonDown="Lightbox_BackgroundMouseLeftButtonDown">
-  <Border Background="#121722"
-          BorderBrush="#394355"
-          BorderThickness="1"
-          CornerRadius="14"
-          Padding="12"
-          Margin="24"
-          HorizontalAlignment="Center"
-          VerticalAlignment="Center"
-          MaxWidth="1280"
-          MaxHeight="820">
+  <Border Background="#F20B101A" BorderBrush="#303B4E" BorderThickness="0"
+          CornerRadius="0" Padding="20" Margin="0"
+          HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
    <Grid>
     <Grid.RowDefinitions>
+     <RowDefinition Height="Auto"/>
      <RowDefinition Height="*"/>
      <RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
-
-    <Image x:Name="LightboxImage"
-           Grid.Row="0"
-           Stretch="Uniform"
-           MaxWidth="1180"
-           MaxHeight="730"
-           RenderTransformOrigin="0.5,0.5"
-           MouseWheel="LightboxImage_MouseWheel"
-           MouseLeftButtonDown="LightboxImage_MouseLeftButtonDown"
-           MouseLeftButtonUp="LightboxImage_MouseLeftButtonUp"
-           MouseMove="LightboxImage_MouseMove">
-     <Image.RenderTransform>
-      <TransformGroup>
-       <ScaleTransform x:Name="LightboxScale"/>
-       <TranslateTransform x:Name="LightboxTranslate"/>
-      </TransformGroup>
-     </Image.RenderTransform>
-    </Image>
-
-    <StackPanel Grid.Row="1"
-                Orientation="Horizontal"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
+    <DockPanel Grid.Row="0" Margin="0,0,0,12" LastChildFill="True">
+     <Button Content="×" Width="40" Height="40" Padding="0"
+             HorizontalAlignment="Right" FontSize="23"
+             Foreground="#E2E8F0" Background="#331B2330"
+             BorderBrush="#4B5563" BorderThickness="1"
+             Click="LightboxClose_Click" ToolTip="Закрити"
+             DockPanel.Dock="Right"/>
+     <TextBlock x:Name="LightboxImageCounter" Text="1 / 1"
+                Foreground="#CBD5E1" FontSize="12" VerticalAlignment="Center"/>
+    </DockPanel>
+    <Grid Grid.Row="1">
+     <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="Auto"/>
+      <ColumnDefinition Width="*"/>
+      <ColumnDefinition Width="Auto"/>
+     </Grid.ColumnDefinitions>
+     <Button x:Name="LightboxPreviousButton" Grid.Column="0"
+             Content="◀" Width="48" Height="64" Margin="0,0,12,0"
+             Padding="0" FontSize="20" Foreground="#E2E8F0"
+             Background="#331B2330" BorderBrush="#39475C" BorderThickness="1"
+             Click="LightboxPrevious_Click" Visibility="Collapsed"
+             VerticalAlignment="Center"/>
+     <Image x:Name="LightboxImage" Grid.Column="1" Stretch="Uniform"
+            MaxWidth="1900" MaxHeight="1000"
+            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+            RenderTransformOrigin="0.5,0.5"
+            MouseWheel="LightboxImage_MouseWheel"
+            MouseLeftButtonDown="LightboxImage_MouseLeftButtonDown"
+            MouseLeftButtonUp="LightboxImage_MouseLeftButtonUp"
+            MouseMove="LightboxImage_MouseMove">
+      <Image.RenderTransform>
+       <TransformGroup>
+        <ScaleTransform x:Name="LightboxScale"/>
+        <TranslateTransform x:Name="LightboxTranslate"/>
+       </TransformGroup>
+      </Image.RenderTransform>
+     </Image>
+     <Button x:Name="LightboxNextButton" Grid.Column="2"
+             Content="▶" Width="48" Height="64" Margin="12,0,0,0"
+             Padding="0" FontSize="20" Foreground="#E2E8F0"
+             Background="#331B2330" BorderBrush="#39475C" BorderThickness="1"
+             Click="LightboxNext_Click" Visibility="Collapsed"
+             VerticalAlignment="Center"/>
+    </Grid>
+    <StackPanel Grid.Row="2" Orientation="Horizontal"
+                HorizontalAlignment="Center" VerticalAlignment="Center"
                 Margin="0,12,0,0">
      <Button Content="−" Click="LightboxZoomOut_Click" Padding="14,8" Margin="3"/>
      <Button Content="100%" Click="LightboxZoomReset_Click" Padding="14,8" Margin="3"/>
      <Button Content="+" Click="LightboxZoomIn_Click" Padding="14,8" Margin="3"/>
     </StackPanel>
-
-    <Button Content="×"
-            Width="34"
-            Height="34"
-            Padding="0"
-            HorizontalAlignment="Right"
-            VerticalAlignment="Top"
-            FontSize="20"
-            Foreground="#E2E8F0"
-            Background="#331B2330"
-            BorderBrush="#4B5563"
-            BorderThickness="1"
-            Click="LightboxClose_Click"
-            ToolTip="Закрити"
-            Panel.ZIndex="2"/>
    </Grid>
   </Border>
  </Grid>

@@ -791,6 +791,7 @@ if ($mainWindowCode -notmatch 'DashboardTile_MouseDown' -or
 
 $appConfig = Get-Content -Raw "Models/AppConfig.cs"
 $imageCache = Get-Content -Raw "Services/ImageCacheService.cs"
+$localizationService = Get-Content -Raw "Localization/LocalizationService.cs"
 $horizonCorePreloaderProject = Get-Content -Raw "HorizonCore/HorizonCore.Preloader/HorizonCore.Preloader.csproj"
 $horizonCoreRuntimeProject = Get-Content -Raw "HorizonCore/HorizonCore.Runtime/HorizonCore.Runtime.csproj"
 $horizonCorePreloaderCode = Get-Content -Raw "HorizonCore/HorizonCore.Preloader/Entrypoint.cs"
@@ -996,6 +997,69 @@ if ($appCode -match 'Task\.WhenAll\(initialization' -or
     $windowCode -notmatch 'await InitializeBeforeDisplayAsync\(\)' -or
     $windowCode -notmatch 'private async Task LoadCustomWallpaperAsync') {
   throw "Application startup must show the window first and defer initialization after ContentRendered."
+}
+
+if ($main -match 'SelectedValue="\{Binding Config\.TargetGameVersion' -or
+    $main -match 'Гілка гри / Engine branch' -or
+    $main -match 'ComboBoxItem Tag="2023 Legacy"' -or
+    $main -notmatch 'SettingsPanelGame' -or
+    $main -notmatch 'InstalledGameBranchText' -or
+    $viewModel -notmatch 'DetectConfiguredGameBranchAsync' -or
+    $viewModel -notmatch 'nameof\(AppConfig\.GamePath\)' -or
+    $viewModel -notmatch 'DetectInstalledGameBranch\(gamePath\)' -or
+    $viewModel -notmatch 'Config\.TargetGameVersion = !string\.IsNullOrWhiteSpace\(detected\)' -or
+    $viewModel -notmatch 'TimeSpan\.FromMilliseconds\(350\)') {
+  throw "Game branch must be detected automatically from the selected game folder and rendered only as an information badge."
+}
+
+if ($main -notmatch 'MouseLeftButtonUp="ColorShadeSurface_MouseLeftButtonUp"' -or
+    $main -notmatch 'MouseLeftButtonDown="HueSpectrumSlider_MouseLeftButtonDown"' -or
+    $main -notmatch 'MouseMove="HueSpectrumSlider_MouseMove"' -or
+    $main -notmatch 'MouseLeftButtonUp="HueSpectrumSlider_MouseLeftButtonUp"' -or
+    $main -notmatch 'TextWrapping="Wrap" TextTrimming="None"' -or
+    $windowCode -notmatch 'surface\.CaptureMouse\(\)' -or
+    $windowCode -notmatch 'slider\.CaptureMouse\(\)' -or
+    $windowCode -notmatch '_isDraggingColorShade' -or
+    $windowCode -notmatch '_isDraggingHueSpectrum' -or
+    $windowCode -notmatch 'ReleaseMouseCapture\(\)' -or
+    $windowCode -notmatch 'CommitPickedColor\(\)') {
+  throw "HSV saturation/value and hue controls must support captured mouse dragging and update the selected accent live."
+}
+
+if ($main -notmatch 'ModDetailsScreenshotsScroll' -or
+    $main -notmatch 'StackPanel x:Name="ModDetailsScreenshotsPanel" Orientation="Horizontal"' -or
+    $main -notmatch 'Натисніть на фото, щоб відкрити на весь екран' -or
+    $main -notmatch 'x:Name="LightboxImage".*Stretch="Uniform"' -or
+    $main -notmatch 'LightboxPrevious_Click' -or
+    $main -notmatch 'LightboxNext_Click' -or
+    $main -notmatch 'LightboxClose_Click' -or
+    $main -notmatch 'Lightbox_BackgroundMouseLeftButtonDown' -or
+    $windowCode -notmatch '_detailsGalleryImages' -or
+    $windowCode -notmatch 'NavigateLightbox\(' -or
+    $windowCode -notmatch 'e\.Key == Key\.Escape') {
+  throw "Mod screenshots must render as a horizontal gallery with fullscreen image navigation and close actions."
+}
+
+if ($localizationService -notmatch 'TranslationCache\.Clear\(\)' -or
+    $localizationService -notmatch 'SetCurrentLanguage\(' -or
+    $localizationService -notmatch 'TranslationCache\.TryGetValue' -or
+    $viewModel -notmatch 'public void RefreshAllLocalizedTexts\(' -or
+    $viewModel -notmatch 'OnPropertyChanged\(string\.Empty\)' -or
+    $windowCode -notmatch 'private void RefreshAllLocalizedTexts\(' -or
+    $windowCode -notmatch 'A delayed cache read must never replace a newer user selection' -or
+    $windowCode -notmatch 'RefreshAllLocalizedTexts\(\);') {
+  throw "Language changes must invalidate the translation cache and refresh the full WPF visual tree and ViewModel bindings."
+}
+
+if ($main -notmatch 'PreviewMouseWheel="MainWindow_PreviewMouseWheel"' -or
+    $windowCode -notmatch 'CompositionTarget\.Rendering \+= SmoothScroll_Rendering' -or
+    $windowCode -notmatch 'ScrollToVerticalOffset\(' -or
+    $windowCode -notmatch 'FindVisualParent<Viewport3D>' -or
+    $app -notmatch 'Opacity="0" Focusable="False"' -or
+    $app -notmatch 'CornerRadius="4" Background="#334155"' -or
+    $app -notmatch 'Value="#475569"' -or
+    $app -notmatch 'VirtualizingPanel\.ScrollUnit="Pixel"') {
+  throw "Smooth inertia scrolling and transparent scrollbar page buttons with a dark thumb are incomplete."
 }
 
 Write-Host "Static audit passed."

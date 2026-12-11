@@ -16,6 +16,27 @@ public static class LocalizationService
     private static readonly object CloudTranslationsLock = new();
     private static readonly Dictionary<string, Dictionary<string, string>> CloudTranslations =
         new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<(string Language, string Key), string> TranslationCache = new();
+    private static string _currentLanguage = "uk";
+
+    public static string CurrentLanguage
+    {
+        get
+        {
+            lock (CloudTranslationsLock)
+                return _currentLanguage;
+        }
+    }
+
+    public static void SetCurrentLanguage(string? language)
+    {
+        var code = Normalize(language);
+        lock (CloudTranslationsLock)
+        {
+            _currentLanguage = code;
+            TranslationCache.Clear();
+        }
+    }
 
     public static readonly IReadOnlyDictionary<string, string> LanguageNames =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -278,7 +299,10 @@ public static class LocalizationService
         }
 
         lock (CloudTranslationsLock)
+        {
             CloudTranslations[code] = copy;
+            TranslationCache.Clear();
+        }
     }
 
     public static IReadOnlyDictionary<string, string> ExportTranslations(string? language)
@@ -319,27 +343,38 @@ public static class LocalizationService
 
     public static string T(string key, string? language = null)
     {
-        var lang = Normalize(language);
-        if (Array.IndexOf(SupportedLanguages.ToArray(), lang) < 0)
+        var lang = Normalize(language ?? CurrentLanguage);
+        lock (CloudTranslationsLock)
         {
-            lock (CloudTranslationsLock)
+            var cacheKey = (lang, key);
+            if (TranslationCache.TryGetValue(cacheKey, out var cached))
+                return cached;
+
+            string translated;
+            var languageIndex = Array.IndexOf(SupportedLanguages.ToArray(), lang);
+            if (languageIndex >= 0)
             {
-                if (CloudTranslations.TryGetValue(lang, out var cloud) &&
-                    cloud.TryGetValue(key, out var translated))
-                {
-                    return translated;
-                }
+                translated = Strings.TryGetValue(key, out var values)
+                    ? values[languageIndex]
+                    : key;
+            }
+            else if (CloudTranslations.TryGetValue(lang, out var cloud) &&
+                     cloud.TryGetValue(key, out var cloudValue))
+            {
+                translated = cloudValue;
+            }
+            else if (Strings.TryGetValue(key, out var englishValues))
+            {
+                translated = englishValues[1];
+            }
+            else
+            {
+                translated = key;
             }
 
-            if (Strings.TryGetValue(key, out var englishValues))
-                return englishValues[1];
-
-            return key;
+            TranslationCache[cacheKey] = translated;
+            return translated;
         }
-
-        return Strings.TryGetValue(key, out var values)
-            ? values[Array.IndexOf(SupportedLanguages.ToArray(), lang)]
-            : key;
     }
 
     private sealed class OriginalText

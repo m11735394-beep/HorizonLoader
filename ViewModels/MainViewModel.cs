@@ -30,6 +30,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly SemaphoreSlim _downloadOperationGate = new(1, 1);
     private readonly SemaphoreSlim _catalogRefreshGate = new(1, 1);
     private bool _configLoaded;
+    private int _gameBranchDetectionGeneration;
+    private CancellationTokenSource? _gameBranchDetectionCts;
+    private string _lastDetectedGamePath = string.Empty;
     private ModItem? _trackedDownloadMod;
     private AppConfig? _observedConfig;
     private readonly HashSet<string> _verifiedPluginKeys = new(StringComparer.OrdinalIgnoreCase);
@@ -244,24 +247,23 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             if (string.IsNullOrWhiteSpace(InstalledGameBranch))
                 return Language == "en"
-                    ? "Installed version: not detected"
-                    : "Встановлена версія: не визначена";
+                    ? "Auto-detected: version not detected"
+                    : "Автовизначено: версію не визначено";
 
-            if (InstalledGameBranch.Contains("2023", StringComparison.OrdinalIgnoreCase))
-                return Language == "en"
-                    ? $"Installed version: {InstalledGameBranch} (2023 Legacy)"
-                    : $"Встановлена версія: {InstalledGameBranch} (2023 Legacy)";
+            var version = InstalledGameBranch.Trim();
+            if (string.Equals(version, AppConfig.LegacyBuild, StringComparison.OrdinalIgnoreCase))
+                version = "v2023.05.02d";
+            else if (version.Contains("2023", StringComparison.OrdinalIgnoreCase) &&
+                     !version.StartsWith("v", StringComparison.OrdinalIgnoreCase))
+                version = "v" + version;
 
-            if (InstalledGameBranch.Contains("2024", StringComparison.OrdinalIgnoreCase) ||
-                InstalledGameBranch.Contains("2025", StringComparison.OrdinalIgnoreCase) ||
-                InstalledGameBranch.Contains("test", StringComparison.OrdinalIgnoreCase))
-                return Language == "en"
-                    ? $"Installed version: {InstalledGameBranch} (Beta)"
-                    : $"Встановлена версія: {InstalledGameBranch} (Beta)";
+            var suffix = InstalledGameBranch.Contains("2023", StringComparison.OrdinalIgnoreCase)
+                ? "2023 Legacy"
+                : "2024+";
 
             return Language == "en"
-                ? $"Installed version: {InstalledGameBranch}"
-                : $"Встановлена версія: {InstalledGameBranch}";
+                ? $"Auto-detected: {version} ({suffix})"
+                : $"Автовизначено: {version} ({suffix})";
         }
     }
 
@@ -532,12 +534,20 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             RebuildDashboardTiles();
         }
 
-        if (e.PropertyName is nameof(AppConfig.TargetGameVersion)
-            or nameof(AppConfig.GamePath))
+        if (e.PropertyName == nameof(AppConfig.GamePath))
         {
-            SyncModsPathWithGameTarget();
+            _ = DetectConfiguredGameBranchAsync(Config.GamePath);
+        }
+        else if (e.PropertyName == nameof(AppConfig.TargetGameVersion))
+        {
+            SyncModsPathWithGameTarget(force: true);
+        }
+
+        if (e.PropertyName is nameof(AppConfig.TargetGameVersion) or nameof(AppConfig.GamePath))
+        {
             OnPropertyChanged(nameof(HorizonOnlinePresenceText));
             OnPropertyChanged(nameof(GameModeStatusText));
+            OnPropertyChanged(nameof(InstalledGameBranchText));
         }
 
         // Persist every setting as soon as its backing AppConfig property changes.
@@ -620,10 +630,26 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
     partial void OnLanguageChanged(string value)
     {
         Config.Language = value;
-        foreach (var mod in Mods) mod.Language = value;
+        RefreshAllLocalizedTexts();
+    }
+
+    public void RefreshAllLocalizedTexts()
+    {
+        LocalizationService.SetCurrentLanguage(Language);
+        foreach (var mod in Mods)
+            mod.Language = Language;
+        foreach (var mod in PopularMods)
+            mod.Language = Language;
+        foreach (var mod in InstalledMods)
+            mod.Language = Language;
+
         RefreshLocalizedProperties();
         OnPropertyChanged(nameof(AutoLaunchProfileText));
+        ModsView.Refresh();
+        InstalledModsView.Refresh();
+        RebuildCatalogRows();
         RebuildDashboardTiles();
+        OnPropertyChanged(string.Empty);
     }
 
     partial void OnSelectedCategoryChanged(string value)
@@ -806,8 +832,11 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             InstalledGameBranch = await Task.Run(
                 () => _modService.DetectInstalledGameBranch(Config.GamePath),
                 _shutdown.Token);
-            if (!string.IsNullOrWhiteSpace(InstalledGameBranch))
-                Config.TargetGameVersion = InstalledGameBranch;
+            _lastDetectedGamePath = Config.GamePath;
+            Config.TargetGameVersion = !string.IsNullOrWhiteSpace(InstalledGameBranch)
+                ? InstalledGameBranch
+                : AppConfig.CurrentTestBuild;
+            SyncModsPathWithGameTarget(force: true);
             if (!string.IsNullOrWhiteSpace(Config.ModsPath))
                 await Task.Run(
                     () => Directory.CreateDirectory(Config.ModsPath),
@@ -2515,12 +2544,12 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
                 Config.CatalogUrl = AppConfig.DefaultCatalogUrl;
             }
 
+            if (!string.Equals(_lastDetectedGamePath, Config.GamePath, StringComparison.OrdinalIgnoreCase))
+                await DetectConfiguredGameBranchAsync(Config.GamePath, debounce: false);
             SyncModsPathWithGameTarget(force: true);
-
-            InstalledGameBranch = _modService.DetectInstalledGameBranch(Config.GamePath);
             OnPropertyChanged(nameof(InstalledGameBranchText));
 
-            Directory.CreateDirectory(Config.ModsPath);
+            await Task.Run(() => Directory.CreateDirectory(Config.ModsPath), _shutdown.Token);
 
             _modService.RefreshRuntimeStatus(Config);
             _modService.EnsureBepInExConfiguration(Config.GamePath);
@@ -2551,18 +2580,11 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
     [RelayCommand]
     private async Task AutoDetectGame()
     {
-        Config.GamePath = ModService.FindGamePath();
-        InstalledGameBranch = _modService.DetectInstalledGameBranch(Config.GamePath);
-        Config.TargetGameVersion = string.IsNullOrWhiteSpace(InstalledGameBranch)
-            ? Config.TargetGameVersion
-            : InstalledGameBranch;
-        SyncModsPathWithGameTarget(force: true);
-        OnPropertyChanged(nameof(InstalledGameBranchText));
-
-        _modService.RefreshRuntimeStatus(Config);
-
+        Config.GamePath = await Task.Run(ModService.FindGamePath, _shutdown.Token);
         if (string.IsNullOrWhiteSpace(Config.GamePath))
         {
+            InstalledGameBranch = string.Empty;
+            Config.TargetGameVersion = AppConfig.CurrentTestBuild;
             StatusText = Language == "en"
                 ? "Steam game folder not found in the default or configured Steam libraries."
                 : "Папку гри не знайдено у стандартній або додаткових бібліотеках Steam.";
@@ -2572,8 +2594,10 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
 
         try
         {
-            Directory.CreateDirectory(Config.ModsPath);
+            await DetectConfiguredGameBranchAsync(Config.GamePath, debounce: false);
+            await Task.Run(() => Directory.CreateDirectory(Config.ModsPath), _shutdown.Token);
             await _modService.SaveConfigAsync(Config);
+            _modService.RefreshRuntimeStatus(Config);
             StatusText = Language == "en"
                 ? $"The Long Drive detected and saved • {Config.ModLoaderStatus}"
                 : $"The Long Drive знайдено й шлях збережено • {Config.ModLoaderStatus}";
@@ -2586,6 +2610,60 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         }
 
         _ = ShowToastAsync(StatusText);
+    }
+
+    private async Task DetectConfiguredGameBranchAsync(string gamePath, bool debounce = true)
+    {
+        var generation = Interlocked.Increment(ref _gameBranchDetectionGeneration);
+        _gameBranchDetectionCts?.Cancel();
+        _gameBranchDetectionCts?.Dispose();
+
+        using var detectionCts = CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token);
+        _gameBranchDetectionCts = detectionCts;
+        var token = detectionCts.Token;
+
+        try
+        {
+            // GamePath is bound with UpdateSourceTrigger=PropertyChanged. Debounce
+            // typing so only the final path starts a binary metadata scan.
+            if (debounce)
+                await Task.Delay(TimeSpan.FromMilliseconds(350), token);
+            var detected = await Task.Run(
+                () => _modService.DetectInstalledGameBranch(gamePath),
+                token);
+
+            if (token.IsCancellationRequested ||
+                generation != Volatile.Read(ref _gameBranchDetectionGeneration) ||
+                !string.Equals(Config.GamePath, gamePath, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            InstalledGameBranch = detected;
+            _lastDetectedGamePath = gamePath;
+            Config.TargetGameVersion = !string.IsNullOrWhiteSpace(detected)
+                ? detected
+                : AppConfig.CurrentTestBuild;
+
+            SyncModsPathWithGameTarget(force: true);
+            OnPropertyChanged(nameof(InstalledGameBranchText));
+            OnPropertyChanged(nameof(GameModeStatusText));
+            ModsView.Refresh();
+            RebuildCatalogRows();
+            await _modService.SaveConfigAsync(Config);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            StatusText = Language == "en"
+                ? $"Automatic game version detection failed: {ex.Message}"
+                : $"Не вдалося автоматично визначити версію гри: {ex.Message}";
+        }
+        finally
+        {
+            if (ReferenceEquals(_gameBranchDetectionCts, detectionCts))
+                _gameBranchDetectionCts = null;
+        }
     }
 
     private void SyncModsPathWithGameTarget(bool force = false)
@@ -2841,6 +2919,9 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             return;
 
         _disposed = true;
+        _gameBranchDetectionCts?.Cancel();
+        _gameBranchDetectionCts?.Dispose();
+        _gameBranchDetectionCts = null;
         _catalogSearchDebounceTimer.Stop();
         // Do not overwrite a valid profile with constructor defaults when the app
         // is closed before background configuration loading has finished.
