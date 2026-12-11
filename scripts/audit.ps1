@@ -177,28 +177,35 @@ $catalogMarkup = if ($catalogStart -ge 0 -and $catalogEnd -gt $catalogStart) {
 } else {
   ""
 }
-$catalogFilterStart = $catalogMarkup.IndexOf('<Grid Margin="0,10,0,0" Height="84">')
-$catalogListStart = $catalogMarkup.IndexOf('<ListBox Grid.Row="1"', $catalogFilterStart)
-$catalogFilterMarkup = if ($catalogFilterStart -ge 0 -and $catalogListStart -gt $catalogFilterStart) {
-  $catalogMarkup.Substring($catalogFilterStart, $catalogListStart - $catalogFilterStart)
+$catalogFilterStart = $catalogMarkup.IndexOf('<Border Grid.Column="0" MinWidth="230"')
+$catalogResultsStart = $catalogMarkup.IndexOf('<Grid Grid.Column="1"', $catalogFilterStart)
+$catalogFilterMarkup = if ($catalogFilterStart -ge 0 -and $catalogResultsStart -gt $catalogFilterStart) {
+  $catalogMarkup.Substring($catalogFilterStart, $catalogResultsStart - $catalogFilterStart)
 } else {
   ""
 }
-$catalogFilterCardCount = [regex]::Matches(
-  $catalogFilterMarkup,
-  '<Border Grid.Column="[0-3]" Height="82"'
-).Count
+$catalogResultsMarkup = if ($catalogResultsStart -ge 0) {
+  $catalogMarkup.Substring($catalogResultsStart)
+} else {
+  ""
+}
 if ([string]::IsNullOrWhiteSpace($catalogMarkup) -or
     [string]::IsNullOrWhiteSpace($catalogFilterMarkup) -or
-    $catalogFilterCardCount -ne 4 -or
-    $catalogFilterMarkup -notmatch '<ColumnDefinition Width="\*"/>\s*<ColumnDefinition Width="\*"/>\s*<ColumnDefinition Width="\*"/>\s*<ColumnDefinition Width="\*"/>' -or
-    $catalogMarkup -notmatch 'CategoriesText' -or
-    $catalogMarkup -notmatch 'GameBuildText' -or
-    $catalogMarkup -notmatch 'CatalogStatusFilter' -or
-    $catalogMarkup -notmatch 'CatalogSortOptions' -or
-    $catalogMarkup -notmatch 'CatalogViewModes' -or
+    $catalogMarkup -notmatch '<ColumnDefinition Width="230" MinWidth="230"/>\s*<ColumnDefinition Width="\*"/>' -or
+    $catalogFilterMarkup -notmatch 'SelectedCategory' -or
+    $catalogFilterMarkup -notmatch 'SelectCategoryCommand' -or
+    $catalogFilterMarkup -notmatch 'SelectedGameVersion' -or
+    $catalogFilterMarkup -notmatch 'SelectGameVersionCommand' -or
+    $catalogFilterMarkup -notmatch 'CatalogStatusFilter' -or
+    $catalogFilterMarkup -notmatch 'SelectCatalogStatusCommand' -or
+    $catalogFilterMarkup -notmatch 'CatalogSortOptions' -or
+    $catalogFilterMarkup -notmatch 'CatalogViewModes' -or
+    $catalogFilterMarkup -notmatch 'Tag="loc:Categories"' -or
+    $catalogFilterMarkup -notmatch 'Tag="loc:GameBuild"' -or
+    $catalogResultsMarkup -notmatch 'x:Name="CatalogSearchBox"' -or
+    $catalogResultsMarkup -notmatch '<ListBox Grid.Row="1"' -or
     $main -match '<!-- RIGHT FILTERS -->') {
-  throw "Catalog categories, game version, status and sort filters must remain in one compact four-column Grid."
+  throw "Catalog must have a 230px localized filter sidebar and a separate searchable, virtualized results column."
 }
 
 if ($main -notmatch 'x:Name="WallpaperBackgroundLayer"' -or
