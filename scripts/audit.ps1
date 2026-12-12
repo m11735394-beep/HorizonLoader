@@ -40,7 +40,7 @@ $app = Get-Content -Raw "App.xaml"
 $main = Get-Content -Raw "MainWindow.xaml"
 
 $settingsStart = $main.IndexOf("<!-- SETTINGS -->")
-$settingsEnd = $main.IndexOf('<Border Grid.Row="2"', $settingsStart)
+$settingsEnd = $main.IndexOf('<Border Grid.Row="1" Height="32" Margin="24,0,24,8"', $settingsStart)
 if ($settingsStart -lt 0 -or $settingsEnd -le $settingsStart) {
   throw "SettingsPage markup could not be isolated for layout validation."
 }
@@ -391,14 +391,24 @@ if ($viewModel -notmatch 'LoadCatalogCacheAsync' -or
   throw "Cached first paint and deferred background initialization are missing."
 }
 
-if ($main -notmatch 'PreviewMouseMove="MainWindow_PreviewMouseMove"' -or
-    $windowCode -notmatch 'Mouse\.Capture\(NavigationOverlayCanvas,\s*CaptureMode\.SubTree\)' -or
-    $windowCode -notmatch 'private void MainWindow_PreviewMouseMove' -or
+if ($main -notmatch '<Grid x:Name="MainHeader" Grid.Row="0" Height="62"' -or
+    $main -notmatch '(?s)<Grid x:Name="NavigationWorkingArea" Grid.Row="1".*?<Grid.ColumnDefinitions>\s*<ColumnDefinition Width="Auto"/>\s*<ColumnDefinition Width="\*"/>\s*<ColumnDefinition Width="Auto"/>\s*</Grid.ColumnDefinitions>\s*<Grid.RowDefinitions>\s*<RowDefinition Height="Auto"/>\s*<RowDefinition Height="\*"/>\s*<RowDefinition Height="Auto"/>' -or
+    $main -notmatch 'x:Name="MainContentHost" Grid.Column="1" Grid.Row="1"' -or
+    $main -notmatch 'PreviewMouseLeftButtonDown="NavigationDragHandle_MouseLeftButtonDown"' -or
+    $main -notmatch 'PreviewMouseMove="NavigationDragHandle_MouseMove"' -or
+    $main -notmatch 'PreviewMouseLeftButtonUp="NavigationDragHandle_MouseLeftButtonUp"' -or
+    $main -notmatch 'MinWidth="32" MinHeight="32" Width="32" Height="32"' -or
+    $windowCode -notmatch 'handle\.CaptureMouse\(\)' -or
+    $windowCode -notmatch 'NavigationDragHandle\.ReleaseMouseCapture\(\)' -or
+    $windowCode -notmatch 'Grid\.SetColumn\(MainSidebar, vm\.Config\.NavigationPosition == "Right" \? 2 : 1\)' -or
+    $windowCode -notmatch 'Grid\.SetRow\(MainSidebar, vm\.Config\.NavigationPosition switch' -or
+    $windowCode -notmatch 'GetDockZoneAt\(' -or
+    $windowCode -notmatch 'vm\.Config\.NavigationPosition = _activeDockZone' -or
+    $windowCode -notmatch 'vm\.Config\.NavigationStyle = "Docked"' -or
     $windowCode -notmatch 'private void FinishNavigationDrag' -or
-    $windowCode -notmatch 'NavigationStyle != "Docked"' -or
     $viewModel -notmatch 'NavigationStyleSchemaVersion < 1' -or
     $appConfig -notmatch 'NavigationStyleSchemaVersion') {
-  throw "Navigation drag capture, full-window Floating mode or Docked profile migration is incomplete."
+  throw "Header/work-area separation, non-overlapping navigation docking, mouse capture or Docked profile migration is incomplete."
 }
 
 foreach ($requiredPublishSetting in @(
