@@ -235,7 +235,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public string CurrentLauncherVersion { get; } = GetCurrentLauncherVersion();
     public string AppVersion => CurrentLauncherVersion;
-    public string AppVersionBadgeText => $"v{CurrentLauncherVersion}";
+    public string AppVersionBadgeText => CurrentLauncherVersion;
     public bool IsLauncherUpdateActionEnabled => !IsCheckingLauncherUpdate && !IsDownloadingLauncherUpdate;
     public bool IsLiveAnimatedBackground => Config.LiveAnimatedBackground;
     public bool IsManualLaunchParameters =>
@@ -1873,6 +1873,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         }
         catch (Exception ex)
         {
+            LauncherLogger.Error("Manual launcher update check failed.", ex);
             HasLauncherUpdate = false;
             LauncherUpdateStatus = Language == "en"
                 ? $"Update check failed: {ex.Message}"
@@ -2918,7 +2919,10 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             });
         }
         catch (OperationCanceledException) { }
-        catch { }
+        catch (Exception ex)
+        {
+            LauncherLogger.Warning("Background launcher update check failed.", ex);
+        }
     }
 
     public Task<string> GetModReadmeTextAsync(ModItem mod, CancellationToken ct = default, bool translateToUkrainian = false) =>
