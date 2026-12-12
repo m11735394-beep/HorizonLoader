@@ -204,6 +204,9 @@ if ([string]::IsNullOrWhiteSpace($catalogMarkup) -or
     $catalogFilterMarkup -notmatch 'SelectCatalogStatusCommand' -or
     $catalogFilterMarkup -notmatch 'CatalogSortOptions' -or
     $catalogFilterMarkup -notmatch 'CatalogViewModes' -or
+    $catalogFilterMarkup -notmatch 'Background="{DynamicResource CardBackgroundBrush}"' -or
+    $catalogFilterMarkup -notmatch 'BorderBrush="{DynamicResource BorderSubtleBrush}"' -or
+    $catalogFilterMarkup -notmatch 'Margin="12,0,12,0"' -or
     $catalogFilterMarkup -notmatch 'Tag="loc:Categories"' -or
     $catalogFilterMarkup -notmatch 'Tag="loc:GameBuild"' -or
     $catalogResultsMarkup -notmatch 'x:Name="CatalogSearchBox"' -or
@@ -395,7 +398,7 @@ if ($viewModel -notmatch 'LoadCatalogCacheAsync' -or
   throw "Cached first paint and deferred background initialization are missing."
 }
 
-if ($main -notmatch '<Grid x:Name="MainHeader" Grid.Row="0" Height="62"' -or
+if ($main -notmatch '<Grid x:Name="MainHeader" Grid.Row="0" Height="36"' -or
     $main -notmatch '(?s)<Grid x:Name="NavigationWorkingArea" Grid.Row="1".*?<Grid.ColumnDefinitions>\s*<ColumnDefinition Width="Auto"/>\s*<ColumnDefinition Width="\*"/>\s*<ColumnDefinition Width="Auto"/>\s*</Grid.ColumnDefinitions>\s*<Grid.RowDefinitions>\s*<RowDefinition Height="Auto"/>\s*<RowDefinition Height="\*"/>\s*<RowDefinition Height="Auto"/>' -or
     $main -notmatch 'x:Name="MainContentHost" Grid.Column="1" Grid.Row="1"' -or
     $main -notmatch 'PreviewMouseLeftButtonDown="NavigationDragHandle_MouseLeftButtonDown"' -or
@@ -423,6 +426,24 @@ foreach ($requiredPublishSetting in @(
   if ($project -notmatch [regex]::Escape($requiredPublishSetting)) {
     throw "Fast startup publish setting is missing: $requiredPublishSetting"
   }
+}
+
+if ($app -notmatch 'x:Key="CardBackgroundBrush"' -or
+    $app -notmatch 'x:Key="PanelBackgroundBrush"' -or
+    $app -notmatch 'x:Key="PrimaryTextBrush"' -or
+    $app -notmatch 'x:Key="SecondaryTextBrush"' -or
+    $app -notmatch 'x:Key="BorderSubtleBrush"' -or
+    $windowCode -notmatch 'SetThemeBrushResource("CardBackgroundBrush"' -or
+    $windowCode -notmatch 'SetThemeBrushResource("PanelBackgroundBrush"' -or
+    $windowCode -notmatch 'SetThemeBrushResource("PrimaryTextBrush"' -or
+    $windowCode -notmatch 'SetThemeBrushResource("SecondaryTextBrush"' -or
+    $windowCode -notmatch 'SetThemeBrushResource("BorderSubtleBrush"' -or
+    $main -notmatch 'x:Name="NavigationOrderList"' -or
+    $windowCode -notmatch 'private void ApplyNavigationOrder' -or
+    $windowCode -notmatch 'private void RebuildNavigationOrderEditor' -or
+    $windowCode -notmatch 'NavigationOrderMove_Click' -or
+    $appConfig -notmatch 'NavItemsOrder') {
+  throw "Theme brush refresh or persisted navigation order support is incomplete."
 }
 
 if ($service -notmatch 'ProcessPriorityClass\.High' -or
@@ -1028,7 +1049,7 @@ if ($imageCache -notmatch 'MaxMemoryEntries = 60' -or
   throw "Image LRU/concurrency/decode limits, search debounce, async config startup or list virtualization are incomplete."
 }
 
-if ($main -notmatch 'CaptionHeight="62"' -or
+if ($main -notmatch 'CaptionHeight="36"' -or
     $main -notmatch 'ResizeBorderThickness="7"' -or
     $main -notmatch 'GlassFrameThickness="0"' -or
     $main -notmatch 'x:Name="MainWindowContentScale"' -or

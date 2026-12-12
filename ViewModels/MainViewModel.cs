@@ -235,7 +235,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public string CurrentLauncherVersion { get; } = GetCurrentLauncherVersion();
     public string AppVersion => CurrentLauncherVersion;
-    public string AppVersionBadgeText => CurrentLauncherVersion;
+    public string AppVersionBadgeText => $"v{CurrentLauncherVersion}";
     public bool IsLauncherUpdateActionEnabled => !IsCheckingLauncherUpdate && !IsDownloadingLauncherUpdate;
     public bool IsLiveAnimatedBackground => Config.LiveAnimatedBackground;
     public bool IsManualLaunchParameters =>

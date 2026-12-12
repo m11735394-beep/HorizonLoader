@@ -169,6 +169,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         UpdateTrayLocalization();
         SelectSettingsTab(_settingsActiveTab);
         RefreshCloudLanguageStatuses();
+        RebuildNavigationOrderEditor();
     }
 
     // Preserve the public refresh entry point expected by startup and settings refresh paths.
@@ -208,6 +209,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         InitializeSystemTray();
         SelectSettingsTab("General");
         UpdateOperatingSystemLabels();
+        ApplyNavigationOrder();
+        RebuildNavigationOrderEditor();
         ApplySettingsAppearance();
         _gameLogTimer.Tick += (_, _) => RefreshGameLogViewer();
         _gameProcessTimer.Tick += (_, _) => UpdateGameRuntimeState();
@@ -1899,6 +1902,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             ApplyNavigationLayout();
         }
+        if (e.PropertyName == nameof(AppConfig.NavItemsOrder))
+        {
+            ApplyNavigationOrder();
+            RebuildNavigationOrderEditor();
+        }
 
         if (!_isDraggingNavigation &&
             (e.PropertyName is nameof(AppConfig.NavCustomXPercent) or nameof(AppConfig.NavCustomYPercent)))
@@ -1941,6 +1949,90 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         RefreshSettingsBindings();
+    }
+
+    private void ApplyNavigationOrder()
+    {
+        if (MainNavigationStack is null || DataContext is not MainViewModel vm) return;
+        var buttons = new Dictionary<string, Button>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Home"] = MainNavHomeButton, ["Catalog"] = MainNavCatalogButton,
+            ["Installed"] = MainNavInstalledButton, ["Logs"] = MainNavLogsButton,
+            ["Settings"] = MainNavSettingsButton
+        };
+        MainNavigationStack.Children.Clear();
+        foreach (var key in vm.Config.NavItemsOrder)
+            if (buttons.Remove(key, out var button)) MainNavigationStack.Children.Add(button);
+        foreach (var key in AppConfig.DefaultNavItemsOrder)
+            if (buttons.Remove(key, out var button)) MainNavigationStack.Children.Add(button);
+    }
+
+    private void RebuildNavigationOrderEditor()
+    {
+        if (NavigationOrderList is null || DataContext is not MainViewModel vm) return;
+        NavigationOrderList.Children.Clear();
+        for (var i = 0; i < vm.Config.NavItemsOrder.Count; i++)
+        {
+            var key = vm.Config.NavItemsOrder[i];
+            var locKey = key switch
+            {
+                "Home" => "NavHome", "Catalog" => "NavCatalog", "Installed" => "NavInstalled",
+                "Logs" => "NavLogs", "Settings" => "NavSettings", _ => "NavHome"
+            };
+            var label = new TextBlock
+            {
+                Text = LocalizationService.T(locKey, SettingsLanguage), FontSize = 12,
+                FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            label.SetResourceReference(TextBlock.ForegroundProperty, "PrimaryTextBrush");
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.Children.Add(label);
+            var up = new Button
+            {
+                Content = "↑", Width = 30, Height = 28, Padding = new Thickness(0),
+                Margin = new Thickness(0, 0, 5, 0), Tag = $"{key}|-1",
+                ToolTip = LocalizationService.T("SettingsMoveUp", SettingsLanguage), IsEnabled = i > 0
+            };
+            up.SetResourceReference(Control.BackgroundProperty, "InputBackground");
+            up.SetResourceReference(Control.ForegroundProperty, "PrimaryTextBrush");
+            up.SetResourceReference(Control.BorderBrushProperty, "BorderSubtleBrush");
+            up.Click += NavigationOrderMove_Click; Grid.SetColumn(up, 1); grid.Children.Add(up);
+            var down = new Button
+            {
+                Content = "↓", Width = 30, Height = 28, Padding = new Thickness(0),
+                Tag = $"{key}|1", ToolTip = LocalizationService.T("SettingsMoveDown", SettingsLanguage),
+                IsEnabled = i < vm.Config.NavItemsOrder.Count - 1
+            };
+            down.SetResourceReference(Control.BackgroundProperty, "InputBackground");
+            down.SetResourceReference(Control.ForegroundProperty, "PrimaryTextBrush");
+            down.SetResourceReference(Control.BorderBrushProperty, "BorderSubtleBrush");
+            down.Click += NavigationOrderMove_Click; Grid.SetColumn(down, 2); grid.Children.Add(down);
+            var row = new Border
+            {
+                CornerRadius = new CornerRadius(7), BorderThickness = new Thickness(1),
+                Padding = new Thickness(9, 4, 6, 4), Margin = new Thickness(0, 0, 0, 6), Child = grid
+            };
+            row.SetResourceReference(Border.BackgroundProperty, "CardBackgroundBrush");
+            row.SetResourceReference(Border.BorderBrushProperty, "BorderSubtleBrush");
+            NavigationOrderList.Children.Add(row);
+        }
+    }
+
+    private void NavigationOrderMove_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string moveTag } || DataContext is not MainViewModel vm) return;
+        var parts = moveTag.Split('|');
+        if (parts.Length != 2 || !int.TryParse(parts[1], out var offset)) return;
+        var order = vm.Config.NavItemsOrder.ToList();
+        var index = order.FindIndex(x => string.Equals(x, parts[0], StringComparison.OrdinalIgnoreCase));
+        var next = index + offset;
+        if (index < 0 || next < 0 || next >= order.Count) return;
+        (order[index], order[next]) = (order[next], order[index]);
+        vm.Config.NavItemsOrder = order;
     }
 
     private void ApplyNavigationLayout()
@@ -2006,7 +2098,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             : new Thickness(0d);
         MainSidebar.HorizontalAlignment = HorizontalAlignment.Left;
         MainSidebar.VerticalAlignment = VerticalAlignment.Top;
-        MainSidebar.BorderThickness = new Thickness(1d);
+        MainSidebar.BorderThickness = docked && !horizontal
+            ? vm.Config.NavigationPosition == "Right" ? new Thickness(1d, 0d, 0d, 0d) : new Thickness(0d, 0d, 1d, 0d)
+            : new Thickness(1d);
         MainSidebar.CornerRadius = docked
             ? vm.Config.NavigationPosition switch
             {
@@ -2425,6 +2519,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         vm.Config.NavCustomXPercent = 0.02d;
         vm.Config.NavCustomYPercent = 0.5d;
         vm.Config.InterfaceCornerRadius = 12d;
+        vm.Config.NavItemsOrder = AppConfig.DefaultNavItemsOrder.ToList();
+        ApplyNavigationOrder();
+        RebuildNavigationOrderEditor();
         ApplyNavigationLayout();
         ApplySettingsAppearance();
     }
@@ -3370,6 +3467,20 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var cardAlpha = hasWallpaper
             ? (byte)Math.Max(232, (int)Math.Round(cardOpacity * 255d))
             : (byte)255;
+        var cardBackgroundColor = isLight ? Colors.White :
+            vm.Config.Theme == "OLED" ? Colors.Black : System.Windows.Media.Color.FromRgb(21, 25, 35);
+        var panelBackgroundColor = isLight ? System.Windows.Media.Color.FromRgb(248, 250, 252) :
+            vm.Config.Theme == "OLED" ? Colors.Black : System.Windows.Media.Color.FromRgb(16, 19, 26);
+        var primaryTextColor = isLight ? System.Windows.Media.Color.FromRgb(15, 23, 42) : System.Windows.Media.Color.FromRgb(243, 244, 246);
+        var secondaryTextColor = isLight ? System.Windows.Media.Color.FromRgb(71, 85, 105) : System.Windows.Media.Color.FromRgb(156, 163, 175);
+        var borderSubtleColor = isLight ? System.Windows.Media.Color.FromRgb(203, 213, 225) :
+            vm.Config.Theme == "OLED" ? System.Windows.Media.Color.FromRgb(55, 65, 81) : System.Windows.Media.Color.FromRgb(51, 65, 85);
+        SetThemeBrushResource("CardBackgroundBrush", cardBackgroundColor);
+        SetThemeBrushResource("PanelBackgroundBrush", panelBackgroundColor);
+        SetThemeBrushResource("PrimaryTextBrush", primaryTextColor);
+        SetThemeBrushResource("SecondaryTextBrush", secondaryTextColor);
+        SetThemeBrushResource("BorderSubtleBrush", borderSubtleColor);
+
         var background = vm.Config.Theme switch
         {
             "OLED" => System.Windows.Media.Color.FromRgb(0, 0, 0),
@@ -3439,13 +3550,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             : new SolidColorBrush(System.Windows.Media.Color.FromRgb(36,42,52));
         MainSidebar.Background = hasWallpaper
             ? new SolidColorBrush(System.Windows.Media.Color.FromArgb(isLight ? (byte)226 : (byte)194, isLight ? (byte)255 : (byte)16, isLight ? (byte)255 : (byte)19, isLight ? (byte)255 : (byte)26))
-            : isLight
-                ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(255,255,255))
-                : new SolidColorBrush(System.Windows.Media.Color.FromRgb(16,19,26));
+            : new SolidColorBrush(panelBackgroundColor);
+        MainSidebar.BorderBrush = new SolidColorBrush(borderSubtleColor);
         if (navigationIsHorizontal)
         {
-            MainSidebar.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(230, 15, 23, 42));
-            MainSidebar.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(51, 65, 85));
+            if (!hasWallpaper) MainSidebar.Background = new SolidColorBrush(panelBackgroundColor);
             MainSidebar.BorderThickness = new Thickness(1d);
             MainSidebar.Padding = new Thickness(12d, 6d, 12d, 6d);
             MainSidebar.HorizontalAlignment = HorizontalAlignment.Center;
@@ -3453,15 +3562,16 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
         else
         {
+            MainSidebar.BorderThickness = navigationIsDocked
+                ? vm.Config.NavigationPosition == "Right" ? new Thickness(1d, 0d, 0d, 0d) : new Thickness(0d, 0d, 1d, 0d)
+                : new Thickness(1d);
             MainSidebar.Padding = new Thickness(0d);
             MainSidebar.HorizontalAlignment = HorizontalAlignment.Stretch;
             MainSidebar.VerticalAlignment = VerticalAlignment.Stretch;
         }
         MainHeader.Background = hasWallpaper
             ? new SolidColorBrush(System.Windows.Media.Color.FromArgb(isLight ? (byte)226 : (byte)190, isLight ? (byte)255 : (byte)11, isLight ? (byte)255 : (byte)17, isLight ? (byte)255 : (byte)26))
-            : isLight
-                ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(255,255,255))
-                : new SolidColorBrush(System.Windows.Media.Color.FromRgb(11,17,26));
+            : new SolidColorBrush(panelBackgroundColor);
         MainContentHost.Background = hasWallpaper ? Brushes.Transparent : new SolidColorBrush(background);
 
         if (WallpaperDarkOverlay is not null)
@@ -3609,6 +3719,23 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         SettingsSaveButton.BorderBrush = accentBrush;
         SettingsSaveButton.Foreground = accentForeground;
 
+        SettingsAccentTitleBlock.Foreground = new SolidColorBrush(primaryTextColor);
+        SettingsAccentTitleBlock.Visibility = Visibility.Visible;
+        var swatches = new[]
+        {
+            (AccentSwatchIndigo, "#6366F1"), (AccentSwatchOrange, "#F97316"),
+            (AccentSwatchYellow, "#EAB308"), (AccentSwatchGreen, "#22C55E"),
+            (AccentSwatchCyan, "#06B6D4"), (AccentSwatchBlue, "#3B82F6"),
+            (AccentSwatchPink, "#EC4899")
+        };
+        foreach (var (swatch, hex) in swatches)
+        {
+            swatch.Background = new SolidColorBrush(ParseHexColor(hex, first));
+            swatch.Visibility = Visibility.Visible; swatch.Opacity = 1d; swatch.IsHitTestVisible = true;
+        }
+        ColorPickerTargetText.Foreground = new SolidColorBrush(primaryTextColor);
+        ColorPickerTargetText.Visibility = Visibility.Visible;
+
         SettingsNavTitleBlock.Foreground = isLight
             ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(15, 23, 42)) : Brushes.White;
         SettingsSectionTitle.Foreground = isLight
@@ -3634,6 +3761,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         UpdateWallpaperPlaybackState();
         SelectSettingsTab(_settingsActiveTab, scrollToTop: false);
         ScheduleSettingsScrollRestore(preservedScrollOffset);
+    }
+
+    private void SetThemeBrushResource(string key, System.Windows.Media.Color color)
+    {
+        Resources[key] = new SolidColorBrush(color);
+        if (Application.Current is not null)
+            Application.Current.Resources[key] = new SolidColorBrush(color);
     }
 
     private static Brush CreateAccentBrush(

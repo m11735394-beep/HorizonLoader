@@ -50,6 +50,8 @@ public sealed class AppConfig : INotifyPropertyChanged
     public const string ManualLaunchParametersMode = "Manual";
     public const string DefaultCatalogUrl = "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/catalog.json";
     public const bool DefaultShowOnlineCounterInHeader = true;
+    public static IReadOnlyList<string> DefaultNavItemsOrder { get; } =
+        Array.AsReadOnly(new[] { "Home", "Catalog", "Installed", "Logs", "Settings" });
     public const string GitHubUrl = "https://github.com/m11735394-beep/HorizonLoader";
 
     private string _modsPath = string.Empty;
@@ -147,6 +149,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     private double _navCustomXPercent = 0.02d;
     private double _navCustomYPercent = 0.5d;
     private double _interfaceCornerRadius = 12d;
+    private List<string> _navItemsOrder = new() { "Home", "Catalog", "Installed", "Logs", "Settings" };
 
     public string ModsPath { get => _modsPath; set => Set(ref _modsPath, value ?? string.Empty); }
     public string GamePath { get => _gamePath; set => Set(ref _gamePath, value ?? string.Empty); }
@@ -209,6 +212,27 @@ public sealed class AppConfig : INotifyPropertyChanged
         get => _navigationStyle;
         set => Set(ref _navigationStyle,
             string.Equals(value, "Docked", StringComparison.OrdinalIgnoreCase) ? "Docked" : "Floating");
+    }
+
+    public List<string> NavItemsOrder
+    {
+        get => _navItemsOrder;
+        set
+        {
+            var normalized = new List<string>(DefaultNavItemsOrder.Count);
+            foreach (var item in value ?? new List<string>())
+            {
+                if (string.IsNullOrWhiteSpace(item)) continue;
+                var canonical = DefaultNavItemsOrder.FirstOrDefault(k =>
+                    string.Equals(k, item.Trim(), StringComparison.OrdinalIgnoreCase));
+                if (canonical is not null && !normalized.Any(x => string.Equals(x, canonical, StringComparison.OrdinalIgnoreCase)))
+                    normalized.Add(canonical);
+            }
+            foreach (var item in DefaultNavItemsOrder)
+                if (!normalized.Any(x => string.Equals(x, item, StringComparison.OrdinalIgnoreCase)))
+                    normalized.Add(item);
+            Set(ref _navItemsOrder, normalized);
+        }
     }
 
     /// <summary>Horizontal position as a fraction of the available travel range (0..1).</summary>

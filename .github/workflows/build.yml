@@ -421,6 +421,9 @@ jobs:
       - name: Restore HorizonInstaller
         run: dotnet restore HorizonInstaller/HorizonInstaller.csproj --configfile NuGet.Config --runtime win-x64 --verbosity minimal -p:PlatformTarget=x64 -p:TreatWarningsAsErrors=true
 
+      - name: Build complete HorizonLoader solution (warnings as errors)
+        run: dotnet build HorizonLoader.sln --configuration Release --no-restore -warnaserror
+
       - name: Build HorizonInstaller
         run: >
           dotnet build HorizonInstaller/HorizonInstaller.csproj
