@@ -477,7 +477,7 @@ if ($service -notmatch 'releases\?per_page=100' -or
     $service -notmatch 'release => !release.Draft && !release.Prerelease' -or
     $service -notmatch 'AppConfig.LauncherVersion' -or
     $service -notmatch 'LauncherLogger.Info' -or
-    $service -notmatch 'CacheControl.NoCache' -or
+    $service -notmatch 'NoCache\s*=\s*true' -or
     $service -notmatch 'HorizonLoader-win-x64\.zip' -or
     $service -notmatch 'DownloadAndStageLauncherUpdateAsync' -or
     $service -notmatch 'Environment\.SpecialFolder\.LocalApplicationData' -or
