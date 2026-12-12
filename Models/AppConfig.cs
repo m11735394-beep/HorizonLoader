@@ -1,4 +1,7 @@
 using System.ComponentModel;
+using System.Diagnostics;
+using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Serialization;
@@ -27,8 +30,57 @@ public sealed class CustomDashboardTileConfig
 
 public sealed class AppConfig : INotifyPropertyChanged
 {
-    public static string LauncherVersion =>
-        typeof(AppConfig).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+    public static string LauncherExecutablePath =>
+        Environment.ProcessPath ??
+        Assembly.GetEntryAssembly()?.Location ??
+        typeof(AppConfig).Assembly.Location;
+
+    // Read version information from the running HorizonLoader.exe so the About
+    // panel and updater compare the version of the installed executable.
+    public static string LauncherVersion => GetRunningExecutableVersion();
+
+    private static string GetRunningExecutableVersion()
+    {
+        var executablePath = LauncherExecutablePath;
+        if (!string.IsNullOrWhiteSpace(executablePath) &&
+            string.Equals(
+                Path.GetFileNameWithoutExtension(executablePath),
+                "HorizonLoader",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                var fileVersion = FileVersionInfo.GetVersionInfo(executablePath);
+                foreach (var candidate in new[] { fileVersion.ProductVersion, fileVersion.FileVersion })
+                {
+                    var match = Regex.Match(
+                        candidate?.Trim() ?? string.Empty,
+                        @"^[vV]?(?<version>\d+\.\d+\.\d+(?:\.\d+)?)(?:\+.*)?$");
+                    if (match.Success &&
+                        System.Version.TryParse(match.Groups["version"].Value, out var parsed))
+                    {
+                        return NormalizeLauncherVersion(parsed).ToString(3);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceWarning("HorizonLoader: could not read executable version metadata: " + ex.Message);
+            }
+        }
+
+        var assemblyVersion = (Assembly.GetEntryAssembly() ?? typeof(AppConfig).Assembly).GetName().Version;
+        return assemblyVersion is null
+            ? "0.0.0"
+            : NormalizeLauncherVersion(assemblyVersion).ToString(3);
+    }
+
+    private static System.Version NormalizeLauncherVersion(System.Version version) =>
+        new(
+            version.Major,
+            version.Minor,
+            Math.Max(0, version.Build),
+            Math.Max(0, version.Revision));
 
     public const string CurrentTestBuild = "V2024.11.26b_test";
     public const string LegacyBuild = "2023 Legacy";
