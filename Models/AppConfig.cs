@@ -139,7 +139,8 @@ public sealed class AppConfig : INotifyPropertyChanged
     private bool _quietModeOnSettingsChanges;
     private string _navigationPosition = "Left";
     private string _navigationDisplayMode = "Compact";
-    private string _navigationStyle = "Floating";
+    private string _navigationStyle = "Docked";
+    private int _navigationStyleSchemaVersion;
     private double _navCustomXPercent = 0.02d;
     private double _navCustomYPercent = 0.5d;
     private double _interfaceCornerRadius = 12d;
@@ -208,6 +209,12 @@ public sealed class AppConfig : INotifyPropertyChanged
     }
 
     /// <summary>Horizontal position as a fraction of the available travel range (0..1).</summary>
+    public int NavigationStyleSchemaVersion
+    {
+        get => _navigationStyleSchemaVersion;
+        set => Set(ref _navigationStyleSchemaVersion, Math.Max(0, value));
+    }
+
     public double NavCustomXPercent
     {
         get => _navCustomXPercent;

@@ -863,6 +863,11 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             await Task.Yield();
             Config = await _configLoadTask.WaitAsync(_shutdown.Token);
             _configLoaded = true;
+            if (Config.NavigationStyleSchemaVersion < 1)
+            {
+                Config.NavigationStyle = "Docked";
+                Config.NavigationStyleSchemaVersion = 1;
+            }
             Language = Config.Language;
 
             _onlinePresence = new OnlinePresenceService(

@@ -87,6 +87,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private int _settingsScrollRestoreVersion;
     private Point _navigationDragOffset;
     private bool _isDraggingNavigation;
+    private bool _navigationDragStartedDocked;
     private string? _activeDockZone;
     private string _colorPickerTarget = "Accent1";
     private double _colorPickerHue;
@@ -1985,8 +1986,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var scaledButtonWidth = buttonBaseWidth * scale;
         var scaledButtonHeight = (horizontal ? 44d : buttonBaseHeight) * scale;
         var gap = buttonGap * scale;
-        var panelWidth = Math.Min(canvasWidth, preferredWidth * scale);
-        var panelHeight = Math.Min(canvasHeight, preferredHeight * scale);
+        var panelWidth = docked && horizontal
+            ? canvasWidth
+            : Math.Min(canvasWidth, preferredWidth * scale);
+        var panelHeight = docked && !horizontal
+            ? canvasHeight
+            : Math.Min(canvasHeight, preferredHeight * scale);
         var orientationChanged = (MainNavigationStack.Orientation == Orientation.Horizontal) != horizontal;
 
         MainSidebar.Width = panelWidth;
@@ -1998,7 +2003,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         MainSidebar.HorizontalAlignment = HorizontalAlignment.Left;
         MainSidebar.VerticalAlignment = VerticalAlignment.Top;
         MainSidebar.BorderThickness = new Thickness(1d);
-        MainSidebar.CornerRadius = new CornerRadius(radius);
+        MainSidebar.CornerRadius = docked
+            ? vm.Config.NavigationPosition switch
+            {
+                "Left" => new CornerRadius(0d, radius, radius, 0d),
+                "Right" => new CornerRadius(radius, 0d, 0d, radius),
+                "Top" => new CornerRadius(0d, 0d, radius, radius),
+                _ => new CornerRadius(radius, radius, 0d, 0d)
+            }
+            : new CornerRadius(radius);
         MainSidebar.Effect = docked
             ? null
             : new System.Windows.Media.Effects.DropShadowEffect
@@ -2181,9 +2194,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             return;
 
         GetNavigationTravelBounds(out var maxX, out var maxY);
-        var left = Math.Clamp(vm.Config.NavCustomXPercent, 0d, 1d) * maxX;
-        var top = Math.Clamp(vm.Config.NavCustomYPercent, 0d, 1d) * maxY;
-        SetNavigationCanvasPosition(left, top);
+        if (vm.Config.NavigationStyle == "Docked")
+        {
+            var left = vm.Config.NavigationPosition == "Right" ? maxX : 0d;
+            var top = vm.Config.NavigationPosition == "Bottom" ? maxY : 0d;
+            SetNavigationCanvasPosition(left, top);
+            return;
+        }
+
+        SetNavigationCanvasPosition(
+            Math.Clamp(vm.Config.NavCustomXPercent, 0d, 1d) * maxX,
+            Math.Clamp(vm.Config.NavCustomYPercent, 0d, 1d) * maxY);
     }
 
     private void PersistNavigationPosition()
@@ -2208,54 +2229,29 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void ApplyNavigationContentInset()
     {
-        if (MainContentHost is null || NavigationOverlayCanvas is null || MainSidebar is null ||
-            !MainSidebar.IsLoaded)
+        if (MainContentHost is null)
             return;
 
-        var canvasWidth = Math.Max(0d, NavigationCanvasWidth);
-        var canvasHeight = Math.Max(0d, NavigationCanvasHeight);
-        var panelWidth = Math.Clamp(NavigationPanelWidth, 0d, canvasWidth);
-        var panelHeight = Math.Clamp(NavigationPanelHeight, 0d, canvasHeight);
-        if (canvasWidth <= 0d || canvasHeight <= 0d || panelWidth <= 0d || panelHeight <= 0d)
+        if (DataContext is not MainViewModel vm ||
+            NavigationOverlayCanvas is null ||
+            MainSidebar is null ||
+            !MainSidebar.IsLoaded ||
+            vm.Config.NavigationStyle != "Docked")
         {
+            // Floating Island is an overlay; it must never shrink the full window.
             MainContentHost.Margin = new Thickness(0d);
             return;
         }
 
-        var left = Math.Clamp(Canvas.GetLeft(MainSidebar), 0d, Math.Max(0d, canvasWidth - panelWidth));
-        var top = Math.Clamp(Canvas.GetTop(MainSidebar), 0d, Math.Max(0d, canvasHeight - panelHeight));
-        const double gap = 14d;
-
-        if (MainNavigationStack.Orientation == Orientation.Horizontal)
+        var panelWidth = Math.Max(0d, NavigationPanelWidth);
+        var panelHeight = Math.Max(0d, NavigationPanelHeight);
+        MainContentHost.Margin = vm.Config.NavigationPosition switch
         {
-            var topSpace = top;
-            var bottomSpace = Math.Max(0d, canvasHeight - top - panelHeight);
-            if (bottomSpace >= topSpace)
-            {
-                var inset = Math.Min(canvasHeight, top + panelHeight + gap);
-                MainContentHost.Margin = new Thickness(0d, inset, 0d, 0d);
-            }
-            else
-            {
-                var inset = Math.Min(canvasHeight, canvasHeight - top + gap);
-                MainContentHost.Margin = new Thickness(0d, 0d, 0d, inset);
-            }
-        }
-        else
-        {
-            var leftSpace = left;
-            var rightSpace = Math.Max(0d, canvasWidth - left - panelWidth);
-            if (rightSpace >= leftSpace)
-            {
-                var inset = Math.Min(canvasWidth, left + panelWidth + gap);
-                MainContentHost.Margin = new Thickness(inset, 0d, 0d, 0d);
-            }
-            else
-            {
-                var inset = Math.Min(canvasWidth, canvasWidth - left + gap);
-                MainContentHost.Margin = new Thickness(0d, 0d, inset, 0d);
-            }
-        }
+            "Right" => new Thickness(0d, 0d, panelWidth, 0d),
+            "Top" => new Thickness(0d, panelHeight, 0d, 0d),
+            "Bottom" => new Thickness(0d, 0d, 0d, panelHeight),
+            _ => new Thickness(panelWidth, 0d, 0d, 0d)
+        };
     }
 
     private void ApplyAppearancePreviewLayout()
@@ -2335,14 +2331,33 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void NavigationDragHandle_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        if (DataContext is not MainViewModel vm || NavigationOverlayCanvas is null)
+            return;
+
         var pointer = e.GetPosition(NavigationOverlayCanvas);
         var left = Canvas.GetLeft(MainSidebar);
         var top = Canvas.GetTop(MainSidebar);
         if (!double.IsFinite(left)) left = 0d;
         if (!double.IsFinite(top)) top = 0d;
+
         _navigationDragOffset = new Point(pointer.X - left, pointer.Y - top);
-        _isDraggingNavigation = NavigationDragHandle.CaptureMouse();
+        _navigationDragStartedDocked = vm.Config.NavigationStyle == "Docked";
         _activeDockZone = null;
+        _isDraggingNavigation = Mouse.Capture(NavigationOverlayCanvas, CaptureMode.SubTree);
+        if (!_isDraggingNavigation)
+        {
+            _navigationDragStartedDocked = false;
+            return;
+        }
+
+        // Convert a docked strip into a movable island during the gesture.
+        // Dropping near an edge docks it again; dropping in the middle keeps it floating.
+        if (_navigationDragStartedDocked)
+        {
+            vm.Config.NavigationStyle = "Floating";
+            ApplyNavigationLayout(preserveCurrentPosition: true);
+        }
+
         e.Handled = true;
     }
 
@@ -2425,13 +2440,28 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void NavigationDragHandle_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
+        FinishNavigationDrag(e);
+    }
+
+    private void FinishNavigationDrag(MouseButtonEventArgs e)
+    {
         if (!_isDraggingNavigation)
             return;
 
         _isDraggingNavigation = false;
-        if (NavigationDragHandle.IsMouseCaptured)
-            NavigationDragHandle.ReleaseMouseCapture();
+        if (NavigationOverlayCanvas?.IsMouseCaptured == true)
+            NavigationOverlayCanvas.ReleaseMouseCapture();
 
+        if (_navigationDragStartedDocked &&
+            !string.IsNullOrWhiteSpace(_activeDockZone) &&
+            DataContext is MainViewModel vm)
+        {
+            vm.Config.NavigationPosition = _activeDockZone;
+            vm.Config.NavigationStyle = "Docked";
+            ApplyNavigationLayout();
+        }
+
+        _navigationDragStartedDocked = false;
         PersistNavigationPosition();
         ApplyNavigationContentInset();
         _activeDockZone = null;
@@ -2837,10 +2867,19 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         UpdateColorPickerVisuals();
     }
 
+    private void MainWindow_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (_isDraggingNavigation)
+            NavigationDragHandle_MouseMove(sender, e);
+    }
+
     private void MainWindow_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         if (_isDraggingPalette)
             FinishPaletteDragAsync();
+
+        if (_isDraggingNavigation)
+            FinishNavigationDrag(e);
     }
 
     private void UpdatePickerSaturationValue(FrameworkElement surface, Point point)

@@ -391,6 +391,16 @@ if ($viewModel -notmatch 'LoadCatalogCacheAsync' -or
   throw "Cached first paint and deferred background initialization are missing."
 }
 
+if ($main -notmatch 'PreviewMouseMove="MainWindow_PreviewMouseMove"' -or
+    $windowCode -notmatch 'Mouse\.Capture\(NavigationOverlayCanvas,\s*CaptureMode\.SubTree\)' -or
+    $windowCode -notmatch 'private void MainWindow_PreviewMouseMove' -or
+    $windowCode -notmatch 'private void FinishNavigationDrag' -or
+    $windowCode -notmatch 'NavigationStyle != "Docked"' -or
+    $viewModel -notmatch 'NavigationStyleSchemaVersion < 1' -or
+    $appConfig -notmatch 'NavigationStyleSchemaVersion') {
+  throw "Navigation drag capture, full-window Floating mode or Docked profile migration is incomplete."
+}
+
 foreach ($requiredPublishSetting in @(
   '<PublishReadyToRun>true</PublishReadyToRun>',
   '<TieredCompilation>true</TieredCompilation>',
@@ -729,6 +739,19 @@ foreach ($requiredOverlayToken in @(
   if ($plugin -notmatch [regex]::Escape($requiredOverlayToken)) {
     throw "In-game overlay requirement is missing: $requiredOverlayToken"
   }
+}
+
+$catalogGridStart = $catalogMarkup.IndexOf('<ListBox Grid.Row="1" ItemsSource="{Binding CatalogRows}"')
+$catalogGridEnd = if ($catalogGridStart -ge 0) { $catalogMarkup.IndexOf("</ListBox>", $catalogGridStart) } else { -1 }
+$catalogGridMarkup = if ($catalogGridStart -ge 0 -and $catalogGridEnd -gt $catalogGridStart) {
+  $catalogMarkup.Substring($catalogGridStart, $catalogGridEnd - $catalogGridStart)
+} else { "" }
+if ([string]::IsNullOrWhiteSpace($catalogGridMarkup) -or
+    $catalogGridMarkup -notmatch 'VirtualizingPanel.IsVirtualizing="True"' -or
+    $catalogGridMarkup -notmatch 'VirtualizingPanel.VirtualizationMode="Recycling"' -or
+    $catalogGridMarkup -notmatch 'ItemsSource="{Binding}"' -or
+    $catalogGridMarkup -notmatch '<UniformGrid Columns="5"') {
+  throw "Grid catalog must virtualize five-card rows instead of creating every mod card at once."
 }
 
 if ($main -notmatch 'ItemsSource="{Binding ModsView}"' -or
