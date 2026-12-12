@@ -207,42 +207,42 @@ public sealed partial class HorizonOverlayBehaviour
 
         if (!IsCreatorStudioAvailable)
         {
-            GUILayout.Label(
+            OverlayGUILayoutLabel(
                 "Creator Studio недоступна. Потрібна успішна серверна активація ключа.",
                 _mutedStyle!);
             return;
         }
 
         GUILayout.BeginVertical(GUILayout.Width(width - 8f));
-        GUILayout.Label("Creator Studio", _titleStyle!);
+        OverlayGUILayoutLabel("Creator Studio", _titleStyle!);
         var identity = string.IsNullOrWhiteSpace(_creatorDisplayName)
             ? "Creator"
             : _creatorDisplayName;
-        GUILayout.Label(
+        OverlayGUILayoutLabel(
             "★ " + identity + " • " + _creatorBadgeTitle + " • інструменти зйомки активні.",
             _mutedStyle!);
         GUILayout.Space(8f);
 
         GUILayout.BeginHorizontal(_cardStyle!, GUILayout.MinHeight(45f));
-        GUILayout.Label("FREECAM / DRONE MODE", _creatorSectionStyle!, GUILayout.ExpandWidth(true));
-        var freecamEnabled = GUILayout.Toggle(_creatorFreecam, "F8", _buttonStyle, GUILayout.Width(70f));
+        OverlayGUILayoutLabel("FREECAM / DRONE MODE", _creatorSectionStyle!, GUILayout.ExpandWidth(true));
+        var freecamEnabled = OverlayGUILayoutToggle(_creatorFreecam, "F8", _buttonStyle, GUILayout.Width(70f));
         if (freecamEnabled != _creatorFreecam)
             ToggleCreatorFreecam();
         GUILayout.EndHorizontal();
-        GUILayout.Label(
+        OverlayGUILayoutLabel(
             "WASD — політ • Space — вгору • Left Ctrl — вниз • Shift — прискорення • миша — огляд.",
             _mutedStyle!);
 
         GUILayout.BeginHorizontal(_cardStyle!, GUILayout.MinHeight(70f));
         GUILayout.BeginVertical();
-        GUILayout.Label("Швидкість польоту камери: " + _creatorFlightSpeed.ToString("0.0") + "x", _bodyStyle!);
+        OverlayGUILayoutLabel("Швидкість польоту камери: " + _creatorFlightSpeed.ToString("0.0") + "x", _bodyStyle!);
         _creatorFlightSpeed = GUILayout.HorizontalSlider(_creatorFlightSpeed, 1f, 40f);
         GUILayout.EndVertical();
         GUILayout.EndHorizontal();
 
         GUILayout.BeginHorizontal(_cardStyle!, GUILayout.MinHeight(70f));
         GUILayout.BeginVertical();
-        GUILayout.Label("Кут огляду FOV: " + _creatorFov.ToString("0") + "°", _bodyStyle!);
+        OverlayGUILayoutLabel("Кут огляду FOV: " + _creatorFov.ToString("0") + "°", _bodyStyle!);
         var fov = GUILayout.HorizontalSlider(_creatorFov, 30f, 110f);
         if (Mathf.Abs(fov - _creatorFov) > 0.01f)
         {
@@ -254,28 +254,28 @@ public sealed partial class HorizonOverlayBehaviour
         GUILayout.EndHorizontal();
 
         GUILayout.BeginHorizontal(_cardStyle!, GUILayout.MinHeight(45f));
-        GUILayout.Label("HIDE HUD / PHOTO MODE", _creatorSectionStyle!, GUILayout.ExpandWidth(true));
-        var hideHud = GUILayout.Toggle(_creatorHideHud, "F9", _buttonStyle, GUILayout.Width(70f));
+        OverlayGUILayoutLabel("HIDE HUD / PHOTO MODE", _creatorSectionStyle!, GUILayout.ExpandWidth(true));
+        var hideHud = OverlayGUILayoutToggle(_creatorHideHud, "F9", _buttonStyle, GUILayout.Width(70f));
         if (hideHud != _creatorHideHud)
             ToggleCreatorHideHud();
         GUILayout.EndHorizontal();
-        GUILayout.Label(
+        OverlayGUILayoutLabel(
             "Прибирає Canvas, HUD, приціл, підказки та ігрові сповіщення. Інтерфейс Horizon залишається доступним.",
             _mutedStyle!);
 
         GUILayout.Space(10f);
-        GUILayout.Label("DIRECTOR CONTROLS", _creatorSectionStyle!);
+        OverlayGUILayoutLabel("DIRECTOR CONTROLS", _creatorSectionStyle!);
         GUILayout.BeginHorizontal();
         DrawCreatorTimeScaleButton("1.0x (Звичайний)", 1f);
         DrawCreatorTimeScaleButton("0.5x", 0.5f);
         DrawCreatorTimeScaleButton("0.25x", 0.25f);
         GUILayout.EndHorizontal();
-        GUILayout.Label(
+        OverlayGUILayoutLabel(
             "Slow-Motion масштабує Time.timeScale та fixedDeltaTime; 1.0x повертає звичайну швидкість.",
             _mutedStyle!);
 
         GUILayout.Space(8f);
-        GUILayout.Label("TIME OF DAY", _creatorSectionStyle!);
+        OverlayGUILayoutLabel("TIME OF DAY", _creatorSectionStyle!);
         GUILayout.BeginHorizontal();
         DrawCreatorTimeButton("Ранок", 8f);
         DrawCreatorTimeButton("День", 12f);
@@ -284,14 +284,14 @@ public sealed partial class HorizonOverlayBehaviour
         GUILayout.EndHorizontal();
 
         GUILayout.Space(8f);
-        GUILayout.Label("SCENE CHECKPOINT", _creatorSectionStyle!);
+        OverlayGUILayoutLabel("SCENE CHECKPOINT", _creatorSectionStyle!);
         GUILayout.BeginHorizontal();
-        if (GUILayout.Button("Зберегти позицію", _buttonStyle, GUILayout.Height(34f)))
+        if (OverlayGUILayoutButton("Зберегти позицію", _buttonStyle, GUILayout.Height(34f)))
             SaveCreatorCheckpoint();
-        if (GUILayout.Button("Повернути в точку", _accentButtonStyle, GUILayout.Height(34f)))
+        if (OverlayGUILayoutButton("Повернути в точку", _accentButtonStyle, GUILayout.Height(34f)))
             RestoreCreatorCheckpoint();
         GUILayout.EndHorizontal();
-        GUILayout.Label(
+        OverlayGUILayoutLabel(
             _creatorCheckpointSaved
                 ? "Точка збережена: позиція та поворот гравця й авто."
                 : "Збережи позицію гравця та поточного автомобіля перед трюком.",
@@ -299,7 +299,7 @@ public sealed partial class HorizonOverlayBehaviour
 
         GUILayout.Space(12f);
         GUILayout.BeginHorizontal(_cardStyle!, GUILayout.MinHeight(60f));
-        GUILayout.Label(
+        OverlayGUILayoutLabel(
             "Стан: " + (_creatorFreecam ? "Freecam ON" : "Freecam OFF") +
             " • " + (_creatorHideHud ? "HUD hidden" : "HUD visible") +
             " • TimeScale " + Time.timeScale.ToString("0.00"),
@@ -312,7 +312,7 @@ public sealed partial class HorizonOverlayBehaviour
     private void DrawCreatorTimeScaleButton(string title, float value)
     {
         var selected = Mathf.Abs(_creatorTargetTimeScale - value) < 0.001f;
-        if (GUILayout.Button(
+        if (OverlayGUILayoutButton(
             selected ? title + " ✓" : title,
             selected ? _tabSelectedStyle : _buttonStyle,
             GUILayout.Height(34f)))
@@ -324,7 +324,7 @@ public sealed partial class HorizonOverlayBehaviour
     private void DrawCreatorTimeButton(string title, float hour)
     {
         var selected = Mathf.Abs(Mathf.DeltaAngle(_creatorTimeOfDay * 15f, hour * 15f)) < 0.1f;
-        if (GUILayout.Button(
+        if (OverlayGUILayoutButton(
             selected ? title + " ✓" : title,
             selected ? _tabSelectedStyle : _buttonStyle))
         {

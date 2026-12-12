@@ -45,6 +45,15 @@ public partial class InstallerWindow : Window
         _uninstallMode = uninstallMode;
         _featureTimer.Tick += FeatureTimer_Tick;
         _starTimer.Tick += StarTimer_Tick;
+        Closed += (_, _) =>
+        {
+            _featureTimer.Stop();
+            _starTimer.Stop();
+            _featureTimer.Tick -= FeatureTimer_Tick;
+            _starTimer.Tick -= StarTimer_Tick;
+            _stars.Clear();
+            StarsCanvas.Children.Clear();
+        };
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
@@ -75,7 +84,8 @@ public partial class InstallerWindow : Window
     private void ApplyLanguage()
     {
         BrandTitle.Text = InstallerLocalization.Get(_language, "title");
-        BrandSubtitle.Text = InstallerLocalization.Get(_language, "subtitle");
+        BrandSubtitle.Text = InstallerLocalization.Get(_language, "subtitle") +
+                     " • v" + InstallerServices.InstallerVersion;
         WelcomeTitle.Text = InstallerLocalization.Get(_language, "welcome");
         WelcomeHint.Text = InstallerLocalization.Get(_language, "welcomeHint");
         InstallPathLabel.Text = InstallerLocalization.Get(_language, "installPath");

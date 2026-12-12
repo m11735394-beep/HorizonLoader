@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <HorizonLoaderVersion>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)version.txt').Trim())</HorizonLoaderVersion>
+    <Version>$(HorizonLoaderVersion)</Version>
+  </PropertyGroup>
+</Project>

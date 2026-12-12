@@ -68,15 +68,19 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Set automatic micro-release version
+      - name: Read canonical semantic version
         id: version
         shell: pwsh
         run: |
-          if ($env:GITHUB_RUN_NUMBER -notmatch '^[0-9]+$') {
-            throw "GitHub Actions run number is not a valid patch version."
+          $version = (Get-Content -Raw "version.txt").Trim()
+          if ($version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
+            throw "version.txt must contain a stable Major.Minor.Patch version."
           }
-          $version = "1.1.$env:GITHUB_RUN_NUMBER"
+          $assemblyVersion = "$version.0"
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "assembly_version=$assemblyVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "file_version=$assemblyVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "informational_version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "release_tag=v$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
       - name: Build release changelog
@@ -266,10 +270,10 @@ jobs:
           --runtime win-x64
           --self-contained true
           -warnaserror
-          -p:Version=1.1.${{ github.run_number }}
-          -p:AssemblyVersion=1.1.${{ github.run_number }}.0
-          -p:FileVersion=1.1.${{ github.run_number }}.0
-          -p:InformationalVersion=1.1.${{ github.run_number }}
+          -p:Version=${{ steps.version.outputs.version }}
+          -p:AssemblyVersion=${{ steps.version.outputs.assembly_version }}
+          -p:FileVersion=${{ steps.version.outputs.file_version }}
+          -p:InformationalVersion=${{ steps.version.outputs.informational_version }}
           -p:PublishReadyToRun=true
           -p:PublishSingleFile=false
           -p:TieredCompilation=true
@@ -423,7 +427,7 @@ jobs:
           --self-contained true
           --no-restore
           -warnaserror
-          -p:Version=1.1.${{ github.run_number }}
+          -p:Version=${{ steps.version.outputs.version }}
 
       - name: Publish HorizonInstaller
         run: >
@@ -433,10 +437,10 @@ jobs:
           --self-contained true
           --no-restore
           -warnaserror
-          -p:Version=1.1.${{ github.run_number }}
-          -p:AssemblyVersion=1.1.${{ github.run_number }}.0
-          -p:FileVersion=1.1.${{ github.run_number }}.0
-          -p:InformationalVersion=1.1.${{ github.run_number }}
+          -p:Version=${{ steps.version.outputs.version }}
+          -p:AssemblyVersion=${{ steps.version.outputs.assembly_version }}
+          -p:FileVersion=${{ steps.version.outputs.file_version }}
+          -p:InformationalVersion=${{ steps.version.outputs.informational_version }}
           --output installer-publish
 
       - name: Verify shared icon was not modified by the build

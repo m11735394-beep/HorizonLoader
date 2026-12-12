@@ -27,6 +27,9 @@ public sealed class CustomDashboardTileConfig
 
 public sealed class AppConfig : INotifyPropertyChanged
 {
+    public static string LauncherVersion =>
+        typeof(AppConfig).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+
     public const string CurrentTestBuild = "V2024.11.26b_test";
     public const string LegacyBuild = "2023 Legacy";
     public const string LegacyMultiplayerBuild = "v2023.05.02d_nonVR_Multi";
@@ -231,7 +234,7 @@ public sealed class AppConfig : INotifyPropertyChanged
     public double InterfaceCornerRadius
     {
         get => _interfaceCornerRadius;
-        set => Set(ref _interfaceCornerRadius, Math.Clamp(value, 4d, 20d));
+        set => Set(ref _interfaceCornerRadius, double.IsFinite(value) ? Math.Clamp(value, 4d, 20d) : 12d);
     }
 
     public string Theme
@@ -460,7 +463,7 @@ public int RenderScalePercent
         get => _accentHue;
         set
         {
-            var normalized = Math.Clamp(value, 0d, 360d);
+            var normalized = double.IsFinite(value) ? Math.Clamp(value, 0d, 360d) : 38.4d;
             if (Math.Abs(_accentHue - normalized) < 0.01d)
                 return;
 
@@ -525,12 +528,12 @@ public int RenderScalePercent
     public double BackgroundMediaOpacity
     {
         get => _backgroundMediaOpacity;
-        set => Set(ref _backgroundMediaOpacity, Math.Clamp(value, 10d, 80d));
+        set => Set(ref _backgroundMediaOpacity, double.IsFinite(value) ? Math.Clamp(value, 10d, 80d) : 30d);
     }
     public double CardBackdropOpacity
     {
         get => _cardBackdropOpacity;
-        set => Set(ref _cardBackdropOpacity, Math.Clamp(value, 40d, 95d));
+        set => Set(ref _cardBackdropOpacity, double.IsFinite(value) ? Math.Clamp(value, 40d, 95d) : 82d);
     }
     public bool MinimizeToTrayOnClose { get => _minimizeToTrayOnClose; set => Set(ref _minimizeToTrayOnClose, value); }
     public bool LegacySupportEnabled { get => _legacySupportEnabled; set => Set(ref _legacySupportEnabled, value); }

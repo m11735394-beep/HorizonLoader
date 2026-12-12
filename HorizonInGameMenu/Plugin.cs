@@ -187,6 +187,10 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
     private string _launcherLanguageCode = "uk";
     private readonly Dictionary<string, string> _launcherTranslations =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _launcherEnglishTranslations =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _launcherSourceTextKeys =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     private string _cachedPresenceSummary = "● Онлайн у Horizon: локальний режим / офлайн";
     private string _cachedInGameSummary = "Presence endpoint не налаштований";
     private string _cachedMultiplayerSummary = "Мультиплеєр: очікування мережевих об'єктів / віддалених гравців";
@@ -915,55 +919,47 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
             var root = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "HorizonLoader");
+            LoadLauncherTranslationSources(root);
             var configPath = Path.Combine(root, "config.json");
-            if (!File.Exists(configPath))
-                return;
-
-            var configJson = File.ReadAllText(configPath);
-            var languageMatch = Regex.Match(
-                configJson,
-                "\"(?:Language|language)\"\\s*:\\s*\"(?<code>[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})?)\"",
-                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-            if (!languageMatch.Success)
-                return;
-
-            var code = languageMatch.Groups["code"].Value.Replace('_', '-').ToLowerInvariant();
-            if (code.Length > 35 ||
-                !Regex.IsMatch(code, "^[a-z]{2,3}(-[a-z0-9]{2,8})*\\z"))
-                return;
-
-            _launcherLanguageCode = code;
-            var localePath = Path.Combine(root, "locales", code + ".json");
-            if (!File.Exists(localePath))
-                return;
-
-            using (var stream = new FileStream(
-                localePath,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.ReadWrite | FileShare.Delete))
+            if (File.Exists(configPath))
             {
-                var serializer = new DataContractJsonSerializer(
-                    typeof(LauncherLanguagePackage),
-                    new DataContractJsonSerializerSettings { UseSimpleDictionaryFormat = true });
-                var package = serializer.ReadObject(stream) as LauncherLanguagePackage;
-                if (package == null ||
-                    !string.Equals(package.Code, code, StringComparison.OrdinalIgnoreCase) ||
-                    package.Translations == null ||
-                    package.Translations.Count < 60)
-                    return;
-
-                _launcherTranslations.Clear();
-                foreach (var translation in package.Translations)
+                var configJson = File.ReadAllText(configPath);
+                var languageMatch = Regex.Match(
+                    configJson,
+                    "\"(?:Language|language)\"\\s*:\\s*\"(?<code>[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})?)\"",
+                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+                if (languageMatch.Success)
                 {
-                    if (!string.IsNullOrWhiteSpace(translation.Key) && translation.Value != null)
-                        _launcherTranslations[translation.Key] = translation.Value;
+                    var code = languageMatch.Groups["code"].Value.Replace('_', '-').ToLowerInvariant();
+                    if (code.Length <= 35 &&
+                        Regex.IsMatch(code, "^[a-z]{2,3}(-[a-z0-9]{2,8})*\\z"))
+                        _launcherLanguageCode = code;
                 }
-
-                _logger?.LogInfo(
-                    "HorizonLoader overlay: loaded language pack " + _launcherLanguageCode +
-                    " (" + _launcherTranslations.Count + " keys) from the launcher cache.");
             }
+
+            var localePath = Path.Combine(root, "locales", _launcherLanguageCode + ".json");
+            var expectedCode = _launcherLanguageCode;
+            if (!File.Exists(localePath))
+            {
+                localePath = Path.Combine(root, "locales", "en.json");
+                expectedCode = "en";
+            }
+
+            var package = ReadLauncherLanguagePackage(localePath);
+            if (package == null ||
+                !string.Equals(package.Code, expectedCode, StringComparison.OrdinalIgnoreCase) ||
+                package.Translations == null ||
+                package.Translations.Count < 60)
+                return;
+
+            _launcherTranslations.Clear();
+            foreach (var translation in package.Translations)
+                if (!string.IsNullOrWhiteSpace(translation.Key) && translation.Value != null)
+                    _launcherTranslations[translation.Key] = translation.Value;
+
+            _logger?.LogInfo(
+                "HorizonLoader overlay: loaded language pack " + package.Code +
+                " (" + _launcherTranslations.Count + " keys) from the launcher cache.");
         }
         catch (Exception ex)
         {
@@ -971,13 +967,110 @@ public sealed partial class HorizonOverlayBehaviour : MonoBehaviour
         }
     }
 
+    private void LoadLauncherTranslationSources(string root)
+    {
+        _launcherEnglishTranslations.Clear();
+        _launcherSourceTextKeys.Clear();
+
+        foreach (var code in new[] { "uk", "en" })
+        {
+            var package = ReadLauncherLanguagePackage(Path.Combine(root, "locales", code + ".json"));
+            if (package?.Translations == null)
+                continue;
+
+            foreach (var translation in package.Translations)
+            {
+                if (string.IsNullOrWhiteSpace(translation.Key) ||
+                    string.IsNullOrWhiteSpace(translation.Value))
+                    continue;
+
+                if (string.Equals(code, "en", StringComparison.Ordinal))
+                    _launcherEnglishTranslations[translation.Key] = translation.Value;
+
+                var sourceText = translation.Key.StartsWith("literal:", StringComparison.OrdinalIgnoreCase)
+                    ? translation.Key.Substring("literal:".Length)
+                    : translation.Value;
+                if (!_launcherSourceTextKeys.ContainsKey(sourceText))
+                    _launcherSourceTextKeys[sourceText] = translation.Key;
+            }
+        }
+    }
+
+    private static LauncherLanguagePackage? ReadLauncherLanguagePackage(string path)
+    {
+        if (!File.Exists(path))
+            return null;
+
+        using (var stream = new FileStream(
+            path,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete))
+        {
+            var serializer = new DataContractJsonSerializer(
+                typeof(LauncherLanguagePackage),
+                new DataContractJsonSerializerSettings { UseSimpleDictionaryFormat = true });
+            return serializer.ReadObject(stream) as LauncherLanguagePackage;
+        }
+    }
+
     private string TranslateOverlayText(string key, string fallback)
     {
-        return _launcherTranslations.TryGetValue(key, out var translated) &&
-               !string.IsNullOrWhiteSpace(translated)
-            ? translated
+        if (_launcherTranslations.TryGetValue(key, out var translated) &&
+            !string.IsNullOrWhiteSpace(translated))
+            return translated;
+        if (_launcherEnglishTranslations.TryGetValue(key, out var english) &&
+            !string.IsNullOrWhiteSpace(english))
+            return english;
+        return fallback;
+    }
+
+    private string TranslateOverlayText(string fallback)
+    {
+        return _launcherSourceTextKeys.TryGetValue(fallback, out var key)
+            ? TranslateOverlayText(key, fallback)
             : fallback;
     }
+
+    private void OverlayGUILayoutLabel(string text) =>
+        GUILayout.Label(TranslateOverlayText(text));
+
+    private void OverlayGUILayoutLabel(string text, GUIStyle? style, params GUILayoutOption[] options) =>
+        GUILayout.Label(TranslateOverlayText(text), style!, options);
+
+    private bool OverlayGUILayoutButton(string text, GUIStyle? style, params GUILayoutOption[] options) =>
+        GUILayout.Button(TranslateOverlayText(text), style!, options);
+
+    private bool OverlayGUILayoutButton(string text, params GUILayoutOption[] options) =>
+        GUILayout.Button(TranslateOverlayText(text), options);
+
+    private bool OverlayGUILayoutToggle(bool value, string text) =>
+        GUILayout.Toggle(value, TranslateOverlayText(text));
+
+    private bool OverlayGUILayoutToggle(
+        bool value,
+        string text,
+        GUIStyle? style,
+        params GUILayoutOption[] options) =>
+        GUILayout.Toggle(value, TranslateOverlayText(text), style!, options);
+
+    private void OverlayGUILabel(Rect rect, string text, GUIStyle? style) =>
+        GUI.Label(rect, TranslateOverlayText(text), style!);
+
+    private void OverlayGUILabel(Rect rect, GUIContent content, GUIStyle? style) =>
+        GUI.Label(
+            rect,
+            new GUIContent(TranslateOverlayText(content.text), content.image, content.tooltip),
+            style!);
+
+    private bool OverlayGUIButton(Rect rect, string text, GUIStyle? style) =>
+        GUI.Button(rect, TranslateOverlayText(text), style!);
+
+    private bool OverlayGUIButton(Rect rect, GUIContent content, GUIStyle? style) =>
+        GUI.Button(
+            rect,
+            new GUIContent(TranslateOverlayText(content.text), content.image, content.tooltip),
+            style!);
 
     [DataContract]
     private sealed class LauncherLanguagePackage
@@ -7758,11 +7851,11 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                     GUI.DrawTexture(new Rect(rect.x, rect.y, 4f, rect.height), Texture2D.whiteTexture);
 
                     GUI.color = new Color(1f, 1f, 1f, alpha);
-                    GUI.Label(
+                    OverlayGUILabel(
                         new Rect(rect.x + 16f, rect.y + 7f, safeWidth - 62f, 27f),
                         toast.Message,
                         _bodyStyle!);
-                    GUI.Label(
+                    OverlayGUILabel(
                         new Rect(rect.x + 16f, rect.y + 34f, safeWidth - 32f, toast.IsProgress ? 22f : 39f),
                         toast.Detail,
                         _mutedStyle!);
@@ -7778,7 +7871,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                             Texture2D.whiteTexture);
                     }
 
-                    if (GUI.Button(
+                    if (OverlayGUIButton(
                         new Rect(rect.xMax - 35f, rect.y + 10f, 26f, 26f),
                         "×",
                         _closeStyle!))
@@ -8818,19 +8911,19 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private void DrawHeader()
     {
-        GUI.Label(new Rect(18f, 10f, 220f, 40f), "HORIZON OVERLAY", _logoStyle!);
-        GUI.Label(new Rect(_window.width - 420f, 14f, 60f, 30f), _cachedClockText, _clockStyle!);
-        GUI.Label(new Rect(_window.width - 350f, 14f, 100f, 30f), _cachedSessionText, _sessionStyle!);
-        GUI.Label(new Rect(_window.width - 242f, 14f, 190f, 30f), _cachedTelemetryText, _fpsStyle!);
+        OverlayGUILabel(new Rect(18f, 10f, 220f, 40f), "HORIZON OVERLAY", _logoStyle!);
+        OverlayGUILabel(new Rect(_window.width - 420f, 14f, 60f, 30f), _cachedClockText, _clockStyle!);
+        OverlayGUILabel(new Rect(_window.width - 350f, 14f, 100f, 30f), _cachedSessionText, _sessionStyle!);
+        OverlayGUILabel(new Rect(_window.width - 242f, 14f, 190f, 30f), _cachedTelemetryText, _fpsStyle!);
         if (_creatorVerified)
         {
             var previousHeaderColor = GUI.color;
             GUI.color = YellowColor;
-            GUI.Label(new Rect(_window.width - 600f, 14f, 120f, 30f), "★ Creator", _bodyStyle!);
+            OverlayGUILabel(new Rect(_window.width - 600f, 14f, 120f, 30f), "★ Creator", _bodyStyle!);
             GUI.color = previousHeaderColor;
         }
 
-        if (GUI.Button(
+        if (OverlayGUIButton(
             new Rect(_window.width - 48f, 12f, 32f, 30f),
             "✕",
             _closeStyle!))
@@ -8851,7 +8944,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             Mathf.Max(180f, _window.height - 112f));
 
         GUI.DrawTexture(sidebarRect, _cardTexture!, ScaleMode.StretchToFill, false);
-        GUI.Label(
+        OverlayGUILabel(
             new Rect(sidebarX + 14f, sidebarY + 12f, sidebarWidth - 28f, 24f),
             "НАВІГАЦІЯ",
             _mutedStyle!);
@@ -8881,7 +8974,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
     private void DrawSidebarTab(Rect rect, string title, OverlayTab tab)
     {
-        if (GUI.Button(rect, title, _tab == tab ? _tabSelectedStyle! : _tabStyle!))
+        if (OverlayGUIButton(rect, title, _tab == tab ? _tabSelectedStyle! : _tabStyle!))
         {
             if (_tab != tab)
             {
@@ -8921,10 +9014,10 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         _footerStatusContent!.text = fullStatus;
         _footerStatusContent.tooltip = fullStatus;
 
-        GUI.Label(statusRect, _footerStatusContent, _footerStatusStyle!);
-        GUI.Label(brandRect, "HorizonLoader", _mutedStyle!);
+        OverlayGUILabel(statusRect, _footerStatusContent, _footerStatusStyle!);
+        OverlayGUILabel(brandRect, "HorizonLoader", _mutedStyle!);
 
-        if (GUI.Button(
+        if (OverlayGUIButton(
                 backupButtonRect,
                 _operationBusy ? "Створюю..." : "Зробити швидкий бекап сейву",
                 _accentButtonStyle!) && !_operationBusy)
@@ -8969,11 +9062,11 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     private void DrawMyMods(float width, float height)
     {
         GUILayout.BeginArea(new Rect(0f, 0f, width, height));
-        GUILayout.Label("Мої моди", _titleStyle);
-        GUILayout.Label("BepInEx\\plugins + Documents\\TheLongDrive\\Mods • керування локальними DLL", _mutedStyle);
+        OverlayGUILayoutLabel("Мої моди", _titleStyle);
+        OverlayGUILayoutLabel("BepInEx\\plugins + Documents\\TheLongDrive\\Mods • керування локальними DLL", _mutedStyle);
         GUILayout.Space(5f);
         GUILayout.BeginHorizontal();
-        GUILayout.Label("Режим сумісності (Емулятор 2023 → 2024)", _mutedStyle, GUILayout.ExpandWidth(true));
+        OverlayGUILayoutLabel("Режим сумісності (Емулятор 2023 → 2024)", _mutedStyle, GUILayout.ExpandWidth(true));
         var compatibilityEnabled = DrawCompatibilityToggle();
         GUILayout.EndHorizontal();
         if (compatibilityEnabled != _compatibilityEmulatorEnabled)
@@ -8990,7 +9083,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         if (string.IsNullOrEmpty(_modSearch) &&
             GUI.GetNameOfFocusedControl() != "HorizonModSearch")
         {
-            GUI.Label(searchRect, "Пошук модів...", _placeholderStyle!);
+            OverlayGUILabel(searchRect, "Пошук модів...", _placeholderStyle!);
         }
         if (!string.Equals(previousSearch, _modSearch, StringComparison.Ordinal) ||
             !string.Equals(_filteredModQuery, _modSearch, StringComparison.Ordinal))
@@ -9035,26 +9128,26 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             var centerWidth = Mathf.Max(60f, contentWidth - nameWidth - statusWidth - buttonWidth - 28f);
 
             GUI.color = mod.HasFailure ? RedColor : previousColor;
-            GUI.Label(
+            OverlayGUILabel(
                 new Rect(12f, listRect.y + y + 8f, nameWidth, 32f),
                 mod.Name,
                 _bodyStyle!);
 
             GUI.color = previousColor;
-            GUI.Label(
+            OverlayGUILabel(
                 new Rect(12f + nameWidth + 8f, listRect.y + y + 8f, centerWidth, 34f),
                 mod.FileName,
                 _mutedStyle!);
 
             GUI.color = mod.HasFailure ? RedColor : previousColor;
-            GUI.Label(
+            OverlayGUILabel(
                 new Rect(contentWidth - buttonWidth - statusWidth - 10f, listRect.y + y + 8f, statusWidth, 34f),
                 mod.HasFailure ? "ПОМИЛКА" : (mod.Enabled ? "Увімкнено" : "Вимкнено"),
                 mod.HasFailure ? _bodyStyle! : (mod.Enabled ? _fpsStyle! : _mutedStyle!));
             GUI.color = previousColor;
 
             var enableButtonRect = new Rect(contentWidth - buttonWidth, listRect.y + y + 11f, buttonWidth, 32f);
-            if (GUI.Button(
+            if (OverlayGUIButton(
                     enableButtonRect,
                     mod.Enabled ? "Вимкнути" : "Увімкнути",
                     mod.Enabled ? _dangerButtonStyle! : _accentButtonStyle!))
@@ -9066,11 +9159,11 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             {
                 if (expanded)
                 {
-                    GUI.Label(
+                    OverlayGUILabel(
                         new Rect(12f, listRect.y + y + 47f, Mathf.Max(40f, contentWidth - 24f), 101f),
                         mod.FailureDetail,
                         _errorStyle!);
-                    if (GUI.Button(
+                    if (OverlayGUIButton(
                         new Rect(contentWidth - 126f, listRect.y + y + 157f, 114f, 26f),
                         "Згорнути",
                         _buttonStyle!))
@@ -9081,11 +9174,11 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                 }
                 else
                 {
-                    GUI.Label(
+                    OverlayGUILabel(
                         new Rect(12f, listRect.y + y + 47f, Mathf.Max(40f, contentWidth - 142f), 52f),
                         mod.FailurePreview,
                         _errorStyle!);
-                    if (GUI.Button(
+                    if (OverlayGUIButton(
                         new Rect(contentWidth - 126f, listRect.y + y + 61f, 114f, 26f),
                         "Детальніше",
                         _buttonStyle!))
@@ -9104,7 +9197,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
         if (filtered.Count == 0)
         {
-            GUI.Label(
+            OverlayGUILabel(
                 new Rect(12f, listRect.y + 30f, Mathf.Max(10f, contentWidth - 24f), 34f),
                 _mods.Count == 0 ? "У BepInEx\\plugins та Documents\\TheLongDrive\\Mods модів не знайдено." : "Нічого не знайдено.",
                 _statusStyle!);
@@ -9127,7 +9220,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             target,
             Mathf.Max(0.01f, Time.unscaledDeltaTime * 8f));
 
-        if (GUI.Button(rect, GUIContent.none, GUIStyle.none))
+        if (OverlayGUIButton(rect, GUIContent.none, GUIStyle.none))
             return !_compatibilityEmulatorEnabled;
 
         var track = _compatibilityToggleVisual >= 0.5f ? _toggleOnTexture : _toggleOffTexture;
@@ -9143,7 +9236,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             ? new Rect(rect.x + 2f, rect.y + 1f, 20f, 20f)
             : new Rect(rect.x + 24f, rect.y + 1f, 20f, 20f);
         if (_toggleTextStyle != null)
-            GUI.Label(labelRect, _compatibilityToggleVisual >= 0.5f ? "ON" : "OFF", _toggleTextStyle);
+            OverlayGUILabel(labelRect, _compatibilityToggleVisual >= 0.5f ? "ON" : "OFF", _toggleTextStyle);
 
         return _compatibilityEmulatorEnabled;
     }
@@ -9151,8 +9244,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     private void DrawCatalog(float width, float height)
     {
         GUILayout.BeginArea(new Rect(0f, 0f, width, height));
-        GUILayout.Label("Каталог", _titleStyle);
-        GUILayout.Label("Локальний кеш лаунчера або GitHub catalog.json • встановлення прямо в гру", _mutedStyle);
+        OverlayGUILayoutLabel("Каталог", _titleStyle);
+        OverlayGUILayoutLabel("Локальний кеш лаунчера або GitHub catalog.json • встановлення прямо в гру", _mutedStyle);
         GUILayout.Space(7f);
 
         var previousSearch = _catalogSearch;
@@ -9163,10 +9256,10 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.Space(7f);
 
         GUILayout.BeginHorizontal(_cardStyle!, GUILayout.Height(40f));
-        GUILayout.Label(_catalogLoading ? "Оновлюю каталог..." : _cachedCatalogCountText, _bodyStyle, GUILayout.ExpandWidth(true));
+        OverlayGUILayoutLabel(_catalogLoading ? "Оновлюю каталог..." : _cachedCatalogCountText, _bodyStyle, GUILayout.ExpandWidth(true));
         if (!string.IsNullOrWhiteSpace(_catalogMessage))
-            GUILayout.Label(_catalogMessage, _statusStyle, GUILayout.Width(220f), GUILayout.Height(30f));
-        if (GUILayout.Button("Оновити", _buttonStyle, GUILayout.Width(105f), GUILayout.Height(30f)) && !_catalogLoading)
+            OverlayGUILayoutLabel(_catalogMessage, _statusStyle, GUILayout.Width(220f), GUILayout.Height(30f));
+        if (OverlayGUILayoutButton("Оновити", _buttonStyle, GUILayout.Width(105f), GUILayout.Height(30f)) && !_catalogLoading)
             _ = LoadCatalogInBackground(true);
         GUILayout.EndHorizontal();
 
@@ -9196,18 +9289,18 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
             var buttonWidth = 152f;
             var textWidth = Mathf.Max(40f, contentWidth - buttonWidth - 30f);
-            GUI.Label(
+            OverlayGUILabel(
                 new Rect(12f, catalogListRect.y + y + 10f, textWidth, 32f),
                 item.CachedDisplayName,
                 _bodyStyle!);
-            GUI.Label(
+            OverlayGUILabel(
                 new Rect(12f, catalogListRect.y + y + 43f, textWidth, 76f),
                 item.CachedDisplayDescription,
                 _mutedStyle!);
 
             var canInstall = item.CanInstall;
             var buttonRect = new Rect(contentWidth - buttonWidth - 10f, catalogListRect.y + y + 37f, buttonWidth, 36f);
-            if (GUI.Button(
+            if (OverlayGUIButton(
                     buttonRect,
                     canInstall ? "Завантажити в гру" : "Немає файлу",
                     canInstall ? _accentButtonStyle! : _disabledButtonStyle!))
@@ -9221,7 +9314,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
         if (filtered.Count == 0)
         {
-            GUI.Label(
+            OverlayGUILabel(
                 new Rect(12f, catalogListRect.y + 30f, Mathf.Max(10f, contentWidth - 24f), 34f),
                 _catalogLoading ? "Завантаження..." : "Каталог порожній.",
                 _statusStyle!);
@@ -9233,15 +9326,15 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     private void DrawPerformance(float width, float height)
     {
         GUILayout.BeginArea(new Rect(0f, 0f, width, height));
-        GUILayout.Label("Оптимізація / FPS", _titleStyle);
-        GUILayout.Label(
+        OverlayGUILayoutLabel("Оптимізація / FPS", _titleStyle);
+        OverlayGUILayoutLabel(
             "Профілі змінюють Unity Quality, дальність рослинності, дзеркала та GC. Стандарт повертає початкові значення.",
             _mutedStyle);
         var immediateChanged = false;
         if (_optimizer != null)
         {
             GUILayout.Space(6f);
-            var enabled = GUILayout.Toggle(_optimizer.Enabled, "Увімкнути FPS Boost та застосовувати профіль");
+            var enabled = OverlayGUILayoutToggle(_optimizer.Enabled, "Увімкнути FPS Boost та застосовувати профіль");
             if (enabled != _optimizer.Enabled)
             {
                 _optimizer.SetEnabled(enabled);
@@ -9251,24 +9344,24 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.Space(8f);
 
         GUILayout.BeginHorizontal(_cardStyle!, GUILayout.Height(48f));
-        GUILayout.Label(_cachedTelemetryText, _bodyStyle);
+        OverlayGUILayoutLabel(_cachedTelemetryText, _bodyStyle);
         GUILayout.EndHorizontal();
 
         GUILayout.Space(8f);
-        GUILayout.Label("ШВИДКІ ПРОФІЛІ", _mutedStyle);
+        OverlayGUILayoutLabel("ШВИДКІ ПРОФІЛІ", _mutedStyle);
         var profile = _optimizer?.Profile ?? "Standard";
         GUILayout.BeginHorizontal();
-        if (GUILayout.Button("Стандарт", profile == "Standard" ? _tabSelectedStyle : _tabStyle, GUILayout.Height(38f)))
+        if (OverlayGUILayoutButton("Стандарт", profile == "Standard" ? _tabSelectedStyle : _tabStyle, GUILayout.Height(38f)))
         {
             _optimizer?.SetProfile("Standard");
             immediateChanged = true;
         }
-        if (GUILayout.Button("Збалансований", profile == "Balanced" ? _tabSelectedStyle : _tabStyle, GUILayout.Height(38f)))
+        if (OverlayGUILayoutButton("Збалансований", profile == "Balanced" ? _tabSelectedStyle : _tabStyle, GUILayout.Height(38f)))
         {
             _optimizer?.SetProfile("Balanced");
             immediateChanged = true;
         }
-        if (GUILayout.Button("Максимальний FPS", profile == "MaxFps" ? _tabSelectedStyle : _tabStyle, GUILayout.Height(38f)))
+        if (OverlayGUILayoutButton("Максимальний FPS", profile == "MaxFps" ? _tabSelectedStyle : _tabStyle, GUILayout.Height(38f)))
         {
             _optimizer?.SetProfile("MaxFps");
             immediateChanged = true;
@@ -9276,7 +9369,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.EndHorizontal();
 
         GUILayout.Space(6f);
-        GUILayout.Label(
+        OverlayGUILayoutLabel(
             profile == "MaxFps"
                 ? "Максимальний: реальні тіні вимкнено, LOD і рослинність знижені, дзеркала оновлюються рідше."
                 : profile == "Balanced"
@@ -9285,7 +9378,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             _mutedStyle);
         GUILayout.Space(8f);
 
-        GUILayout.Label("ЛІМІТ КАДРІВ (VSync вимикається в активних профілях)", _mutedStyle);
+        OverlayGUILayoutLabel("ЛІМІТ КАДРІВ (VSync вимикається в активних профілях)", _mutedStyle);
         var frameRateIndex = _optimizer?.TargetFrameRateIndex ?? 0;
         var newFrameRateIndex = GUILayout.SelectionGrid(frameRateIndex, FrameRateOptions, 4, _buttonStyle, GUILayout.Height(32f));
         if (newFrameRateIndex != frameRateIndex)
@@ -9295,31 +9388,31 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         }
 
         GUILayout.Space(8f);
-        GUILayout.Label("ДОДАТКОВІ ПЕРЕМИКАЧІ", _mutedStyle);
+        OverlayGUILayoutLabel("ДОДАТКОВІ ПЕРЕМИКАЧІ", _mutedStyle);
         if (_optimizer != null)
         {
-            var vegetation = GUILayout.Toggle(_optimizer.OptimizeVegetation, "Оптимізація рослинності та каменів");
+            var vegetation = OverlayGUILayoutToggle(_optimizer.OptimizeVegetation, "Оптимізація рослинності та каменів");
             if (vegetation != _optimizer.OptimizeVegetation)
             {
                 _optimizer.SetOptimizeVegetation(vegetation);
                 immediateChanged = true;
             }
 
-            var mirrors = GUILayout.Toggle(_optimizer.OptimizeMirrors, "Економний рендер дзеркал авто");
+            var mirrors = OverlayGUILayoutToggle(_optimizer.OptimizeMirrors, "Економний рендер дзеркал авто");
             if (mirrors != _optimizer.OptimizeMirrors)
             {
                 _optimizer.SetOptimizeMirrors(mirrors);
                 immediateChanged = true;
             }
 
-            var incrementalGc = GUILayout.Toggle(_optimizer.IncrementalGc, "Incremental GC (якщо Unity runtime дозволяє)");
+            var incrementalGc = OverlayGUILayoutToggle(_optimizer.IncrementalGc, "Incremental GC (якщо Unity runtime дозволяє)");
             if (incrementalGc != _optimizer.IncrementalGc)
             {
                 _optimizer.SetIncrementalGc(incrementalGc);
                 immediateChanged = true;
             }
 
-            var antiStutter = GUILayout.Toggle(
+            var antiStutter = OverlayGUILayoutToggle(
                 _optimizer.AntiStutter,
                 "Anti-Stutter / Усунення мікрофризів (Unity GC & Physics)");
             if (antiStutter != _optimizer.AntiStutter)
@@ -9328,25 +9421,25 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
                 immediateChanged = true;
             }
 
-            GUILayout.Label(
+            OverlayGUILayoutLabel(
                 "2 мс incremental GC у спокійні кадри • maximumDeltaTime 33.3 мс • async upload 4 мс / 32 MB.",
                 _mutedStyle);
 
-            var postEffects = GUILayout.Toggle(_optimizer.DisablePostProcessing, "Вимикати додаткові пост-ефекти");
+            var postEffects = OverlayGUILayoutToggle(_optimizer.DisablePostProcessing, "Вимикати додаткові пост-ефекти");
             if (postEffects != _optimizer.DisablePostProcessing)
             {
                 _optimizer.SetDisablePostProcessing(postEffects);
                 immediateChanged = true;
             }
 
-            var physics = GUILayout.Toggle(_optimizer.DisablePhysicsAutoSync, "Вимкнути Physics.autoSyncTransforms");
+            var physics = OverlayGUILayoutToggle(_optimizer.DisablePhysicsAutoSync, "Вимкнути Physics.autoSyncTransforms");
             if (physics != _optimizer.DisablePhysicsAutoSync)
             {
                 _optimizer.SetDisablePhysicsAutoSync(physics);
                 immediateChanged = true;
             }
 
-            var priority = GUILayout.Toggle(_optimizer.HighProcessPriority, "Підвищений пріоритет процесу гри");
+            var priority = OverlayGUILayoutToggle(_optimizer.HighProcessPriority, "Підвищений пріоритет процесу гри");
             if (priority != _optimizer.HighProcessPriority)
             {
                 _optimizer.SetHighProcessPriority(priority);
@@ -9355,8 +9448,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         }
 
         GUILayout.Space(10f);
-        GUILayout.Label("NATIVE RENDER SCALE / RESOLUTION SCALING", _mutedStyle);
-        GUILayout.Label(
+        OverlayGUILayoutLabel("NATIVE RENDER SCALE / RESOLUTION SCALING", _mutedStyle);
+        OverlayGUILayoutLabel(
             "Нативний Unity-скейл 3D-сцени. OnGUI/IMGUI оверлей залишається у рідній роздільній здатності.",
             _mutedStyle);
 
@@ -9365,46 +9458,46 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
         GUILayout.Space(5f);
         GUILayout.BeginHorizontal();
         var renderPercent = _cachedRenderScalePercent;
-        if (GUILayout.Button("100%", renderPercent == 100 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
+        if (OverlayGUILayoutButton("100%", renderPercent == 100 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
             SetRenderScalePercent(100);
-        if (GUILayout.Button("85%", renderPercent == 85 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
+        if (OverlayGUILayoutButton("85%", renderPercent == 85 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
             SetRenderScalePercent(85);
-        if (GUILayout.Button("77%", renderPercent == 77 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
+        if (OverlayGUILayoutButton("77%", renderPercent == 77 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
             SetRenderScalePercent(77);
-        if (GUILayout.Button("67%", renderPercent == 67 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
+        if (OverlayGUILayoutButton("67%", renderPercent == 67 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
             SetRenderScalePercent(67);
-        if (GUILayout.Button("59%", renderPercent == 59 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
+        if (OverlayGUILayoutButton("59%", renderPercent == 59 ? _tabSelectedStyle : _tabStyle, GUILayout.Height(34f)))
             SetRenderScalePercent(59);
         GUILayout.EndHorizontal();
 
         GUILayout.Space(6f);
-        GUILayout.Label(_cachedRenderScaleText, _bodyStyle);
+        OverlayGUILayoutLabel(_cachedRenderScaleText, _bodyStyle);
 
         GUILayout.Space(4f);
         DrawRenderScaleSlider();
         var displayedScale = _renderScaleSliderDragging ? _renderScaleSliderValue : _cachedRenderScalePercent;
         GUILayout.BeginHorizontal();
-        GUILayout.Label("50%", _mutedStyle, GUILayout.Width(45f));
+        OverlayGUILayoutLabel("50%", _mutedStyle, GUILayout.Width(45f));
         GUILayout.FlexibleSpace();
-        GUILayout.Label(displayedScale + "%", _bodyStyle, GUILayout.Width(55f));
+        OverlayGUILayoutLabel(displayedScale + "%", _bodyStyle, GUILayout.Width(55f));
         GUILayout.FlexibleSpace();
-        GUILayout.Label("100%", _mutedStyle, GUILayout.Width(55f));
+        OverlayGUILayoutLabel("100%", _mutedStyle, GUILayout.Width(55f));
         GUILayout.EndHorizontal();
 
         GUILayout.Space(4f);
-        GUILayout.Label(
+        OverlayGUILayoutLabel(
             _cachedRenderScalePercent < 100
                 ? "Працює без сторонніх DXGI/ReShade DLL; масштаб застосовується після відпускання слайдера."
                 : "100% — повністю нативний рендер без додаткового RenderTexture.",
             _mutedStyle);
 
         GUILayout.Space(6f);
-        GUILayout.Label(
+        OverlayGUILayoutLabel(
             "Невикористані асети очищуються лише під час паузи. Далекі колізії не вимикаються, щоб зберегти фізику та сумісність модів.",
             _mutedStyle);
         GUILayout.Space(10f);
-        GUILayout.Label("ПАМ'ЯТЬ", _mutedStyle);
-        if (GUILayout.Button("Очистити невикористані ресурси та пам'ять", _buttonStyle, GUILayout.Height(34f)))
+        OverlayGUILayoutLabel("ПАМ'ЯТЬ", _mutedStyle);
+        if (OverlayGUILayoutButton("Очистити невикористані ресурси та пам'ять", _buttonStyle, GUILayout.Height(34f)))
             ApplyImmediateOptimizationSettings(cleanupMemory: true);
 
         if (immediateChanged)
@@ -9564,8 +9657,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     private void DrawHorizonOnline(float width, float height)
     {
         GUILayout.BeginArea(new Rect(0f, 0f, width, height));
-        GUILayout.Label("HorizonOnline", _titleStyle);
-        GUILayout.Label(
+        OverlayGUILayoutLabel("HorizonOnline", _titleStyle);
+        OverlayGUILayoutLabel(
             "Мережеве згладжування віддалених гравців і транспорту працює тільки після виявлення реальної мультиплеєрної активності.",
             _mutedStyle);
         GUILayout.Space(7f);
@@ -9579,30 +9672,30 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             currentIndex = 2;
 
         GUILayout.BeginVertical(_cardStyle);
-        GUILayout.Label(_cachedPresenceSummary, _bodyStyle);
+        OverlayGUILayoutLabel(_cachedPresenceSummary, _bodyStyle);
         GUILayout.Space(4f);
-        GUILayout.Label(_cachedInGameSummary, _mutedStyle);
-        GUILayout.Label(_cachedMultiplayerSummary, _bodyStyle);
-        GUILayout.Label(_cachedProtectionSummary, _mutedStyle);
+        OverlayGUILayoutLabel(_cachedInGameSummary, _mutedStyle);
+        OverlayGUILayoutLabel(_cachedMultiplayerSummary, _bodyStyle);
+        OverlayGUILayoutLabel(_cachedProtectionSummary, _mutedStyle);
         GUILayout.EndVertical();
 
         GUILayout.Space(8f);
         GUILayout.BeginVertical(_cardStyle);
-        GUILayout.Label("НАЛАШТУВАННЯ МЕРЕЖІ", _titleStyle);
+        OverlayGUILayoutLabel("НАЛАШТУВАННЯ МЕРЕЖІ", _titleStyle);
         GUILayout.BeginHorizontal();
-        GUILayout.Label("Увімкнути модуль", _bodyStyle, GUILayout.ExpandWidth(true));
+        OverlayGUILayoutLabel("Увімкнути модуль", _bodyStyle, GUILayout.ExpandWidth(true));
         var nextEnabled = DrawHorizonOnlineToggle(enabled);
         GUILayout.EndHorizontal();
         if (nextEnabled != enabled)
             ApplyHorizonOnlineSettings(nextEnabled, modes[currentIndex]);
 
         GUILayout.Space(8f);
-        GUILayout.Label("Сила згладжування мережі", _bodyStyle);
+        OverlayGUILayoutLabel("Сила згладжування мережі", _bodyStyle);
         var nextIndex = DrawHorizonOnlineModeSlider(currentIndex);
         GUILayout.BeginHorizontal();
         for (var i = 0; i < labels.Length; i++)
         {
-            if (GUILayout.Button(
+            if (OverlayGUILayoutButton(
                     labels[i],
                     i == nextIndex ? _tabSelectedStyle! : _tabStyle!,
                     GUILayout.ExpandWidth(true),
@@ -9617,19 +9710,19 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             ApplyHorizonOnlineSettings(nextEnabled, modes[nextIndex]);
 
         GUILayout.Space(8f);
-        GUILayout.Label(_cachedOnlineModeSummary, _mutedStyle);
+        OverlayGUILayoutLabel(_cachedOnlineModeSummary, _mutedStyle);
         GUILayout.EndVertical();
 
         GUILayout.Space(8f);
         GUILayout.BeginVertical(_cardStyle);
-        GUILayout.Label(_cachedRemoteTransportSummary, _bodyStyle);
-        GUILayout.Label(_cachedAntiJitterSummary, _mutedStyle);
-        GUILayout.Label(_cachedAntiExplodeSummary, _mutedStyle);
+        OverlayGUILayoutLabel(_cachedRemoteTransportSummary, _bodyStyle);
+        OverlayGUILayoutLabel(_cachedAntiJitterSummary, _mutedStyle);
+        OverlayGUILayoutLabel(_cachedAntiExplodeSummary, _mutedStyle);
         GUILayout.EndVertical();
 
         GUILayout.Space(8f);
         GUILayout.BeginVertical(_cardStyle);
-        GUILayout.Label(
+        OverlayGUILayoutLabel(
             "У мережевому режимі модуль згладжує лише виявлені віддалені об'єкти. В одиночній грі він не змінює фізику гравця.",
             _mutedStyle);
         GUILayout.EndVertical();
@@ -9716,7 +9809,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             target,
             Mathf.Max(0.01f, Time.unscaledDeltaTime * 8f));
 
-        if (GUI.Button(rect, GUIContent.none, GUIStyle.none))
+        if (OverlayGUIButton(rect, GUIContent.none, GUIStyle.none))
             return !value;
 
         var track = _horizonOnlineToggleVisual >= 0.5f ? _toggleOnTexture : _toggleOffTexture;
@@ -9732,7 +9825,7 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             ? new Rect(rect.x + 2f, rect.y + 1f, 20f, 20f)
             : new Rect(rect.x + 24f, rect.y + 1f, 20f, 20f);
         if (_toggleTextStyle != null)
-            GUI.Label(labelRect, _horizonOnlineToggleVisual >= 0.5f ? "ON" : "OFF", _toggleTextStyle);
+            OverlayGUILabel(labelRect, _horizonOnlineToggleVisual >= 0.5f ? "ON" : "OFF", _toggleTextStyle);
 
         return value;
     }
@@ -9740,8 +9833,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     private void DrawNotes(float width, float height)
     {
         GUILayout.BeginArea(new Rect(0f, 0f, width, height));
-        GUILayout.Label("Нотатки", _titleStyle);
-        GUILayout.Label("Гарячі клавіші, координати, деталі для пошуку — автозбереження у %LOCALAPPDATA%\\HorizonLoader.", _mutedStyle);
+        OverlayGUILayoutLabel("Нотатки", _titleStyle);
+        OverlayGUILayoutLabel("Гарячі клавіші, координати, деталі для пошуку — автозбереження у %LOCALAPPDATA%\\HorizonLoader.", _mutedStyle);
         GUILayout.Space(8f);
 
         GUI.SetNextControlName("HorizonNotes");
@@ -9770,14 +9863,14 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
             Mathf.Max(0f, saveRect.xMin - notesRect.x - 8f),
             30f);
 
-        GUI.Label(
+        OverlayGUILabel(
             statusRect,
             string.Equals(_notes, _lastPersistedNotes, StringComparison.Ordinal)
                 ? "Автозбережено"
                 : "Зміни записуються...",
             _mutedStyle!);
 
-        if (GUI.Button(saveRect, "Зберегти зараз", _buttonStyle!))
+        if (OverlayGUIButton(saveRect, "Зберегти зараз", _buttonStyle!))
             _ = SaveNotesAsync(_notes);
 
         GUILayout.EndArea();
@@ -9786,8 +9879,8 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     private void DrawLegacyBugfixes(float width, float height)
     {
         GUILayout.BeginArea(new Rect(0f, 0f, width, height));
-        GUILayout.Label("Фікси багів 2023", _titleStyle);
-        GUILayout.Label(
+        OverlayGUILayoutLabel("Фікси багів 2023", _titleStyle);
+        OverlayGUILayoutLabel(
             "Опціональні захисні виправлення для The Long Drive v2023.05.02d. Усі сім перемикачів вимкнені за замовчуванням.",
             _mutedStyle);
         GUILayout.Space(8f);
@@ -9835,9 +9928,9 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
 
         GUILayout.Space(8f);
         GUILayout.BeginHorizontal();
-        if (GUILayout.Button("Розблокувати керування", _accentButtonStyle!, GUILayout.Height(34f)))
+        if (OverlayGUILayoutButton("Розблокувати керування", _accentButtonStyle!, GUILayout.Height(34f)))
             _legacyBugfixes?.RecoverSteeringInput();
-        if (GUILayout.Button("Розчепити авто (Відсунути на 1.5м)", _buttonStyle!, GUILayout.Height(34f)))
+        if (OverlayGUILayoutButton("Розчепити авто (Відсунути на 1.5м)", _buttonStyle!, GUILayout.Height(34f)))
             _legacyBugfixes?.SeparateNearbyVehicles();
         GUILayout.EndHorizontal();
 
@@ -9852,19 +9945,19 @@ private static string? FindPluginFailure(object pluginInfo, List<string> errors)
     {
         GUILayout.BeginVertical(_cardStyle);
         GUILayout.BeginHorizontal();
-        var nextEnabled = GUILayout.Toggle(
+        var nextEnabled = OverlayGUILayoutToggle(
             enabled,
             title,
             enabled ? _tabSelectedStyle! : _tabStyle!,
             GUILayout.MinWidth(250f),
             GUILayout.Height(28f));
         GUILayout.FlexibleSpace();
-        GUILayout.Label(
+        OverlayGUILayoutLabel(
             enabled ? "Увімкнено" : "Вимкнено",
             enabled ? _bodyStyle! : _mutedStyle!,
             GUILayout.Width(88f));
         GUILayout.EndHorizontal();
-        GUILayout.Label(description, _mutedStyle);
+        OverlayGUILayoutLabel(description, _mutedStyle);
         GUILayout.EndVertical();
         GUILayout.Space(5f);
 

@@ -373,7 +373,7 @@
      <Border Background="#102A3A" BorderBrush="#2CC7C9"
              BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Height="25" Padding="9,0" Margin="10,0,0,0"
              VerticalAlignment="Center"
-             ToolTip="HorizonLoader • стабільний канал • поточний CI build"
+             ToolTip="{Binding AppVersionBadgeText}"
              shell:WindowChrome.IsHitTestVisibleInChrome="True">
       <TextBlock Text="{Binding AppVersionBadgeText}" Foreground="#75E6E8" FontSize="9" FontWeight="Bold" VerticalAlignment="Center"/>
      </Border>
@@ -440,7 +440,7 @@
 
    <!-- MAIN NAV -->
     <Border x:Name="MainSidebar" Grid.Column="0" Grid.Row="1" Width="72" Height="386"
-            MinWidth="56" MinHeight="48"
+            MinWidth="58" MinHeight="50" Margin="0,6,0,6"
             Background="{DynamicResource Sidebar}" BorderBrush="{DynamicResource Border}"
             BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}"
             ClipToBounds="True">
@@ -1030,7 +1030,7 @@
          <DataTemplate>
           <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="12" Margin="0,0,0,7">
            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <StackPanel><TextBlock Text="{Binding Name}" Foreground="{DynamicResource Text}" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="{Binding Author}" Foreground="{DynamicResource Muted}" FontSize="10" Margin="0,2,0,0"/><TextBlock Text="{Binding Description}" Foreground="{DynamicResource Muted}" FontSize="10" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/></StackPanel>
+            <StackPanel><TextBlock Text="{Binding Name}" Foreground="{DynamicResource Text}" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="{Binding Author}" Foreground="{DynamicResource Muted}" FontSize="10" Margin="0,2,0,0"/><TextBlock Text="{Binding Description}" Foreground="{DynamicResource Muted}" FontSize="10" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="30" Margin="0,4,0,0"/></StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"><Border Background="#123C28" BorderBrush="#2BCF73" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="7,3" Margin="0,0,8,0" Visibility="{Binding IsInstalled,Converter={StaticResource BooleanToVisibilityConverter}}"><TextBlock Text="{Binding InstalledBadgeText}" Foreground="#74E3A3" FontSize="9" FontWeight="Bold"/></Border><Button Content="{Binding DataContext.DetailsButtonText, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
                     Command="{Binding DataContext.OpenModDetailsCommand,RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
                     CommandParameter="{Binding}" Padding="10,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/></StackPanel>

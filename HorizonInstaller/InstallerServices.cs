@@ -15,6 +15,9 @@ namespace HorizonInstaller;
 
 public static class InstallerServices
 {
+    public static string InstallerVersion =>
+        typeof(InstallerServices).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+
     private const string UninstallRegistryPath =
         @"Software\Microsoft\Windows\CurrentVersion\Uninstall\HorizonLoader";
 
@@ -462,7 +465,7 @@ public static class InstallerServices
 
         var version = !string.IsNullOrWhiteSpace(releaseTag)
             ? releaseTag.TrimStart('v', 'V')
-            : typeof(InstallerServices).Assembly.GetName().Version?.ToString(3) ?? "1.1.0";
+            : InstallerVersion;
         var launcherPath = Path.Combine(installDirectory, "HorizonLoader.exe");
 
         key.SetValue("DisplayName", "HorizonLoader");

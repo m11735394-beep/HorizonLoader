@@ -15,7 +15,6 @@
     <Company>HorizonLoader Open Source</Company>
     <Copyright>Copyright © 2024-2026 HorizonLoader</Copyright>
     <Description>HorizonLoader branded installer and uninstaller</Description>
-    <Version Condition="'$(Version)' == ''">1.1.0</Version>
     <AssemblyVersion>$(Version).0</AssemblyVersion>
     <FileVersion>$(Version).0</FileVersion>
     <InformationalVersion>$(Version)</InformationalVersion>

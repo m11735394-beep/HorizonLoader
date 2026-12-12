@@ -1987,7 +1987,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             : Math.Min(areaHeight, preferredHeight * scale);
         var orientationChanged = (MainNavigationStack.Orientation == Orientation.Horizontal) != horizontal;
 
-        Grid.SetColumn(MainSidebar, vm.Config.NavigationPosition == "Right" ? 2 : 1);
+        Grid.SetColumn(MainSidebar, horizontal
+            ? 1
+            : vm.Config.NavigationPosition == "Right" ? 2 : 0);
         Grid.SetRow(MainSidebar, vm.Config.NavigationPosition switch
         {
             "Top" => 0,
@@ -2471,6 +2473,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private async Task LoadConfiguredCloudLanguageAsync(MainViewModel vm)
     {
         var code = LocalizationService.Normalize(vm.Language);
+        var ukrainian = new CloudLanguageInfo { Code = "uk", NativeName = "Українська", EnglishName = "Ukrainian", Embedded = true };
+        var english = new CloudLanguageInfo { Code = "en", NativeName = "English", EnglishName = "English", Embedded = true };
+        await _cloudLanguageService.CacheBuiltInLanguageAsync(
+            ukrainian, LocalizationService.ExportTranslations("uk"));
+        await _cloudLanguageService.CacheBuiltInLanguageAsync(
+            english, LocalizationService.ExportTranslations("en"));
+
         if (LocalizationService.SupportedLanguages.Contains(code, StringComparer.OrdinalIgnoreCase))
         {
             var embedded = new CloudLanguageInfo { Code = code, NativeName = code, EnglishName = code, Embedded = true };
