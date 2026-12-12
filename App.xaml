@@ -321,13 +321,62 @@
        <Trigger Property="IsChecked" Value="True">
         <Setter TargetName="B" Property="Background" Value="#2A1C0A"/>
         <Setter TargetName="B" Property="BorderBrush" Value="#F59E0B"/>
-        <Setter Property="Foreground" Value="#FBBF24"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
        </Trigger>
       </ControlTemplate.Triggers>
      </ControlTemplate>
     </Setter.Value>
    </Setter>
   </Style>
+
+        <Style x:Key="AppearanceChoiceButton" TargetType="Button">
+         <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+         <Setter Property="Background" Value="#111A2A"/>
+         <Setter Property="BorderBrush" Value="#334155"/>
+         <Setter Property="BorderThickness" Value="1"/>
+         <Setter Property="Cursor" Value="Hand"/>
+         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+         <Setter Property="Template">
+                <Setter.Value>
+                 <ControlTemplate TargetType="Button">
+                        <Border x:Name="ChoiceBorder" Background="{TemplateBinding Background}"
+                                                        BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                                        CornerRadius="{DynamicResource UiButtonCornerRadius}" Opacity="0.92">
+                         <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                                                                 VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                                                                 Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                         <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ChoiceBorder" Property="Background" Value="#1E293B"/>
+                                <Setter TargetName="ChoiceBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                         </Trigger>
+                         <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ChoiceBorder" Property="Opacity" Value="0.78"/>
+                         </Trigger>
+                         <EventTrigger RoutedEvent="Mouse.MouseEnter">
+                                <BeginStoryboard>
+                                 <Storyboard><DoubleAnimation Storyboard.TargetName="ChoiceBorder" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.16"/></Storyboard>
+                                </BeginStoryboard>
+                         </EventTrigger>
+                         <EventTrigger RoutedEvent="Mouse.MouseLeave">
+                                <BeginStoryboard>
+                                 <Storyboard><DoubleAnimation Storyboard.TargetName="ChoiceBorder" Storyboard.TargetProperty="Opacity" To="0.92" Duration="0:0:0.18"/></Storyboard>
+                                </BeginStoryboard>
+                         </EventTrigger>
+                        </ControlTemplate.Triggers>
+                 </ControlTemplate>
+                </Setter.Value>
+         </Setter>
+         <Style.Triggers>
+                <DataTrigger Binding="{Binding Config.Theme}" Value="Light">
+                 <Setter Property="Foreground" Value="#334155"/>
+                 <Setter Property="Background" Value="#FFFFFF"/>
+                 <Setter Property="BorderBrush" Value="#CBD5E1"/>
+                </DataTrigger>
+         </Style.Triggers>
+        </Style>
 
   <Style x:Key="DarkTextBoxStyle" TargetType="TextBox">
    <Setter Property="Foreground" Value="{DynamicResource InputForeground}"/>
@@ -706,7 +755,7 @@
    <Setter Property="Padding" Value="18"/>
    <Style.Triggers>
     <DataTrigger Binding="{Binding Config.TransparentIslands}" Value="True">
-     <Setter Property="Background" Value="#E00F172A"/>
+                 <Setter Property="Background" Value="#E80F172A"/>
     </DataTrigger>
     <DataTrigger Binding="{Binding Config.Theme}" Value="Light">
      <Setter Property="Background" Value="#F8FAFC"/>

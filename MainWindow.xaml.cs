@@ -3312,7 +3312,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                            File.Exists(vm.Config.CustomBackgroundPath);
         var cardOpacity = Math.Clamp(vm.Config.CardBackdropOpacity, 88d, 95d) / 100d;
         var cardAlpha = hasWallpaper
-            ? (byte)Math.Max(224, (int)Math.Round(cardOpacity * 255d))
+            ? (byte)Math.Max(232, (int)Math.Round(cardOpacity * 255d))
             : (byte)255;
         var background = vm.Config.Theme switch
         {
