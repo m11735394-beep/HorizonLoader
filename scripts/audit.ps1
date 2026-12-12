@@ -4,8 +4,8 @@ if (-not (Test-Path "NuGet.Config")) {
   throw "NuGet.Config is missing."
 }
 
-[xml](Get-Content -Raw "NuGet.Config") | Out-Null
-$nuget = Get-Content -Raw "NuGet.Config"
+[xml](Get-Content -Raw -Encoding UTF8 "NuGet.Config") | Out-Null
+$nuget = Get-Content -Raw -Encoding UTF8 "NuGet.Config"
 if ($nuget -notmatch 'https://api\.nuget\.org/v3/index\.json') {
   throw "nuget.org source is missing."
 }
@@ -19,14 +19,14 @@ if ($xamlFiles.Count -eq 0) {
 }
 foreach ($xamlFile in $xamlFiles) {
   try {
-    [xml](Get-Content -Raw $xamlFile.FullName) | Out-Null
+    [xml](Get-Content -Raw -Encoding UTF8 $xamlFile.FullName) | Out-Null
   }
   catch {
     throw "Invalid XAML XML in $($xamlFile.FullName): $($_.Exception.Message)"
   }
 }
 
-$mainXml = [xml](Get-Content -Raw "MainWindow.xaml")
+$mainXml = [xml](Get-Content -Raw -Encoding UTF8 "MainWindow.xaml")
 $meaningfulTextNodes = @(
   $mainXml.SelectNodes("//text()[normalize-space(.)]")
 )
@@ -36,8 +36,8 @@ if ($meaningfulTextNodes.Count -gt 0) {
   throw "MainWindow.xaml contains raw text nodes that cannot be added to a WPF UIElementCollection: $($examples -join ' | ')"
 }
 
-$app = Get-Content -Raw "App.xaml"
-$main = Get-Content -Raw "MainWindow.xaml"
+$app = Get-Content -Raw -Encoding UTF8 "App.xaml"
+$main = Get-Content -Raw -Encoding UTF8 "MainWindow.xaml"
 
 $settingsStart = $main.IndexOf("<!-- SETTINGS -->")
 $settingsEnd = $main.IndexOf('<Border Grid.Row="1" Height="32" Margin="24,0,24,8"', $settingsStart)
@@ -99,11 +99,11 @@ if ($settingsMarkup -notmatch 'x:Name="SettingsNavigationCard"' -or
     $main -notmatch 'x:Name="SettingsSaveButton"') {
   throw "Settings navigation, scrollable content, cloud language search or sticky save action is missing."
 }
-$splash = Get-Content -Raw "SplashWindow.xaml"
-$splashCode = Get-Content -Raw "SplashWindow.xaml.cs"
-$appCode = Get-Content -Raw "App.xaml.cs"
-$plugin = Get-Content -Raw "HorizonInGameMenu/Plugin.cs"
-$integrityService = Get-Content -Raw "Services/IntegrityCheckService.cs"
+$splash = Get-Content -Raw -Encoding UTF8 "SplashWindow.xaml"
+$splashCode = Get-Content -Raw -Encoding UTF8 "SplashWindow.xaml.cs"
+$appCode = Get-Content -Raw -Encoding UTF8 "App.xaml.cs"
+$plugin = Get-Content -Raw -Encoding UTF8 "HorizonInGameMenu/Plugin.cs"
+$integrityService = Get-Content -Raw -Encoding UTF8 "Services/IntegrityCheckService.cs"
 
 if (-not (Test-Path "SplashWindow.xaml.cs") -or
     $splash -match 'CharacterSpacing=') {
@@ -158,17 +158,19 @@ if (-not $app.Contains('<Style x:Key="DarkTextBoxStyle" TargetType="TextBox">') 
 if ($app -match 'CatalogSearch') {
   throw "The obsolete, separately templated CatalogSearch style must not be used."
 }
-$service = Get-Content -Raw "Services/ModService.cs"
-$updateService = Get-Content -Raw "Services/UpdateService.cs"
-$viewModel = Get-Content -Raw "ViewModels/MainViewModel.cs"
-$windowCode = Get-Content -Raw "MainWindow.xaml.cs"
-$appConfig = Get-Content -Raw "Models/AppConfig.cs"
-$modService = Get-Content -Raw "Services/ModService.cs"
-$launcherService = Get-Content -Raw "Services/LauncherService.cs"
-$integrityService = Get-Content -Raw "Services/IntegrityCheckService.cs"
+$service = Get-Content -Raw -Encoding UTF8 "Services/ModService.cs"
+$updateService = Get-Content -Raw -Encoding UTF8 "Services/UpdateService.cs"
+$viewModel = Get-Content -Raw -Encoding UTF8 "ViewModels/MainViewModel.cs"
+$windowCode = Get-Content -Raw -Encoding UTF8 "MainWindow.xaml.cs"
+$appConfig = Get-Content -Raw -Encoding UTF8 "Models/AppConfig.cs"
+$modService = Get-Content -Raw -Encoding UTF8 "Services/ModService.cs"
+$launcherService = Get-Content -Raw -Encoding UTF8 "Services/LauncherService.cs"
+$integrityService = Get-Content -Raw -Encoding UTF8 "Services/IntegrityCheckService.cs"
 $mainWindowCode = $windowCode
-$project = Get-Content -Raw "HorizonLoader.csproj"
-$workflow = Get-Content -Raw ".github/workflows/build.yml"
+$project = Get-Content -Raw -Encoding UTF8 "HorizonLoader.csproj"
+$versionProps = Get-Content -Raw -Encoding UTF8 "Directory.Build.props"
+$canonicalVersion = (Get-Content -Raw -Encoding UTF8 "version.txt").Trim()
+$workflow = Get-Content -Raw -Encoding UTF8 ".github/workflows/build.yml"
 
 $catalogStart = $main.IndexOf("<!-- CATALOG -->")
 $catalogEnd = $main.IndexOf("<!-- INSTALLED -->", $catalogStart)
@@ -250,7 +252,7 @@ if ($main -notmatch 'IntegrityResults' -or
 }
 
 
-$catalogItems = @(Get-Content -Raw "catalog.json" | ConvertFrom-Json)
+$catalogItems = Get-Content -Raw -Encoding UTF8 "catalog.json" | ConvertFrom-Json
 if ($catalogItems.Count -lt 112) {
   throw "The root catalog.json must contain at least 112 mod records."
 }
@@ -400,7 +402,7 @@ if ($main -notmatch '<Grid x:Name="MainHeader" Grid.Row="0" Height="62"' -or
     $main -notmatch 'MinWidth="32" MinHeight="32" Width="32" Height="32"' -or
     $windowCode -notmatch 'handle\.CaptureMouse\(\)' -or
     $windowCode -notmatch 'NavigationDragHandle\.ReleaseMouseCapture\(\)' -or
-    $windowCode -notmatch 'Grid\.SetColumn\(MainSidebar, vm\.Config\.NavigationPosition == "Right" \? 2 : 1\)' -or
+    $windowCode -notmatch 'Grid\.SetColumn\(MainSidebar, horizontal\s*\?\s*1\s*:\s*vm\.Config\.NavigationPosition == "Right" \? 2 : 0\)' -or
     $windowCode -notmatch 'Grid\.SetRow\(MainSidebar, vm\.Config\.NavigationPosition switch' -or
     $windowCode -notmatch 'GetDockZoneAt\(' -or
     $windowCode -notmatch 'vm\.Config\.NavigationPosition = _activeDockZone' -or
@@ -470,7 +472,8 @@ if ($viewModel -notmatch 'CheckForLauncherUpdate' -or
     $viewModel -notmatch 'Application\.Current\?\.Shutdown' -or
     $viewModel -notmatch 'OpenLauncherUpdateFolder' -or
     $viewModel -notmatch 'HasStagedLauncherUpdate' -or
-    $viewModel -notmatch 'Assembly\.GetExecutingAssembly\(\)\.GetName\(\)\.Version' -or
+    $appConfig -notmatch 'LauncherVersion' -or
+    $viewModel -notmatch 'AppConfig\.LauncherVersion' -or
     $main -notmatch 'CheckForLauncherUpdateCommand' -or
     $main -notmatch 'UpdateLauncherNowCommand' -or
     $main -notmatch 'OpenLauncherUpdateFolderCommand' -or
@@ -485,10 +488,12 @@ if ($workflow -notmatch 'softprops/action-gh-release@v2' -or
     $workflow -notmatch 'make_latest:\s+true' -or
     $workflow -notmatch 'generate_release_notes:\s+true' -or
     $workflow -notmatch 'needs\.build\.outputs\.release_tag' -or
-    $workflow -notmatch '\$env:GITHUB_RUN_NUMBER' -or
-    $workflow -notmatch '-p:Version=1\.1\.\$\{\{ github\.run_number \}\}' -or
+    $workflow -notmatch 'version\.txt' -or
+    $workflow -notmatch 'release_tag=v\$version' -or
+    $workflow -notmatch '-p:Version=\$\{\{ steps\.version\.outputs\.version \}\}' -or
+    $workflow -match 'github\.run_number|GITHUB_RUN_NUMBER' -or
     $workflow -notmatch 'git log -n 5') {
-  throw "Automatic 1.1.x run-number releases and publishing are incomplete."
+  throw "Canonical semantic-version releases and publishing are incomplete."
 }
 
 $selfSigningCommand = 'New' + '-SelfSignedCertificate'
@@ -534,29 +539,32 @@ if ($project -notmatch '<PublishSingleFile>false</PublishSingleFile>' -or
     $project -notmatch '<Company>HorizonLoader Open Source</Company>' -or
     $project -notmatch '<Copyright>Copyright © 2024-2026 HorizonLoader</Copyright>' -or
     $project -notmatch '<Description>Open-source mod manager and launcher for The Long Drive</Description>' -or
-    $project -notmatch '<Version>[0-9]+[.][0-9]+[.][0-9]+</Version>' -or
+    $versionProps -notmatch 'version\.txt' -or
+    $canonicalVersion -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$' -or
+    $workflow -notmatch 'version\.txt' -or
+    $workflow -match 'github\.run_number|GITHUB_RUN_NUMBER' -or
     $project -notmatch [regex]::Escape('<AssemblyVersion>$(Version).0</AssemblyVersion>') -or
     $project -notmatch [regex]::Escape('<FileVersion>$(Version).0</FileVersion>') -or
     $project -notmatch [regex]::Escape('<InformationalVersion>$(Version)</InformationalVersion>')) {
-  throw "Non-single-file publishing or requested assembly metadata is missing."
+  throw "Non-single-file publishing or canonical semantic-version metadata is missing."
 }
 
 if ($service -match '-p:PublishSingleFile=true' -or
     $project -match '<PublishSingleFile>true</PublishSingleFile>') {
   throw "Single-file publishing must remain disabled."
 }
-$plugin = Get-Content -Raw "HorizonInGameMenu/Plugin.cs"
-$loaderProject = Get-Content -Raw "HorizonLoader.csproj"
-$companionProject = Get-Content -Raw "HorizonInGameMenu/HorizonInGameMenu.csproj"
-$service = Get-Content -Raw "Services/ModService.cs"
-$coreRuntime = Get-Content -Raw "HorizonCore/HorizonCore.Runtime/HorizonCorePlugin.cs"
-$runtimeSupport = Get-Content -Raw "HorizonCore/HorizonCore.Runtime/LegacyRuntimeSupport.cs"
-$coreCompatibility = Get-Content -Raw "HorizonCore/HorizonCore.Runtime/LegacyCompatibility.cs"
-$companionPresence = Get-Content -Raw "HorizonInGameMenu/OnlinePresenceService.cs"
-$launcherPresence = Get-Content -Raw "Services/OnlinePresenceService.cs"
-$appConfig = Get-Content -Raw "Models/AppConfig.cs"
-$viewModel = Get-Content -Raw "ViewModels/MainViewModel.cs"
-$presenceWorker = Get-Content -Raw "docs/cloudflare-presence-worker.js"
+$plugin = Get-Content -Raw -Encoding UTF8 "HorizonInGameMenu/Plugin.cs"
+$loaderProject = Get-Content -Raw -Encoding UTF8 "HorizonLoader.csproj"
+$companionProject = Get-Content -Raw -Encoding UTF8 "HorizonInGameMenu/HorizonInGameMenu.csproj"
+$service = Get-Content -Raw -Encoding UTF8 "Services/ModService.cs"
+$coreRuntime = Get-Content -Raw -Encoding UTF8 "HorizonCore/HorizonCore.Runtime/HorizonCorePlugin.cs"
+$runtimeSupport = Get-Content -Raw -Encoding UTF8 "HorizonCore/HorizonCore.Runtime/LegacyRuntimeSupport.cs"
+$coreCompatibility = Get-Content -Raw -Encoding UTF8 "HorizonCore/HorizonCore.Runtime/LegacyCompatibility.cs"
+$companionPresence = Get-Content -Raw -Encoding UTF8 "HorizonInGameMenu/OnlinePresenceService.cs"
+$launcherPresence = Get-Content -Raw -Encoding UTF8 "Services/OnlinePresenceService.cs"
+$appConfig = Get-Content -Raw -Encoding UTF8 "Models/AppConfig.cs"
+$viewModel = Get-Content -Raw -Encoding UTF8 "ViewModels/MainViewModel.cs"
+$presenceWorker = Get-Content -Raw -Encoding UTF8 "docs/cloudflare-presence-worker.js"
 
 if ($companionProject -notmatch '<TargetFramework>netstandard2.0</TargetFramework>' -or
     $loaderProject -notmatch 'netstandard2.0\\HorizonInGameMenu.dll' -or
@@ -609,7 +617,7 @@ if ($companionProject -notmatch 'BepInEx\.Core" Version="5\.4\.21" IncludeAssets
   throw "BepInEx.Core compile-only reference is missing."
 }
 
-$emulator = Get-Content -Raw "HorizonInGameMenu/LegacyEmulator.cs"
+$emulator = Get-Content -Raw -Encoding UTF8 "HorizonInGameMenu/LegacyEmulator.cs"
 if ($companionProject -notmatch 'Reference Include="Mono\.Cecil"' -or
     $companionProject -notmatch '<Private>false</Private>' -or
     $companionProject -notmatch 'BepInExCoreDirectory.*BepInEx\\core' -or
@@ -845,20 +853,18 @@ if ($mainWindowCode -notmatch 'DashboardTile_MouseDown' -or
   throw "Functional safety audit failed for dashboard drag/localization, Steam paths, companion deployment, external links or archive install."
 }
 
-$appConfig = Get-Content -Raw "Models/AppConfig.cs"
-$imageCache = Get-Content -Raw "Services/ImageCacheService.cs"
-$localizationService = Get-Content -Raw "Localization/LocalizationService.cs"
-$horizonCorePreloaderProject = Get-Content -Raw "HorizonCore/HorizonCore.Preloader/HorizonCore.Preloader.csproj"
-$horizonCoreRuntimeProject = Get-Content -Raw "HorizonCore/HorizonCore.Runtime/HorizonCore.Runtime.csproj"
-$horizonCorePreloaderCode = Get-Content -Raw "HorizonCore/HorizonCore.Preloader/Entrypoint.cs"
-$horizonCoreRuntimeCode = Get-Content -Raw "HorizonCore/HorizonCore.Runtime/HorizonCorePlugin.cs"
-$horizonCoreLegacyCode = Get-Content -Raw "HorizonCore/HorizonCore.Runtime/LegacyCompatibility.cs"
-$legacyDatabaseBridge = Get-Content -Raw "HorizonCore/HorizonCore.Runtime/LegacyTldDatabaseBridge.cs"
+$appConfig = Get-Content -Raw -Encoding UTF8 "Models/AppConfig.cs"
+$imageCache = Get-Content -Raw -Encoding UTF8 "Services/ImageCacheService.cs"
+$localizationService = Get-Content -Raw -Encoding UTF8 "Localization/LocalizationService.cs"
+$horizonCorePreloaderProject = Get-Content -Raw -Encoding UTF8 "HorizonCore/HorizonCore.Preloader/HorizonCore.Preloader.csproj"
+$horizonCoreRuntimeProject = Get-Content -Raw -Encoding UTF8 "HorizonCore/HorizonCore.Runtime/HorizonCore.Runtime.csproj"
+$horizonCorePreloaderCode = Get-Content -Raw -Encoding UTF8 "HorizonCore/HorizonCore.Preloader/Entrypoint.cs"
+$horizonCoreRuntimeCode = Get-Content -Raw -Encoding UTF8 "HorizonCore/HorizonCore.Runtime/HorizonCorePlugin.cs"
+$horizonCoreLegacyCode = Get-Content -Raw -Encoding UTF8 "HorizonCore/HorizonCore.Runtime/LegacyCompatibility.cs"
+$legacyDatabaseBridge = Get-Content -Raw -Encoding UTF8 "HorizonCore/HorizonCore.Runtime/LegacyTldDatabaseBridge.cs"
 
  if ($horizonCorePreloaderProject -notmatch '<TargetFramework>netstandard2.0</TargetFramework>' -or
-     $horizonCorePreloaderProject -notmatch 'BepInExReferencePath' -or
-     $horizonCorePreloaderProject -notmatch 'BepInEx\.Preloader(?:\.Core)?\.dll' -or
-     $horizonCorePreloaderProject -notmatch 'MonoCecilReferencePath' -or
+   $horizonCorePreloaderProject -notmatch '<PackageReference Include="Mono\.Cecil" Version="0\.11\.5"' -or
      $horizonCorePreloaderCode -notmatch 'TargetDLLs' -or
      $horizonCorePreloaderCode -notmatch 'Mono\.Cecil' -or
      $horizonCorePreloaderCode -notmatch 'static void Patch\(ref AssemblyDefinition assembly\)' -or
