@@ -261,7 +261,7 @@ jobs:
         run: dotnet build HorizonInGameMenu/HorizonInGameMenu.csproj --configuration Release --no-restore -warnaserror
 
       - name: Build HorizonLoader
-        run: dotnet build HorizonLoader.csproj --configuration Release --no-restore -warnaserror
+        run: dotnet build HorizonLoader.csproj --configuration Release --runtime win-x64 --self-contained true --no-restore -warnaserror -p:PlatformTarget=x64
 
       - name: Publish HorizonLoader
         run: >
@@ -270,6 +270,7 @@ jobs:
           --runtime win-x64
           --self-contained true
           -warnaserror
+          -p:PlatformTarget=x64
           -p:Version=${{ steps.version.outputs.version }}
           -p:AssemblyVersion=${{ steps.version.outputs.assembly_version }}
           -p:FileVersion=${{ steps.version.outputs.file_version }}
@@ -427,6 +428,7 @@ jobs:
           --self-contained true
           --no-restore
           -warnaserror
+          -p:PlatformTarget=x64
           -p:Version=${{ steps.version.outputs.version }}
 
       - name: Publish HorizonInstaller
@@ -437,6 +439,7 @@ jobs:
           --self-contained true
           --no-restore
           -warnaserror
+          -p:PlatformTarget=x64
           -p:Version=${{ steps.version.outputs.version }}
           -p:AssemblyVersion=${{ steps.version.outputs.assembly_version }}
           -p:FileVersion=${{ steps.version.outputs.file_version }}
