@@ -3467,8 +3467,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var cardAlpha = hasWallpaper
             ? (byte)Math.Max(232, (int)Math.Round(cardOpacity * 255d))
             : (byte)255;
-        var cardBackgroundColor = isLight ? Colors.White :
-            vm.Config.Theme == "OLED" ? Colors.Black : System.Windows.Media.Color.FromRgb(21, 25, 35);
+        var cardBackgroundColor = isLight
+            ? System.Windows.Media.Color.FromArgb(232, 255, 255, 255)
+            : vm.Config.Theme == "OLED"
+                ? System.Windows.Media.Color.FromArgb(232, 0, 0, 0)
+                : System.Windows.Media.Color.FromArgb(232, 21, 25, 35);
         var panelBackgroundColor = isLight ? System.Windows.Media.Color.FromRgb(248, 250, 252) :
             vm.Config.Theme == "OLED" ? Colors.Black : System.Windows.Media.Color.FromRgb(16, 19, 26);
         var primaryTextColor = isLight ? System.Windows.Media.Color.FromRgb(15, 23, 42) : System.Windows.Media.Color.FromRgb(243, 244, 246);
