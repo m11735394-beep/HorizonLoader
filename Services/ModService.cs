@@ -3131,6 +3131,13 @@ public sealed class ModService
                 using var request = new HttpRequestMessage(HttpMethod.Get, currentUri);
                 request.Headers.UserAgent.ParseAdd(GitHubRequestUserAgent);
                 request.Headers.Accept.ParseAdd(acceptHeader);
+                // Revalidate release metadata instead of trusting a stale intermediary cache.
+                request.Headers.CacheControl = new System.Net.Http.Headers.CacheControlHeaderValue
+                {
+                    NoCache = true,
+                    NoStore = true
+                };
+                request.Headers.Pragma.ParseAdd("no-cache");
 
                 var sentAuthorization = useAuthorization && IsGitHubAuthorizationHost(currentUri);
                 if (sentAuthorization)
@@ -5679,48 +5686,106 @@ public sealed class ModService
         return Task.CompletedTask;
     }
 
-    private const string LatestLauncherReleaseApiUrl =
-        "https://api.github.com/repos/m11735394-beep/HorizonLoader/releases/latest";
+    private const string LauncherReleasesApiUrl =
+        "https://api.github.com/repos/m11735394-beep/HorizonLoader/releases?per_page=100";
 
     public async Task<LauncherUpdateInfo> CheckForLauncherUpdateAsync(CancellationToken ct = default)
     {
-        // Keep startup checks bounded so GitHub/network latency never blocks the launcher for long.
+        // User-triggered and background checks are asynchronous; allow normal
+        // GitHub latency rather than treating a two-second response as "latest".
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(TimeSpan.FromSeconds(2));
+        timeout.CancelAfter(TimeSpan.FromSeconds(15));
 
-        var release = await GetGitHubJsonAsync<GitHubRelease>(
-            LatestLauncherReleaseApiUrl,
-            timeout.Token);
-        if (release is null || string.IsNullOrWhiteSpace(release.TagName))
-            throw new InvalidOperationException("GitHub did not return a valid latest HorizonLoader release.");
+        var executablePath = AppConfig.LauncherExecutablePath;
+        var currentVersion = ParseLauncherReleaseVersion(AppConfig.LauncherVersion);
+        LauncherLogger.Info(
+            $"Launcher update check started. Executable='{executablePath}', current={FormatLauncherVersion(currentVersion)}, endpoint='{LauncherReleasesApiUrl}'.");
 
-        var assemblyVersion = Assembly.GetExecutingAssembly().GetName().Version ?? new Version(1, 0, 0, 0);
-        var currentVersion = NormalizeLauncherVersion(assemblyVersion);
-        var latestVersion = ParseLauncherReleaseVersion(release.TagName);
-        var latestVersionText = "v" + latestVersion.ToString(3);
-        var isUpdateAvailable = latestVersion > currentVersion;
+        try
+        {
+            var releases = await GetGitHubJsonAsync<List<GitHubRelease>>(
+                LauncherReleasesApiUrl,
+                timeout.Token);
+            if (releases is null || releases.Count == 0)
+                throw new InvalidOperationException("GitHub returned an empty release list for HorizonLoader.");
 
-        var asset = release.Assets.FirstOrDefault(candidate =>
-            string.Equals(candidate.Name, "HorizonLoader-win-x64.zip", StringComparison.OrdinalIgnoreCase));
+            var latestCandidate = releases
+                .Where(release => !release.Draft && !release.Prerelease)
+                .Select(release =>
+                {
+                    var isValid = TryParseLauncherReleaseVersion(release.TagName, out var parsedVersion);
+                    return new { Release = release, Version = isValid ? parsedVersion : null };
+                })
+                .Where(candidate => candidate.Version is not null)
+                .OrderByDescending(candidate => candidate.Version)
+                .ThenByDescending(candidate =>
+                    candidate.Release.PublishedAt ?? candidate.Release.CreatedAt ?? DateTimeOffset.MinValue)
+                .FirstOrDefault();
 
-        if (isUpdateAvailable && (asset is null || !IsOfficialLauncherAssetUrl(asset.BrowserDownloadUrl)))
-            throw new InvalidOperationException("A newer release exists, but its official HorizonLoader-win-x64.zip asset is missing or invalid.");
+            if (latestCandidate is null || latestCandidate.Version is null)
+                throw new InvalidOperationException("GitHub did not publish a stable HorizonLoader release with a valid semantic version.");
 
-        return new LauncherUpdateInfo(
-            FormatLauncherVersion(currentVersion),
-            latestVersionText,
-            asset?.BrowserDownloadUrl ?? string.Empty,
-            UpdateService.NormalizeSha256Digest(asset?.Digest) ?? string.Empty,
-            isUpdateAvailable);
+            var release = latestCandidate.Release;
+            var latestVersion = latestCandidate.Version;
+            var latestVersionText = FormatLauncherVersion(latestVersion);
+            var isUpdateAvailable = latestVersion.CompareTo(currentVersion) > 0;
+
+            var asset = release.Assets?.FirstOrDefault(candidate =>
+                string.Equals(candidate.Name, "HorizonLoader-win-x64.zip", StringComparison.OrdinalIgnoreCase));
+
+            if (isUpdateAvailable && (asset is null || !IsOfficialLauncherAssetUrl(asset.BrowserDownloadUrl)))
+                throw new InvalidOperationException("A newer release exists, but its official HorizonLoader-win-x64.zip asset is missing or invalid.");
+
+            LauncherLogger.Info(
+                $"GitHub update check result. Stable releases received={releases.Count(releaseItem => !releaseItem.Draft && !releaseItem.Prerelease)}; " +
+                $"selected tag='{release.TagName}', parsed={latestVersionText}, published='{release.PublishedAt:O}', " +
+                $"draft={release.Draft}, prerelease={release.Prerelease}, asset='{asset?.Name ?? "missing"}'; " +
+                $"current={FormatLauncherVersion(currentVersion)}, updateAvailable={isUpdateAvailable}.");
+
+            return new LauncherUpdateInfo(
+                FormatLauncherVersion(currentVersion),
+                latestVersionText,
+                asset?.BrowserDownloadUrl ?? string.Empty,
+                UpdateService.NormalizeSha256Digest(asset?.Digest) ?? string.Empty,
+                isUpdateAvailable);
+        }
+        catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
+        {
+            var timeoutException = new TimeoutException("GitHub launcher update check exceeded 15 seconds.", ex);
+            LauncherLogger.Error("Launcher update check timed out.", timeoutException);
+            throw timeoutException;
+        }
+        catch (Exception ex)
+        {
+            LauncherLogger.Error(
+                $"Launcher update check failed. Executable='{executablePath}', current={FormatLauncherVersion(currentVersion)}.",
+                ex);
+            throw;
+        }
     }
 
-    private static Version ParseLauncherReleaseVersion(string tagName)
+    private static Version ParseLauncherReleaseVersion(string? tagName)
     {
-        var match = Regex.Match(tagName.Trim(), @"^[vV]?(?<version>\d+(?:\.\d+){1,3})");
-        if (!match.Success || !Version.TryParse(match.Groups["version"].Value, out var parsed))
-            throw new InvalidOperationException($"GitHub release tag '{tagName}' is not a valid numeric version.");
+        if (!TryParseLauncherReleaseVersion(tagName, out var parsed))
+            throw new InvalidOperationException($"GitHub release tag '{tagName}' is not a valid three- or four-part numeric version.");
 
-        return NormalizeLauncherVersion(parsed);
+        return parsed;
+    }
+
+    private static bool TryParseLauncherReleaseVersion(string? tagName, out Version version)
+    {
+        version = new Version(0, 0, 0, 0);
+        if (string.IsNullOrWhiteSpace(tagName))
+            return false;
+
+        var match = Regex.Match(
+            tagName.Trim(),
+            @"^[vV]?(?<version>\d+\.\d+\.\d+(?:\.\d+)?)$");
+        if (!match.Success || !Version.TryParse(match.Groups["version"].Value, out var parsed))
+            return false;
+
+        version = NormalizeLauncherVersion(parsed);
+        return true;
     }
 
     private static Version NormalizeLauncherVersion(Version version) =>
