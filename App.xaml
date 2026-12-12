@@ -25,7 +25,7 @@
   <SolidColorBrush x:Key="Border" Color="#262C3A"/>
   <SolidColorBrush x:Key="Text" Color="#F3F4F6"/>
   <SolidColorBrush x:Key="Muted" Color="#9CA3AF"/>
-   <SolidColorBrush x:Key="CardBackgroundBrush" Color="#151923"/>
+   <SolidColorBrush x:Key="CardBackgroundBrush" Color="#E6151923"/>
    <SolidColorBrush x:Key="PanelBackgroundBrush" Color="#10131A"/>
    <SolidColorBrush x:Key="PrimaryTextBrush" Color="#F3F4F6"/>
    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#9CA3AF"/>
