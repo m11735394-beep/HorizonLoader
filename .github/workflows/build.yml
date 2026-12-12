@@ -73,16 +73,15 @@ jobs:
         shell: pwsh
         run: |
           $version = (Get-Content -Raw "version.txt").Trim()
-          # Patch is intentionally single-digit: after x.y.9, increment minor and reset patch to zero.
-          if ($version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9])$') {
-            throw "version.txt must use Major.Minor.Patch with a single-digit patch; increment Minor after .9."
+          if ($version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
+            throw "version.txt must use a three-part semantic version: Major.Minor.Patch."
           }
-          $assemblyVersion = "$version.0"
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          "assembly_version=$assemblyVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          "file_version=$assemblyVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "assembly_version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "file_version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "informational_version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "release_tag=v$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
 
       - name: Build release changelog
         id: changelog
@@ -421,6 +420,31 @@ jobs:
       - name: Restore HorizonInstaller
         run: dotnet restore HorizonInstaller/HorizonInstaller.csproj --configfile NuGet.Config --runtime win-x64 --verbosity minimal -p:PlatformTarget=x64 -p:TreatWarningsAsErrors=true
 
+      - name: Verify canonical MSBuild version metadata
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $expectedVersion = (Get-Content -Raw "version.txt").Trim()
+          $projects = @("HorizonLoader.csproj", "HorizonInstaller/HorizonInstaller.csproj")
+          $requiredProperties = @("Version", "AssemblyVersion", "FileVersion", "InformationalVersion")
+          foreach ($project in $projects) {
+            $propertyOutput = & dotnet msbuild $project -nologo "-getProperty:$($requiredProperties -join ',')"
+            if ($LASTEXITCODE -ne 0) { throw "Could not read MSBuild version properties for $project." }
+            $propertyDocument = ($propertyOutput -join [Environment]::NewLine) | ConvertFrom-Json
+            $properties = if ($propertyDocument.PSObject.Properties.Name -contains "Properties") {
+              $propertyDocument.Properties
+            } else {
+              $propertyDocument
+            }
+            foreach ($propertyName in $requiredProperties) {
+              $actual = [string]$properties.$propertyName
+              if ($actual -ne $expectedVersion) {
+                throw "$($project) $propertyName is '$actual'; expected '$expectedVersion'."
+              }
+            }
+            Write-Host "$($project): all version properties equal $expectedVersion."
+          }
+
       - name: Build complete HorizonLoader solution (warnings as errors)
         run: dotnet build HorizonLoader.sln --configuration Release --no-restore -warnaserror
 
@@ -478,9 +502,17 @@ jobs:
           $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  HorizonLoaderSetup.exe" | Set-Content "HorizonLoaderSetup.exe.sha256" -Encoding ascii
 
-          Write-Host "Verified HorizonLoaderSetup.exe:"
-          Get-Item $setup
-          Get-Content "HorizonLoaderSetup.exe.sha256"
+          Copy-Item $setup "HorizonInstaller.exe" -Force
+          $aliasHash = (Get-FileHash "HorizonInstaller.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$aliasHash  HorizonInstaller.exe" | Set-Content "HorizonInstaller.exe.sha256" -Encoding ascii
+          $aliasProcess = Start-Process -FilePath "HorizonInstaller.exe" -ArgumentList "--verify-web-installer" -Wait -PassThru -NoNewWindow
+          if ($aliasProcess.ExitCode -ne 0) {
+            throw "The HorizonInstaller.exe compatibility alias failed verification."
+          }
+
+          Write-Host "Verified HorizonLoaderSetup.exe and HorizonInstaller.exe:"
+          Get-Item $setup, "HorizonInstaller.exe"
+          Get-Content "HorizonLoaderSetup.exe.sha256", "HorizonInstaller.exe.sha256"
 
       - name: Upload HorizonLoader installer artifact
         uses: actions/upload-artifact@v4
@@ -489,6 +521,8 @@ jobs:
           path: |
             installer-publish/HorizonLoaderSetup.exe
             HorizonLoaderSetup.exe.sha256
+            HorizonInstaller.exe
+            HorizonInstaller.exe.sha256
           if-no-files-found: error
           retention-days: 30
 
@@ -499,9 +533,12 @@ jobs:
           if (Test-Path $archive) { Remove-Item $archive -Force }
           Compress-Archive -Path "publish\*" -DestinationPath $archive -CompressionLevel Optimal
           if (-not (Test-Path $archive)) { throw "Release ZIP was not created." }
+
+          Copy-Item $archive "HorizonLoader.zip" -Force
           $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-          $sumLine = "$hash  HorizonLoader-win-x64.zip"
-          $sumLine | Set-Content "HorizonLoader-win-x64.zip.sha256" -Encoding ascii
+          "$hash  HorizonLoader-win-x64.zip" | Set-Content "HorizonLoader-win-x64.zip.sha256" -Encoding ascii
+          $aliasHash = (Get-FileHash "HorizonLoader.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$aliasHash  HorizonLoader.zip" | Set-Content "HorizonLoader.zip.sha256" -Encoding ascii
 
           $sha256sum = Join-Path $env:ProgramFiles "Git\usr\bin\sha256sum.exe"
           if (Test-Path -LiteralPath $sha256sum) {
@@ -550,6 +587,8 @@ jobs:
           path: |
             HorizonLoader-win-x64.zip
             HorizonLoader-win-x64.zip.sha256
+            HorizonLoader.zip
+            HorizonLoader.zip.sha256
             SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 7
@@ -570,6 +609,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout release commit and tags
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
       - name: Download release ZIP
         uses: actions/download-artifact@v4
         with:
@@ -582,11 +627,21 @@ jobs:
           name: HorizonLoader-installer
           path: release
 
+      - name: Point release tag at the exact commit that passed CI
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ needs.build.outputs.release_tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f "$RELEASE_TAG" "$GITHUB_SHA"
+          git push --force origin "refs/tags/$RELEASE_TAG"
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.build.outputs.release_tag }}
-          target_commitish: main
+          target_commitish: ${{ github.sha }}
           name: HorizonLoader ${{ needs.build.outputs.release_tag }}
           body: |
             ## HorizonLoader ${{ needs.build.outputs.release_tag }}
@@ -600,9 +655,13 @@ jobs:
           files: |
             release/HorizonLoader-win-x64.zip
             release/HorizonLoader-win-x64.zip.sha256
+            release/HorizonLoader.zip
+            release/HorizonLoader.zip.sha256
             release/SHA256SUMS.txt
             release/installer-publish/HorizonLoaderSetup.exe
             release/HorizonLoaderSetup.exe.sha256
+            release/HorizonInstaller.exe
+            release/HorizonInstaller.exe.sha256
           overwrite_files: true
           fail_on_unmatched_files: true
           draft: false

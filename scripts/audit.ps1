@@ -160,6 +160,7 @@ if ($app -match 'CatalogSearch') {
 }
 $service = Get-Content -Raw -Encoding UTF8 "Services/ModService.cs"
 $updateService = Get-Content -Raw -Encoding UTF8 "Services/UpdateService.cs"
+$launcherLogger = Get-Content -Raw -Encoding UTF8 "Services/LauncherLogger.cs"
 $viewModel = Get-Content -Raw -Encoding UTF8 "ViewModels/MainViewModel.cs"
 $windowCode = Get-Content -Raw -Encoding UTF8 "MainWindow.xaml.cs"
 $appConfig = Get-Content -Raw -Encoding UTF8 "Models/AppConfig.cs"
@@ -171,7 +172,7 @@ $project = Get-Content -Raw -Encoding UTF8 "HorizonLoader.csproj"
 $installerProject = Get-Content -Raw -Encoding UTF8 "HorizonInstaller/HorizonInstaller.csproj"
 $versionProps = Get-Content -Raw -Encoding UTF8 "Directory.Build.props"
 $canonicalVersion = (Get-Content -Raw -Encoding UTF8 "version.txt").Trim()
-$versionPattern = '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9])$'
+$versionPattern = '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$'
 $workflow = Get-Content -Raw -Encoding UTF8 ".github/workflows/build.yml"
 
 $catalogStart = $main.IndexOf("<!-- CATALOG -->")
@@ -206,6 +207,9 @@ if ([string]::IsNullOrWhiteSpace($catalogMarkup) -or
     $catalogFilterMarkup -notmatch 'CatalogViewModes' -or
     $catalogFilterMarkup -notmatch 'Background="{DynamicResource CardBackgroundBrush}"' -or
     $catalogFilterMarkup -notmatch 'BorderBrush="{DynamicResource BorderSubtleBrush}"' -or
+    $catalogFilterMarkup -notmatch 'BorderThickness="1"' -or
+    $catalogFilterMarkup -notmatch 'CornerRadius="{DynamicResource UiCornerRadius}"' -or
+    $catalogFilterMarkup -notmatch 'Padding="12"' -or
     $catalogFilterMarkup -notmatch 'Margin="12,0,12,0"' -or
     $catalogFilterMarkup -notmatch 'Tag="loc:Categories"' -or
     $catalogFilterMarkup -notmatch 'Tag="loc:GameBuild"' -or
@@ -465,8 +469,15 @@ if ($service -notmatch 'steam_appid\.txt' -or
   throw "Steam AppID creation, stale-ID repair, or the official Steam launch protocol is incorrect."
 }
 
-if ($service -notmatch 'releases/latest' -or
+if ($service -notmatch 'releases\?per_page=100' -or
     $service -notmatch 'CheckForLauncherUpdateAsync' -or
+    $service -notmatch 'TryParseLauncherReleaseVersion' -or
+    $service -notmatch 'Version.TryParse' -or
+    $service -notmatch 'OrderByDescending\(candidate => candidate.Version\)' -or
+    $service -notmatch 'release => !release.Draft && !release.Prerelease' -or
+    $service -notmatch 'AppConfig.LauncherVersion' -or
+    $service -notmatch 'LauncherLogger.Info' -or
+    $service -notmatch 'NoCache\s*=\s*true' -or
     $service -notmatch 'HorizonLoader-win-x64\.zip' -or
     $service -notmatch 'DownloadAndStageLauncherUpdateAsync' -or
     $service -notmatch 'Environment\.SpecialFolder\.LocalApplicationData' -or
@@ -476,6 +487,8 @@ if ($service -notmatch 'releases/latest' -or
     $service -notmatch 'StartRobocopyLauncherUpdate' -or
     $service -notmatch '_updateService' -or
     $service -notmatch 'OpenLauncherUpdateFolderAsync' -or
+    -not $launcherLogger.Contains('AppConfig.AppDirectory') -or
+    -not $launcherLogger.Contains('File.AppendAllText') -or
     -not $updateService.Contains('Start-Process -FilePath $TargetExe -WorkingDirectory $TargetDir') -or
     -not $updateService.Contains('ParentPid') -or
     -not $updateService.Contains('Start-Sleep -Milliseconds 1000') -or
@@ -486,7 +499,7 @@ if ($service -notmatch 'releases/latest' -or
     -not $updateService.Contains('Remove-Item -LiteralPath $SourceDir -Recurse -Force') -or
     $updateService.Contains('ArgumentList.Add("-File")') -or
     -not $appCode.Contains('HorizonLoader автоматично перезапускається з оновленої папки')) {
-  throw "The launcher updater must use UTF-16LE Base64 PowerShell, preserve Unicode paths, copy with Robocopy, wait one second, restart the installed EXE with its target working directory, and clean staging."
+  throw "The launcher updater must compare the running EXE version against the highest stable GitHub release, log both versions, and preserve its safe staging/robocopy installation flow."
 }
 
 if ($viewModel -notmatch 'CheckForLauncherUpdate' -or
@@ -496,7 +509,12 @@ if ($viewModel -notmatch 'CheckForLauncherUpdate' -or
     $viewModel -notmatch 'OpenLauncherUpdateFolder' -or
     $viewModel -notmatch 'HasStagedLauncherUpdate' -or
     $appConfig -notmatch 'LauncherVersion' -or
+    $appConfig -notmatch 'Environment\.ProcessPath' -or
+    $appConfig -notmatch 'FileVersionInfo\.GetVersionInfo' -or
     $viewModel -notmatch 'AppConfig\.LauncherVersion' -or
+    $viewModel -notmatch 'AppVersionBadgeText => CurrentLauncherVersion' -or
+    $viewModel -notmatch 'LauncherLogger\.Error' -or
+    $viewModel -notmatch 'LauncherLogger\.Warning' -or
     $main -notmatch 'CheckForLauncherUpdateCommand' -or
     $main -notmatch 'UpdateLauncherNowCommand' -or
     $main -notmatch 'OpenLauncherUpdateFolderCommand' -or
@@ -509,14 +527,22 @@ if ($viewModel -notmatch 'CheckForLauncherUpdate' -or
 if ($workflow -notmatch 'softprops/action-gh-release@v2' -or
     $workflow -notmatch 'contents:\s+write' -or
     $workflow -notmatch 'make_latest:\s+true' -or
+    $workflow -notmatch 'draft:\s+false' -or
+    $workflow -notmatch 'prerelease:\s+false' -or
     $workflow -notmatch 'generate_release_notes:\s+true' -or
     $workflow -notmatch 'needs\.build\.outputs\.release_tag' -or
     $workflow -notmatch 'version\.txt' -or
     $workflow -notmatch 'release_tag=v\$version' -or
-    $workflow -notmatch '-p:Version=\$\{\{ steps\.version\.outputs\.version \}\}' -or
+    $workflow -notmatch 'assembly_version=\$version' -or
+    $workflow -notmatch 'file_version=\$version' -or
+    $workflow -notmatch 'HorizonLoader\.zip' -or
+    $workflow -notmatch 'HorizonInstaller\.exe' -or
+    $workflow -notmatch 'git tag -f "\$RELEASE_TAG" "\$GITHUB_SHA"' -or
+    $workflow -notmatch 'target_commitish: \$\{\{ github\.sha \}\}' -or
+    $workflow -notmatch 'Verify canonical MSBuild version metadata' -or
     $workflow -match 'github\.run_number|GITHUB_RUN_NUMBER' -or
     $workflow -notmatch 'git log -n 5') {
-  throw "Canonical semantic-version releases and publishing are incomplete."
+  throw "Canonical version properties, exact release tags and complete stable release assets are incomplete."
 }
 
 $selfSigningCommand = 'New' + '-SelfSignedCertificate'
@@ -570,11 +596,11 @@ if ($project -notmatch '<PublishSingleFile>false</PublishSingleFile>' -or
     $workflow -match 'github\.run_number|GITHUB_RUN_NUMBER' -or
     $project -notmatch [regex]::Escape('<Version>$(HorizonLoaderVersion)</Version>') -or
     $installerProject -notmatch [regex]::Escape('<Version>$(HorizonLoaderVersion)</Version>') -or
-    $project -notmatch [regex]::Escape('<AssemblyVersion>$(Version).0</AssemblyVersion>') -or
-    $project -notmatch [regex]::Escape('<FileVersion>$(Version).0</FileVersion>') -or
+    $project -notmatch [regex]::Escape('<AssemblyVersion>$(HorizonLoaderVersion)</AssemblyVersion>') -or
+    $project -notmatch [regex]::Escape('<FileVersion>$(HorizonLoaderVersion)</FileVersion>') -or
     $project -notmatch [regex]::Escape('<InformationalVersion>$(Version)</InformationalVersion>') -or
-    $installerProject -notmatch [regex]::Escape('<AssemblyVersion>$(Version).0</AssemblyVersion>') -or
-    $installerProject -notmatch [regex]::Escape('<FileVersion>$(Version).0</FileVersion>') -or
+    $installerProject -notmatch [regex]::Escape('<AssemblyVersion>$(HorizonLoaderVersion)</AssemblyVersion>') -or
+    $installerProject -notmatch [regex]::Escape('<FileVersion>$(HorizonLoaderVersion)</FileVersion>') -or
     $installerProject -notmatch [regex]::Escape('<InformationalVersion>$(Version)</InformationalVersion>')) {
   throw "Non-single-file publishing or canonical semantic-version metadata is missing."
 }
@@ -1192,7 +1218,9 @@ if ([string]::IsNullOrWhiteSpace($catalogCardTemplate) -or
     -not $catalogDetailsButton.Success -or
     $catalogInstallButton.Value -notmatch 'HorizontalAlignment="Stretch"' -or
     $catalogDetailsButton.Value -notmatch 'HorizontalAlignment="Stretch"' -or
-    $catalogCardTemplate -notmatch '<StackPanel Grid.Row="2"[^>]*HorizontalAlignment="Stretch"[^>]*VerticalAlignment="Stretch"' -or
+    $catalogCardTemplate -notmatch '<Grid Grid.Row="2"[^>]*HorizontalAlignment="Stretch"[^>]*VerticalAlignment="Stretch"' -or
+    $catalogCardTemplate -notmatch '<Button Grid.Row="2"[^>]*HorizontalAlignment="Stretch"' -or
+    $catalogCardTemplate -notmatch '<Button Grid.Row="3"[^>]*HorizontalAlignment="Stretch"' -or
     $main -notmatch '<ItemsControl ItemsSource="{Binding}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">' -or
     $main -notmatch '<ContentControl Content="{Binding}" ContentTemplate="{StaticResource ModCardTemplate}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" MinWidth="0"/>') {
   throw "Catalog install/details actions and their ItemsControl presenters must stretch across the complete mod card."
