@@ -19,8 +19,8 @@
     <Company>HorizonLoader Open Source</Company>
     <Copyright>Copyright © 2024-2026 HorizonLoader</Copyright>
     <Description>Open-source mod manager and launcher for The Long Drive</Description>
-    <AssemblyVersion>$(Version).0</AssemblyVersion>
-    <FileVersion>$(Version).0</FileVersion>
+    <AssemblyVersion>$(HorizonLoaderVersion)</AssemblyVersion>
+    <FileVersion>$(HorizonLoaderVersion)</FileVersion>
     <InformationalVersion>$(Version)</InformationalVersion>
     <Version>$(HorizonLoaderVersion)</Version>
   </PropertyGroup>
