@@ -258,18 +258,18 @@
         <Border Background="#2A1C0A" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="5,1" Margin="0,6,0,4" HorizontalAlignment="Left" Visibility="{Binding RequiresAmt,Converter={StaticResource BooleanToVisibilityConverter}}"><TextBlock Text="Потрібен AMT" Foreground="#FBBF24" FontSize="9" FontWeight="Bold"/></Border>
       </StackPanel>
      </Grid>
-        <StackPanel Grid.Row="2" Margin="12,8,12,12" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+        <Grid Grid.Row="2" Margin="12,8,12,12" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+          <Grid.RowDefinitions>
+           <RowDefinition Height="Auto"/>
+           <RowDefinition Height="Auto"/>
+           <RowDefinition Height="Auto"/>
+           <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
           <TextBlock Text="{Binding Category}" Foreground="#8A97AD" FontSize="10" TextTrimming="CharacterEllipsis" Margin="0,0,0,4"/>
-          <ProgressBar Value="{Binding DownloadProgress}" Visibility="{Binding IsDownloading,Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,5,0,0"/>
-          <Grid HorizontalAlignment="Stretch" MinWidth="0">
-           <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-           </Grid.RowDefinitions>
-           <Button Grid.Row="0" Style="{StaticResource AccentButton}" Padding="10,6" FontSize="10" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" MinWidth="0" Content="{Binding DownloadButtonText}" Command="{Binding DataContext.DownloadCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Click="ModDownload_Click" IsEnabled="{Binding CanInstallOrRemove}"/>
-           <Button Grid.Row="1" Padding="10,6" Margin="0,5,0,0" FontSize="10" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" MinWidth="0" Content="{Binding DataContext.DetailsButtonText, RelativeSource={RelativeSource AncestorType=Window}}" Command="{Binding DataContext.OpenModDetailsCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
-          </Grid>
-         </StackPanel>
+          <ProgressBar Grid.Row="1" Value="{Binding DownloadProgress}" Visibility="{Binding IsDownloading,Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,5,0,0"/>
+          <Button Grid.Row="2" Style="{StaticResource AccentButton}" Padding="10,6" FontSize="10" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" MinWidth="0" Content="{Binding DownloadButtonText}" Command="{Binding DataContext.DownloadCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Click="ModDownload_Click" IsEnabled="{Binding CanInstallOrRemove}"/>
+          <Button Grid.Row="3" Padding="10,6" Margin="0,5,0,0" FontSize="10" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" MinWidth="0" Content="{Binding DataContext.DetailsButtonText, RelativeSource={RelativeSource AncestorType=Window}}" Command="{Binding DataContext.OpenModDetailsCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+         </Grid>
     </Grid>
    </Border>
   </DataTemplate>
