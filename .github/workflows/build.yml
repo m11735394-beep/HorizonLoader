@@ -240,16 +240,16 @@ jobs:
           Write-Host "Using BepInEx 5 preloader reference: $preloader"
 
       - name: Restore HorizonCore Preloader
-        run: dotnet restore HorizonCore/HorizonCore.Preloader/HorizonCore.Preloader.csproj --configfile NuGet.Config --verbosity minimal
+        run: dotnet restore HorizonCore/HorizonCore.Preloader/HorizonCore.Preloader.csproj --configfile NuGet.Config --verbosity minimal -p:TreatWarningsAsErrors=true
 
       - name: Restore HorizonCore Runtime
-        run: dotnet restore HorizonCore/HorizonCore.Runtime/HorizonCore.Runtime.csproj --configfile NuGet.Config --verbosity minimal
+        run: dotnet restore HorizonCore/HorizonCore.Runtime/HorizonCore.Runtime.csproj --configfile NuGet.Config --verbosity minimal -p:TreatWarningsAsErrors=true
 
       - name: Restore HorizonInGameMenu
-        run: dotnet restore HorizonInGameMenu/HorizonInGameMenu.csproj --configfile NuGet.Config --verbosity minimal
+        run: dotnet restore HorizonInGameMenu/HorizonInGameMenu.csproj --configfile NuGet.Config --verbosity minimal -p:TreatWarningsAsErrors=true
 
       - name: Restore HorizonLoader
-        run: dotnet restore HorizonLoader.csproj --configfile NuGet.Config --verbosity minimal
+        run: dotnet restore HorizonLoader.csproj --configfile NuGet.Config --runtime win-x64 --verbosity minimal -p:PlatformTarget=x64 -p:TreatWarningsAsErrors=true
 
       - name: Build HorizonCore Preloader
         run: dotnet build HorizonCore/HorizonCore.Preloader/HorizonCore.Preloader.csproj --configuration Release --no-restore -warnaserror
@@ -261,13 +261,13 @@ jobs:
         run: dotnet build HorizonInGameMenu/HorizonInGameMenu.csproj --configuration Release --no-restore -warnaserror
 
       - name: Build HorizonLoader
-        run: dotnet build HorizonLoader.csproj --configuration Release --runtime win-x64 --self-contained true --no-restore -warnaserror -p:PlatformTarget=x64
+        run: dotnet build HorizonLoader.csproj --configuration Release --no-restore -warnaserror -p:PlatformTarget=x64
 
       - name: Publish HorizonLoader
         run: >
           dotnet publish HorizonLoader.csproj
           --configuration Release
-          --runtime win-x64
+          -r win-x64
           --self-contained true
           -warnaserror
           -p:PlatformTarget=x64
@@ -418,14 +418,12 @@ jobs:
           Write-Host "Shared HorizonLoader icon: $iconHash ($($icon.Length) bytes)"
 
       - name: Restore HorizonInstaller
-        run: dotnet restore HorizonInstaller/HorizonInstaller.csproj --configfile NuGet.Config --verbosity minimal
+        run: dotnet restore HorizonInstaller/HorizonInstaller.csproj --configfile NuGet.Config --runtime win-x64 --verbosity minimal -p:PlatformTarget=x64 -p:TreatWarningsAsErrors=true
 
       - name: Build HorizonInstaller
         run: >
           dotnet build HorizonInstaller/HorizonInstaller.csproj
           --configuration Release
-          --runtime win-x64
-          --self-contained true
           --no-restore
           -warnaserror
           -p:PlatformTarget=x64
@@ -435,7 +433,7 @@ jobs:
         run: >
           dotnet publish HorizonInstaller/HorizonInstaller.csproj
           --configuration Release
-          --runtime win-x64
+          -r win-x64
           --self-contained true
           --no-restore
           -warnaserror
