@@ -73,14 +73,598 @@ jobs:
         shell: pwsh
         run: |
           $version = (Get-Content -Raw "version.txt").Trim()
-          # Patch is intentionally single-digit: after x.y.9, increment minor and reset patch to zero.
-          if ($version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9])$') {
-            throw "version.txt must use Major.Minor.Patch with a single-digit patch; increment Minor after .9."
+          if ($version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)
+          "informational_version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "release_tag=v$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Build release changelog
+        id: changelog
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: |
+          $lines = git log -n 5 --pretty=format:"- %s"
+          if ([string]::IsNullOrWhiteSpace($lines)) { $lines = "- Automated build" }
+          "body<<CHANGELOG" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          $lines | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "CHANGELOG" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Static project audit
+        shell: pwsh
+        run: pwsh ./scripts/audit.ps1
+
+      - name: Verify Cloud Languages catalog and packages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $indexPath = "locales/index.json"
+          if (-not (Test-Path $indexPath)) { throw "locales/index.json is missing." }
+          $catalog = Get-Content -Raw $indexPath | ConvertFrom-Json
+          $languages = @($catalog.languages)
+          if ($languages.Count -lt 60) { throw "At least 60 cloud languages are required." }
+
+          $seenCodes = @{}
+          foreach ($language in $languages) {
+            $code = [string]$language.code
+            if ($code.Length -gt 35 -or $code -notmatch '^[a-z]{2,3}(-[a-z0-9]{2,8})*\z') { throw "Invalid code: $code" }
+            if ($seenCodes.ContainsKey($code)) { throw "Duplicate code: $code" }
+            $seenCodes[$code] = $true
+            if ([string]::IsNullOrWhiteSpace([string]$language.nativeName) -or [string]::IsNullOrWhiteSpace([string]$language.englishName)) { throw "Language names are required: $code" }
+
+            $relativeFile = [string]$language.file
+            if ([string]::IsNullOrWhiteSpace($relativeFile) -or [System.IO.Path]::IsPathRooted($relativeFile) -or $relativeFile.Contains('..')) { throw "Unsafe package file: $relativeFile" }
+            $packagePath = Join-Path "locales" $relativeFile
+            if (-not (Test-Path $packagePath)) { throw "Missing package: $packagePath" }
+
+            $package = Get-Content -Raw $packagePath | ConvertFrom-Json
+            if ($package.code -ne $code) { throw "Package code mismatch: $packagePath" }
+
+            # Enumerate the actual JSON property names rather than relying on
+            # PowerShell's adapted .Count property for PSCustomObject.
+            $translationKeys = @($package.translations.PSObject.Properties | ForEach-Object { $_.Name })
+            if ($translationKeys.Count -lt 60) { throw "Too few translation keys ($($translationKeys.Count)): $packagePath" }
+            if ($translationKeys -notcontains "SettingsNavTitle" -or
+                $translationKeys -notcontains "SettingsTabGeneral") {
+              throw "Settings keys missing: $packagePath"
+            }
+
+            if ([string]::IsNullOrWhiteSpace([string]$package.fallbackLanguage)) {
+              throw "Fallback language is missing: $packagePath"
+            }
           }
-          $assemblyVersion = "$version.0"
+
+          Write-Host "Verified $($languages.Count) cloud language packages."
+      - name: WPF CheckBox XAML runtime smoke test
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          Add-Type -AssemblyName PresentationFramework
+          Add-Type -AssemblyName PresentationCore
+          Add-Type -AssemblyName WindowsBase
+
+          $xamlNamespace = "http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+          $xamlXNamespace = "http://schemas.microsoft.com/winfx/2006/xaml"
+
+          function Test-CheckBoxStyle([string]$filePath) {
+            $content = Get-Content -Raw $filePath
+            $matches = [regex]::Matches(
+              $content,
+              '(?s)<Style\b[^>]*TargetType="(?:\{x:Type CheckBox\}|CheckBox)"[^>]*>.*?</Style>'
+            )
+
+            foreach ($match in $matches) {
+              $styleText = $match.Value
+              if ($styleText -match '(?s)<Trigger\b.*?<BeginStoryboard>') {
+                throw "$filePath contains a BeginStoryboard directly inside a Trigger; use Trigger.EnterActions/ExitActions or VisualStateManager."
+              }
+
+              $prefix = if ($styleText -match '\{StaticResource\s+Text\}') {
+                '<SolidColorBrush x:Key="Text" Color="#F3F4F6"/>'
+              } else {
+                ''
+              }
+              $dictionaryXaml = "<ResourceDictionary xmlns=""$xamlNamespace"" xmlns:x=""$xamlXNamespace"">$prefix$styleText</ResourceDictionary>"
+              $stringReader = New-Object System.IO.StringReader($dictionaryXaml)
+              $xmlReader = [System.Xml.XmlReader]::Create($stringReader)
+
+              try {
+                $dictionary = [System.Windows.Markup.XamlReader]::Load($xmlReader)
+                $style = $dictionary.Values | Where-Object { $_ -is [System.Windows.Style] } | Select-Object -First 1
+                if ($null -eq $style) {
+                  throw "No WPF Style object was produced from $filePath."
+                }
+
+                $checkBox = New-Object System.Windows.Controls.CheckBox
+                $checkBox.Style = $style
+                $checkBox.IsChecked = $false
+                [void]$checkBox.ApplyTemplate()
+                $checkBox.IsChecked = $true
+                [void]$checkBox.ApplyTemplate()
+                $checkBox.IsChecked = $false
+                [void]$checkBox.ApplyTemplate()
+              }
+              finally {
+                $xmlReader.Dispose()
+                $stringReader.Dispose()
+              }
+            }
+
+            if ($matches.Count -eq 0) {
+              throw "No CheckBox Style was found in $filePath."
+            }
+          }
+
+          Test-CheckBoxStyle "MainWindow.xaml"
+          Test-CheckBoxStyle "App.xaml"
+
+          $main = Get-Content -Raw "MainWindow.xaml"
+          $styleBlock = [regex]::Match(
+            $main,
+            '(?s)<Style\s+x:Key="ModernToggleSwitchStyle".*?</Style>'
+          ).Value
+
+          if ($styleBlock -notmatch 'x:Name="TrackBorder"' -or
+              $styleBlock -notmatch 'x:Name="ThumbTranslate"' -or
+              $styleBlock -notmatch 'Storyboard\.TargetName="ThumbTranslate"' -or
+              $styleBlock -notmatch 'TargetName="TrackBorder"') {
+            throw "ModernToggleSwitchStyle target names are inconsistent."
+          }
+
+          if ($styleBlock -match '<ColorAnimation\b') {
+            throw "ModernToggleSwitchStyle must not use ColorAnimation; use setter-based colors for WPF runtime compatibility."
+          }
+
+          Write-Host "WPF CheckBox XAML runtime smoke test passed."
+      - name: Prepare BepInEx 5 preloader reference
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $archive = "mods_mirror/bepinex5/BepInEx_win_x64_5.4.23.2.zip"
+          $destination = "artifacts/bepinex5"
+          $preloader = Join-Path $destination "BepInEx/core/BepInEx.Preloader.dll"
+          if (-not (Test-Path $archive)) {
+            throw "BepInEx 5 backend archive is missing: $archive"
+          }
+          if (-not (Test-Path $preloader)) {
+            New-Item -ItemType Directory -Force -Path $destination | Out-Null
+            Expand-Archive -Path $archive -DestinationPath $destination -Force
+          }
+          if (-not (Test-Path $preloader)) {
+            throw "BepInEx.Preloader.dll was not found in the BepInEx 5 backend archive."
+          }
+          Write-Host "Using BepInEx 5 preloader reference: $preloader"
+
+      - name: Restore HorizonCore Preloader
+        run: dotnet restore HorizonCore/HorizonCore.Preloader/HorizonCore.Preloader.csproj --configfile NuGet.Config --verbosity minimal -p:TreatWarningsAsErrors=true
+
+      - name: Restore HorizonCore Runtime
+        run: dotnet restore HorizonCore/HorizonCore.Runtime/HorizonCore.Runtime.csproj --configfile NuGet.Config --verbosity minimal -p:TreatWarningsAsErrors=true
+
+      - name: Restore HorizonInGameMenu
+        run: dotnet restore HorizonInGameMenu/HorizonInGameMenu.csproj --configfile NuGet.Config --verbosity minimal -p:TreatWarningsAsErrors=true
+
+      - name: Restore HorizonLoader
+        run: dotnet restore HorizonLoader.csproj --configfile NuGet.Config --runtime win-x64 --verbosity minimal -p:PlatformTarget=x64 -p:TreatWarningsAsErrors=true
+
+      - name: Build HorizonCore Preloader
+        run: dotnet build HorizonCore/HorizonCore.Preloader/HorizonCore.Preloader.csproj --configuration Release --no-restore -warnaserror
+
+      - name: Build HorizonCore Runtime
+        run: dotnet build HorizonCore/HorizonCore.Runtime/HorizonCore.Runtime.csproj --configuration Release --no-restore -warnaserror
+
+      - name: Build HorizonInGameMenu
+        run: dotnet build HorizonInGameMenu/HorizonInGameMenu.csproj --configuration Release --no-restore -warnaserror
+
+      - name: Build HorizonLoader
+        run: dotnet build HorizonLoader.csproj --configuration Release --no-restore -warnaserror -p:PlatformTarget=x64
+
+      - name: Publish HorizonLoader
+        run: >
+          dotnet publish HorizonLoader.csproj
+          --configuration Release
+          -r win-x64
+          --self-contained true
+          -warnaserror
+          -p:PlatformTarget=x64
+          -p:Version=${{ steps.version.outputs.version }}
+          -p:AssemblyVersion=${{ steps.version.outputs.assembly_version }}
+          -p:FileVersion=${{ steps.version.outputs.file_version }}
+          -p:InformationalVersion=${{ steps.version.outputs.informational_version }}
+          -p:PublishReadyToRun=true
+          -p:PublishSingleFile=false
+          -p:TieredCompilation=true
+          -p:EnableCompressionInSingleFile=false
+          -p:DebugType=None
+          -p:DebugSymbols=false
+          --output publish
+
+      - name: Bundle HorizonCore engine DLLs
+        shell: pwsh
+        run: |
+          $preloader = "HorizonCore/HorizonCore.Preloader/bin/Release/netstandard2.0/HorizonCore.Preloader.dll"
+          $runtime = "HorizonCore/HorizonCore.Runtime/bin/Release/netstandard2.0/HorizonCore.Runtime.dll"
+          if (-not (Test-Path $preloader) -or -not (Test-Path $runtime)) {
+            throw "HorizonCore build outputs are missing."
+          }
+          New-Item -ItemType Directory -Force -Path "publish/HorizonCore" | Out-Null
+          $backend = "mods_mirror/bepinex5/BepInEx_win_x64_5.4.23.2.zip"
+          if (-not (Test-Path $backend)) {
+            throw "The HorizonCore backend archive is missing: $backend"
+          }
+          Copy-Item -Path $preloader -Destination "publish/HorizonCore/HorizonCore.Preloader.dll" -Force
+          Copy-Item -Path $runtime -Destination "publish/HorizonCore/HorizonCore.Runtime.dll" -Force
+          # Keep the runtime DLL beside HorizonLoader.exe in every release/update payload.
+          Copy-Item -Path $runtime -Destination "publish/HorizonCore.Runtime.dll" -Force
+          Copy-Item -Path $backend -Destination "publish/HorizonCore/BepInEx.Backend.zip" -Force
+          Get-Item "publish/HorizonCore/HorizonCore.Preloader.dll","publish/HorizonCore/HorizonCore.Runtime.dll","publish/HorizonCore.Runtime.dll","publish/HorizonCore/BepInEx.Backend.zip"
+
+      - name: Bundle in-game companion DLL
+        shell: pwsh
+        run: |
+          $source = "HorizonInGameMenu/bin/Release/netstandard2.0/HorizonInGameMenu.dll"
+          $destination = "publish/HorizonInGameMenu.dll"
+
+          if (-not (Test-Path $source)) {
+              throw "Companion DLL was not produced: $source"
+          }
+
+          New-Item -ItemType Directory -Force -Path "publish" | Out-Null
+          Copy-Item -Path $source -Destination $destination -Force
+
+          if (-not (Test-Path $destination)) {
+              throw "Failed to copy HorizonInGameMenu.dll to publish output."
+          }
+
+          Get-Item $destination
+
+      - name: Verify published files
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path "publish" -Filter "HorizonLoader.exe" -File | Select-Object -First 1
+          if (-not $exe) {
+              throw "HorizonLoader.exe was not found in publish output."
+          }
+
+          $companion = Get-Item "publish/HorizonInGameMenu.dll" -ErrorAction SilentlyContinue
+          if (-not $companion) {
+              throw "HorizonInGameMenu.dll was not found in publish output."
+          }
+
+          $runtimeRoot = Get-Item "publish/HorizonCore.Runtime.dll" -ErrorAction SilentlyContinue
+          if (-not $runtimeRoot) {
+              throw "HorizonCore.Runtime.dll was not found beside HorizonLoader.exe in publish output."
+          }
+
+          foreach ($requiredHorizonCoreFile in @(
+              "publish/HorizonCore/HorizonCore.Preloader.dll",
+              "publish/HorizonCore/HorizonCore.Runtime.dll",
+              "publish/HorizonCore.Runtime.dll",
+              "publish/HorizonCore/BepInEx.Backend.zip"
+          )) {
+              if (-not (Test-Path $requiredHorizonCoreFile)) {
+                  throw "HorizonCore release file is missing: $requiredHorizonCoreFile"
+              }
+              if ((Get-Item $requiredHorizonCoreFile).Length -le 0) {
+                  throw "HorizonCore release file is empty: $requiredHorizonCoreFile"
+              }
+          }
+
+          foreach ($requiredRuntimeFile in @(
+              "publish/HorizonLoader.dll",
+              "publish/HorizonLoader.deps.json",
+              "publish/HorizonLoader.runtimeconfig.json"
+          )) {
+              if (-not (Test-Path $requiredRuntimeFile)) {
+                  throw "Expected framework/runtime sidecar is missing: $requiredRuntimeFile"
+              }
+          }
+
+          if (-not (Test-Path "publish/HorizonLoader.exe")) {
+              throw "The regular HorizonLoader.exe application host is missing."
+          }
+
+          $publishedCatalogPath = "publish/catalog.json"
+          if (-not (Test-Path $publishedCatalogPath)) {
+              throw "catalog.json was not copied beside HorizonLoader.exe into publish output."
+          }
+          $publishedCatalogItems = @(Get-Content -Raw $publishedCatalogPath | ConvertFrom-Json)
+          if ($publishedCatalogItems.Count -lt 112) {
+              throw "Published catalog.json contains fewer than 112 mod records."
+          }
+
+          foreach ($requiredLegacyLoaderAsset in @(
+              "publish/tools/tldmodloader/TLDLoader.dll",
+              "publish/tools/tldmodloader/TLDLoader_Core/core.unity3d",
+              "publish/tools/tldmodloader/TLDLoader_Settings/settingsui.unity3d"
+          )) {
+              if (-not (Test-Path $requiredLegacyLoaderAsset)) {
+                  throw "Official TLDModLoader asset was not copied into publish output: $requiredLegacyLoaderAsset"
+              }
+              if ((Get-Item $requiredLegacyLoaderAsset).Length -le 0) {
+                  throw "Official TLDModLoader asset is empty: $requiredLegacyLoaderAsset"
+              }
+          }
+
+          Write-Host "Verified bundled TLDLoader.dll and Unity resources."
+          Write-Host "Executable: $($exe.FullName)"
+          Write-Host "Companion:  $($companion.FullName)"
+          Write-Host "Publish directory:"
+          Get-ChildItem -Path "publish" -File | Select-Object Name, Length
+
+
+      - name: Verify shared branded icon
+        id: brand-icon
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $iconPath = "Assets/app.ico"
+          if (-not (Test-Path $iconPath)) { throw "The original Assets/app.ico is missing." }
+          $icon = Get-Item $iconPath
+          if ($icon.Length -lt 100000) { throw "Assets/app.ico is not the original full branded icon ($($icon.Length) bytes)." }
+          if (Test-Path "HorizonInstaller/Assets/app.ico") { throw "Remove the obsolete duplicate installer icon; all projects must use Assets/app.ico." }
+
+          $launcherProject = Get-Content -Raw "HorizonLoader.csproj"
+          $installerProject = Get-Content -Raw "HorizonInstaller/HorizonInstaller.csproj"
+          if (-not $launcherProject.Contains('<ApplicationIcon>Assets\app.ico</ApplicationIcon>')) { throw "HorizonLoader.exe must use the shared Assets/app.ico." }
+          if (-not $installerProject.Contains('<ApplicationIcon>..\Assets\app.ico</ApplicationIcon>')) { throw "HorizonLoaderSetup.exe and Uninstall.exe must use the shared Assets/app.ico." }
+
+          $iconHash = (Get-FileHash $iconPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          "sha256=$iconHash" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Shared HorizonLoader icon: $iconHash ($($icon.Length) bytes)"
+
+      - name: Restore HorizonInstaller
+        run: dotnet restore HorizonInstaller/HorizonInstaller.csproj --configfile NuGet.Config --runtime win-x64 --verbosity minimal -p:PlatformTarget=x64 -p:TreatWarningsAsErrors=true
+
+      - name: Verify canonical MSBuild version metadata
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $expectedVersion = (Get-Content -Raw "version.txt").Trim()
+          $projects = @("HorizonLoader.csproj", "HorizonInstaller/HorizonInstaller.csproj")
+          $requiredProperties = @("Version", "AssemblyVersion", "FileVersion", "InformationalVersion")
+          foreach ($project in $projects) {
+            $propertyOutput = & dotnet msbuild $project -nologo "-getProperty:$($requiredProperties -join ',')"
+            if ($LASTEXITCODE -ne 0) { throw "Could not read MSBuild version properties for $project." }
+            $properties = $propertyOutput | ConvertFrom-Json
+            foreach ($propertyName in $requiredProperties) {
+              $actual = [string]$properties.$propertyName
+              if ($actual -ne $expectedVersion) {
+                throw "$project $propertyName is '$actual'; expected '$expectedVersion'."
+              }
+            }
+            Write-Host "$project: all version properties equal $expectedVersion."
+          }
+
+      - name: Build complete HorizonLoader solution (warnings as errors)
+        run: dotnet build HorizonLoader.sln --configuration Release --no-restore -warnaserror
+
+      - name: Build HorizonInstaller
+        run: >
+          dotnet build HorizonInstaller/HorizonInstaller.csproj
+          --configuration Release
+          --no-restore
+          -warnaserror
+          -p:PlatformTarget=x64
+          -p:Version=${{ steps.version.outputs.version }}
+
+      - name: Publish HorizonInstaller
+        run: >
+          dotnet publish HorizonInstaller/HorizonInstaller.csproj
+          --configuration Release
+          -r win-x64
+          --self-contained true
+          --no-restore
+          -warnaserror
+          -p:PlatformTarget=x64
+          -p:Version=${{ steps.version.outputs.version }}
+          -p:AssemblyVersion=${{ steps.version.outputs.assembly_version }}
+          -p:FileVersion=${{ steps.version.outputs.file_version }}
+          -p:InformationalVersion=${{ steps.version.outputs.informational_version }}
+          --output installer-publish
+
+      - name: Verify shared icon was not modified by the build
+        shell: pwsh
+        env:
+          EXPECTED_ICON_SHA256: ${{ steps.brand-icon.outputs.sha256 }}
+        run: |
+          $actual = (Get-FileHash "Assets/app.ico" -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $env:EXPECTED_ICON_SHA256) { throw "The build modified the original Assets/app.ico." }
+          Write-Host "Original app.ico remains unchanged: $actual"
+
+      - name: Verify HorizonLoaderSetup.exe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $setup = "installer-publish/HorizonLoaderSetup.exe"
+          if (-not (Test-Path $setup)) {
+            throw "HorizonLoaderSetup.exe was not produced."
+          }
+          $setupSize = (Get-Item $setup).Length
+          if ($setupSize -ge 100000000) {
+            throw "HorizonLoaderSetup.exe is too large for a web installer ($setupSize bytes)."
+          }
+
+          $verifyProcess = Start-Process -FilePath $setup -ArgumentList "--verify-web-installer" -Wait -PassThru -NoNewWindow
+          if ($verifyProcess.ExitCode -ne 0) {
+            throw "HorizonLoaderSetup.exe still contains an embedded payload or has invalid web-installer configuration."
+          }
+
+          $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  HorizonLoaderSetup.exe" | Set-Content "HorizonLoaderSetup.exe.sha256" -Encoding ascii
+
+          Copy-Item $setup "HorizonInstaller.exe" -Force
+          $aliasHash = (Get-FileHash "HorizonInstaller.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$aliasHash  HorizonInstaller.exe" | Set-Content "HorizonInstaller.exe.sha256" -Encoding ascii
+          $aliasProcess = Start-Process -FilePath "HorizonInstaller.exe" -ArgumentList "--verify-web-installer" -Wait -PassThru -NoNewWindow
+          if ($aliasProcess.ExitCode -ne 0) {
+            throw "The HorizonInstaller.exe compatibility alias failed verification."
+          }
+
+          Write-Host "Verified HorizonLoaderSetup.exe and HorizonInstaller.exe:"
+          Get-Item $setup, "HorizonInstaller.exe"
+          Get-Content "HorizonLoaderSetup.exe.sha256", "HorizonInstaller.exe.sha256"
+
+      - name: Upload HorizonLoader installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HorizonLoader-installer
+          path: |
+            installer-publish/HorizonLoaderSetup.exe
+            HorizonLoaderSetup.exe.sha256
+            HorizonInstaller.exe
+            HorizonInstaller.exe.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create release ZIP
+        shell: pwsh
+        run: |
+          $archive = "HorizonLoader-win-x64.zip"
+          if (Test-Path $archive) { Remove-Item $archive -Force }
+          Compress-Archive -Path "publish\*" -DestinationPath $archive -CompressionLevel Optimal
+          if (-not (Test-Path $archive)) { throw "Release ZIP was not created." }
+
+          Copy-Item $archive "HorizonLoader.zip" -Force
+          $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  HorizonLoader-win-x64.zip" | Set-Content "HorizonLoader-win-x64.zip.sha256" -Encoding ascii
+          $aliasHash = (Get-FileHash "HorizonLoader.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$aliasHash  HorizonLoader.zip" | Set-Content "HorizonLoader.zip.sha256" -Encoding ascii
+
+          $sha256sum = Join-Path $env:ProgramFiles "Git\usr\bin\sha256sum.exe"
+          if (Test-Path -LiteralPath $sha256sum) {
+            & $sha256sum *.zip | Set-Content "SHA256SUMS.txt" -Encoding ascii
+          }
+          else {
+            Get-FileHash *.zip -Algorithm SHA256 |
+              ForEach-Object { "{0}  {1}" -f $_.Hash.ToLowerInvariant(), (Split-Path -Leaf $_.Path) } |
+              Set-Content "SHA256SUMS.txt" -Encoding ascii
+          }
+
+          Get-Content "SHA256SUMS.txt"
+
+      - name: Check whether the current project release already exists
+        id: release-check
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.version.outputs.release_tag }}
+        run: |
+          $headers = @{
+            Authorization = "Bearer $env:GITHUB_TOKEN"
+            Accept = "application/vnd.github+json"
+            "X-GitHub-Api-Version" = "2022-11-28"
+          }
+          $uri = "https://api.github.com/repos/${{ github.repository }}/releases/tags/$env:RELEASE_TAG"
+          $response = Invoke-WebRequest -Uri $uri -Headers $headers -Method Get -SkipHttpErrorCheck
+          if ($response.StatusCode -eq 404) {
+            "create_release=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            Write-Host "Release $env:RELEASE_TAG does not exist yet; it will be created."
+          }
+          elseif ($response.StatusCode -eq 200) {
+            "create_release=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            Write-Host "Release $env:RELEASE_TAG exists; its ZIP and SHA-256 asset will be refreshed."
+          }
+          else {
+            throw "Could not check the current project release. GitHub API returned HTTP $($response.StatusCode)."
+          }
+
+      - name: Upload release ZIP
+        if: steps.release-check.outputs.create_release == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: HorizonLoader-release-zip
+          path: |
+            HorizonLoader-win-x64.zip
+            HorizonLoader-win-x64.zip.sha256
+            HorizonLoader.zip
+            HorizonLoader.zip.sha256
+            SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HorizonLoader-win-x64
+          path: publish
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: needs.build.outputs.create_release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout release commit and tags
+        uses: actions/checkout@v4
+        with:
+          ref: \${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Download release ZIP
+        uses: actions/download-artifact@v4
+        with:
+          name: HorizonLoader-release-zip
+          path: release
+
+      - name: Download HorizonLoader installer
+        uses: actions/download-artifact@v4
+        with:
+          name: HorizonLoader-installer
+          path: release
+
+      - name: Point release tag at the exact commit that passed CI
+        shell: bash
+        env:
+          RELEASE_TAG: \${{ needs.build.outputs.release_tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f "$RELEASE_TAG" "$GITHUB_SHA"
+          git push --force origin "refs/tags/$RELEASE_TAG"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.build.outputs.release_tag }}
+          target_commitish: ${{ github.sha }}
+          name: HorizonLoader ${{ needs.build.outputs.release_tag }}
+          body: |
+            ## HorizonLoader ${{ needs.build.outputs.release_tag }}
+
+            ### Останні зміни
+            ${{ needs.build.outputs.release_changelog }}
+
+            Self-contained Windows x64 release. Extract the ZIP to a folder and run HorizonLoader.exe from that folder; keep the adjacent runtime files and HorizonInGameMenu.dll together.
+
+            This release is not Authenticode-signed. Verify the SHA-256 checksum published with the release before redistributing the archive.
+          files: |
+            release/HorizonLoader-win-x64.zip
+            release/HorizonLoader-win-x64.zip.sha256
+            release/HorizonLoader.zip
+            release/HorizonLoader.zip.sha256
+            release/SHA256SUMS.txt
+            release/installer-publish/HorizonLoaderSetup.exe
+            release/HorizonLoaderSetup.exe.sha256
+            release/HorizonInstaller.exe
+            release/HorizonInstaller.exe.sha256
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          draft: false
+          prerelease: false
+          make_latest: true
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}) {
+            throw "version.txt must use a three-part semantic version: Major.Minor.Patch."
+          }
+          $assemblyVersion = $version
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          "assembly_version=$assemblyVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          "file_version=$assemblyVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "assembly_version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "file_version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "informational_version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "release_tag=v$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
