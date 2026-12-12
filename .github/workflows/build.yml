@@ -430,14 +430,19 @@ jobs:
           foreach ($project in $projects) {
             $propertyOutput = & dotnet msbuild $project -nologo "-getProperty:$($requiredProperties -join ',')"
             if ($LASTEXITCODE -ne 0) { throw "Could not read MSBuild version properties for $project." }
-            $properties = $propertyOutput | ConvertFrom-Json
+            $propertyDocument = ($propertyOutput -join [Environment]::NewLine) | ConvertFrom-Json
+            $properties = if ($propertyDocument.PSObject.Properties.Name -contains "Properties") {
+              $propertyDocument.Properties
+            } else {
+              $propertyDocument
+            }
             foreach ($propertyName in $requiredProperties) {
               $actual = [string]$properties.$propertyName
               if ($actual -ne $expectedVersion) {
-                throw "$project $propertyName is '$actual'; expected '$expectedVersion'."
+                throw "$($project) $propertyName is '$actual'; expected '$expectedVersion'."
               }
             }
-            Write-Host "$project: all version properties equal $expectedVersion."
+            Write-Host "$($project): all version properties equal $expectedVersion."
           }
 
       - name: Build complete HorizonLoader solution (warnings as errors)
