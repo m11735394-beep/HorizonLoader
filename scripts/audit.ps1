@@ -171,7 +171,7 @@ $project = Get-Content -Raw -Encoding UTF8 "HorizonLoader.csproj"
 $installerProject = Get-Content -Raw -Encoding UTF8 "HorizonInstaller/HorizonInstaller.csproj"
 $versionProps = Get-Content -Raw -Encoding UTF8 "Directory.Build.props"
 $canonicalVersion = (Get-Content -Raw -Encoding UTF8 "version.txt").Trim()
-$versionPattern = '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9])
+$versionPattern = '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9])$'
 $workflow = Get-Content -Raw -Encoding UTF8 ".github/workflows/build.yml"
 
 $catalogStart = $main.IndexOf("<!-- CATALOG -->")

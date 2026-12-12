@@ -74,7 +74,8 @@ jobs:
         run: |
           $version = (Get-Content -Raw "version.txt").Trim()
           # Patch is intentionally single-digit: after x.y.9, release x.(y+1).0.
-          if ($version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9])
+          if ($version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9])$') {
+            throw "version.txt must use Major.Minor.Patch with a single-digit patch; increment Minor after .9."
           }
           $assemblyVersion = "$version.0"
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
