@@ -10,7 +10,6 @@
  Background="{DynamicResource Bg}"
  PreviewKeyDown="MainWindow_PreviewKeyDown"
  PreviewMouseWheel="MainWindow_PreviewMouseWheel"
- PreviewMouseMove="MainWindow_PreviewMouseMove"
  PreviewMouseLeftButtonUp="MainWindow_PreviewMouseLeftButtonUp">
  <shell:WindowChrome.WindowChrome>
   <shell:WindowChrome CaptionHeight="62"
@@ -341,10 +340,11 @@
     <ColumnDefinition Width="*"/>
    </Grid.ColumnDefinitions>
    <Grid.RowDefinitions>
+    <RowDefinition Height="Auto"/>
     <RowDefinition Height="*"/>
    </Grid.RowDefinitions>
 
-   <Grid x:Name="WallpaperBackgroundLayer" Grid.Column="0" Grid.Row="0" ClipToBounds="True"
+   <Grid x:Name="WallpaperBackgroundLayer" Grid.Column="0" Grid.Row="0" Grid.RowSpan="2" ClipToBounds="True"
          IsHitTestVisible="False" Panel.ZIndex="0">
     <Image x:Name="CustomWallpaperImage" Stretch="UniformToFill" Visibility="Collapsed"
            SnapsToDevicePixels="True" RenderOptions.BitmapScalingMode="HighQuality"/>
@@ -366,34 +366,80 @@
     </Border>
    </Grid>
 
+   <Grid x:Name="MainHeader" Grid.Row="0" Height="62" Background="#0B111A" VerticalAlignment="Stretch">
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="22,0,0,0">
+     <TextBlock Text="HorizonLoader" Foreground="{DynamicResource Text}"
+                FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
+     <Border Background="#102A3A" BorderBrush="#2CC7C9"
+             BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Height="25" Padding="9,0" Margin="10,0,0,0"
+             VerticalAlignment="Center"
+             ToolTip="HorizonLoader • стабільний канал • поточний CI build"
+             shell:WindowChrome.IsHitTestVisibleInChrome="True">
+      <TextBlock Text="{Binding AppVersionBadgeText}" Foreground="#75E6E8" FontSize="9" FontWeight="Bold" VerticalAlignment="Center"/>
+     </Border>
+     <Border Background="#123D2A" BorderBrush="#1F9D5A" BorderThickness="1"
+             CornerRadius="{DynamicResource UiCornerRadius}" Padding="7,3" Margin="8,0,0,0"
+             shell:WindowChrome.IsHitTestVisibleInChrome="True"
+             Visibility="{Binding HasLauncherUpdate,Converter={StaticResource BoolToVis}}">
+      <Button Content="Доступне оновлення • Оновити"
+              Style="{StaticResource AccentButton}" Padding="7,2" FontSize="9"
+              Command="{Binding UpdateLauncherNowCommand}"
+              IsEnabled="{Binding IsLauncherUpdateActionEnabled}"/>
+     </Border>
+     <Border Background="#0F2A24" BorderBrush="#2A8F78" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="9,4" Margin="8,0,0,0" MaxWidth="320"
+             shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="{Binding HorizonOnlinePresenceText}"
+             Visibility="{Binding Config.ShowOnlineCounterInHeader,Converter={StaticResource BooleanToVisibilityConverter}}">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+       <Ellipse Width="7" Height="7" Fill="#34D399" Margin="0,0,6,0"/>
+       <TextBlock Text="{Binding HorizonOnlineCompactText}" Foreground="#A7F3D0"
+                  FontSize="9.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+      </StackPanel>
+     </Border>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+     <Button Style="{StaticResource WindowControlButton}" Content="&#xE921;" shell:WindowChrome.IsHitTestVisibleInChrome="True" Click="Minimize_Click"/>
+     <Button x:Name="MaximizeButton" Style="{StaticResource WindowControlButton}" Content="&#xE922;" shell:WindowChrome.IsHitTestVisibleInChrome="True" Click="Maximize_Click"/>
+     <Button Style="{StaticResource WindowCloseButton}" Content="&#xE8BB;" shell:WindowChrome.IsHitTestVisibleInChrome="True" Click="Close_Click"/>
+    </StackPanel>
+   </Grid>
+
+   <Grid x:Name="NavigationWorkingArea" Grid.Row="1" ClipToBounds="True"
+         SizeChanged="NavigationWorkingArea_SizeChanged">
+    <Grid.ColumnDefinitions>
+     <ColumnDefinition Width="Auto"/>
+     <ColumnDefinition Width="*"/>
+     <ColumnDefinition Width="Auto"/>
+    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+     <RowDefinition Height="Auto"/>
+     <RowDefinition Height="*"/>
+     <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+
    <!-- Docking hints appear only while dragging the navigation handle. -->
-   <Border x:Name="DockZoneLeft" Grid.Column="0" Grid.Row="0"
+   <Border x:Name="DockZoneLeft" Grid.Column="0" Grid.Row="0" Grid.RowSpan="3" Grid.ColumnSpan="3"
            HorizontalAlignment="Left" VerticalAlignment="Stretch" Width="90"
            Margin="0" CornerRadius="{DynamicResource UiCornerRadius}" Background="#262CC7C9"
            BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2"
            Visibility="Collapsed" IsHitTestVisible="False" Panel.ZIndex="9000"/>
-   <Border x:Name="DockZoneRight" Grid.Column="0" Grid.Row="0"
+   <Border x:Name="DockZoneRight" Grid.Column="0" Grid.Row="0" Grid.RowSpan="3" Grid.ColumnSpan="3"
            HorizontalAlignment="Right" VerticalAlignment="Stretch" Width="90"
            Margin="0" CornerRadius="{DynamicResource UiCornerRadius}" Background="#262CC7C9"
            BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2"
            Visibility="Collapsed" IsHitTestVisible="False" Panel.ZIndex="9000"/>
-   <Border x:Name="DockZoneTop" Grid.Column="0" Grid.Row="0"
+   <Border x:Name="DockZoneTop" Grid.Column="0" Grid.Row="0" Grid.RowSpan="3" Grid.ColumnSpan="3"
            HorizontalAlignment="Stretch" VerticalAlignment="Top" Height="90"
            Margin="0" CornerRadius="{DynamicResource UiCornerRadius}" Background="#262CC7C9"
            BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2"
            Visibility="Collapsed" IsHitTestVisible="False" Panel.ZIndex="9000"/>
-   <Border x:Name="DockZoneBottom" Grid.Column="0" Grid.Row="0"
+   <Border x:Name="DockZoneBottom" Grid.Column="0" Grid.Row="0" Grid.RowSpan="3" Grid.ColumnSpan="3"
            HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Height="90"
            Margin="0" CornerRadius="{DynamicResource UiCornerRadius}" Background="#262CC7C9"
            BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2"
            Visibility="Collapsed" IsHitTestVisible="False" Panel.ZIndex="9000"/>
 
    <!-- MAIN NAV -->
-   <Canvas x:Name="NavigationOverlayCanvas" Grid.Column="0" Grid.Row="0"
-           HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-           ClipToBounds="True" Panel.ZIndex="8500"
-           SizeChanged="NavigationOverlayCanvas_SizeChanged">
-    <Border x:Name="MainSidebar" Width="72" Height="386"
+    <Border x:Name="MainSidebar" Grid.Column="0" Grid.Row="1" Width="72" Height="386"
             Background="{DynamicResource Sidebar}" BorderBrush="{DynamicResource Border}"
             BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}"
             ClipToBounds="True">
@@ -412,16 +458,33 @@
                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
      </Border>
      <Button x:Name="NavigationDragHandle" Grid.Row="1" Grid.Column="0"
-             Width="24" Height="24" Padding="0"
+             MinWidth="32" MinHeight="32" Width="32" Height="32" Padding="0"
              HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
              HorizontalAlignment="Center" VerticalAlignment="Center"
-             Background="#26334155" BorderBrush="{DynamicResource Border}"
-             BorderThickness="1" Cursor="SizeAll"
+             Background="#1E293B" BorderBrush="{DynamicResource Border}"
+             BorderThickness="1" Cursor="SizeAll" shell:WindowChrome.IsHitTestVisibleInChrome="True"
              Content="⋮⋮" Foreground="{DynamicResource Muted}" FontSize="10"
              FontWeight="Bold" Margin="0"
              ToolTip="{Binding SettingsNavPositionHintText, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
-             MouseLeftButtonDown="NavigationDragHandle_MouseLeftButtonDown"
-             MouseLeftButtonUp="NavigationDragHandle_MouseLeftButtonUp"/>
+             PreviewMouseLeftButtonDown="NavigationDragHandle_MouseLeftButtonDown"
+             PreviewMouseMove="NavigationDragHandle_MouseMove"
+             PreviewMouseLeftButtonUp="NavigationDragHandle_MouseLeftButtonUp">
+      <Button.Template>
+       <ControlTemplate TargetType="Button">
+        <Border x:Name="NavDragHandleBorder" Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="8">
+         <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+        </Border>
+        <ControlTemplate.Triggers>
+         <Trigger Property="IsMouseOver" Value="True">
+          <Setter TargetName="NavDragHandleBorder" Property="Background" Value="#334155"/>
+         </Trigger>
+        </ControlTemplate.Triggers>
+       </ControlTemplate>
+      </Button.Template>
+     </Button>
 
      <StackPanel x:Name="MainNavigationStack" Grid.Row="2" Margin="8">
       <Button x:Name="MainNavHomeButton" ToolTip="{Binding NavHomeText}" AutomationProperties.Name="{Binding NavHomeText}"
@@ -547,17 +610,15 @@
      </Button>
     </Grid>
    </Border>
-   </Canvas>
 
    <!-- CENTER -->
-   <Grid x:Name="MainContentHost" Grid.Column="0" Panel.ZIndex="1" Background="{DynamicResource Bg}">
+   <Grid x:Name="MainContentHost" Grid.Column="1" Grid.Row="1" Panel.ZIndex="1" Background="{DynamicResource Bg}">
     <Grid.RowDefinitions>
-     <RowDefinition Height="62"/>
      <RowDefinition Height="*"/>
      <RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
 
-    <Grid x:Name="LiveBackgroundLayer" Grid.RowSpan="3" IsHitTestVisible="False"
+    <Grid x:Name="LiveBackgroundLayer" Grid.RowSpan="2" IsHitTestVisible="False"
           Visibility="Visible" ClipToBounds="True" Opacity="0.82">
      <Ellipse x:Name="GlowA" Width="460" Height="460" HorizontalAlignment="Left" VerticalAlignment="Top"
               Margin="-120,100,0,0" Opacity="0.12" IsHitTestVisible="False">
@@ -583,46 +644,7 @@
      </Ellipse>
     </Grid>
 
-    <Grid x:Name="MainHeader" Grid.Row="0" Background="#0B111A" VerticalAlignment="Stretch">
-     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="22,0,0,0">
-      <TextBlock Text="HorizonLoader" Foreground="{DynamicResource Text}"
-                 FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
-      <Border Background="#102A3A" BorderBrush="#2CC7C9"
-              BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Height="25" Padding="9,0" Margin="10,0,0,0"
-              VerticalAlignment="Center"
-              ToolTip="HorizonLoader • стабільний канал • поточний CI build"
-              shell:WindowChrome.IsHitTestVisibleInChrome="True">
-       <TextBlock Text="{Binding AppVersionBadgeText}" Foreground="#75E6E8" FontSize="9" FontWeight="Bold" VerticalAlignment="Center"/>
-      </Border>
-      <Border Background="#123D2A" BorderBrush="#1F9D5A" BorderThickness="1"
-              CornerRadius="{DynamicResource UiCornerRadius}" Padding="7,3" Margin="8,0,0,0"
-              shell:WindowChrome.IsHitTestVisibleInChrome="True"
-              Visibility="{Binding HasLauncherUpdate,Converter={StaticResource BoolToVis}}">
-       <Button Content="Доступне оновлення • Оновити"
-               Style="{StaticResource AccentButton}" Padding="7,2" FontSize="9"
-               Command="{Binding UpdateLauncherNowCommand}"
-               IsEnabled="{Binding IsLauncherUpdateActionEnabled}"/>
-      </Border>
-      <Border Background="#0F2A24" BorderBrush="#2A8F78" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="9,4" Margin="8,0,0,0" MaxWidth="320"
-              shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="{Binding HorizonOnlinePresenceText}"
-              Visibility="{Binding Config.ShowOnlineCounterInHeader,Converter={StaticResource BooleanToVisibilityConverter}}">
-       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-        <Ellipse Width="7" Height="7" Fill="#34D399" Margin="0,0,6,0"/>
-        <TextBlock Text="{Binding HorizonOnlineCompactText}" Foreground="#A7F3D0"
-                   FontSize="9.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-       </StackPanel>
-
-      </Border>
-     </StackPanel>
-
-     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-      <Button Style="{StaticResource WindowControlButton}" Content="&#xE921;" shell:WindowChrome.IsHitTestVisibleInChrome="True" Click="Minimize_Click"/>
-      <Button x:Name="MaximizeButton" Style="{StaticResource WindowControlButton}" Content="&#xE922;" shell:WindowChrome.IsHitTestVisibleInChrome="True" Click="Maximize_Click"/>
-      <Button Style="{StaticResource WindowCloseButton}" Content="&#xE8BB;" shell:WindowChrome.IsHitTestVisibleInChrome="True" Click="Close_Click"/>
-     </StackPanel>
-    </Grid>
-
-    <Grid Grid.Row="1" Margin="24,18,24,8">
+    <Grid Grid.Row="0" Margin="24,18,24,8">
      <!-- HOME -->
      <ScrollViewer x:Name="HomePage" RenderTransformOrigin="0.5,0.5" Opacity="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False" VirtualizingPanel.ScrollUnit="Pixel"
                    Visibility="{Binding SelectedSection,Converter={StaticResource SectionVisibilityConverter},ConverterParameter=Home}"><ScrollViewer.RenderTransform><TranslateTransform Y="0"/></ScrollViewer.RenderTransform>
@@ -1446,10 +1468,10 @@
             <TextBlock Tag="loc:SettingsTheme" Text="Interface theme" Foreground="#F8FAFC"
                        FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
             <UniformGrid Columns="4" Margin="0,12,0,0">
-             <Button Tag="System" Click="ThemePreset_Click" Margin="3" Padding="7" HorizontalContentAlignment="Center"><TextBlock Tag="loc:SettingsThemeSystem" Text="Windows system" TextWrapping="Wrap" TextAlignment="Center"/></Button>
-             <Button Tag="Light" Click="ThemePreset_Click" Margin="3" Padding="7" HorizontalContentAlignment="Center"><TextBlock Tag="loc:SettingsThemeLight" Text="Light" TextWrapping="Wrap" TextAlignment="Center"/></Button>
-             <Button Tag="Dark" Click="ThemePreset_Click" Margin="3" Padding="7" HorizontalContentAlignment="Center"><TextBlock Tag="loc:SettingsThemeDark" Text="Dark space" TextWrapping="Wrap" TextAlignment="Center"/></Button>
-             <Button Tag="OLED" Click="ThemePreset_Click" Margin="3" Padding="7" HorizontalContentAlignment="Center"><TextBlock Tag="loc:SettingsThemeOled" Text="OLED black" TextWrapping="Wrap" TextAlignment="Center"/></Button>
+             <Button Tag="System" Click="ThemePreset_Click" Margin="3" Padding="7" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"><TextBlock Tag="loc:SettingsThemeSystem" Text="Windows system" TextWrapping="Wrap" TextAlignment="Center"/></Button>
+             <Button Tag="Light" Click="ThemePreset_Click" Margin="3" Padding="7" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"><TextBlock Tag="loc:SettingsThemeLight" Text="Light" TextWrapping="Wrap" TextAlignment="Center"/></Button>
+             <Button Tag="Dark" Click="ThemePreset_Click" Margin="3" Padding="7" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"><TextBlock Tag="loc:SettingsThemeDark" Text="Dark space" TextWrapping="Wrap" TextAlignment="Center"/></Button>
+             <Button Tag="OLED" Click="ThemePreset_Click" Margin="3" Padding="7" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"><TextBlock Tag="loc:SettingsThemeOled" Text="OLED black" TextWrapping="Wrap" TextAlignment="Center"/></Button>
             </UniformGrid>
             <TextBlock Tag="loc:SettingsThemeHint" Text="The selected theme is applied throughout the interface and live preview."
                        Foreground="{DynamicResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"/>
@@ -1494,7 +1516,7 @@
                       Height="38" HorizontalAlignment="Stretch" Margin="8,0,0,0"
                       TextChanged="AccentHex_TextChanged"/>
              <Button Grid.Column="3" Tag="Accent2" Style="{x:Null}" Background="Transparent" BorderThickness="0"
-                     Padding="0" Margin="8,0,0,0" Click="ColorPickerTarget_Click" ToolTip="{Binding SettingsAccentEditSecondText, RelativeSource={RelativeSource AncestorType={x:Type Window}}}">
+                     Padding="0" Margin="0,0,8,0" Click="ColorPickerTarget_Click" ToolTip="{Binding SettingsAccentEditSecondText, RelativeSource={RelativeSource AncestorType={x:Type Window}}}">
               <Ellipse x:Name="AccentPreview2Ellipse" Width="28" Height="28" Stroke="#CBD5E1" StrokeThickness="1"/>
              </Button>
             </Grid>
@@ -2114,7 +2136,7 @@
       </Grid>
      </Grid>
 
-    <Border Grid.Row="2" Height="32" Margin="24,0,24,8"
+    <Border Grid.Row="1" Height="32" Margin="24,0,24,8"
             Padding="12,0" Background="#0E1117"
             BorderBrush="{DynamicResource Border}" BorderThickness="1"
             CornerRadius="{DynamicResource UiCornerRadius}" VerticalAlignment="Bottom"
@@ -2336,11 +2358,12 @@
      </Grid>
     </Border>
    </Grid>
+   </Grid>
 
   <Grid x:Name="PhotoLightboxOverlay"
        Focusable="True"
        PreviewKeyDown="PhotoLightboxOverlay_PreviewKeyDown"
-       Grid.RowSpan="10"
+       Grid.RowSpan="2"
        Grid.ColumnSpan="10"
        Visibility="Collapsed"
        Panel.ZIndex="10000"
