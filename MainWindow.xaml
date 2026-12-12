@@ -1349,16 +1349,16 @@
                <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
               <TextBlock Tag="loc:SettingsLivePreview" Text="LIVE PREVIEW" Foreground="#CBD5E1"
-                         FontSize="9" FontWeight="Bold" VerticalAlignment="Center"TextWrapping="Wrap"/>
+                         FontSize="9" FontWeight="Bold" VerticalAlignment="Center" TextWrapping="Wrap"/>
               <Border x:Name="AppearancePreviewThemeBadge" Grid.Column="1" Background="#1E293B"
                       CornerRadius="6" Padding="7,3" Margin="6,0,0,0">
                <TextBlock x:Name="AppearancePreviewThemeText" Text="DARK SPACE"
-                          Foreground="#CBD5E1" FontSize="8" FontWeight="Bold"TextWrapping="Wrap"/>
+                          Foreground="#CBD5E1" FontSize="8" FontWeight="Bold" TextWrapping="Wrap"/>
               </Border>
               <Border x:Name="AppearancePreviewDockBadge" Grid.Column="2" Background="#1E293B"
                       CornerRadius="6" Padding="7,3" Margin="5,0,0,0">
                <TextBlock x:Name="AppearancePreviewDockText" Text="LEFT DOCK"
-                          Foreground="#CBD5E1" FontSize="8" FontWeight="Bold"TextWrapping="Wrap"/>
+                          Foreground="#CBD5E1" FontSize="8" FontWeight="Bold" TextWrapping="Wrap"/>
               </Border>
              </Grid>
             <Border x:Name="AppearancePreviewFrame" Margin="0,6,0,0"
