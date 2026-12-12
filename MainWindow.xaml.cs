@@ -1996,7 +1996,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         });
         MainSidebar.Width = panelWidth;
         MainSidebar.Height = panelHeight;
-        MainSidebar.Margin = new Thickness(0d);
+        MainSidebar.Margin = horizontal
+            ? new Thickness(0d, 6d, 0d, 6d)
+            : new Thickness(0d);
         MainSidebar.Padding = horizontal
             ? new Thickness(8d * scale, 4d * scale, 8d * scale, 4d * scale)
             : new Thickness(0d);
