@@ -2186,6 +2186,52 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         var position = vm.Config.NavigationPosition;
         var horizontal = position is "Top" or "Bottom";
+        var isLightPreview = vm.Config.Theme switch
+        {
+            "Light" => true,
+            "Dark" or "OLED" => false,
+            _ => IsSettingsLightTheme()
+        };
+        AppearancePreviewThemeText.Text = vm.Config.Theme switch
+        {
+            "System" => isLightPreview ? "SYSTEM · LIGHT" : "SYSTEM · DARK",
+            "Light" => "LIGHT",
+            "OLED" => "OLED BLACK",
+            _ => "DARK SPACE"
+        };
+        AppearancePreviewDockText.Text = position switch
+        {
+            "Right" => "RIGHT DOCK",
+            "Top" => "TOP BAR",
+            "Bottom" => "BOTTOM DOCK",
+            _ => "LEFT DOCK"
+        };
+
+        var badgeBackground = new SolidColorBrush(isLightPreview
+            ? System.Windows.Media.Color.FromRgb(226, 232, 240)
+            : System.Windows.Media.Color.FromRgb(30, 41, 59));
+        var badgeForeground = new SolidColorBrush(isLightPreview
+            ? System.Windows.Media.Color.FromRgb(51, 65, 85)
+            : System.Windows.Media.Color.FromRgb(203, 213, 225));
+        AppearancePreviewThemeBadge.Background = badgeBackground;
+        AppearancePreviewDockBadge.Background = badgeBackground;
+        AppearancePreviewThemeText.Foreground = badgeForeground;
+        AppearancePreviewDockText.Foreground = badgeForeground;
+
+        SettingsPreviewCard.Background = vm.Config.Theme == "OLED"
+            ? Brushes.Black
+            : isLightPreview
+                ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(248, 250, 252))
+                : new SolidColorBrush(System.Windows.Media.Color.FromRgb(14, 23, 39));
+        AppearancePreviewSidebar.Background = isLightPreview
+            ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(226, 232, 240))
+            : new SolidColorBrush(System.Windows.Media.Color.FromRgb(16, 27, 43));
+        AppearancePreviewContent.Background = isLightPreview
+            ? Brushes.White
+            : vm.Config.Theme == "OLED"
+                ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(8, 8, 10))
+                : new SolidColorBrush(System.Windows.Media.Color.FromRgb(21, 34, 53));
+
         AppearancePreviewLayout.ColumnDefinitions.Clear();
         AppearancePreviewLayout.RowDefinitions.Clear();
 
@@ -2194,7 +2240,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             AppearancePreviewLayout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1d, GridUnitType.Star) });
             if (position == "Top")
             {
-                AppearancePreviewLayout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(34d) });
+                AppearancePreviewLayout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(30d) });
                 AppearancePreviewLayout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1d, GridUnitType.Star) });
                 Grid.SetRow(AppearancePreviewSidebar, 0);
                 Grid.SetRow(AppearancePreviewContent, 1);
@@ -2202,7 +2248,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             else
             {
                 AppearancePreviewLayout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1d, GridUnitType.Star) });
-                AppearancePreviewLayout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(34d) });
+                AppearancePreviewLayout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(30d) });
                 Grid.SetRow(AppearancePreviewContent, 0);
                 Grid.SetRow(AppearancePreviewSidebar, 1);
             }
@@ -2210,26 +2256,36 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             Grid.SetColumn(AppearancePreviewSidebar, 0);
             Grid.SetColumn(AppearancePreviewContent, 0);
             AppearancePreviewSidebar.Width = double.NaN;
-            AppearancePreviewSidebar.Height = 34d;
+            AppearancePreviewSidebar.Height = 30d;
+            AppearancePreviewSidebar.Padding = new Thickness(6d, 2d, 6d, 2d);
             AppearancePreviewNavStack.Orientation = Orientation.Horizontal;
             AppearancePreviewNavStack.HorizontalAlignment = HorizontalAlignment.Stretch;
             AppearancePreviewNavStack.VerticalAlignment = VerticalAlignment.Center;
+            AppearancePreviewNavItem1.Width = 22d;
+            AppearancePreviewNavItem2.Width = 22d;
+            AppearancePreviewNavItem3.Width = 22d;
+            AppearancePreviewNavItem4.Width = 22d;
         }
         else
         {
             AppearancePreviewLayout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1d, GridUnitType.Star) });
-            AppearancePreviewLayout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(62d) });
+            AppearancePreviewLayout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(54d) });
             AppearancePreviewLayout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1d, GridUnitType.Star) });
 
             Grid.SetRow(AppearancePreviewSidebar, 0);
             Grid.SetRow(AppearancePreviewContent, 0);
             Grid.SetColumn(AppearancePreviewSidebar, position == "Left" ? 0 : 1);
             Grid.SetColumn(AppearancePreviewContent, position == "Left" ? 1 : 0);
-            AppearancePreviewSidebar.Width = 62d;
+            AppearancePreviewSidebar.Width = 54d;
             AppearancePreviewSidebar.Height = double.NaN;
+            AppearancePreviewSidebar.Padding = new Thickness(5d, 4d, 5d, 4d);
             AppearancePreviewNavStack.Orientation = Orientation.Vertical;
             AppearancePreviewNavStack.HorizontalAlignment = HorizontalAlignment.Stretch;
             AppearancePreviewNavStack.VerticalAlignment = VerticalAlignment.Center;
+            AppearancePreviewNavItem1.Width = double.NaN;
+            AppearancePreviewNavItem2.Width = double.NaN;
+            AppearancePreviewNavItem3.Width = double.NaN;
+            AppearancePreviewNavItem4.Width = double.NaN;
         }
     }
 

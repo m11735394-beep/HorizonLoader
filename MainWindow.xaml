@@ -256,7 +256,7 @@
         <Border Background="#2A1C0A" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}" Padding="5,1" Margin="0,6,0,4" HorizontalAlignment="Left" Visibility="{Binding RequiresAmt,Converter={StaticResource BooleanToVisibilityConverter}}"><TextBlock Text="Потрібен AMT" Foreground="#FBBF24" FontSize="9" FontWeight="Bold"/></Border>
       </StackPanel>
      </Grid>
-        <StackPanel Grid.Row="2" Margin="12,8,12,12" HorizontalAlignment="Stretch">
+        <StackPanel Grid.Row="2" Margin="12,8,12,12" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
          <TextBlock Text="{Binding Category}" Foreground="#8A97AD" FontSize="10" TextTrimming="CharacterEllipsis" Margin="0,0,0,4"/>
       <ProgressBar Value="{Binding DownloadProgress}" Visibility="{Binding IsDownloading,Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,5,0,0"/>
       <Button Style="{StaticResource AccentButton}" Padding="10,6" FontSize="10" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" MinWidth="0" Content="{Binding DownloadButtonText}" Command="{Binding DataContext.DownloadCommand,RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Click="ModDownload_Click" IsEnabled="{Binding CanInstallOrRemove}"/>
@@ -1016,13 +1016,13 @@
         </ListBox.ItemContainerStyle>
         <ListBox.ItemTemplate>
          <DataTemplate>
-          <ItemsControl ItemsSource="{Binding}">
+          <ItemsControl ItemsSource="{Binding}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
            <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate><UniformGrid Columns="5"/></ItemsPanelTemplate>
            </ItemsControl.ItemsPanel>
            <ItemsControl.ItemTemplate>
             <DataTemplate>
-             <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ModCardTemplate}"/>
+             <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ModCardTemplate}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" MinWidth="0"/>
             </DataTemplate>
            </ItemsControl.ItemTemplate>
           </ItemsControl>
@@ -1341,17 +1341,32 @@
          <!-- APPEARANCE -->
          <StackPanel x:Name="SettingsPanelAppearance" Visibility="Collapsed">
           <Border x:Name="SettingsPreviewCard" Style="{StaticResource SettingsModernCard}" Margin="0,0,0,12"
-                  Background="#0E1727" Focusable="False"
+                  Padding="11,10" Background="#0E1727" Focusable="False"
                   RequestBringIntoView="Preview_RequestBringIntoView">
            <StackPanel>
-            <TextBlock Tag="loc:SettingsLivePreview" Text="3D LIVE PREVIEW" Foreground="#CBD5E1"
-                       FontSize="9" FontWeight="Bold" TextWrapping="Wrap"/>
-            <Border x:Name="AppearancePreviewFrame" Margin="0,9,0,0"
+            <Grid Margin="0,0,0,2">
+              <Grid.ColumnDefinitions>
+               <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock Tag="loc:SettingsLivePreview" Text="LIVE PREVIEW" Foreground="#CBD5E1"
+                         FontSize="9" FontWeight="Bold" VerticalAlignment="Center"/>
+              <Border x:Name="AppearancePreviewThemeBadge" Grid.Column="1" Background="#1E293B"
+                      CornerRadius="6" Padding="7,3" Margin="6,0,0,0">
+               <TextBlock x:Name="AppearancePreviewThemeText" Text="DARK SPACE"
+                          Foreground="#CBD5E1" FontSize="8" FontWeight="Bold"/>
+              </Border>
+              <Border x:Name="AppearancePreviewDockBadge" Grid.Column="2" Background="#1E293B"
+                      CornerRadius="6" Padding="7,3" Margin="5,0,0,0">
+               <TextBlock x:Name="AppearancePreviewDockText" Text="LEFT DOCK"
+                          Foreground="#CBD5E1" FontSize="8" FontWeight="Bold"/>
+              </Border>
+             </Grid>
+            <Border x:Name="AppearancePreviewFrame" Margin="0,6,0,0"
                     BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
                     CornerRadius="{DynamicResource UiCornerRadius}" Padding="2" Effect="{x:Null}">
-             <Grid x:Name="AppearancePreviewLayout" Height="164" ClipToBounds="True">
+             <Grid x:Name="AppearancePreviewLayout" Height="118" ClipToBounds="True">
               <Grid.ColumnDefinitions>
-               <ColumnDefinition Width="64"/>
+               <ColumnDefinition Width="54"/>
                <ColumnDefinition Width="*"/>
               </Grid.ColumnDefinitions>
               <Grid.RowDefinitions><RowDefinition Height="*"/></Grid.RowDefinitions>
@@ -1359,15 +1374,15 @@
                       Background="#101B2B" CornerRadius="{DynamicResource UiCornerRadius}" Padding="6">
                <StackPanel x:Name="AppearancePreviewNavStack" Orientation="Vertical"
                            HorizontalAlignment="Stretch" VerticalAlignment="Center">
-                <Border Height="18" CornerRadius="{DynamicResource UiCornerRadius}" Background="{DynamicResource AccentBrush}"
+                <Border Width="18" Height="18" CornerRadius="{DynamicResource UiCornerRadius}" Background="{DynamicResource AccentBrush}"
                         Margin="0,0,0,8">
                  <TextBlock Text="H" Foreground="White" FontWeight="Black"
                             HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"/>
                 </Border>
-                <Border Height="6" CornerRadius="{DynamicResource UiCornerRadius}" Background="#64748B" Margin="2,3"/>
-                <Border Height="6" CornerRadius="{DynamicResource UiCornerRadius}" Background="#334155" Margin="2,3"/>
-                <Border Height="6" CornerRadius="{DynamicResource UiCornerRadius}" Background="#334155" Margin="2,3"/>
-                <Border Height="6" CornerRadius="{DynamicResource UiCornerRadius}" Background="#334155" Margin="2,3"/>
+                <Border x:Name="AppearancePreviewNavItem1" Height="5" CornerRadius="{DynamicResource UiCornerRadius}" Background="#64748B" Margin="2,3"/>
+                <Border x:Name="AppearancePreviewNavItem2" Height="5" CornerRadius="{DynamicResource UiCornerRadius}" Background="#334155" Margin="2,3"/>
+                <Border x:Name="AppearancePreviewNavItem3" Height="5" CornerRadius="{DynamicResource UiCornerRadius}" Background="#334155" Margin="2,3"/>
+                <Border x:Name="AppearancePreviewNavItem4" Height="5" CornerRadius="{DynamicResource UiCornerRadius}" Background="#334155" Margin="2,3"/>
                </StackPanel>
               </Border>
               <Border x:Name="AppearancePreviewContent" Grid.Column="1"
@@ -1395,7 +1410,7 @@
                 </Grid>
                 <Border x:Name="AppearancePreviewAccent" Grid.Row="1" Height="4"
                         CornerRadius="{DynamicResource UiCornerRadius}" Background="{DynamicResource AccentBrush}"/>
-                <Grid Grid.Row="2" Margin="0,7,0,0">
+                <Grid Grid.Row="2" Margin="0,5,0,0">
                  <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
                  </Grid.ColumnDefinitions>
@@ -1403,7 +1418,7 @@
                          Background="#0D1726" BorderBrush="#2A3E58" BorderThickness="1"
                          CornerRadius="{DynamicResource UiCornerRadius}" Padding="4">
                   <StackPanel>
-                   <Grid Height="42" ClipToBounds="True">
+                   <Grid Height="28" ClipToBounds="True">
                     <Border CornerRadius="{DynamicResource UiCornerRadius}">
                      <Border.Background>
                       <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
@@ -1427,7 +1442,7 @@
                          Background="#0D1726" BorderBrush="#2A3E58" BorderThickness="1"
                          CornerRadius="{DynamicResource UiCornerRadius}" Padding="4">
                   <StackPanel>
-                   <Grid Height="42" ClipToBounds="True">
+                   <Grid Height="28" ClipToBounds="True">
                     <Border CornerRadius="{DynamicResource UiCornerRadius}">
                      <Border.Background>
                       <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
@@ -1451,7 +1466,7 @@
                          Background="#0D1726" BorderBrush="#2A3E58" BorderThickness="1"
                          CornerRadius="{DynamicResource UiCornerRadius}" Padding="4">
                   <StackPanel>
-                   <Grid Height="42" ClipToBounds="True">
+                   <Grid Height="28" ClipToBounds="True">
                     <Border CornerRadius="{DynamicResource UiCornerRadius}">
                      <Border.Background>
                       <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -1579,10 +1594,10 @@
                 </Canvas>
                </Grid>
               </StackPanel>
-              <StackPanel Grid.Column="1" Margin="14,0,14,0" VerticalAlignment="Center" HorizontalAlignment="Center" MinWidth="0">
+              <StackPanel Grid.Column="1" Margin="10,0,10,0" Width="180" VerticalAlignment="Center" HorizontalAlignment="Center" MinWidth="0">
                <TextBlock Tag="loc:SettingsAccentHue" Text="Hue" Foreground="#CBD5E1" FontSize="9" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Stretch"/>
                <TextBlock x:Name="ColorPickerTargetText" Text="HEX 1" Foreground="{DynamicResource Text}"
-                          FontSize="13" FontWeight="SemiBold" Margin="0,2,0,8" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"/>
+                          FontSize="13" FontWeight="SemiBold" Margin="0,2,0,8" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Stretch"/>
                <TextBlock x:Name="ColorPickerHintText" Tag="loc:SettingsAccentPickerHint"
                           Text="Drag inside the square to change saturation and brightness. Drag the spectrum below to change hue."
                           Foreground="#CBD5E1" TextWrapping="Wrap" TextTrimming="None"
