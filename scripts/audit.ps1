@@ -433,11 +433,11 @@ if ($app -notmatch 'x:Key="CardBackgroundBrush"' -or
     $app -notmatch 'x:Key="PrimaryTextBrush"' -or
     $app -notmatch 'x:Key="SecondaryTextBrush"' -or
     $app -notmatch 'x:Key="BorderSubtleBrush"' -or
-    $windowCode -notmatch 'SetThemeBrushResource("CardBackgroundBrush"' -or
-    $windowCode -notmatch 'SetThemeBrushResource("PanelBackgroundBrush"' -or
-    $windowCode -notmatch 'SetThemeBrushResource("PrimaryTextBrush"' -or
-    $windowCode -notmatch 'SetThemeBrushResource("SecondaryTextBrush"' -or
-    $windowCode -notmatch 'SetThemeBrushResource("BorderSubtleBrush"' -or
+    -not $windowCode.Contains('SetThemeBrushResource("CardBackgroundBrush"') -or
+    -not $windowCode.Contains('SetThemeBrushResource("PanelBackgroundBrush"') -or
+    -not $windowCode.Contains('SetThemeBrushResource("PrimaryTextBrush"') -or
+    -not $windowCode.Contains('SetThemeBrushResource("SecondaryTextBrush"') -or
+    -not $windowCode.Contains('SetThemeBrushResource("BorderSubtleBrush"') -or
     $main -notmatch 'x:Name="NavigationOrderList"' -or
     $windowCode -notmatch 'private void ApplyNavigationOrder' -or
     $windowCode -notmatch 'private void RebuildNavigationOrderEditor' -or
