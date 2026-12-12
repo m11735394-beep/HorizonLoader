@@ -6962,7 +6962,7 @@
     "name": "RundenToolGun",
     "version": "1.3cdti beta backport",
     "author": "RUNDEN",
-    "description": "Інструментальна зброя для операцій з об'єктами. Page Up / Page Down перемикають пункт меню; перше натискання лівої кнопки миші вибирає дію, друге застосовує її до об'єкта; Z скасовує останню дію.",
+    "description": "Фізична гравітаційна гармата для переміщення, обертання та заморожування об'єктів у світі The Long Drive.",
     "category": "weapons",
     "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/ToolGun.png",
     "downloadUrl": "https://raw.githubusercontent.com/m11735394-beep/HorizonLoader/main/mods_mirror/rundentoolgun/RundenToolGun.dll",
