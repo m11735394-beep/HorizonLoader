@@ -85,9 +85,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private long _smoothScrollStartedAt;
     private bool _smoothScrollActive;
     private int _settingsScrollRestoreVersion;
-    private Point _navigationDragOffset;
     private bool _isDraggingNavigation;
-    private bool _navigationDragStartedDocked;
     private string? _activeDockZone;
     private string _colorPickerTarget = "Accent1";
     private double _colorPickerHue;
@@ -1899,7 +1897,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             or nameof(AppConfig.NavigationDisplayMode)
             or nameof(AppConfig.NavigationStyle))
         {
-            ApplyNavigationLayout(preserveCurrentPosition: _isDraggingNavigation);
+            ApplyNavigationLayout();
         }
 
         if (!_isDraggingNavigation &&
@@ -1945,41 +1943,36 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         RefreshSettingsBindings();
     }
 
-    private void ApplyNavigationLayout(bool preserveCurrentPosition = false)
+    private void ApplyNavigationLayout()
     {
         if (DataContext is not MainViewModel vm ||
-            NavigationOverlayCanvas is null ||
+            NavigationWorkingArea is null ||
             MainSidebarLayoutGrid is null)
             return;
-
-        var currentLeft = Canvas.GetLeft(MainSidebar);
-        var currentTop = Canvas.GetTop(MainSidebar);
-        if (!double.IsFinite(currentLeft)) currentLeft = 0d;
-        if (!double.IsFinite(currentTop)) currentTop = 0d;
 
         var horizontal = vm.Config.NavigationPosition is "Top" or "Bottom";
         var expanded = vm.Config.NavigationDisplayMode == "Expanded";
         var docked = vm.Config.NavigationStyle == "Docked";
         var radius = Math.Clamp(vm.Config.InterfaceCornerRadius, 4d, 20d);
-        var canvasWidth = Math.Max(1d, NavigationOverlayCanvas.ActualWidth);
-        var canvasHeight = Math.Max(1d, NavigationOverlayCanvas.ActualHeight);
+        var areaWidth = Math.Max(1d, NavigationWorkingArea.ActualWidth);
+        var areaHeight = Math.Max(1d, NavigationWorkingArea.ActualHeight);
 
         const double buttonBaseHeight = 48d;
         const double buttonGap = 4d;
         var buttonBaseWidth = expanded ? (horizontal ? 112d : 130d) : 48d;
         var preferredWidth = horizontal
-            ? 40d + 26d + (5d * (buttonBaseWidth + buttonGap)) + 50d + 18d
+            ? 40d + 36d + (5d * (buttonBaseWidth + buttonGap)) + 50d + 18d
             : expanded ? 150d : 72d;
         var preferredHeight = horizontal
             ? 72d
-            : 48d + 24d + (5d * (buttonBaseHeight + buttonGap)) + 54d;
+            : 48d + 32d + (5d * (buttonBaseHeight + buttonGap)) + 54d;
 
         var scale = 1d;
-        if (canvasWidth > 1d && canvasHeight > 1d)
+        if (areaWidth > 1d && areaHeight > 1d)
         {
             scale = Math.Min(1d, Math.Min(
-                canvasWidth / Math.Max(1d, preferredWidth),
-                canvasHeight / Math.Max(1d, preferredHeight)));
+                areaWidth / Math.Max(1d, preferredWidth),
+                areaHeight / Math.Max(1d, preferredHeight)));
         }
         scale = Math.Clamp(scale, 0.05d, 1d);
 
@@ -1987,13 +1980,20 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var scaledButtonHeight = (horizontal ? 44d : buttonBaseHeight) * scale;
         var gap = buttonGap * scale;
         var panelWidth = docked && horizontal
-            ? canvasWidth
-            : Math.Min(canvasWidth, preferredWidth * scale);
+            ? areaWidth
+            : Math.Min(areaWidth, preferredWidth * scale);
         var panelHeight = docked && !horizontal
-            ? canvasHeight
-            : Math.Min(canvasHeight, preferredHeight * scale);
+            ? areaHeight
+            : Math.Min(areaHeight, preferredHeight * scale);
         var orientationChanged = (MainNavigationStack.Orientation == Orientation.Horizontal) != horizontal;
 
+        Grid.SetColumn(MainSidebar, vm.Config.NavigationPosition == "Right" ? 2 : 1);
+        Grid.SetRow(MainSidebar, vm.Config.NavigationPosition switch
+        {
+            "Top" => 0,
+            "Bottom" => 2,
+            _ => 1
+        });
         MainSidebar.Width = panelWidth;
         MainSidebar.Height = panelHeight;
         MainSidebar.Margin = new Thickness(0d);
@@ -2029,7 +2029,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             MainSidebarLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1d, GridUnitType.Star) });
             MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40d * scale) });
-            MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(26d * scale) });
+            MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36d * scale) });
             MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(50d * scale) });
 
@@ -2045,8 +2045,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             MainNavigationLogo.Width = 36d * scale;
             MainNavigationLogo.Height = 36d * scale;
             MainNavigationLogo.Margin = new Thickness(2d * scale);
-            NavigationDragHandle.Width = 24d * scale;
-            NavigationDragHandle.Height = 28d * scale;
+            NavigationDragHandle.Width = 32d;
+            NavigationDragHandle.Height = 32d;
             NavigationDragHandle.Padding = new Thickness(0d);
             NavigationDragHandle.Margin = new Thickness(0d);
             NavigationDragHandle.HorizontalAlignment = HorizontalAlignment.Center;
@@ -2060,7 +2060,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             MainSidebarLayoutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1d, GridUnitType.Star) });
             MainSidebarLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(48d * scale) });
-            MainSidebarLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(24d * scale) });
+            MainSidebarLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(32d * scale) });
             MainSidebarLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1d, GridUnitType.Star) });
             MainSidebarLayoutGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(52d * scale) });
 
@@ -2076,8 +2076,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             MainNavigationLogo.Width = 42d * scale;
             MainNavigationLogo.Height = 42d * scale;
             MainNavigationLogo.Margin = new Thickness(0d);
-            NavigationDragHandle.Width = 24d * scale;
-            NavigationDragHandle.Height = 24d * scale;
+            NavigationDragHandle.Width = 32d;
+            NavigationDragHandle.Height = 32d;
             NavigationDragHandle.Padding = new Thickness(0d);
             NavigationDragHandle.Margin = new Thickness(0d);
             NavigationDragHandle.HorizontalAlignment = HorizontalAlignment.Center;
@@ -2150,81 +2150,21 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         MainNavigationFolderButton.Margin = new Thickness(0d);
         MainNavigationFolderButton.HorizontalAlignment = HorizontalAlignment.Center;
         MainNavigationFolderButton.VerticalAlignment = VerticalAlignment.Center;
-        Panel.SetZIndex(NavigationOverlayCanvas, 8500);
         Panel.SetZIndex(MainSidebar, 0);
-        Panel.SetZIndex(MainContentHost, 1);
-
-        if (preserveCurrentPosition && _isDraggingNavigation)
-            SetNavigationCanvasPosition(currentLeft, currentTop);
-        else
-            ApplySavedNavigationPosition();
 
         ApplyNavigationContentInset();
         ApplyAppearancePreviewLayout();
     }
 
-    private double NavigationCanvasWidth =>
-        NavigationOverlayCanvas.ActualWidth > 0d ? NavigationOverlayCanvas.ActualWidth : MainLayoutGrid.ActualWidth;
-
-    private double NavigationCanvasHeight =>
-        NavigationOverlayCanvas.ActualHeight > 0d ? NavigationOverlayCanvas.ActualHeight : MainLayoutGrid.ActualHeight;
-
-    private double NavigationPanelWidth =>
-        double.IsFinite(MainSidebar.Width) ? MainSidebar.Width : MainSidebar.ActualWidth;
-
-    private double NavigationPanelHeight =>
-        double.IsFinite(MainSidebar.Height) ? MainSidebar.Height : MainSidebar.ActualHeight;
-
-    private void GetNavigationTravelBounds(out double maxX, out double maxY)
-    {
-        maxX = Math.Max(0d, NavigationCanvasWidth - Math.Max(0d, NavigationPanelWidth));
-        maxY = Math.Max(0d, NavigationCanvasHeight - Math.Max(0d, NavigationPanelHeight));
-    }
-
-    private void SetNavigationCanvasPosition(double left, double top)
-    {
-        GetNavigationTravelBounds(out var maxX, out var maxY);
-        Canvas.SetLeft(MainSidebar, Math.Clamp(double.IsFinite(left) ? left : 0d, 0d, maxX));
-        Canvas.SetTop(MainSidebar, Math.Clamp(double.IsFinite(top) ? top : 0d, 0d, maxY));
-    }
-
     private void ApplySavedNavigationPosition()
     {
-        if (DataContext is not MainViewModel vm || NavigationOverlayCanvas is null || MainSidebar is null)
-            return;
-
-        GetNavigationTravelBounds(out var maxX, out var maxY);
-        if (vm.Config.NavigationStyle == "Docked")
-        {
-            var left = vm.Config.NavigationPosition == "Right" ? maxX : 0d;
-            var top = vm.Config.NavigationPosition == "Bottom" ? maxY : 0d;
-            SetNavigationCanvasPosition(left, top);
-            return;
-        }
-
-        SetNavigationCanvasPosition(
-            Math.Clamp(vm.Config.NavCustomXPercent, 0d, 1d) * maxX,
-            Math.Clamp(vm.Config.NavCustomYPercent, 0d, 1d) * maxY);
+        if (DataContext is MainViewModel)
+            ApplyNavigationLayout();
     }
 
-    private void PersistNavigationPosition()
+    private void NavigationWorkingArea_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (DataContext is not MainViewModel vm)
-            return;
-
-        GetNavigationTravelBounds(out var maxX, out var maxY);
-        var left = Canvas.GetLeft(MainSidebar);
-        var top = Canvas.GetTop(MainSidebar);
-        if (!double.IsFinite(left)) left = 0d;
-        if (!double.IsFinite(top)) top = 0d;
-        vm.Config.NavCustomXPercent = maxX > 0d ? Math.Clamp(left / maxX, 0d, 1d) : 0d;
-        vm.Config.NavCustomYPercent = maxY > 0d ? Math.Clamp(top / maxY, 0d, 1d) : 0.5d;
-    }
-
-    private void NavigationOverlayCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        // Recalculate island scale and available page bounds on resize/maximize.
-        ApplyNavigationLayout(preserveCurrentPosition: _isDraggingNavigation);
+        ApplyNavigationLayout();
     }
 
     private void ApplyNavigationContentInset()
@@ -2232,26 +2172,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (MainContentHost is null)
             return;
 
-        if (DataContext is not MainViewModel vm ||
-            NavigationOverlayCanvas is null ||
-            MainSidebar is null ||
-            !MainSidebar.IsLoaded ||
-            vm.Config.NavigationStyle != "Docked")
-        {
-            // Floating Island is an overlay; it must never shrink the full window.
-            MainContentHost.Margin = new Thickness(0d);
-            return;
-        }
-
-        var panelWidth = Math.Max(0d, NavigationPanelWidth);
-        var panelHeight = Math.Max(0d, NavigationPanelHeight);
-        MainContentHost.Margin = vm.Config.NavigationPosition switch
-        {
-            "Right" => new Thickness(0d, 0d, panelWidth, 0d),
-            "Top" => new Thickness(0d, panelHeight, 0d, 0d),
-            "Bottom" => new Thickness(0d, 0d, 0d, panelHeight),
-            _ => new Thickness(panelWidth, 0d, 0d, 0d)
-        };
+        MainContentHost.Margin = new Thickness(0d);
     }
 
     private void ApplyAppearancePreviewLayout()
@@ -2331,111 +2252,43 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void NavigationDragHandle_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (DataContext is not MainViewModel vm || NavigationOverlayCanvas is null)
+        if (DataContext is not MainViewModel || sender is not Button handle)
             return;
 
-        var pointer = e.GetPosition(NavigationOverlayCanvas);
-        var left = Canvas.GetLeft(MainSidebar);
-        var top = Canvas.GetTop(MainSidebar);
-        if (!double.IsFinite(left)) left = 0d;
-        if (!double.IsFinite(top)) top = 0d;
-
-        _navigationDragOffset = new Point(pointer.X - left, pointer.Y - top);
-        _navigationDragStartedDocked = vm.Config.NavigationStyle == "Docked";
-        _activeDockZone = null;
-        _isDraggingNavigation = Mouse.Capture(NavigationOverlayCanvas, CaptureMode.SubTree);
+        _isDraggingNavigation = handle.CaptureMouse();
         if (!_isDraggingNavigation)
-        {
-            _navigationDragStartedDocked = false;
             return;
-        }
 
-        // Convert a docked strip into a movable island during the gesture.
-        // Dropping near an edge docks it again; dropping in the middle keeps it floating.
-        if (_navigationDragStartedDocked)
-        {
-            vm.Config.NavigationStyle = "Floating";
-            ApplyNavigationLayout(preserveCurrentPosition: true);
-        }
-
+        _activeDockZone = null;
+        UpdateDockZoneHighlight(null);
         e.Handled = true;
     }
 
     private void NavigationDragHandle_MouseMove(object sender, MouseEventArgs e)
     {
-        if (!_isDraggingNavigation || e.LeftButton != MouseButtonState.Pressed)
+        if (!_isDraggingNavigation || e.LeftButton != MouseButtonState.Pressed ||
+            NavigationWorkingArea is null)
             return;
 
-        var pointer = e.GetPosition(NavigationOverlayCanvas);
-        var desiredLeft = pointer.X - _navigationDragOffset.X;
-        var desiredTop = pointer.Y - _navigationDragOffset.Y;
-        SetNavigationCanvasPosition(desiredLeft, desiredTop);
-        desiredLeft = Canvas.GetLeft(MainSidebar);
-        desiredTop = Canvas.GetTop(MainSidebar);
-
-        GetNavigationTravelBounds(out var maxX, out var maxY);
-        var (edge, distance) = GetNearestNavigationEdge(desiredLeft, desiredTop, maxX, maxY);
-        if (DataContext is MainViewModel vm &&
-            !string.Equals(vm.Config.NavigationPosition, edge, StringComparison.Ordinal))
-        {
-            vm.Config.NavigationPosition = edge;
-            // Retain the same mouse grab point while the panel changes shape.
-            desiredLeft = pointer.X - _navigationDragOffset.X;
-            desiredTop = pointer.Y - _navigationDragOffset.Y;
-            SetNavigationCanvasPosition(desiredLeft, desiredTop);
-            desiredLeft = Canvas.GetLeft(MainSidebar);
-            desiredTop = Canvas.GetTop(MainSidebar);
-            GetNavigationTravelBounds(out maxX, out maxY);
-            (edge, distance) = GetNearestNavigationEdge(desiredLeft, desiredTop, maxX, maxY);
-        }
-
-        if (distance <= 72d)
-        {
-            switch (edge)
-            {
-                case "Left": desiredLeft = 0d; break;
-                case "Right": desiredLeft = maxX; break;
-                case "Top": desiredTop = 0d; break;
-                case "Bottom": desiredTop = maxY; break;
-            }
-        }
-
-        SetNavigationCanvasPosition(desiredLeft, desiredTop);
-        ApplyNavigationContentInset();
-        _activeDockZone = distance <= 90d ? edge : null;
+        var pointer = e.GetPosition(NavigationWorkingArea);
+        _activeDockZone = GetDockZoneAt(pointer, requireDropZone: true);
         UpdateDockZoneHighlight(_activeDockZone);
         e.Handled = true;
     }
 
-    private static (string Position, double Distance) GetNearestNavigationEdge(
-        double left,
-        double top,
-        double maxX,
-        double maxY)
+    private string? GetDockZoneAt(Point pointer, bool requireDropZone)
     {
-        var position = "Left";
-        var distance = Math.Max(0d, left);
-        var rightDistance = Math.Max(0d, maxX - left);
-        var topDistance = Math.Max(0d, top);
-        var bottomDistance = Math.Max(0d, maxY - top);
-
-        if (rightDistance < distance)
+        var width = Math.Max(1d, NavigationWorkingArea.ActualWidth);
+        var height = Math.Max(1d, NavigationWorkingArea.ActualHeight);
+        var distances = new[]
         {
-            position = "Right";
-            distance = rightDistance;
-        }
-        if (topDistance < distance)
-        {
-            position = "Top";
-            distance = topDistance;
-        }
-        if (bottomDistance < distance)
-        {
-            position = "Bottom";
-            distance = bottomDistance;
-        }
-
-        return (position, distance);
+            (Position: "Left", Distance: Math.Max(0d, pointer.X)),
+            (Position: "Right", Distance: Math.Max(0d, width - pointer.X)),
+            (Position: "Top", Distance: Math.Max(0d, pointer.Y)),
+            (Position: "Bottom", Distance: Math.Max(0d, height - pointer.Y))
+        };
+        var nearest = distances.MinBy(item => item.Distance);
+        return requireDropZone && nearest.Distance > 90d ? null : nearest.Position;
     }
 
     private void NavigationDragHandle_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
@@ -2449,20 +2302,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             return;
 
         _isDraggingNavigation = false;
-        if (NavigationOverlayCanvas?.IsMouseCaptured == true)
-            NavigationOverlayCanvas.ReleaseMouseCapture();
+        if (NavigationDragHandle?.IsMouseCaptured == true)
+            NavigationDragHandle.ReleaseMouseCapture();
 
-        if (_navigationDragStartedDocked &&
-            !string.IsNullOrWhiteSpace(_activeDockZone) &&
-            DataContext is MainViewModel vm)
+        if (DataContext is MainViewModel vm && NavigationWorkingArea is not null)
         {
-            vm.Config.NavigationPosition = _activeDockZone;
+            vm.Config.NavigationPosition = _activeDockZone ??
+                GetDockZoneAt(e.GetPosition(NavigationWorkingArea), requireDropZone: false) ??
+                vm.Config.NavigationPosition;
             vm.Config.NavigationStyle = "Docked";
             ApplyNavigationLayout();
         }
 
-        _navigationDragStartedDocked = false;
-        PersistNavigationPosition();
         ApplyNavigationContentInset();
         _activeDockZone = null;
         UpdateDockZoneHighlight(null);
@@ -2471,10 +2322,27 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void UpdateDockZoneHighlight(string? position)
     {
-        DockZoneLeft.Visibility = position == "Left" ? Visibility.Visible : Visibility.Collapsed;
-        DockZoneRight.Visibility = position == "Right" ? Visibility.Visible : Visibility.Collapsed;
-        DockZoneTop.Visibility = position == "Top" ? Visibility.Visible : Visibility.Collapsed;
-        DockZoneBottom.Visibility = position == "Bottom" ? Visibility.Visible : Visibility.Collapsed;
+        var isDragging = _isDraggingNavigation;
+        DockZoneRight.Visibility = isDragging ? Visibility.Visible : Visibility.Collapsed;
+        DockZoneTop.Visibility = isDragging ? Visibility.Visible : Visibility.Collapsed;
+        DockZoneBottom.Visibility = isDragging ? Visibility.Visible : Visibility.Collapsed;
+        DockZoneLeft.Visibility = isDragging ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var zone in new[] { DockZoneLeft, DockZoneRight, DockZoneTop, DockZoneBottom })
+        {
+            zone.Background = (Brush)FindResource("AccentBrush");
+            zone.Opacity = position is null ? 0.18d : 0.12d;
+        }
+
+        var activeZone = position switch
+        {
+            "Left" => DockZoneLeft,
+            "Right" => DockZoneRight,
+            "Top" => DockZoneTop,
+            "Bottom" => DockZoneBottom,
+            _ => null
+        };
+        if (activeZone is not null)
+            activeZone.Opacity = 0.5d;
     }
 
     private void SettingsNavPosition_Click(object sender, RoutedEventArgs e)
@@ -2865,12 +2733,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var normalized = Math.Clamp(point.X / width, 0d, 1d);
         _colorPickerHue = 360d * normalized;
         UpdateColorPickerVisuals();
-    }
-
-    private void MainWindow_PreviewMouseMove(object sender, MouseEventArgs e)
-    {
-        if (_isDraggingNavigation)
-            NavigationDragHandle_MouseMove(sender, e);
     }
 
     private void MainWindow_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
