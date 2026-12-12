@@ -440,6 +440,7 @@
 
    <!-- MAIN NAV -->
     <Border x:Name="MainSidebar" Grid.Column="0" Grid.Row="1" Width="72" Height="386"
+            MinWidth="56" MinHeight="48"
             Background="{DynamicResource Sidebar}" BorderBrush="{DynamicResource Border}"
             BorderThickness="1" CornerRadius="{DynamicResource UiCornerRadius}"
             ClipToBounds="True">
