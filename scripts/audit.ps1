@@ -873,9 +873,10 @@ if ($main -notmatch 'ItemsSource="{Binding ModsView}"' -or
 
 if ($main -match 'Width="344"' -or
     $main -notmatch 'HorizontalAlignment="Stretch"\s+HorizontalContentAlignment="Center"' -or
-    $main -notmatch '<UniformGrid Columns="5"\s*/>' -or
-    $viewModel -notmatch 'i \+= 5' -or
-    $viewModel -notmatch 'var end = Math\.Min\(i \+ 5, filtered\.Count\)' -or
+    $main -notmatch 'CatalogResultsHost' -or
+    $main -notmatch 'CatalogResultsHost_SizeChanged' -or
+    $viewModel -notmatch 'i \+= columns' -or
+    $viewModel -notmatch 'var end = Math\.Min\(i \+ columns, filtered\.Count\)' -or
     $main -notmatch 'Padding="10,6"' -or
     $main -notmatch 'ModDetailsBannerHost' -or
     $main -notmatch 'ModDetailsVideoPreview_Click' -or
