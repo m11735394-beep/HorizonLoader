@@ -1318,11 +1318,18 @@ $versionedProjects = @(
   $horizonInGameMenuProject
 )
 foreach ($versionedProject in $versionedProjects) {
-  foreach ($versionProperty in @("AssemblyVersion", "FileVersion", "InformationalVersion", "Version")) {
+  foreach ($versionProperty in @("AssemblyVersion", "FileVersion", "Version")) {
     $expectedPropertyMarkup = '<{0}>$(HorizonLoaderVersion)</{0}>' -f $versionProperty
     if (-not $versionedProject.Contains($expectedPropertyMarkup)) {
       throw "Every launcher/runtime project must derive $versionProperty from version.txt."
     }
+  }
+
+  $informationalVersionIsCanonical =
+    $versionedProject.Contains('<InformationalVersion>$(HorizonLoaderVersion)</InformationalVersion>') -or
+    $versionedProject.Contains('<InformationalVersion>$(Version)</InformationalVersion>')
+  if (-not $informationalVersionIsCanonical) {
+    throw "Every launcher/runtime project must derive InformationalVersion from the canonical Version property."
   }
 }
 
