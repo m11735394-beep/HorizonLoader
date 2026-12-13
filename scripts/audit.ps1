@@ -183,7 +183,7 @@ $catalogMarkup = if ($catalogStart -ge 0 -and $catalogEnd -gt $catalogStart) {
   ""
 }
 $catalogFilterStart = $catalogMarkup.IndexOf('<Border Grid.Column="0" MinWidth="230"')
-$catalogResultsStart = $catalogMarkup.IndexOf('<Grid Grid.Column="1"', $catalogFilterStart)
+$catalogResultsStart = $catalogMarkup.IndexOf('<Grid x:Name="CatalogResultsHost" Grid.Column="1"', $catalogFilterStart)
 $catalogFilterMarkup = if ($catalogFilterStart -ge 0 -and $catalogResultsStart -gt $catalogFilterStart) {
   $catalogMarkup.Substring($catalogFilterStart, $catalogResultsStart - $catalogFilterStart)
 } else {
