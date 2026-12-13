@@ -6,6 +6,10 @@
     <AssemblyName>HorizonInGameMenu</AssemblyName>
     <RootNamespace>HorizonInGameMenu</RootNamespace>
     <LangVersion>latest</LangVersion>
+    <AssemblyVersion>$(HorizonLoaderVersion)</AssemblyVersion>
+    <FileVersion>$(HorizonLoaderVersion)</FileVersion>
+    <InformationalVersion>$(HorizonLoaderVersion)</InformationalVersion>
+    <Version>$(HorizonLoaderVersion)</Version>
     <BepInExCoreDirectory Condition="'$(BepInExCoreDirectory)' == '' and '$(GamePath)' != ''">$(GamePath)\BepInEx\core</BepInExCoreDirectory>
     <MonoCecilNuGetPath>$(NuGetPackageRoot)mono.cecil\0.11.5\lib\netstandard2.0\Mono.Cecil.dll</MonoCecilNuGetPath>
     <MonoCecilPath Condition="Exists('$(BepInExCoreDirectory)\Mono.Cecil.dll')">$(BepInExCoreDirectory)\Mono.Cecil.dll</MonoCecilPath>

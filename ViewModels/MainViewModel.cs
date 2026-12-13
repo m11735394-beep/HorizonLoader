@@ -1064,20 +1064,58 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
 
     private async Task InstallCompanionInBackgroundAsync()
     {
-        if (!Config.EnableInGameMenu)
+        if (string.IsNullOrWhiteSpace(Config.GamePath) ||
+            !ModService.HasBepInExInstallation(Config.GamePath))
+        {
             return;
+        }
+
+        // This runs after ContentRendered and refreshes the runtime before the game is launched.
+        try
+        {
+            await _modService.DeployHorizonCoreAsync(
+                Config.GamePath,
+                _shutdown.Token,
+                Config.TargetGameVersion);
+        }
+        catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            await Application.Current.Dispatcher.InvokeAsync(() =>
+                StatusText = $"Runtime sync warning • {ex.Message}");
+        }
+
+        var canonicalCompanion = Path.Combine(
+            Config.GamePath,
+            "BepInEx",
+            "plugins",
+            "HorizonLoader",
+            "HorizonInGameMenu.dll");
+        var legacyCompanion = Path.Combine(
+            Config.GamePath,
+            "BepInEx",
+            "plugins",
+            "HorizonInGameMenu.dll");
+
+        // Do not install a never-enabled overlay, but refresh any existing copy,
+        // even if the setting was subsequently turned off.
+        if (!Config.EnableInGameMenu &&
+            !File.Exists(canonicalCompanion) &&
+            !File.Exists(legacyCompanion))
+        {
+            return;
+        }
 
         try
         {
-            var loader = await Task.Run(
-                () => _modService.DetectModLoader(Config.GamePath),
-                _shutdown.Token);
-            if (!loader.IsBepInEx)
-                return;
-
             await _modService.InstallCompanionAsync(Config.GamePath, _shutdown.Token);
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
+        {
+        }
         catch (Exception ex)
         {
             await Application.Current.Dispatcher.InvokeAsync(() =>

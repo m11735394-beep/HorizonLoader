@@ -6126,6 +6126,23 @@ public sealed class ModService
         return Task.CompletedTask;
     }
 
+    private static bool HasInstalledCompanion(string gamePath)
+    {
+        var canonical = Path.Combine(
+            gamePath,
+            "BepInEx",
+            "plugins",
+            "HorizonLoader",
+            "HorizonInGameMenu.dll");
+        var legacy = Path.Combine(
+            gamePath,
+            "BepInEx",
+            "plugins",
+            "HorizonInGameMenu.dll");
+
+        return File.Exists(canonical) || File.Exists(legacy);
+    }
+
     public async Task LaunchGameAsync(
         string gamePath,
         bool enableUnityPerformanceMode,
@@ -6231,7 +6248,9 @@ public sealed class ModService
             {
                 await DeployHorizonCoreAsync(gamePath, ct);
 
-                if (enableInGameMenu)
+                // Refresh an existing overlay even when its UI toggle is off,
+                // preventing older BepInEx copies from lingering in the game folder.
+                if (enableInGameMenu || HasInstalledCompanion(gamePath))
                     await InstallCompanionAsync(gamePath, ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -7538,24 +7557,34 @@ public sealed class ModService
         IEnumerable<string> targets,
         string displayName)
     {
+        var foundAny = false;
+        var allTargetsMatch = true;
+
         foreach (var target in targets)
         {
             if (!File.Exists(target))
                 continue;
 
+            foundAny = true;
             try
             {
                 if (FilesHaveSameSha256(source, target))
-                    return true;
+                    continue;
+
+                allTargetsMatch = false;
+                Trace.TraceWarning(
+                    "HorizonLoader: deployed " + displayName +
+                    " target differs from the launcher bundle (SHA-256 mismatch): '" + target + "'.");
             }
             catch (Exception ex)
             {
+                allTargetsMatch = false;
                 Trace.TraceWarning(
                     "HorizonLoader: could not hash " + displayName + " target '" + target + "': " + ex.Message);
             }
         }
 
-        return false;
+        return foundAny && allTargetsMatch;
     }
 
     private static string? FindLauncherFile(params string[] relativePaths)
@@ -7693,6 +7722,15 @@ public sealed class ModService
                         "HorizonLoader: could not refresh the compatibility runtime mirror '" +
                         pluginRuntimeTarget + "'; keeping the primary HorizonCore copy. " + ex.Message);
                 }
+
+                // Refresh older flat BepInEx/plugins layouts only when such a copy already exists.
+                var legacyPluginRuntimeTarget = Path.Combine(
+                    gamePath,
+                    "BepInEx",
+                    "plugins",
+                    "HorizonCore.Runtime.dll");
+                if (File.Exists(legacyPluginRuntimeTarget))
+                    await CopyFileAtomicallyAsync(runtimeSource, legacyPluginRuntimeTarget, ct);
             }
             else if (!File.Exists(runtimeTarget))
             {

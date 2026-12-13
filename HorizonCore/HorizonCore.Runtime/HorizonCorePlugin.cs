@@ -19,7 +19,7 @@ namespace HorizonCore;
 [BepInPlugin("m11735394-beep.horizonloader.core", "HorizonCore Runtime", EngineVersion)]
 public sealed class HorizonCorePlugin : BaseUnityPlugin
 {
-    private const string EngineVersion = "1.2.5";
+    private const string EngineVersion = "1.2.6";
     private readonly List<LegacyModRuntime> _legacyMods = new List<LegacyModRuntime>();
     private readonly HashSet<string> _legacyConfigPreparationKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _legacyConfigPreparationPaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -2700,35 +2700,11 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         "POIs"
     };
 
-    private static readonly string[] MultiToolUnityReferenceNameHints =
-    {
-        "prefab",
-        "gameobject",
-        "obj",
-        "instance",
-        "component",
-        "transform",
-        "model",
-        "item",
-        "vehicle",
-        "poi"
-    };
 
-    private static bool IsLikelyMultiToolUnityReferenceName(string name)
-    {
-        var normalized = name
-            .TrimStart('_')
-            .Replace("<", string.Empty)
-            .Replace(">", string.Empty)
-            .Replace("k__BackingField", string.Empty);
 
-        return MultiToolUnityReferenceNameHints.Any(
-            hint => normalized.IndexOf(hint, StringComparison.OrdinalIgnoreCase) >= 0);
-    }
-
-    private static bool HasDestroyedMultiToolUnityReference(object value, int depth)
+    private static bool HasDestroyedMultiToolUnityReference(object value)
     {
-        if (depth > 2)
+        if (value is null)
             return false;
 
         var type = value.GetType();
@@ -2740,9 +2716,6 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 BindingFlags.NonPublic |
                 BindingFlags.DeclaredOnly))
             {
-                if (!IsLikelyMultiToolUnityReferenceName(field.Name))
-                    continue;
-
                 object? nested;
                 try
                 {
@@ -2750,30 +2723,24 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 }
                 catch
                 {
+                    // An unreadable member makes this cache entry unsafe to pass to third-party UI code.
                     return true;
                 }
 
-                if (typeof(UnityEngine.Object).IsAssignableFrom(field.FieldType))
-                {
-                    if (nested is not UnityEngine.Object unityObject || unityObject == null)
-                        return true;
-
+                if (ReferenceEquals(nested, null))
                     continue;
-                }
 
                 if (nested is UnityEngine.Object nestedUnityObject)
                 {
+                    // Unity's overloaded == detects destroyed objects with non-null managed wrappers.
                     if (nestedUnityObject == null)
                         return true;
 
                     continue;
                 }
 
-                if (nested is not null && !nested.GetType().IsValueType &&
-                    HasDestroyedMultiToolUnityReference(nested, depth + 1))
-                {
+                if (typeof(UnityEngine.Object).IsAssignableFrom(field.FieldType))
                     return true;
-                }
             }
 
             foreach (var property in current.GetProperties(
@@ -2784,7 +2751,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             {
                 if (property.GetIndexParameters().Length != 0 ||
                     !property.CanRead ||
-                    !IsLikelyMultiToolUnityReferenceName(property.Name))
+                    !typeof(UnityEngine.Object).IsAssignableFrom(property.PropertyType))
                 {
                     continue;
                 }
@@ -2799,27 +2766,12 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                     return true;
                 }
 
-                if (typeof(UnityEngine.Object).IsAssignableFrom(property.PropertyType))
-                {
-                    if (nested is not UnityEngine.Object unityObject || unityObject == null)
-                        return true;
-
+                // A genuinely null reference is not a destroyed Unity object.
+                if (ReferenceEquals(nested, null))
                     continue;
-                }
 
-                if (nested is UnityEngine.Object nestedUnityObject)
-                {
-                    if (nestedUnityObject == null)
-                        return true;
-
-                    continue;
-                }
-
-                if (nested is not null && !nested.GetType().IsValueType &&
-                    HasDestroyedMultiToolUnityReference(nested, depth + 1))
-                {
+                if (nested is not UnityEngine.Object unityObject || unityObject == null)
                     return true;
-                }
             }
         }
 
@@ -2834,8 +2786,11 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         if (entry is UnityEngine.Object unityObject)
             return unityObject != null;
 
-        var type = entry.GetType();
+        // Inspect Unity references before Item.name, which can dereference a destroyed prefab/GameObject.
+        if (HasDestroyedMultiToolUnityReference(entry))
+            return false;
 
+        var type = entry.GetType();
         try
         {
             if (FindMember(type, "name") is not null)
@@ -2846,7 +2801,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             return false;
         }
 
-        return !HasDestroyedMultiToolUnityReference(entry, 0);
+        return true;
     }
 
     private static object? CreateMultiToolCollectionReplacement(
@@ -3114,6 +3069,68 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         }
     }
 
+    private static object? GetMultiToolRendererFromTab(object? tab)
+    {
+        if (tab is null)
+            return null;
+
+        try
+        {
+            var multiToolType = tab.GetType().Assembly.GetType("MultiTool.MultiTool", false);
+            return multiToolType is null
+                ? null
+                : GetMemberValue(multiToolType, null, "Renderer");
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static bool MultiToolTabUpdatePrefix(object __instance)
+    {
+        try
+        {
+            var renderer = GetMultiToolRendererFromTab(__instance);
+            SanitizeMultiToolGuiRendererCaches(renderer);
+        }
+        catch (Exception ex)
+        {
+            _activeRuntime?.Logger.LogDebug(
+                "HorizonCore: M-ultiTool tab Update() safety prefix failed: " +
+                Unwrap(ex).Message);
+        }
+
+        return true;
+    }
+
+    private static Exception? MultiToolTabUpdateFinalizer(
+        Exception? __exception,
+        object __instance)
+    {
+        if (__exception is not NullReferenceException)
+            return __exception;
+
+        var tabName = __instance?.GetType().FullName ?? "unknown tab";
+        LogMultiToolHarmonyErrorOnce("Tabs.Update." + tabName, __exception);
+
+        try
+        {
+            var renderer = GetMultiToolRendererFromTab(__instance);
+            SanitizeMultiToolGuiRendererCaches(renderer);
+            RestoreMultiToolToggleState(renderer);
+        }
+        catch (Exception ex)
+        {
+            _activeRuntime?.Logger.LogDebug(
+                "HorizonCore: M-ultiTool tab Update() recovery failed: " +
+                Unwrap(ex).Message);
+        }
+
+        // A damaged tab must not abort GUIRenderer.Update() before the M key is processed.
+        return null;
+    }
+
     private static Exception? MultiToolGuiRendererUpdateFinalizer(
         Exception? __exception,
         object __instance)
@@ -3198,10 +3215,13 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         var togglePrefix = GetType().GetMethod(nameof(MultiToolToggleMenuPrefix), BindingFlags.Static | BindingFlags.NonPublic);
         var toggleFinalizer = GetType().GetMethod(nameof(MultiToolToggleMenuFinalizer), BindingFlags.Static | BindingFlags.NonPublic);
         var onLoadPrefix = GetType().GetMethod(nameof(MultiToolOnLoadPrefix), BindingFlags.Static | BindingFlags.NonPublic);
+        var tabUpdatePrefix = GetType().GetMethod(nameof(MultiToolTabUpdatePrefix), BindingFlags.Static | BindingFlags.NonPublic);
+        var tabUpdateFinalizer = GetType().GetMethod(nameof(MultiToolTabUpdateFinalizer), BindingFlags.Static | BindingFlags.NonPublic);
 
         if (guiRendererType is null || multiToolType is null ||
             updatePrefix is null || updateFinalizer is null ||
-            togglePrefix is null || toggleFinalizer is null || onLoadPrefix is null)
+            togglePrefix is null || toggleFinalizer is null || onLoadPrefix is null ||
+            tabUpdatePrefix is null || tabUpdateFinalizer is null)
         {
             Logger.LogWarning("HorizonCore: M-ultiTool UI Harmony prerequisites are incomplete.");
             return;
@@ -3229,12 +3249,38 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             patched++;
         }
 
+        var patchedTabUpdates = new List<string>();
+        foreach (var tabName in new[] { "ItemsTab", "VehiclesTab", "POIsTab" })
+        {
+            var tabType = multiToolAssembly.GetType("MultiTool.Tabs." + tabName, false);
+            var tabUpdate = tabType?
+                .GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .FirstOrDefault(method =>
+                    string.Equals(method.Name, "Update", StringComparison.Ordinal) &&
+                    method.ReturnType == typeof(void) &&
+                    method.GetParameters().Length == 0);
+
+            if (tabUpdate is null)
+                continue;
+
+            ApplyLegacyHarmonyPatch(
+                harmonyType,
+                harmonyMethodType,
+                tabUpdate,
+                tabUpdatePrefix,
+                null,
+                tabUpdateFinalizer);
+            patchedTabUpdates.Add(tabName + ".Update");
+            patched++;
+        }
+
         if (patched > 0)
         {
             _multiToolUiHarmonyInstalled = true;
             Logger.LogInfo(
-                "HorizonCore: M-ultiTool UI Harmony patches installed: GUIRenderer.Update Prefix/Finalizer, ToggleMenu Prefix/Finalizer, MultiTool.OnLoad Prefix; DLL=" +
-                dllPath + ".");
+                "HorizonCore: M-ultiTool UI Harmony patches installed: GUIRenderer.Update Prefix/Finalizer, " +
+                "ToggleMenu Prefix/Finalizer, MultiTool.OnLoad Prefix, " +
+                string.Join(", ", patchedTabUpdates) + "; DLL=" + dllPath + ".");
         }
     }
 

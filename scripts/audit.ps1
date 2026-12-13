@@ -948,6 +948,10 @@ $imageCache = Get-Content -Raw -Encoding UTF8 "Services/ImageCacheService.cs"
 $localizationService = Get-Content -Raw -Encoding UTF8 "Localization/LocalizationService.cs"
 $horizonCorePreloaderProject = Get-Content -Raw -Encoding UTF8 "HorizonCore/HorizonCore.Preloader/HorizonCore.Preloader.csproj"
 $horizonCoreRuntimeProject = Get-Content -Raw -Encoding UTF8 "HorizonCore/HorizonCore.Runtime/HorizonCore.Runtime.csproj"
+$horizonInGameMenuProject = Get-Content -Raw -Encoding UTF8 "HorizonInGameMenu/HorizonInGameMenu.csproj"
+$horizonInGameMenuCode = Get-Content -Raw -Encoding UTF8 "HorizonInGameMenu/Plugin.cs"
+$horizonLoaderProject = Get-Content -Raw -Encoding UTF8 "HorizonLoader.csproj"
+$horizonInstallerProject = Get-Content -Raw -Encoding UTF8 "HorizonInstaller/HorizonInstaller.csproj"
 $horizonCorePreloaderCode = Get-Content -Raw -Encoding UTF8 "HorizonCore/HorizonCore.Preloader/Entrypoint.cs"
 $horizonCoreRuntimeCode = Get-Content -Raw -Encoding UTF8 "HorizonCore/HorizonCore.Runtime/HorizonCorePlugin.cs"
 $horizonCoreLegacyCode = Get-Content -Raw -Encoding UTF8 "HorizonCore/HorizonCore.Runtime/LegacyCompatibility.cs"
@@ -1302,6 +1306,65 @@ if ([string]::IsNullOrWhiteSpace($centeredColorInfo) -or
     $centeredColorInfo -notmatch 'x:Name="ColorPickerTargetText"[^>]*TextAlignment="Center"[^>]*HorizontalAlignment="Stretch"' -or
     $centeredColorInfo -notmatch 'x:Name="ColorPickerCurrentPreview"[^>]*HorizontalAlignment="Center"') {
   throw "HEX 1/HEX 2 and the selected color sample must remain centered beside the HSV palette."
+}
+
+
+$expectedReleaseVersion = (Get-Content -Raw -Encoding UTF8 "version.txt").Trim()
+$versionedProjects = @(
+  $horizonLoaderProject,
+  $horizonInstallerProject,
+  $horizonCorePreloaderProject,
+  $horizonCoreRuntimeProject,
+  $horizonInGameMenuProject
+)
+foreach ($versionedProject in $versionedProjects) {
+  foreach ($versionProperty in @("AssemblyVersion", "FileVersion", "InformationalVersion", "Version")) {
+    $expectedPropertyMarkup = '<{0}>$(HorizonLoaderVersion)</{0}>' -f $versionProperty
+    if (-not $versionedProject.Contains($expectedPropertyMarkup)) {
+      throw "Every launcher/runtime project must derive $versionProperty from version.txt."
+    }
+  }
+}
+
+$corePluginVersionLine = 'EngineVersion = "' + $expectedReleaseVersion + '"'
+$overlayPluginVersionLine = 'PluginVersion = "' + $expectedReleaseVersion + '"'
+if (-not $horizonCoreRuntimeCode.Contains($corePluginVersionLine) -or
+    -not $horizonInGameMenuCode.Contains($overlayPluginVersionLine) -or
+    -not $horizonInGameMenuCode.Contains('HorizonLoader In-Game Overlay", PluginVersion')) {
+  throw "BepInEx HorizonCore and in-game overlay metadata must match version.txt."
+}
+
+if ($horizonCoreRuntimeCode -notmatch 'GetFields\(' -or
+    $horizonCoreRuntimeCode -notmatch 'GetProperties\(' -or
+    $horizonCoreRuntimeCode -notmatch 'typeof\(UnityEngine\.Object\)\.IsAssignableFrom' -or
+    $horizonCoreRuntimeCode -notmatch 'ReferenceEquals\(nested, null\)' -or
+    $horizonCoreRuntimeCode -notmatch 'nestedUnityObject == null' -or
+    $horizonCoreRuntimeCode -notmatch 'HasDestroyedMultiToolUnityReference\(entry\)') {
+  throw "M-ultiTool cache pruning must inspect all typed UnityEngine.Object fields/properties and Unity fake-null."
+}
+
+if ($horizonCoreRuntimeCode -notmatch 'MultiTool\.Tabs\.' -or
+    $horizonCoreRuntimeCode -notmatch 'ItemsTab' -or
+    $horizonCoreRuntimeCode -notmatch 'VehiclesTab' -or
+    $horizonCoreRuntimeCode -notmatch 'POIsTab' -or
+    $horizonCoreRuntimeCode -notmatch 'MultiToolTabUpdatePrefix' -or
+    $horizonCoreRuntimeCode -notmatch 'MultiToolTabUpdateFinalizer' -or
+    $horizonCoreRuntimeCode -notmatch '__exception is not NullReferenceException') {
+  throw "ItemsTab, VehiclesTab and POIsTab need direct NRE-safe Harmony Prefix/Finalizer patches."
+}
+
+if ($service -notmatch 'legacyPluginRuntimeTarget' -or
+    $service -notmatch 'HasInstalledCompanion' -or
+    $service -notmatch 'InstallCompanionAsync\(gamePath, ct\)' -or
+    $service -notmatch 'FilesHaveSameSha256' -or
+    $service -notmatch 'BepInEx.*plugins.*HorizonLoader') {
+  throw "Runtime and companion DLL deployment must hash-check and refresh installed BepInEx plugin copies."
+}
+
+if ($viewModel -notmatch 'DeployHorizonCoreAsync' -or
+    $viewModel -notmatch 'InstallCompanionAsync\(Config\.GamePath' -or
+    $viewModel -notmatch 'HasBepInExInstallation\(Config\.GamePath\)') {
+  throw "Launcher startup must synchronize HorizonCore Runtime and previously installed companion plugins."
 }
 
 Write-Host "Static audit passed."
