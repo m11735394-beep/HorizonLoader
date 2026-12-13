@@ -2704,7 +2704,6 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
     {
         "prefab",
         "gameobject",
-        "object",
         "obj",
         "instance",
         "component",
@@ -3180,6 +3179,17 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
                 "HorizonCore: M-ultiTool OnLoad prerequisite prefix failed: " + Unwrap(ex).Message);
             return true;
         }
+    }
+
+    private static void LogMultiToolHarmonyErrorOnce(string key, Exception exception)
+    {
+        var runtime = _activeRuntime;
+        if (runtime is null || !runtime._multiToolHarmonyErrorKeys.Add(key))
+            return;
+
+        runtime.Logger.LogWarning(
+            "HorizonCore: swallowed one M-ultiTool Harmony " + key +
+            " to keep the legacy callback alive: " + Unwrap(exception));
     }
 
     private void PatchMultiToolRuntimeMethods(Assembly multiToolAssembly, string dllPath)
