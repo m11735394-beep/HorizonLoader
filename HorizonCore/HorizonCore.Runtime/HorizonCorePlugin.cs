@@ -19,7 +19,7 @@ namespace HorizonCore;
 [BepInPlugin("m11735394-beep.horizonloader.core", "HorizonCore Runtime", EngineVersion)]
 public sealed class HorizonCorePlugin : BaseUnityPlugin
 {
-    private const string EngineVersion = "1.2.4";
+    private const string EngineVersion = "1.2.5";
     private readonly List<LegacyModRuntime> _legacyMods = new List<LegacyModRuntime>();
     private readonly HashSet<string> _legacyConfigPreparationKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _legacyConfigPreparationPaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

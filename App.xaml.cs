@@ -101,31 +101,7 @@ public partial class App : Application
     {
         ReportException("DispatcherUnhandledException", e.Exception);
         e.Handled = true;
-
-        if (IsRecoverableUiException(e.Exception))
-        {
-            System.Diagnostics.Trace.TraceWarning(
-                "HorizonLoader: recovered from a non-fatal WPF UI exception: " +
-                e.Exception.GetBaseException().Message);
-            return;
-        }
-
         ShowEmergencyRecoveryDialog(e.Exception);
-    }
-
-    private static bool IsRecoverableUiException(Exception exception)
-    {
-        for (var current = exception; current is not null; current = current.InnerException)
-        {
-            if (current is InvalidOperationException &&
-                (current.Message.Contains("not a Visual or Visual3D", StringComparison.OrdinalIgnoreCase) ||
-                 current.Message.Contains("VisualTreeHelper", StringComparison.OrdinalIgnoreCase)))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private static void OnDomainUnhandledException(

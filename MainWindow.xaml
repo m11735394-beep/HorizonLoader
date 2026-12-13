@@ -5,8 +5,10 @@
  xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
  Title="HorizonLoader"
  Icon="pack://application:,,,/Assets/app.ico"
- Width="1440" Height="900" MinWidth="1120" MinHeight="700"
+ Width="1440" Height="900" MinWidth="920" MinHeight="580"
+ WindowStartupLocation="Manual"
  WindowStyle="None" ResizeMode="CanResize"
+ UseLayoutRounding="True" SnapsToDevicePixels="True"
  Background="{DynamicResource Bg}"
  PreviewKeyDown="MainWindow_PreviewKeyDown"
  PreviewMouseWheel="MainWindow_PreviewMouseWheel"
@@ -741,7 +743,7 @@
                      ItemTemplate="{StaticResource ModCardTemplate}">
         <ItemsControl.ItemsPanel>
          <ItemsPanelTemplate>
-          <UniformGrid Columns="3"/>
+          <UniformGrid Columns="{Binding HomeCardColumns, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"/>
          </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
        </ItemsControl>
@@ -925,7 +927,7 @@
         </StackPanel>
        </ScrollViewer>
       </Border>
-      <Grid Grid.Column="1">
+      <Grid x:Name="CatalogResultsHost" Grid.Column="1" SizeChanged="CatalogResultsHost_SizeChanged">
        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
        <StackPanel Grid.Row="0" Margin="0,0,0,18">
         <TextBlock Text="{Binding CatalogLabel}" Foreground="#F59E0B" FontSize="10" FontWeight="Bold" TextWrapping="Wrap"/>
@@ -1012,7 +1014,9 @@
          <DataTemplate>
           <ItemsControl ItemsSource="{Binding}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
            <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate><UniformGrid Columns="5"/></ItemsPanelTemplate>
+            <ItemsPanelTemplate>
+            <UniformGrid Columns="{Binding DataContext.CatalogGridColumns, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"/>
+           </ItemsPanelTemplate>
            </ItemsControl.ItemsPanel>
            <ItemsControl.ItemTemplate>
             <DataTemplate>

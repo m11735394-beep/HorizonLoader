@@ -96,6 +96,20 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private string _settingsActiveTab = "General";
 
     public event PropertyChangedEventHandler? PropertyChanged;
+    private int _homeCardColumns = 3;
+
+    public int HomeCardColumns
+    {
+        get => _homeCardColumns;
+        private set
+        {
+            if (_homeCardColumns == value)
+                return;
+            _homeCardColumns = value;
+            OnPropertyChanged(nameof(HomeCardColumns));
+        }
+    }
+
 
     public ObservableCollection<CloudLanguageOption> CloudLanguages => _cloudLanguages;
     public ObservableCollection<InstalledModFileInfo> InstalledModFiles => _installedModFiles;
@@ -217,9 +231,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _paletteAppearanceTimer.Tick += PaletteAppearanceTimer_Tick;
         StateChanged += (_, _) =>
         {
+            ApplyAdaptiveWindowBounds(initialPlacement: false);
             UpdateEcoMode();
             UpdateWallpaperPlaybackState();
         };
+
+        SizeChanged += MainWindow_SizeChanged;
         IsVisibleChanged += (_, _) =>
         {
             UpdateEcoMode();
@@ -228,6 +245,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         Loaded += (_, _) =>
         {
+            ApplyAdaptiveWindowBounds(initialPlacement: true);
+            ApplyResponsiveHomeLayout();
+            ApplyResponsiveCatalogColumns();
+
             if (DataContext is MainViewModel vm)
             {
                 vm.PropertyChanged += ViewModel_PropertyChanged;
@@ -2263,6 +2284,97 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void NavigationWorkingArea_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         ApplyNavigationLayout();
+    }
+
+    private void MainWindow_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        ApplyResponsiveHomeLayout();
+        ApplyResponsiveCatalogColumns();
+    }
+
+    private void ApplyResponsiveHomeLayout()
+    {
+        var width = MainContentHost?.ActualWidth ?? ActualWidth;
+        HomeCardColumns = width < 860d ? 2 : 3;
+    }
+
+    private void CatalogResultsHost_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        ApplyResponsiveCatalogColumns();
+    }
+
+    private void ApplyResponsiveCatalogColumns()
+    {
+        if (DataContext is not MainViewModel vm || CatalogResultsHost is null)
+            return;
+
+        var width = CatalogResultsHost.ActualWidth;
+        if (width <= 0d)
+            return;
+
+        var columns = width < 780d ? 2 : width < 1200d ? 3 : 4;
+        vm.SetCatalogGridColumns(columns);
+    }
+
+    private Rect GetCurrentMonitorWorkAreaDip()
+    {
+        try
+        {
+            var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+            if (hwnd != IntPtr.Zero)
+            {
+                var screen = Forms.Screen.FromHandle(hwnd);
+                var source = PresentationSource.FromVisual(this);
+                if (source?.CompositionTarget is not null)
+                {
+                    var transform = source.CompositionTarget.TransformFromDevice;
+                    var topLeft = transform.Transform(new Point(screen.WorkingArea.Left, screen.WorkingArea.Top));
+                    var bottomRight = transform.Transform(new Point(screen.WorkingArea.Right, screen.WorkingArea.Bottom));
+                    return new Rect(topLeft, bottomRight);
+                }
+            }
+        }
+        catch
+        {
+        }
+
+        return SystemParameters.WorkArea;
+    }
+
+    private void ApplyAdaptiveWindowBounds(bool initialPlacement)
+    {
+        var workArea = GetCurrentMonitorWorkAreaDip();
+        var availableWidth = Math.Max(1d, workArea.Width - 24d);
+        var availableHeight = Math.Max(1d, workArea.Height - 24d);
+
+        MinWidth = Math.Min(920d, availableWidth);
+        MinHeight = Math.Min(580d, availableHeight);
+        MaxWidth = Math.Max(MinWidth, workArea.Width);
+        MaxHeight = Math.Max(MinHeight, workArea.Height);
+
+        if (WindowState == WindowState.Maximized)
+            return;
+
+        if (initialPlacement)
+        {
+            Width = Math.Clamp(workArea.Width * 0.72d, MinWidth, MaxWidth);
+            Height = Math.Clamp(workArea.Height * 0.78d, MinHeight, MaxHeight);
+            Left = workArea.Left + Math.Max(0d, (workArea.Width - Width) / 2d);
+            Top = workArea.Top + Math.Max(0d, (workArea.Height - Height) / 2d);
+            return;
+        }
+
+        Width = Math.Min(Width, MaxWidth);
+        Height = Math.Min(Height, MaxHeight);
+
+        if (Left + Width > workArea.Right)
+            Left = Math.Max(workArea.Left, workArea.Right - Width);
+        if (Top + Height > workArea.Bottom)
+            Top = Math.Max(workArea.Top, workArea.Bottom - Height);
+        if (Left < workArea.Left)
+            Left = workArea.Left;
+        if (Top < workArea.Top)
+            Top = workArea.Top;
     }
 
     private void ApplyNavigationContentInset()

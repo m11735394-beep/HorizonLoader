@@ -91,6 +91,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         ["All versions", InstalledGameVersionFilter, AppConfig.CurrentTestBuild, AppConfig.LegacyBuild, AppConfig.LegacyMultiplayerBuild];
 
     private string _searchText = string.Empty;
+    private int _catalogGridColumns = 4;
     private string _installedSearchText = string.Empty;
     private string _installedFilter = "All";
     private string _catalogViewMode = "Сітка";
@@ -155,6 +156,19 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
     }
     public string CatalogViewModeKey => _catalogViewMode == "Компактний список" ? "CompactList" : "Grid";
+    public int CatalogGridColumns => _catalogGridColumns;
+
+    public void SetCatalogGridColumns(int columns)
+    {
+        var normalized = Math.Clamp(columns, 2, 4);
+        if (_catalogGridColumns == normalized)
+            return;
+
+        _catalogGridColumns = normalized;
+        OnPropertyChanged(nameof(CatalogGridColumns));
+        RebuildCatalogRows();
+    }
+
     public string[] CatalogViewModes =>
         [Loc.T("CatalogViewGrid", Language), Loc.T("CatalogViewCompactList", Language)];
 
@@ -1254,10 +1268,11 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
 
         CatalogRows.Clear();
         var filtered = ModsView.Cast<ModItem>().ToList();
-        for (var i = 0; i < filtered.Count; i += 5)
+        var columns = Math.Clamp(_catalogGridColumns, 2, 4);
+        for (var i = 0; i < filtered.Count; i += columns)
         {
             var row = new ObservableCollection<ModItem>();
-            var end = Math.Min(i + 5, filtered.Count);
+            var end = Math.Min(i + columns, filtered.Count);
             for (var j = i; j < end; j++)
                 row.Add(filtered[j]);
             CatalogRows.Add(row);

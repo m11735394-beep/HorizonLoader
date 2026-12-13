@@ -261,6 +261,35 @@ if ($main -notmatch 'IntegrityResults' -or
 }
 
 
+$adaptiveGeometryTokens = @(
+  'MinWidth="920" MinHeight="580"',
+  'UseLayoutRounding="True"',
+  'CatalogResultsHost',
+  'CatalogResultsHost_SizeChanged',
+  'HomeCardColumns'
+)
+foreach ($token in $adaptiveGeometryTokens) {
+  if ($main -notmatch [regex]::Escape($token)) {
+    throw "Adaptive MainWindow geometry token is missing: $token"
+  }
+}
+
+if ($windowCode -notmatch 'ApplyAdaptiveWindowBounds' -or
+    $windowCode -notmatch 'SystemParameters.WorkArea' -or
+    $windowCode -notmatch 'Screen.FromHandle' -or
+    $windowCode -notmatch 'workArea.Width * 0.72d' -or
+    $windowCode -notmatch 'workArea.Height * 0.78d' -or
+    $windowCode -notmatch 'MinWidth = Math.Min(920d' -or
+    $windowCode -notmatch 'MinHeight = Math.Min(580d') {
+  throw "Adaptive start sizing, current-monitor work-area clamping or DPI-safe minimums are missing."
+}
+
+if ($windowCode -notmatch 'width < 860d' -or
+    $windowCode -notmatch 'width < 780d' -or
+    $windowCode -notmatch 'width < 1200d') {
+  throw "Responsive 2/3/4-column breakpoints are missing."
+}
+
 $catalogItems = Get-Content -Raw -Encoding UTF8 "catalog.json" | ConvertFrom-Json
 if ($catalogItems.Count -lt 112) {
   throw "The root catalog.json must contain at least 112 mod records."
@@ -824,8 +853,12 @@ if ([string]::IsNullOrWhiteSpace($catalogGridMarkup) -or
     $catalogGridMarkup -notmatch 'VirtualizingPanel.IsVirtualizing="True"' -or
     $catalogGridMarkup -notmatch 'VirtualizingPanel.VirtualizationMode="Recycling"' -or
     $catalogGridMarkup -notmatch 'ItemsSource="{Binding}"' -or
-    $catalogGridMarkup -notmatch '<UniformGrid Columns="5"') {
-  throw "Grid catalog must virtualize five-card rows instead of creating every mod card at once."
+    $catalogGridMarkup -notmatch 'CatalogGridColumns' -or
+    $catalogGridMarkup -notmatch '<UniformGrid Columns="\{Binding DataContext\.CatalogGridColumns' -or
+    $viewModel -notmatch 'CatalogGridColumns' -or
+    $viewModel -notmatch 'SetCatalogGridColumns' -or
+    $viewModel -notmatch 'Math\.Clamp\(columns, 2, 4\)') {
+  throw "Grid catalog must use 2-4 adaptive virtualized columns instead of a hard-coded five-column layout."
 }
 
 if ($main -notmatch 'ItemsSource="{Binding ModsView}"' -or
