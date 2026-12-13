@@ -3164,22 +3164,6 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         return null;
     }
 
-    private static bool MultiToolOnLoadPrefix(object __instance)
-    {
-        try
-        {
-            var runtime = _activeRuntime;
-            var assembly = __instance?.GetType().Assembly;
-            return runtime is null || assembly is null ||
-                   runtime.EnsureMultiToolBootstrapped(assembly, __instance);
-        }
-        catch (Exception ex)
-        {
-            _activeRuntime?.Logger.LogDebug(
-                "HorizonCore: M-ultiTool OnLoad prerequisite prefix failed: " + Unwrap(ex).Message);
-            return true;
-        }
-    }
 
     private static void LogMultiToolHarmonyErrorOnce(string key, Exception exception)
     {
