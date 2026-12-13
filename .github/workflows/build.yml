@@ -426,12 +426,12 @@ jobs:
           $ErrorActionPreference = "Stop"
           $expectedVersion = (Get-Content -Raw "version.txt").Trim()
           $projects = @(
-  "HorizonLoader.csproj",
-  "HorizonInstaller/HorizonInstaller.csproj",
-  "HorizonCore/HorizonCore.Preloader/HorizonCore.Preloader.csproj",
-  "HorizonCore/HorizonCore.Runtime/HorizonCore.Runtime.csproj",
-  "HorizonInGameMenu/HorizonInGameMenu.csproj"
-)
+            "HorizonLoader.csproj",
+            "HorizonInstaller/HorizonInstaller.csproj",
+            "HorizonCore/HorizonCore.Preloader/HorizonCore.Preloader.csproj",
+            "HorizonCore/HorizonCore.Runtime/HorizonCore.Runtime.csproj",
+            "HorizonInGameMenu/HorizonInGameMenu.csproj"
+          )
           $requiredProperties = @("Version", "AssemblyVersion", "FileVersion", "InformationalVersion")
           foreach ($project in $projects) {
             $propertyOutput = & dotnet msbuild $project -nologo "-getProperty:$($requiredProperties -join ',')"
