@@ -275,10 +275,10 @@ foreach ($token in $adaptiveGeometryTokens) {
 }
 
 if ($windowCode -notmatch 'ApplyAdaptiveWindowBounds' -or
-    $windowCode -notmatch 'SystemParameters.WorkArea' -or
-    $windowCode -notmatch 'Screen.FromHandle' -or
-    $windowCode -notmatch 'workArea.Width * 0.72d' -or
-    $windowCode -notmatch 'workArea.Height * 0.78d' -or
+    $windowCode -notmatch 'SystemParameters\.WorkArea' -or
+    $windowCode -notmatch 'Screen\.FromHandle' -or
+    $windowCode -notmatch 'workArea\.Width \* 0\.72d' -or
+    $windowCode -notmatch 'workArea\.Height \* 0\.78d' -or
     $windowCode -notmatch 'MinWidth = Math.Min(920d' -or
     $windowCode -notmatch 'MinHeight = Math.Min(580d') {
   throw "Adaptive start sizing, current-monitor work-area clamping or DPI-safe minimums are missing."
