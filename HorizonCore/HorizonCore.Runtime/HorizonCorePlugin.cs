@@ -19,7 +19,7 @@ namespace HorizonCore;
 [BepInPlugin("m11735394-beep.horizonloader.core", "HorizonCore Runtime", EngineVersion)]
 public sealed class HorizonCorePlugin : BaseUnityPlugin
 {
-    private const string EngineVersion = "1.2.0";
+    private const string EngineVersion = "1.2.4";
     private readonly List<LegacyModRuntime> _legacyMods = new List<LegacyModRuntime>();
     private readonly HashSet<string> _legacyConfigPreparationKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _legacyConfigPreparationPaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -2693,6 +2693,369 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         }
     }
 
+    private static readonly string[] MultiToolCacheCollectionNames =
+    {
+        "items",
+        "vehicles",
+        "POIs"
+    };
+
+    private static readonly string[] MultiToolUnityReferenceNameHints =
+    {
+        "prefab",
+        "gameobject",
+        "object",
+        "obj",
+        "instance",
+        "component",
+        "transform",
+        "model",
+        "item",
+        "vehicle",
+        "poi"
+    };
+
+    private static bool IsLikelyMultiToolUnityReferenceName(string name)
+    {
+        var normalized = name
+            .TrimStart('_')
+            .Replace("<", string.Empty)
+            .Replace(">", string.Empty)
+            .Replace("k__BackingField", string.Empty);
+
+        return MultiToolUnityReferenceNameHints.Any(
+            hint => normalized.IndexOf(hint, StringComparison.OrdinalIgnoreCase) >= 0);
+    }
+
+    private static bool HasDestroyedMultiToolUnityReference(object value, int depth)
+    {
+        if (depth > 2)
+            return false;
+
+        var type = value.GetType();
+        for (var current = type; current is not null; current = current.BaseType)
+        {
+            foreach (var field in current.GetFields(
+                BindingFlags.Instance |
+                BindingFlags.Public |
+                BindingFlags.NonPublic |
+                BindingFlags.DeclaredOnly))
+            {
+                if (!IsLikelyMultiToolUnityReferenceName(field.Name))
+                    continue;
+
+                object? nested;
+                try
+                {
+                    nested = field.GetValue(value);
+                }
+                catch
+                {
+                    return true;
+                }
+
+                if (typeof(UnityEngine.Object).IsAssignableFrom(field.FieldType))
+                {
+                    if (nested is not UnityEngine.Object unityObject || unityObject == null)
+                        return true;
+
+                    continue;
+                }
+
+                if (nested is UnityEngine.Object nestedUnityObject)
+                {
+                    if (nestedUnityObject == null)
+                        return true;
+
+                    continue;
+                }
+
+                if (nested is not null && !nested.GetType().IsValueType &&
+                    HasDestroyedMultiToolUnityReference(nested, depth + 1))
+                {
+                    return true;
+                }
+            }
+
+            foreach (var property in current.GetProperties(
+                BindingFlags.Instance |
+                BindingFlags.Public |
+                BindingFlags.NonPublic |
+                BindingFlags.DeclaredOnly))
+            {
+                if (property.GetIndexParameters().Length != 0 ||
+                    !property.CanRead ||
+                    !IsLikelyMultiToolUnityReferenceName(property.Name))
+                {
+                    continue;
+                }
+
+                object? nested;
+                try
+                {
+                    nested = property.GetValue(value, null);
+                }
+                catch
+                {
+                    return true;
+                }
+
+                if (typeof(UnityEngine.Object).IsAssignableFrom(property.PropertyType))
+                {
+                    if (nested is not UnityEngine.Object unityObject || unityObject == null)
+                        return true;
+
+                    continue;
+                }
+
+                if (nested is UnityEngine.Object nestedUnityObject)
+                {
+                    if (nestedUnityObject == null)
+                        return true;
+
+                    continue;
+                }
+
+                if (nested is not null && !nested.GetType().IsValueType &&
+                    HasDestroyedMultiToolUnityReference(nested, depth + 1))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsMultiToolCacheEntryAlive(object? entry)
+    {
+        if (entry is null)
+            return false;
+
+        if (entry is UnityEngine.Object unityObject)
+            return unityObject != null;
+
+        var type = entry.GetType();
+
+        try
+        {
+            if (FindMember(type, "name") is not null)
+                _ = GetMemberValue(type, entry, "name");
+        }
+        catch
+        {
+            return false;
+        }
+
+        return !HasDestroyedMultiToolUnityReference(entry, 0);
+    }
+
+    private static object? CreateMultiToolCollectionReplacement(
+        Type memberType,
+        IReadOnlyList<object?> liveEntries)
+    {
+        try
+        {
+            if (memberType.IsArray)
+            {
+                var elementType = memberType.GetElementType();
+                if (elementType is null)
+                    return null;
+
+                var array = Array.CreateInstance(elementType, liveEntries.Count);
+                for (var index = 0; index < liveEntries.Count; index++)
+                    array.SetValue(liveEntries[index], index);
+
+                return array;
+            }
+
+            var replacement = CreateLegacyCollectionValue(memberType);
+            if (replacement is null)
+                return null;
+
+            if (replacement is IList list)
+            {
+                foreach (var entry in liveEntries)
+                    list.Add(entry);
+
+                return replacement;
+            }
+
+            var add = replacement.GetType()
+                .GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .FirstOrDefault(method =>
+                {
+                    if (!string.Equals(method.Name, "Add", StringComparison.Ordinal) ||
+                        method.GetParameters().Length != 1)
+                        return false;
+
+                    if (liveEntries.Count == 0)
+                        return true;
+
+                    var parameterType = method.GetParameters()[0].ParameterType;
+                    return liveEntries.All(entry =>
+                        entry is null || parameterType.IsInstanceOfType(entry));
+                });
+
+            if (add is null)
+                return null;
+
+            foreach (var entry in liveEntries)
+                add.Invoke(replacement, new[] { entry });
+
+            return replacement;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static int PruneMultiToolCacheCollection(
+        object renderer,
+        string collectionName)
+    {
+        object? collection;
+        try
+        {
+            collection = GetMemberValue(renderer.GetType(), renderer, collectionName);
+        }
+        catch
+        {
+            return 0;
+        }
+
+        if (collection is not IEnumerable enumerable || collection is string)
+            return 0;
+
+        var liveEntries = new List<object?>();
+        var removed = 0;
+        try
+        {
+            foreach (var entry in enumerable)
+            {
+                if (IsMultiToolCacheEntryAlive(entry))
+                    liveEntries.Add(entry);
+                else
+                    removed++;
+            }
+        }
+        catch
+        {
+            return 0;
+        }
+
+        if (removed == 0)
+            return 0;
+
+        if (collection is IList list && !list.IsReadOnly && !list.IsFixedSize)
+        {
+            try
+            {
+                list.Clear();
+                foreach (var entry in liveEntries)
+                    list.Add(entry);
+
+                return removed;
+            }
+            catch
+            {
+            }
+        }
+
+        var replacement = CreateMultiToolCollectionReplacement(
+            GetMemberType(renderer.GetType(), collectionName) ?? collection.GetType(),
+            liveEntries);
+        if (replacement is not null && TrySetMember(
+                renderer.GetType(),
+                renderer,
+                collectionName,
+                replacement))
+        {
+            return removed;
+        }
+
+        try
+        {
+            var clear = collection.GetType().GetMethod(
+                "Clear",
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
+                binder: null,
+                types: Type.EmptyTypes,
+                modifiers: null);
+            var add = collection.GetType()
+                .GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .FirstOrDefault(method =>
+                    string.Equals(method.Name, "Add", StringComparison.Ordinal) &&
+                    method.GetParameters().Length == 1);
+
+            if (clear is not null && add is not null)
+            {
+                clear.Invoke(collection, null);
+                foreach (var entry in liveEntries)
+                    add.Invoke(collection, new[] { entry });
+
+                return removed;
+            }
+        }
+        catch
+        {
+        }
+
+        return 0;
+    }
+
+    private static void SanitizeMultiToolGuiRendererCaches(object? renderer)
+    {
+        if (renderer is null)
+            return;
+
+        foreach (var collectionName in MultiToolCacheCollectionNames)
+        {
+            var removed = PruneMultiToolCacheCollection(renderer, collectionName);
+            if (removed > 0)
+            {
+                _activeRuntime?.Logger.LogDebug(
+                    "HorizonCore: pruned " + removed +
+                    " destroyed M-ultiTool " + collectionName + " cache entries.");
+            }
+        }
+    }
+
+    private static void RestoreMultiToolToggleState(object? instance)
+    {
+        if (instance is null)
+            return;
+
+        try
+        {
+            if (instance is Behaviour behaviour)
+                behaviour.enabled = true;
+        }
+        catch
+        {
+        }
+
+        try
+        {
+            TrySetMember(instance.GetType(), instance, "enabled", true);
+        }
+        catch
+        {
+        }
+
+        foreach (var memberName in new[] { "menuKeyConsumed", "_menuKeyConsumed", "MenuKeyConsumed" })
+        {
+            try
+            {
+                TrySetMember(instance.GetType(), instance, memberName, false);
+            }
+            catch
+            {
+            }
+        }
+    }
+
     private static bool MultiToolGuiRendererUpdatePrefix(object __instance)
     {
         try
@@ -2701,11 +3064,14 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             var assembly = __instance?.GetType().Assembly;
             if (runtime is not null && assembly is not null)
                 runtime.EnsureMultiToolBootstrapped(assembly, null);
+
+            SanitizeMultiToolGuiRendererCaches(__instance);
+            RestoreMultiToolToggleState(__instance);
         }
         catch (Exception ex)
         {
             _activeRuntime?.Logger.LogDebug(
-                "HorizonCore: M-ultiTool GUIRenderer.Update() prerequisite prefix failed: " +
+                "HorizonCore: M-ultiTool GUIRenderer.Update() cache safety prefix failed: " +
                 Unwrap(ex).Message);
         }
 
@@ -2720,6 +3086,9 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
             var assembly = __instance?.GetType().Assembly;
             if (runtime is not null && assembly is not null)
                 runtime.EnsureMultiToolBootstrapped(assembly, null);
+
+            SanitizeMultiToolGuiRendererCaches(__instance);
+            RestoreMultiToolToggleState(__instance);
 
             var mainType = FindLoadedLegacyType("mainscript");
             var mainField = mainType?.GetField(
@@ -2738,6 +3107,7 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         }
         catch (Exception ex)
         {
+            RestoreMultiToolToggleState(__instance);
             _activeRuntime?.Logger.LogDebug(
                 "HorizonCore: M-ultiTool ToggleMenu prerequisite check failed: " +
                 Unwrap(ex).Message);
@@ -2745,33 +3115,71 @@ public sealed class HorizonCorePlugin : BaseUnityPlugin
         }
     }
 
-    private static Exception? MultiToolGuiRendererUpdateFinalizer(Exception? __exception)
+    private static Exception? MultiToolGuiRendererUpdateFinalizer(
+        Exception? __exception,
+        object __instance)
     {
-        if (__exception is null || !(__exception is NullReferenceException))
-            return __exception;
+        try
+        {
+            SanitizeMultiToolGuiRendererCaches(__instance);
+            RestoreMultiToolToggleState(__instance);
+        }
+        catch (Exception ex)
+        {
+            _activeRuntime?.Logger.LogDebug(
+                "HorizonCore: M-ultiTool GUIRenderer.Update() finalizer recovery failed: " +
+                Unwrap(ex).Message);
+        }
 
-        LogMultiToolHarmonyErrorOnce("GUIRenderer.Update.NullReferenceException", __exception);
+        if (__exception is not null)
+            LogMultiToolHarmonyErrorOnce(
+                "GUIRenderer.Update.Exception",
+                __exception);
+
         return null;
     }
 
-    private static Exception? MultiToolToggleMenuFinalizer(Exception? __exception)
+    private static Exception? MultiToolToggleMenuFinalizer(
+        Exception? __exception,
+        object __instance)
     {
-        if (__exception is null || !(__exception is NullReferenceException))
-            return __exception;
+        try
+        {
+            SanitizeMultiToolGuiRendererCaches(__instance);
+            RestoreMultiToolToggleState(__instance);
+        }
+        catch (Exception ex)
+        {
+            _activeRuntime?.Logger.LogDebug(
+                "HorizonCore: M-ultiTool ToggleMenu finalizer recovery failed: " +
+                Unwrap(ex).Message);
+        }
 
-        LogMultiToolHarmonyErrorOnce("GUIRenderer.ToggleMenu.NullReferenceException", __exception);
+        if (__exception is not null)
+            LogMultiToolHarmonyErrorOnce(
+                "GUIRenderer.ToggleMenu.Exception",
+                __exception);
+
+        // Do not let a nested TabController.Update()/ItemsTab.Update() exception
+        // leave the renderer disabled or consume the keyboard toggle forever.
         return null;
     }
 
-    private static void LogMultiToolHarmonyErrorOnce(string key, Exception exception)
+    private static bool MultiToolOnLoadPrefix(object __instance)
     {
-        var runtime = _activeRuntime;
-        if (runtime is null || !runtime._multiToolHarmonyErrorKeys.Add(key))
-            return;
-
-        runtime.Logger.LogWarning(
-            "HorizonCore: swallowed one M-ultiTool Harmony " + key +
-            " to keep the legacy callback alive: " + Unwrap(exception));
+        try
+        {
+            var runtime = _activeRuntime;
+            var assembly = __instance?.GetType().Assembly;
+            return runtime is null || assembly is null ||
+                   runtime.EnsureMultiToolBootstrapped(assembly, __instance);
+        }
+        catch (Exception ex)
+        {
+            _activeRuntime?.Logger.LogDebug(
+                "HorizonCore: M-ultiTool OnLoad prerequisite prefix failed: " + Unwrap(ex).Message);
+            return true;
+        }
     }
 
     private void PatchMultiToolRuntimeMethods(Assembly multiToolAssembly, string dllPath)

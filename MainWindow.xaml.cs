@@ -1531,7 +1531,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             if (current is T match)
                 return match;
-            current = VisualTreeHelper.GetParent(current);
+            current = current.GetSafeParent();
         }
         return null;
     }
@@ -4169,10 +4169,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (parent is null)
             yield break;
 
-        var count = VisualTreeHelper.GetChildrenCount(parent);
-        for (var index = 0; index < count; index++)
+        foreach (var child in parent.GetSafeVisualChildren())
         {
-            var child = VisualTreeHelper.GetChild(parent, index);
             if (child is T typedChild)
                 yield return typedChild;
 

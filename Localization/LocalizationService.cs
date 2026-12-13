@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Linq;
 using System.Windows;
+using HorizonLoader;
 using System.Windows.Controls;
 using System.Windows.Data;
 
@@ -770,13 +771,8 @@ public static class LocalizationService
 
     private static IEnumerable<DependencyObject> EnumerateChildren(DependencyObject parent)
     {
-        if (parent is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D)
-        {
-            var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent);
-            for (var i = 0; i < count; i++)
-                if (System.Windows.Media.VisualTreeHelper.GetChild(parent, i) is DependencyObject child)
-                    yield return child;
-        }
+        foreach (var child in parent.GetSafeVisualChildren())
+            yield return child;
 
         if (parent is ContentControl { Content: DependencyObject content })
             yield return content;
