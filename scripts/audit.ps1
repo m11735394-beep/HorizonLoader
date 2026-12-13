@@ -1334,10 +1334,9 @@ foreach ($versionedProject in $versionedProjects) {
 }
 
 $corePluginVersionLine = 'EngineVersion = "' + $expectedReleaseVersion + '"'
-$overlayPluginVersionLine = 'PluginVersion = "' + $expectedReleaseVersion + '"'
+$overlayPluginVersionLine = 'HorizonLoader In-Game Overlay", "' + $expectedReleaseVersion + '")'
 if (-not $horizonCoreRuntimeCode.Contains($corePluginVersionLine) -or
-    -not $horizonInGameMenuCode.Contains($overlayPluginVersionLine) -or
-    -not $horizonInGameMenuCode.Contains('HorizonLoader In-Game Overlay", PluginVersion')) {
+    -not $horizonInGameMenuCode.Contains($overlayPluginVersionLine)) {
   throw "BepInEx HorizonCore and in-game overlay metadata must match version.txt."
 }
 

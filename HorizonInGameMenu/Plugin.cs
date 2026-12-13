@@ -22,9 +22,7 @@ using HorizonCompatibility;
 
 namespace HorizonInGameMenu;
 
-private const string PluginVersion = "1.2.6";
-
-[BepInPlugin("m11735394-beep.horizonloader.ingame", "HorizonLoader In-Game Overlay", PluginVersion)]
+[BepInPlugin("m11735394-beep.horizonloader.ingame", "HorizonLoader In-Game Overlay", "1.2.6")]
 public sealed class Plugin : BaseUnityPlugin
 {
     public static bool IsEmbeddedLegacyRuntimeClaimed =>
