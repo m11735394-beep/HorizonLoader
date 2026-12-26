@@ -1044,7 +1044,9 @@ if ($plugin -notmatch 'Chainloader\.DependencyErrors' -or
 }
 
 if ($appCode -match 'Interlocked\.Exchange\(ref _crashDialogShown, 1\)' -or
-    $appCode -notmatch 'ShowEmergencyRecoveryAsync\(ex\)' -or
+    ($appCode -notmatch 'ShowEmergencyRecoveryAsync\(ex\)' -and
+     $appCode -notmatch 'HandleStartupFailure\(ex,') -or
+    $appCode -notmatch 'CrashLogger\.Write' -or
     $imageCache -notmatch 'MaxCachedImageBytes' -or
     $imageCache -notmatch 'Guid\.NewGuid\(\).*tmp' -or
     $windowCode -notmatch '_detailsCts\?\.Cancel\(\)') {
