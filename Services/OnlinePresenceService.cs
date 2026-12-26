@@ -35,7 +35,7 @@ public sealed class OnlinePresenceService : IDisposable
 
         _sessionId = parsedSessionId.ToString("N");
         _mode = string.Equals(mode, "game", StringComparison.OrdinalIgnoreCase) ? "game" : "launcher";
-        _http.Timeout = TimeSpan.FromSeconds(10);
+        _http.Timeout = TimeSpan.FromSeconds(5);
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("HorizonLoader-Presence/1.0");
         _http.DefaultRequestHeaders.TryAddWithoutValidation(ClientHeaderName, ClientHeaderValue);
         lock (_sync) _isConfigured = true;
@@ -68,7 +68,20 @@ public sealed class OnlinePresenceService : IDisposable
         if (_disposed || _loopTask is not null)
             return;
 
-        _loopTask = RunAsync();
+        _loopTask = Task.Run(async () =>
+        {
+            try
+            {
+                await RunAsync().ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex)
+            {
+                CrashLogger.Write(ex, "HorizonOnline background heartbeat");
+            }
+        });
     }
 
     public void HeartbeatNow()
@@ -76,7 +89,15 @@ public sealed class OnlinePresenceService : IDisposable
         if (_disposed)
             return;
 
-        _ = HeartbeatAsync(_shutdown.Token);
+        _ = Task.Run(async () =>
+        {
+            try { await HeartbeatAsync(_shutdown.Token).ConfigureAwait(false); }
+            catch (OperationCanceledException) { }
+            catch (Exception ex)
+            {
+                CrashLogger.Write(ex, "HorizonOnline immediate heartbeat");
+            }
+        });
     }
 
     public async Task<bool> CheckConnectionAsync()
