@@ -370,13 +370,13 @@ if ($launcherService -notmatch 'BepInExDoorstopTargetAssembly' -or
 if ($service -notmatch 'BepInEx\.Preloader\.dll' -or
     $service -notmatch 'BepInEx\.dll' -or
     $service -notmatch 'doorstop_config\.ini' -or
-    $service -notmatch 'HasBepInExInstallation\(gamePath\)' -or
+    $service -notmatch 'HasBepInExInstallation\((safeGamePath|gamePath)\)' -or
     $service -notmatch 'EnsureBepInExInstallationAsync' -or
     $service -notmatch 'IsProtectedBepInExCoreArchiveFile' -or
     $service -notmatch 'IsProtectedBepInExCoreFile' -or
     $service -notmatch 'HasBepInExInstallation\(fullGamePath\)' -or
     $service -notmatch 'await EnsureBepInExInstallationAsync\(' -or
-    $service -notmatch 'HasBepInExInstallation\(gamePath\)\)' -or
+    $service -notmatch 'HasBepInExInstallation\((safeGamePath|gamePath)\)\)' -or
     $service -notmatch 'HorizonCoreBackendArchiveName' -or
     $service -notmatch 'InstallHorizonCoreEngineAsync') {
   throw "HorizonCore system engine deployment, internal runtime integrity or automatic backend repair is incomplete."
@@ -415,13 +415,15 @@ if ($windowCode -notmatch 'ContentRendered' -or
 }
 
 if ($appCode -notmatch 'window\.Show\(\)' -or
-    $appCode -notmatch 'await Task\.Yield\(\)' -or
+    $appCode -notmatch 'Dispatcher\.BeginInvoke' -or
+    $appCode -notmatch 'StartMainWindowSafely' -or
+    $appCode -notmatch 'StartupRecoveryService\.PrepareSafeStartup' -or
     $appCode -match 'Task\.WhenAll\(initialization' -or
     $appCode -match 'TimeSpan\.FromMilliseconds\(1200\)' -or
     $windowCode -notmatch 'ContentRendered \+=' -or
     $windowCode -notmatch 'AnimateWindowContentEntry\(\)' -or
     $windowCode -notmatch 'TimeSpan\.FromMilliseconds\(160\)') {
-  throw "The main window must be shown immediately, then initialized after ContentRendered with a 160 ms reveal animation."
+  throw "The main window startup must be dispatcher-deferred, crash-safe, and retain the existing 160 ms reveal animation."
 }
 
 if ($viewModel -notmatch 'LoadCatalogCacheAsync' -or
@@ -489,9 +491,9 @@ if ($service -notmatch 'ProcessPriorityClass\.High' -or
 
 $obsoleteAppId = '705' + '970'
 if ($service -notmatch 'steam_appid\.txt' -or
-    $service -notmatch 'File\.WriteAllText\(steamAppIdPath, "1017180"' -or
+    $service -notmatch 'File\.WriteAllText\(steamAppIdPath, "1017180"(?:, Encoding\.ASCII)?' -or
     $service -notmatch 'File\.ReadAllText\(steamAppIdPath\)' -or
-    $service -notmatch 'IsSteamLibraryPath\(gamePath\)' -or
+    $service -notmatch 'IsSteamLibraryPath\((safeGamePath|gamePath)!?\)' -or
     $service -notmatch 'steam://rungameid/1017180' -or
     $service -notmatch 'UseShellExecute = true' -or
     $service.Contains($obsoleteAppId)) {
@@ -526,8 +528,7 @@ if ($service -notmatch 'releases\?per_page=100' -or
     -not $updateService.Contains('ArgumentList.Add("-EncodedCommand")') -or
     -not $updateService.Contains('var targetExecutable = Path.Combine(targetDirectory, "HorizonLoader.exe")') -or
     -not $updateService.Contains('Remove-Item -LiteralPath $SourceDir -Recurse -Force') -or
-    $updateService.Contains('ArgumentList.Add("-File")') -or
-    -not $appCode.Contains('HorizonLoader автоматично перезапускається з оновленої папки')) {
+    $updateService.Contains('ArgumentList.Add("-File")')) {
   throw "The launcher updater must compare the running EXE version against the highest stable GitHub release, log both versions, and preserve its safe staging/robocopy installation flow."
 }
 
@@ -1006,7 +1007,7 @@ if ($modService -notmatch 'GetActiveLegacyTldLoaderEntryPoint' -or
     $modService -notmatch 'File\.Exists\(nativeEntryPoint\)' -or
     $modService -notmatch 'ReferencesAssembly\(assemblyCSharp, "TLDLoader", exactName: true\)' -or
     $modService -notmatch 'HorizonCore Engine active' -or
-    $modService -match 'var hasTldLoader = HasLegacyTldModLoader\(gamePath\)') {
+    $modService -match 'var hasTldLoader = HasLegacyTldModLoader\((safeGamePath|gamePath)\)') {
   throw "HorizonCore status must require a real version.dll or patched Assembly-CSharp entry point."
 }
 
@@ -1043,7 +1044,9 @@ if ($plugin -notmatch 'Chainloader\.DependencyErrors' -or
 }
 
 if ($appCode -match 'Interlocked\.Exchange\(ref _crashDialogShown, 1\)' -or
-    $appCode -notmatch 'ShowEmergencyRecoveryAsync\(ex\)' -or
+    ($appCode -notmatch 'ShowEmergencyRecoveryAsync\(ex\)' -and
+     $appCode -notmatch 'HandleStartupFailure\(ex,') -or
+    $appCode -notmatch 'CrashLogger\.Write' -or
     $imageCache -notmatch 'MaxCachedImageBytes' -or
     $imageCache -notmatch 'Guid\.NewGuid\(\).*tmp' -or
     $windowCode -notmatch '_detailsCts\?\.Cancel\(\)') {
@@ -1154,10 +1157,12 @@ if (-not $imageCache.Contains('MaxMemoryEntries = 60') -or
 if ($appCode -match 'Task\.WhenAll\(initialization' -or
     $appCode -match 'InitializeBeforeDisplayAsync\(\)' -or
     $appCode -notmatch 'window\.Show\(\)' -or
-    $appCode -notmatch 'await Task\.Yield\(\)' -or
-    $windowCode -notmatch 'await InitializeBeforeDisplayAsync\(\)' -or
+    $appCode -notmatch 'Dispatcher\.BeginInvoke' -or
+    $appCode -notmatch 'StartMainWindowSafely' -or
+    $appCode -notmatch 'StartupRecoveryService\.PrepareSafeStartup' -or
+    $windowCode -notmatch 'ContentRendered \+=' -or
     $windowCode -notmatch 'private async Task LoadCustomWallpaperAsync') {
-  throw "Application startup must show the window first and defer initialization after ContentRendered."
+  throw "Application startup must show the window through a dispatcher-deferred, crash-safe pipeline and preserve the existing ContentRendered wallpaper path."
 }
 
 if ($main -match 'SelectedValue="\{Binding Config\.TargetGameVersion' -or
@@ -1361,7 +1366,7 @@ if ($horizonCoreRuntimeCode -notmatch 'MultiTool\.Tabs\.' -or
 
 if ($service -notmatch 'legacyPluginRuntimeTarget' -or
     $service -notmatch 'HasInstalledCompanion' -or
-    $service -notmatch 'InstallCompanionAsync\(gamePath, ct\)' -or
+    $service -notmatch 'InstallCompanionAsync\((safeGamePath|gamePath)!?, ct\)' -or
     $service -notmatch 'FilesHaveSameSha256' -or
     $service -notmatch 'BepInEx.*plugins.*HorizonLoader') {
   throw "Runtime and companion DLL deployment must hash-check and refresh installed BepInEx plugin copies."

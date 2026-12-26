@@ -88,7 +88,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public const string InstalledGameVersionFilter = "Installed version";
     public string[] GameVersions { get; } =
-        ["All versions", InstalledGameVersionFilter, AppConfig.CurrentTestBuild, AppConfig.LegacyBuild, AppConfig.LegacyMultiplayerBuild];
+        ["All versions", InstalledGameVersionFilter, GameEngineInfo.Godot2026Build, AppConfig.CurrentTestBuild, AppConfig.LegacyBuild, AppConfig.LegacyMultiplayerBuild];
 
     private string _searchText = string.Empty;
     private int _catalogGridColumns = 4;
@@ -115,7 +115,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    public string[] InstalledFilters { get; } = ["All", "Enabled", "Disabled", "Legacy2023", "Test2024"];
+    public string[] InstalledFilters { get; } = ["All", "Enabled", "Disabled", "Legacy2023", "Test2024", "Godot2026"];
 
     public string AllFilterText => Loc.T("CatalogFilterAll", Language);
     public string GameplayFilterText => Loc.T("CatalogFilterGameplay", Language);
@@ -765,7 +765,8 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             "Enabled" => mod.IsEnabled,
             "Disabled" => !mod.IsEnabled,
             "Legacy2023" => mod.IsLegacy,
-            "Test2024" => !mod.IsLegacy && AppConfig.IsCurrentTestGameVersion(mod.SupportedGameVersion),
+            "Test2024" => !mod.IsLegacy && !mod.IsGodot2026Ready && AppConfig.IsCurrentTestGameVersion(mod.SupportedGameVersion),
+            "Godot2026" => mod.IsGodot2026Ready,
             _ => true
         };
     }
@@ -799,6 +800,11 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
             !string.Equals(mod.Category, SelectedCategory, StringComparison.OrdinalIgnoreCase))
             return false;
 
+        if (SelectedGameVersion.Contains("Godot", StringComparison.OrdinalIgnoreCase) &&
+            mod.EngineKind != GameEngineKind.Godot4 &&
+            !mod.IsCoreLoader)
+            return false;
+
         if (SelectedGameVersion != "All versions")
         {
             var version = mod.SupportedGameVersion ?? string.Empty;
@@ -809,12 +815,14 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
                 if (!string.IsNullOrWhiteSpace(InstalledGameBranch))
                 {
                     var matchesInstalledBranch =
-                        AppConfig.IsCurrentTestGameVersion(InstalledGameBranch)
-                            ? version.Contains("2024", StringComparison.OrdinalIgnoreCase) || mod.IsCoreLoader
-                            : AppConfig.IsLegacyGameVersion(InstalledGameBranch)
-                                ? version.Contains("2023", StringComparison.OrdinalIgnoreCase) ||
-                                  version.Contains("Legacy", StringComparison.OrdinalIgnoreCase) || mod.IsCoreLoader
-                                : true;
+                        GameVersionDetector.IsGodot2026(InstalledGameBranch)
+                            ? mod.EngineKind == GameEngineKind.Godot4 || mod.IsCoreLoader
+                            : AppConfig.IsCurrentTestGameVersion(InstalledGameBranch)
+                                ? version.Contains("2024", StringComparison.OrdinalIgnoreCase) || mod.IsCoreLoader
+                                : AppConfig.IsLegacyGameVersion(InstalledGameBranch)
+                                    ? version.Contains("2023", StringComparison.OrdinalIgnoreCase) ||
+                                      version.Contains("Legacy", StringComparison.OrdinalIgnoreCase) || mod.IsCoreLoader
+                                    : true;
 
                     if (!matchesInstalledBranch)
                         return false;
@@ -874,6 +882,7 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
                 Config.NavigationStyleSchemaVersion = 1;
             }
             Language = Config.Language;
+            InitializeGodotIntegration();
 
             _onlinePresence = new OnlinePresenceService(
                 "launcher",
@@ -934,9 +943,11 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
                 Mods, Config.ModsPath, Config.GamePath, _shutdown.Token,
                 targetGameVersion: Config.TargetGameVersion);
 
+            RefreshGodotCatalogView();
             RebuildDerivedLists();
             RebuildDashboardTiles();
             OnPropertyChanged(nameof(InstalledGameBranchText));
+            OnPropertyChanged(nameof(EngineBadgeText));
             await _modService.SaveConfigAsync(Config);
             StatusText = Config.ModLoaderDetected
                 ? (Language == "en" ? $"Ready • {Config.ModLoaderStatus}" : $"Готовий • {Config.ModLoaderStatus}")
@@ -991,9 +1002,11 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
                 GitHubToken = Config.GitHubToken
             };
 
-            var catalog = await Task.Run(
+            var catalog = (await Task.Run(
                 () => _modService.LoadCatalogAsync(catalogConfig, _shutdown.Token),
-                _shutdown.Token);
+                _shutdown.Token)).ToList();
+
+            await MergeLiveDiscoveryAsync(catalog, _shutdown.Token);
 
             await Application.Current.Dispatcher.InvokeAsync(() =>
             {
@@ -1025,8 +1038,10 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
                 _shutdown.Token);
             await Application.Current.Dispatcher.InvokeAsync(() =>
             {
+                RefreshGodotCatalogView();
                 RebuildDerivedLists();
                 RebuildDashboardTiles();
+                OnPropertyChanged(nameof(EngineBadgeText));
             });
             if (Config.AutoCheckForUpdates)
             {
@@ -1366,9 +1381,14 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
 
             ["FpsBoost"] = new DashboardTile(
                 "FpsBoost", "FPS Boost",
-                Config.EnableUnityPerformanceMode ? "ON" : "OFF",
-                Language == "en" ? "Unity Performance Pack • high priority • D3D11" : "Unity Performance Pack • високий пріоритет • D3D11",
-                Language == "en" ? "Toggle FPS Boost" : "Перемкнути FPS Boost", "ToggleFps",
+                IsGodot2026Detected ? GodotOptimizationPreset : (Config.EnableUnityPerformanceMode ? "ON" : "OFF"),
+                IsGodot2026Detected
+                    ? GodotOptimizationDescription
+                    : (Language == "en" ? "Unity Performance Pack • high priority • D3D11" : "Unity Performance Pack • високий пріоритет • D3D11"),
+                IsGodot2026Detected
+                    ? (Language == "en" ? "Open Godot optimization" : "Відкрити оптимізацію Godot")
+                    : (Language == "en" ? "Toggle FPS Boost" : "Перемкнути FPS Boost"),
+                IsGodot2026Detected ? "OpenGodotOptimization" : "ToggleFps",
                 Language == "en" ? "Open settings" : "Налаштування", "OpenSettings",
                 false, GetDashboardTileWidth("FpsBoost")),
 
@@ -1468,6 +1488,12 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
                 Config.EnableUnityPerformanceMode = !Config.EnableUnityPerformanceMode;
                 await _modService.SaveConfigAsync(Config);
                 RebuildDashboardTiles();
+                break;
+            case "OpenGodotOptimization":
+                OpenGodotOptimizationCommand.Execute(null);
+                break;
+            case "OpenGodotMods":
+                OpenGodotModsCommand.Execute(null);
                 break;
             case "CheckUpdates":
                 await CheckForLauncherUpdate();
@@ -2136,7 +2162,8 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
     {
         try
         {
-            _modService.EnsureBepInExConfiguration(Config.GamePath);
+            if (!GameVersionDetector.IsGodot2026(Config.TargetGameVersion))
+                _modService.EnsureBepInExConfiguration(Config.GamePath);
             await _modService.SaveConfigAsync(Config);
 
             var backupCreated = await _modService.BackupSavesAsync(_shutdown.Token);
@@ -2794,9 +2821,11 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
 
         // The detected game build is authoritative. Loader files are used only
         // as a fallback when no Unity/Steam build metadata was available.
-        var desired = AppConfig.IsCurrentTestGameVersion(Config.TargetGameVersion)
-            ? Path.Combine(Config.GamePath, "BepInEx", "plugins")
-            : AppConfig.DocumentsModsPath;
+        var desired = GameVersionDetector.IsGodot2026(Config.TargetGameVersion)
+            ? GodotModManager.ResolveModsPath(Config.GamePath)
+            : AppConfig.IsCurrentTestGameVersion(Config.TargetGameVersion)
+                ? Path.Combine(Config.GamePath, "BepInEx", "plugins")
+                : AppConfig.DocumentsModsPath;
 
         if (force || !string.Equals(Config.ModsPath, desired, StringComparison.OrdinalIgnoreCase))
             Config.ModsPath = desired;

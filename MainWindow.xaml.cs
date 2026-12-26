@@ -211,6 +211,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         DataContext = viewModel;
         InitializeComponent();
+
+        if (viewModel is MainViewModel godotViewModel)
+            AttachGodotIntegration(godotViewModel);
         MainWindowRootBorder.Opacity = 0;
         MainWindowContentScale.ScaleX = 0.985d;
         MainWindowContentScale.ScaleY = 0.985d;
@@ -317,6 +320,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             {
                 vm.PropertyChanged -= ViewModel_PropertyChanged;
                 vm.ModDetailsRequested -= Vm_ModDetailsRequested;
+                DetachGodotIntegration(vm);
                 if (_isSettingsConfigHandlerAttached)
                 {
                     vm.Config.PropertyChanged -= SettingsConfig_PropertyChanged;

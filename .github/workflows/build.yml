@@ -10,12 +10,9 @@ on:
     branches: ["main"]
     paths-ignore:
       - "mods_mirror/**"
-      - "catalog.json"
   pull_request:
     paths-ignore:
-      - ".github/workflows/build.yml"
       - "mods_mirror/**"
-      - "catalog.json"
   workflow_dispatch:
 
 permissions:
@@ -97,6 +94,10 @@ jobs:
       - name: Static project audit
         shell: pwsh
         run: pwsh ./scripts/audit.ps1
+      - name: HorizonLoader v2.0.0 release audit
+        shell: pwsh
+        run: pwsh ./scripts/validate_v2.ps1
+
 
       - name: Verify Cloud Languages catalog and packages
         shell: pwsh
@@ -396,6 +397,19 @@ jobs:
           Write-Host "Publish directory:"
           Get-ChildItem -Path "publish" -File | Select-Object Name, Length
 
+
+      - name: Verify v2 engine-aware catalog
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $catalog = Get-Content -Raw "catalog.json" | ConvertFrom-Json
+          $items = @($catalog)
+          if ($items.Count -lt 200) { throw "catalog.json unexpectedly contains fewer than 200 records." }
+          $godot = @($items | Where-Object { $_.engine -eq "godot2026" }).Count
+          $unityBeta = @($items | Where-Object { $_.engine -eq "unity_beta" }).Count
+          $unityLegacy = @($items | Where-Object { $_.engine -eq "unity_legacy" }).Count
+          if (($godot + $unityBeta + $unityLegacy) -ne $items.Count) { throw "Every catalog item must have an allowed engine." }
+          Write-Host "Engine-aware catalog: total=$($items.Count), godot2026=$godot, unity_beta=$unityBeta, unity_legacy=$unityLegacy."
 
       - name: Verify shared branded icon
         id: brand-icon

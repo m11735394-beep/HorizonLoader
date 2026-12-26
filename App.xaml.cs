@@ -1,305 +1,222 @@
-using System.Globalization;
 using System.IO;
-using System.Text;
-using System.Threading;
 using System.Windows;
-using Application = System.Windows.Application;
-using Button = System.Windows.Controls.Button;
-using System.Windows.Data;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Animation;
-using System.Windows.Markup;
 using System.Windows.Threading;
 using HorizonLoader.Services;
+using HorizonLoader.ViewModels;
 
 namespace HorizonLoader;
 
-public sealed class InverseBooleanToVisibilityConverter : IValueConverter
-{
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        var b = value is bool x && x;
-        var v = !b;
-        if (targetType == typeof(Visibility)) return v ? Visibility.Visible : Visibility.Collapsed;
-        if (targetType == typeof(bool)) return v;
-        return v;
-    }
-
-    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        if (targetType == typeof(bool))
-        {
-            if (value is Visibility visibility) return visibility != Visibility.Visible;
-            if (value is bool b) return !b;
-        }
-        return Binding.DoNothing;
-    }
-}
-
-public sealed class SectionVisibilityConverter : IValueConverter
-{
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        string.Equals(value?.ToString(), parameter?.ToString(), StringComparison.OrdinalIgnoreCase)
-            ? Visibility.Visible : Visibility.Collapsed;
-
-    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        Binding.DoNothing;
-}
-
 public partial class App : Application
 {
-    private static int _crashDialogShown;
+    private SplashWindow? _splashWindow;
+    private bool _startupCompleted;
 
     public App()
     {
-        // Register before InitializeComponent/StartupUri processing so failures during
-        // MainWindow creation are not lost before the first window becomes visible.
-        DispatcherUnhandledException += OnDispatcherUnhandledException;
-        AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
-        TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
-    }
-
-    protected override async void OnStartup(StartupEventArgs e)
-    {
-        base.OnStartup(e);
-        ShutdownMode = ShutdownMode.OnMainWindowClose;
+        RegisterGlobalExceptionHandlers();
 
         try
         {
-            // Constructors now create only lightweight UI/services. The ViewModel
-            // loads config on a worker and MainWindow starts catalog, scans and
-            // network tasks after its first ContentRendered event.
-            var startupViewModel = new ViewModels.MainViewModel();
-            var window = new MainWindow(startupViewModel);
-            MainWindow = window;
-            window.Show();
-            window.Activate();
-
-            // Return to the dispatcher so Windows can paint the first frame.
-            await Task.Yield();
+            InitializeComponent();
         }
         catch (Exception ex)
         {
-            ReportException("Application startup / MainWindow construction", ex);
-            await ShowEmergencyRecoveryAsync(ex);
-            Shutdown(-1);
+            var path = CrashLogger.Write(ex, "App constructor / InitializeComponent");
+            ShowCrashDialog(ex, path);
+            Environment.ExitCode = -1;
         }
     }
 
-    protected override void OnExit(ExitEventArgs e)
-    {
-        if (MainWindow?.DataContext is ViewModels.MainViewModel viewModel)
-            viewModel.Dispose();
-
-        base.OnExit(e);
-    }
-
-    private void OnDispatcherUnhandledException(
-        object sender,
-        DispatcherUnhandledExceptionEventArgs e)
-    {
-        ReportException("DispatcherUnhandledException", e.Exception);
-        e.Handled = true;
-        ShowEmergencyRecoveryDialog(e.Exception);
-    }
-
-    private static void OnDomainUnhandledException(
-        object sender,
-        UnhandledExceptionEventArgs e)
-    {
-        var exception = e.ExceptionObject as Exception
-            ?? new Exception(e.ExceptionObject?.ToString() ?? "Unknown non-Exception failure.");
-
-        ReportException(
-            $"AppDomain.UnhandledException (IsTerminating={e.IsTerminating})",
-            exception);
-        try
-        {
-            if (Current.Dispatcher.HasShutdownStarted) return;
-            Current.Dispatcher.BeginInvoke(new Action(() => ShowEmergencyRecoveryDialog(exception)));
-        }
-        catch { }
-    }
-
-    private static void OnUnobservedTaskException(
-        object? sender,
-        UnobservedTaskExceptionEventArgs e)
-    {
-        ReportException("TaskScheduler.UnobservedTaskException", e.Exception);
-        e.SetObserved();
-    }
-
-    private static void ShowEmergencyRecoveryDialog(Exception exception)
+    protected override void OnStartup(StartupEventArgs e)
     {
         try
         {
-            if (Interlocked.CompareExchange(ref _crashDialogShown, 1, 0) != 0) return;
-            new EmergencyRecoveryWindow(exception).ShowDialog();
+            base.OnStartup(e);
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+            NormalizeWorkingDirectory();
+
+            var recovery = StartupRecoveryService.PrepareSafeStartup();
+            foreach (var warning in recovery.Warnings)
+                System.Diagnostics.Trace.TraceWarning("HorizonLoader startup recovery: " + warning);
+
+            _splashWindow = new SplashWindow();
+            _splashWindow.Show();
+
+            Dispatcher.BeginInvoke(
+                DispatcherPriority.ApplicationIdle,
+                new Action(StartMainWindowSafely));
         }
-        catch { }
+        catch (Exception ex)
+        {
+            HandleStartupFailure(ex, "App.OnStartup");
+        }
     }
 
-    private static async Task ShowEmergencyRecoveryAsync(Exception exception)
+    private void StartMainWindowSafely()
     {
-        if (Interlocked.CompareExchange(ref _crashDialogShown, 1, 0) != 0) return;
-        try
-        {
-            var dialog = new EmergencyRecoveryWindow(exception);
-            dialog.ShowDialog();
-            await dialog.Completion;
-        }
-        catch { }
-    }
-
-    private static void ReportException(string source, Exception exception)
-    {
-        var timestamp = DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss.fff zzz");
-        var logBuilder = new StringBuilder()
-            .AppendLine($"[{timestamp}] {source}")
-            .AppendLine("=== FULL EXCEPTION ===")
-            .AppendLine(exception.ToString());
-
-        if (exception is XamlParseException xamlException)
-        {
-            logBuilder
-                .AppendLine("=== XAML LOCATION ===")
-                .AppendLine($"LineNumber: {xamlException.LineNumber}")
-                .AppendLine($"LinePosition: {xamlException.LinePosition}")
-                .AppendLine($"Message: {xamlException.Message}");
-        }
-
-        var innerIndex = 0;
-        for (var inner = exception.InnerException; inner is not null; inner = inner.InnerException)
-        {
-            innerIndex++;
-            logBuilder
-                .AppendLine($"=== INNER EXCEPTION {innerIndex} ===")
-                .AppendLine(inner.ToString());
-        }
-
-        var logEntry = logBuilder
-            .AppendLine(new string('-', 80))
-            .ToString();
-
-        string? logPath = null;
+        if (_startupCompleted)
+            return;
 
         try
         {
-            var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            var logDirectory = string.IsNullOrWhiteSpace(localAppData)
-                ? Path.GetTempPath()
-                : Path.Combine(localAppData, "HorizonLoader");
+            var viewModel = new MainViewModel();
+            var window = new MainWindow(viewModel);
 
-            Directory.CreateDirectory(logDirectory);
-            logPath = Path.Combine(logDirectory, "crash.log");
-            File.AppendAllText(logPath, logEntry, Encoding.UTF8);
+            MainWindow = window;
+            ShutdownMode = ShutdownMode.OnMainWindowClose;
+
+            window.Show();
+            window.Activate();
+            window.Focus();
+
+            _startupCompleted = true;
+            CloseSplash();
+        }
+        catch (Exception ex)
+        {
+            HandleStartupFailure(ex, "Creating MainWindow/MainViewModel");
+        }
+    }
+
+    private static void NormalizeWorkingDirectory()
+    {
+        try
+        {
+            var baseDirectory = AppContext.BaseDirectory;
+            if (!string.IsNullOrWhiteSpace(baseDirectory) && Directory.Exists(baseDirectory))
+                Environment.CurrentDirectory = baseDirectory;
         }
         catch
         {
+            // The process can still run with the inherited working directory.
+        }
+    }
+
+    private void RegisterGlobalExceptionHandlers()
+    {
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
+        TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+    }
+
+    private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        try
+        {
+            var path = CrashLogger.Write(
+                e.Exception,
+                "DispatcherUnhandledException",
+                $"Handled on UI thread: {e.Dispatcher?.Thread?.ManagedThreadId}");
+            e.Handled = true;
+            ShowCrashDialog(e.Exception, path);
+        }
+        catch
+        {
+            e.Handled = true;
+        }
+    }
+
+    private void OnUnhandledException(object? sender, UnhandledExceptionEventArgs e)
+    {
+        try
+        {
+            if (e.ExceptionObject is Exception exception)
+            {
+                var path = CrashLogger.Write(
+                    exception,
+                    "AppDomain.CurrentDomain.UnhandledException",
+                    $"IsTerminating={e.IsTerminating}");
+                ShowCrashDialog(exception, path);
+            }
+            else
+            {
+                var syntheticException = new Exception(Convert.ToString(e.ExceptionObject));
+                var path = CrashLogger.Write(
+                    syntheticException,
+                    "AppDomain.CurrentDomain.UnhandledException",
+                    $"IsTerminating={e.IsTerminating}");
+                ShowCrashDialog(syntheticException, path);
+            }
+        }
+        catch
+        {
+        }
+    }
+
+    private void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
+    {
+        try
+        {
+            CrashLogger.Write(
+                e.Exception,
+                "TaskScheduler.UnobservedTaskException",
+                "The exception was marked observed so the finalizer thread cannot terminate the process.");
+            e.SetObserved();
+        }
+        catch
+        {
+            try { e.SetObserved(); } catch { }
+        }
+    }
+
+    private void HandleStartupFailure(Exception exception, string source)
+    {
+        try
+        {
+            var path = CrashLogger.Write(exception, source);
+            CloseSplash();
+            ShowCrashDialog(exception, path);
+        }
+        finally
+        {
             try
             {
-                logPath = Path.Combine(Path.GetTempPath(), "HorizonLoader-crash.log");
-                File.AppendAllText(logPath, logEntry, Encoding.UTF8);
+                Shutdown(-1);
             }
             catch
             {
-                logPath = null;
+                Environment.ExitCode = -1;
             }
         }
-
-        // Logging must not claim the one-shot guard used by the recovery dialog.
-        _ = logPath;
-    }
-}
-
-internal sealed class EmergencyRecoveryWindow : Window
-{
-    private readonly TextBlock _status;
-    private readonly Button _recover;
-    private readonly TaskCompletionSource<bool> _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    public Task Completion => _completion.Task;
-
-    public EmergencyRecoveryWindow(Exception exception)
-    {
-        Title = "HorizonLoader — Emergency Crash Recovery";
-        Width = 620;
-        Height = 300;
-        WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        ResizeMode = ResizeMode.NoResize;
-        Background = new SolidColorBrush(Color.FromRgb(11, 13, 18));
-        Foreground = Brushes.White;
-        ShowInTaskbar = true;
-
-        var root = new StackPanel { Margin = new Thickness(24) };
-        root.Children.Add(new TextBlock
-        {
-            Text = "HorizonLoader не зміг безпечно запуститися.",
-            FontSize = 20,
-            FontWeight = FontWeights.Bold,
-            Foreground = new SolidColorBrush(Color.FromRgb(245, 158, 11))
-        });
-        root.Children.Add(new TextBlock
-        {
-            Text = $"{exception.GetType().Name}: {exception.Message}",
-            Margin = new Thickness(0, 12, 0, 4),
-            TextWrapping = TextWrapping.Wrap,
-            Foreground = Brushes.White
-        });
-        root.Children.Add(new TextBlock
-        {
-            Text = "Можна завантажити останній офіційний реліз HorizonLoader і замінити файли через Windows Robocopy.",
-            Margin = new Thickness(0, 0, 0, 14),
-            TextWrapping = TextWrapping.Wrap,
-            Foreground = new SolidColorBrush(Color.FromRgb(174, 183, 199))
-        });
-        _status = new TextBlock
-        {
-            Text = "Оберіть дію.",
-            Margin = new Thickness(0, 0, 0, 14),
-            TextWrapping = TextWrapping.Wrap,
-            Foreground = new SolidColorBrush(Color.FromRgb(251, 191, 36))
-        };
-        root.Children.Add(_status);
-
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        _recover = new Button { Content = "Перевірити та встановити екстрене оновлення", Padding = new Thickness(14, 9, 14, 9), Margin = new Thickness(0, 0, 8, 0) };
-        _recover.Click += Recover_Click;
-        var close = new Button { Content = "ОК (Закрити)", Padding = new Thickness(14, 9, 14, 9) };
-        close.Click += (_, _) => { _completion.TrySetResult(false); Close(); };
-        buttons.Children.Add(_recover);
-        buttons.Children.Add(close);
-        root.Children.Add(buttons);
-        Content = root;
     }
 
-    private async void Recover_Click(object sender, RoutedEventArgs e)
+    private void ShowCrashDialog(Exception exception, string logPath)
     {
-        _recover.IsEnabled = false;
-        _status.Text = "Перевіряю останній офіційний реліз GitHub...";
         try
         {
-            var service = new ModService();
-            var update = await service.CheckForLauncherUpdateAsync();
-            if (!update.IsUpdateAvailable)
-            {
-                _status.Text = $"Оновлення не потрібне. Поточна версія: {update.CurrentVersion}";
-                _recover.IsEnabled = true;
-                return;
-            }
+            var message =
+                "HorizonLoader не зміг продовжити запуск." +
+                Environment.NewLine + Environment.NewLine +
+                exception.GetBaseException().Message +
+                Environment.NewLine + Environment.NewLine +
+                "Повний звіт збережено у:" +
+                Environment.NewLine +
+                logPath +
+                Environment.NewLine + Environment.NewLine +
+                "Після перезапуску пошкоджені налаштування та кеш обробляються у Safe Mode автоматично.";
 
-            _status.Text = $"Завантажую {update.LatestVersion}...";
-            var staging = await service.DownloadAndStageLauncherUpdateAsync(update);
-            service.StartRobocopyLauncherUpdate(staging);
-            _status.Text = "Файли скопійовано. HorizonLoader автоматично перезапускається з оновленої папки.";
-            _completion.TrySetResult(true);
-            await Task.Delay(500);
-            Close();
+            MessageBox.Show(
+                message,
+                "HorizonLoader — помилка запуску",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
         }
-        catch (Exception ex)
+        catch
         {
-            _status.Text = $"Екстрене оновлення не вдалося: {ex.Message}";
-            _recover.IsEnabled = true;
+        }
+    }
+
+    private void CloseSplash()
+    {
+        try
+        {
+            var splash = _splashWindow;
+            _splashWindow = null;
+            splash?.Close();
+        }
+        catch
+        {
         }
     }
 }
