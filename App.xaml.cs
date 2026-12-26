@@ -131,12 +131,13 @@ public partial class App : Application
             }
             else
             {
-                var exception = new Exception(Convert.ToString(e.ExceptionObject));
+                var syntheticException = new Exception(Convert.ToString(e.ExceptionObject));
                 var path = CrashLogger.Write(
-                    exception,
+                    syntheticException,
                     "AppDomain.CurrentDomain.UnhandledException",
                     $"IsTerminating={e.IsTerminating}");
-                ShowCrashDialog(exception, path);            }
+                ShowCrashDialog(syntheticException, path);
+            }
         }
         catch
         {
