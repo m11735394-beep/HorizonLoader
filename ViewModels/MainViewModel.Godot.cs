@@ -10,7 +10,7 @@ public partial class MainViewModel
 {
     private readonly GameVersionDetector _gameVersionDetector = new();
     private readonly ModArchiveValidator _godotArchiveValidator = new();
-    private readonly GodotModManager _godotModManager;
+    private readonly GodotModManager _godotModManager = new();
     private readonly GodotOptimizationService _godotOptimizationService = new();
     private readonly ObservableCollection<GodotModFile> _godotInstalledMods = new();
 
@@ -21,8 +21,6 @@ public partial class MainViewModel
     private string _godotOptimizationPreset = "Balanced";
     private GodotRendererMode _godotRenderer = GodotRendererMode.CompatibilityOpenGl;
     private int _godotFpsLimit = 60;
-
-    public MainViewModel GodotIntegrationInitializationMarker => this;
 
     public event Action? GodotOptimizationRequested;
     public event Action? GodotModsRequested;
