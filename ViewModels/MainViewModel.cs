@@ -896,18 +896,34 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
 
             var startupDetection = await Task.Run(() =>
             {
-                var branch = _modService.DetectInstalledGameBranch(Config.GamePath);
+                var engineDetection = _gameVersionDetector.Detect(Config.GamePath);
+                var legacyOrBetaBranch = _modService.DetectInstalledGameBranch(Config.GamePath);
                 var hasBepInEx = !string.IsNullOrWhiteSpace(Config.GamePath) &&
                                   ModService.HasBepInExInstallation(Config.GamePath);
-                return (Branch: branch, HasBepInEx: hasBepInEx);
+
+                return (
+                    Engine: engineDetection,
+                    Branch: legacyOrBetaBranch,
+                    HasBepInEx: hasBepInEx);
             }, _shutdown.Token);
-            InstalledGameBranch = startupDetection.Branch;
+
+            var detectedBranch = startupDetection.Engine.Engine == GameEngineKind.Godot4
+                ? GameEngineInfo.Godot2026Build
+                : !string.IsNullOrWhiteSpace(startupDetection.Branch)
+                    ? startupDetection.Branch
+                    : startupDetection.HasBepInEx
+                        ? AppConfig.CurrentTestBuild
+                        : AppConfig.LegacyBuild;
+
+            InstalledGameBranch = detectedBranch;
+            _detectedGameInstallation = startupDetection.Engine;
             _lastDetectedGamePath = Config.GamePath;
-            Config.TargetGameVersion = !string.IsNullOrWhiteSpace(startupDetection.Branch)
-                ? startupDetection.Branch
-                : startupDetection.HasBepInEx
-                    ? AppConfig.CurrentTestBuild
-                    : AppConfig.LegacyBuild;
+            Config.TargetGameVersion = detectedBranch;
+
+            if (startupDetection.Engine.Engine == GameEngineKind.Godot4)
+            {
+                Config.ModsPath = GodotModManager.ResolveModsPath(Config.GamePath);
+            }
             SyncModsPathWithGameTarget(force: true);
             if (!string.IsNullOrWhiteSpace(Config.ModsPath))
                 await Task.Run(
@@ -982,14 +998,37 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
         {
             await _catalogRefreshGate.WaitAsync(_shutdown.Token);
             refreshGateEntered = true;
-            InstalledGameBranch = await Task.Run(
-                () => _modService.DetectInstalledGameBranch(Config.GamePath),
+            var refreshedInstallation = await Task.Run(
+                () => _gameVersionDetector.Detect(Config.GamePath),
                 _shutdown.Token);
-            if (!string.IsNullOrWhiteSpace(InstalledGameBranch) &&
-                !string.Equals(Config.TargetGameVersion, InstalledGameBranch, StringComparison.Ordinal))
+
+            if (refreshedInstallation.Engine == GameEngineKind.Godot4)
             {
-                Config.TargetGameVersion = InstalledGameBranch;
+                InstalledGameBranch = GameEngineInfo.Godot2026Build;
+                _detectedGameInstallation = refreshedInstallation;
+
+                var godotModsPath = GodotModManager.ResolveModsPath(Config.GamePath);
+                if (!string.Equals(Config.ModsPath, godotModsPath, StringComparison.OrdinalIgnoreCase))
+                    Config.ModsPath = godotModsPath;
+
+                if (!string.Equals(Config.TargetGameVersion, InstalledGameBranch, StringComparison.Ordinal))
+                    Config.TargetGameVersion = InstalledGameBranch;
+
                 await _modService.SaveConfigAsync(Config);
+            }
+            else
+            {
+                var unityBranch = await Task.Run(
+                    () => _modService.DetectInstalledGameBranch(Config.GamePath),
+                    _shutdown.Token);
+
+                if (!string.IsNullOrWhiteSpace(unityBranch) &&
+                    !string.Equals(Config.TargetGameVersion, unityBranch, StringComparison.Ordinal))
+                {
+                    InstalledGameBranch = unityBranch;
+                    Config.TargetGameVersion = unityBranch;
+                    await _modService.SaveConfigAsync(Config);
+                }
             }
 
             OnPropertyChanged(nameof(InstalledGameBranchText));
