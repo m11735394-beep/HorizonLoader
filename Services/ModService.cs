@@ -3944,6 +3944,7 @@ public sealed class ModService
                                 (analysis.Warnings.Count > 0
                                     ? Environment.NewLine + string.Join(Environment.NewLine, analysis.Warnings)
                                     : string.Empty));
+                        }
                     }
 
                     await using (var godotInstallSource = new FileStream(temp, FileMode.Open, FileAccess.Read, FileShare.Read))
