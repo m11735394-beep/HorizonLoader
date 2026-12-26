@@ -6184,7 +6184,7 @@ public sealed class ModService
     }
 
     public async Task LaunchGameAsync(
-        string safeGamePath,
+        string gamePath,
         bool enableUnityPerformanceMode,
         string launchParametersMode = AppConfig.AutoLaunchParametersMode,
         string manualLaunchArguments = "",
