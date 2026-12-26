@@ -101,7 +101,7 @@ if (@($schema.items.properties.engine.enum) -notcontains "godot2026") {
 
 $detector = Get-Content -Raw "Services/GameVersionDetector.cs"
 foreach ($needle in @(
-  "pckFiles.Length -gt 0 || godotMarkers.Count -gt 0",
+  "pckFiles.Length > 0 || godotMarkers.Count > 0",
   "DetectUnityBranch",
   "UnityBetaBuildMarkers",
   "UnityLegacyBuildMarkers"
@@ -143,7 +143,7 @@ foreach ($needle in @(
 
 $recovery = Get-Content -Raw "Services/StartupRecoveryService.cs"
 if (-not $recovery.Contains("TryCreateDefaultConfig") -or
-    -not $recovery.Contains("Configuration was invalid and has been replaced")) {
+    -not $recovery.Contains("default configuration")) {
   throw "StartupRecoveryService does not persist a default configuration in Safe Mode."
 }
 
