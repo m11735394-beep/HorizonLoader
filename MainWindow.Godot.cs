@@ -56,9 +56,7 @@ public partial class MainWindow
         if (GodotEngineBadge is null)
             return;
 
-        GodotEngineBadge.Visibility = viewModel.IsGodot2026Detected
-            ? System.Windows.Visibility.Visible
-            : System.Windows.Visibility.Collapsed;
+        GodotEngineBadge.Visibility = System.Windows.Visibility.Visible;
         GodotEngineBadgeText.Text = viewModel.EngineBadgeText;
     }
 }
