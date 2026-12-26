@@ -65,8 +65,7 @@ public sealed class ModDiscoveryService
                 $"https://api.github.com/repos/{fullName}/releases?per_page=5",
                 timeout.Token).ConfigureAwait(false);
 
-            var metadata = string.Join("
-", new[]
+            var metadata = string.Join("\n", new[]
             {
                 GetString(item, "description"),
                 fullName,
@@ -141,9 +140,7 @@ public sealed class ModDiscoveryService
             var page = await GetTextSafeAsync(pageUrl, timeout.Token).ConfigureAwait(false);
             var title = ExtractHtmlTitle(page) ?? $"Nexus Mod {id}";
             var description = ExtractMetaDescription(page) ?? "Nexus Mods community entry.";
-            var metadata = title + "
-" + description + "
-" + page;
+            var metadata = title + "\n" + description + "\n" + page;
 
             var engine = DetectEngine(metadata);
             var tags = BuildCompatibilityTags(metadata, engine);
@@ -317,7 +314,7 @@ public sealed class ModDiscoveryService
         var match = Regex.Match(html ?? string.Empty, @"<title[^>]*>(?<value>.*?)</title>",
             RegexOptions.IgnoreCase | RegexOptions.Singleline);
         return match.Success
-            ? System.Net.WebUtility.HtmlDecode(Regex.Replace(match.Groups["value"].Value, @"s+", " ").Trim())
+            ? System.Net.WebUtility.HtmlDecode(Regex.Replace(match.Groups["value"].Value, @"\s+", " ").Trim())
             : null;
     }
 
