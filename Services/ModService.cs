@@ -65,6 +65,8 @@ public sealed class ModService
         };
 
     private readonly UpdateService _updateService = new();
+    private static readonly ModArchiveValidator RemoteArchiveValidator = new();
+
     private static readonly SemaphoreSlim _bepInExInstallGate = new(1, 1);
     private const string HorizonCoreBackendArchiveName = "BepInEx.Backend.zip";
     private const string HorizonCoreBackendVersion = "5.4.23.2";
@@ -7100,6 +7102,13 @@ public sealed class ModService
         if (string.IsNullOrWhiteSpace(fileName)) fileName = "HorizonLoaderMod.zip";
         var isZip = fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
         fileName = SanitizeFileName(fileName);
+
+        await ValidateRemoteModPayloadAsync(
+            resolved,
+            fileName,
+            gamePath,
+            targetGameVersion,
+            ct);
         var mod = new ModItem
         {
             Id = "url:" + Guid.NewGuid().ToString("N"), Name = Path.GetFileNameWithoutExtension(fileName), Version = "URL",
@@ -7111,6 +7120,75 @@ public sealed class ModService
         onDownloadStarted?.Invoke(mod);
         await DownloadModAsync(mod, modsPath, gamePath, ct, targetGameVersion: targetGameVersion);
         return mod;
+    }
+
+    private static async Task ValidateRemoteModPayloadAsync(
+        string resolvedUrl,
+        string fileName,
+        string gamePath,
+        string? targetGameVersion,
+        CancellationToken ct)
+    {
+        var extension = Path.GetExtension(fileName);
+        if (!extension.Equals(".zip", StringComparison.OrdinalIgnoreCase) &&
+            !extension.Equals(".dll", StringComparison.OrdinalIgnoreCase) &&
+            !extension.Equals(".pck", StringComparison.OrdinalIgnoreCase) &&
+            !extension.Equals(".gdextension", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        if (!Uri.TryCreate(resolvedUrl, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+            throw new InvalidOperationException("The resolved mod download URL is invalid.");
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(5));
+
+        using var response = await Http.GetAsync(
+            uri,
+            HttpCompletionOption.ResponseHeadersRead,
+            timeout.Token).ConfigureAwait(false);
+
+        response.EnsureSuccessStatusCode();
+
+        const long maxValidationBytes = 256L * 1024L * 1024L;
+        if (response.Content.Headers.ContentLength is > maxValidationBytes)
+            throw new InvalidDataException("The mod archive is larger than the 256 MB safety validation limit.");
+
+        await using var network = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
+        await using var memory = new MemoryStream();
+        await network.CopyToAsync(memory, timeout.Token).ConfigureAwait(false);
+
+        if (memory.Length > maxValidationBytes)
+            throw new InvalidDataException("The mod archive exceeded the 256 MB safety validation limit.");
+
+        var analysis = RemoteArchiveValidator.AnalyzeBytes(memory.ToArray(), fileName);
+        if (analysis.IsCorrupt)
+            throw new InvalidDataException(
+                $"The downloaded mod archive is corrupt: {string.Join(" ", analysis.Warnings)}");
+
+        if (analysis.HasPotentiallyDangerousFiles)
+            throw new InvalidDataException(
+                $"The downloaded mod archive contains unsafe files or paths: {string.Join(" ", analysis.Warnings)}");
+
+        var detected = new GameVersionDetector().Detect(gamePath);
+        var engine = detected.Engine != GameEngineKind.Unknown
+            ? detected.Engine
+            : GameVersionDetector.InferEngineFromCatalog(
+                null,
+                targetGameVersion ?? string.Empty,
+                string.Empty);
+
+        if (engine == GameEngineKind.Godot4 && analysis.UnityOnly && !analysis.GodotReady)
+        {
+            throw new InvalidOperationException(
+                "This archive is Unity/BepInEx-only and is not compatible with The Long Drive 2026 Godot 4.");
+        }
+
+        if (engine == GameEngineKind.Unity && analysis.GodotReady && !analysis.UnityOnly)
+        {
+            throw new InvalidOperationException(
+                "This archive targets Godot 4/2026 and is not compatible with the selected Unity build.");
+        }
     }
 
     private static async Task<string> ResolveDownloadUrlAsync(
