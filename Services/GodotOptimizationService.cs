@@ -295,7 +295,7 @@ public sealed class GodotOptimizationService
                 continue;
 
             var keyPath = keyMatch.Groups["key"].Value;
-            var canonical = keyPath.Split('/').Last();
+            var canonical = keyPath.Split('/').Last().Trim('"', '\'');
             foreach (var pair in values)
             {
                 if (!IsKeyAlias(canonical, pair.Key))
