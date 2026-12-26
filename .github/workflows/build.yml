@@ -410,8 +410,6 @@ jobs:
           }
 
           $env:HORIZON_LOADER_STARTUP_SMOKE = "1"
-          $env:HORIZON_LOADER_DISABLE_NETWORK = "1"
-
           $process = Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe -Parent) -PassThru
 
           try {
