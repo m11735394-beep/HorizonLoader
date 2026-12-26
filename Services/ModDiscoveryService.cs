@@ -27,7 +27,7 @@ public sealed class ModDiscoveryService
         CancellationToken cancellationToken = default)
     {
         var safeQuery = string.IsNullOrWhiteSpace(query) ? "the-long-drive" : query.Trim();
-        var dateQuery = "pushed:>2025-12-01";
+        var dateQuery = "pushed:>2026-01-01";
         var topics = "(topic:the-long-drive OR topic:tld-mod OR topic:the-long-drive-godot OR topic:tld-2026)";
         var githubQuery = $"{safeQuery} {topics} {dateQuery}";
 
@@ -102,6 +102,45 @@ public sealed class ModDiscoveryService
                     ? "Godot 2026: install the .pck/.gdextension package into the game's mods/addons folder."
                     : "Unity: install through the BepInEx 5 / HorizonLoader Unity path."
             });
+        }
+
+        if (result.Count == 0)
+        {
+            var fallbackQuery = $"{safeQuery} {topics} pushed:>2025-12-01";
+            var fallbackUrl = "https://api.github.com/search/repositories?per_page=20&sort=updated&order=desc&q=" + Uri.EscapeDataString(fallbackQuery);
+            using var fallbackResponse = await Http.GetAsync(fallbackUrl, timeout.Token).ConfigureAwait(false);
+            if (fallbackResponse.IsSuccessStatusCode)
+            {
+                using var fallbackDocument = JsonDocument.Parse(await fallbackResponse.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false));
+                if (fallbackDocument.RootElement.TryGetProperty("items", out var fallbackItems) && fallbackItems.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var item in fallbackItems.EnumerateArray())
+                    {
+                        var fullName = GetString(item, "full_name");
+                        if (string.IsNullOrWhiteSpace(fullName)) continue;
+                        result.Add(new ModItem
+                        {
+                            Id = "github:" + fullName,
+                            Name = GetString(item, "name") ?? fullName,
+                            Version = "latest",
+                            Author = fullName.Split('/')[0],
+                            Description = GetString(item, "description") ?? "Community GitHub repository.",
+                            Category = "Live Discovery",
+                            DownloadUrl = GetString(item, "html_url") ?? string.Empty,
+                            SourceUrl = GetString(item, "html_url") ?? string.Empty,
+                            SupportedGameVersion = GameEngineInfo.UnityBetaBuild,
+                            Compatibility = "Unity, 2024 Beta, BepInEx",
+                            IsLiveDiscovery = true,
+                            IsFreshRelease = false,
+                            LastUpdated = ParseDate(GetString(item, "pushed_at")),
+                            Stars = GetInt(item, "stargazers_count"),
+                            Engine = "unity_beta",
+                            CompatibilityTags = new List<string> { "Unity", "2024 Beta", "BepInEx", "2025-2026 discovery" },
+                            InstallationInstructions = "Unity: verify BepInEx compatibility before installing."
+                        });
+                    }
+                }
+            }
         }
 
         return result;
@@ -254,7 +293,7 @@ public sealed class ModDiscoveryService
             return text.Contains("2023", StringComparison.OrdinalIgnoreCase)
                 ? "unity_legacy"
                 : "unity_beta";
-        return "godot2026";
+        return "unity_beta";
     }
 
     private static IReadOnlyList<string> BuildCompatibilityTags(string text, string engine)
