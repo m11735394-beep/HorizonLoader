@@ -3915,6 +3915,61 @@ public sealed class ModService
                 var isZip = Path.GetExtension(new Uri(downloadUrl).AbsolutePath).Equals(".zip", StringComparison.OrdinalIgnoreCase) ||
                             mod.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ||
                             response.Content.Headers.ContentType?.MediaType?.Contains("zip", StringComparison.OrdinalIgnoreCase) == true;
+
+                if (string.Equals(installedBranch, GameEngineInfo.Godot2026Build, StringComparison.OrdinalIgnoreCase) ||
+                    GameVersionDetector.IsGodot2026(installedBranch) ||
+                    new GameVersionDetector().Detect(gamePath).Engine == GameEngineKind.Godot4)
+                {
+                    var detectedFileName = Path.GetFileName(new Uri(downloadUrl).AbsolutePath);
+                    if (string.IsNullOrWhiteSpace(detectedFileName) ||
+                        !Path.HasExtension(detectedFileName))
+                    {
+                        detectedFileName = isZip ? "HorizonLoader_GodotMod.zip" : mod.FileName;
+                    }
+
+                    if (string.IsNullOrWhiteSpace(Path.GetExtension(detectedFileName)))
+                        detectedFileName += ".bin";
+
+                    await using (var godotSource = new FileStream(temp, FileMode.Open, FileAccess.Read, FileShare.Read))
+                    {
+                        var analysis = await RemoteArchiveValidator.AnalyzeAsync(
+                            godotSource,
+                            detectedFileName,
+                            ct).ConfigureAwait(false);
+
+                        if (!analysis.GodotReady || analysis.UnityOnly)
+                        {
+                            throw new InvalidOperationException(
+                                "The selected mod is not a Godot 4 / 2026-ready package. Unity/BepInEx mods are blocked for the new-test branch." +
+                                (analysis.Warnings.Count > 0
+                                    ? Environment.NewLine + string.Join(Environment.NewLine, analysis.Warnings)
+                                    : string.Empty));
+                    }
+
+                    await using (var godotInstallSource = new FileStream(temp, FileMode.Open, FileAccess.Read, FileShare.Read))
+                    {
+                        var installed = await new GodotModManager(RemoteArchiveValidator).InstallAsync(
+                            godotInstallSource,
+                            detectedFileName,
+                            gamePath,
+                            ct).ConfigureAwait(false);
+
+                        mod.InstallMode = "GodotMods";
+                        mod.InstallPath = installed.FullPath;
+                        mod.FileName = installed.FileName;
+                    }
+
+                    mod.IsInstalled = true;
+                    mod.IsEnabled = true;
+                    mod.DownloadProgress = 100;
+                    mod.HasKnownDownloadSize = true;
+                    mod.DownloadStatus = mod.Language == "en"
+                        ? "Completed • Godot 2026"
+                        : "Завершено • Godot 2026";
+
+                    return;
+                }
+
                 if (isZip)
                 {
                     mod.DownloadStatus = mod.Language == "en" ? "Extracting archive..." : "Розпакування архіву...";
