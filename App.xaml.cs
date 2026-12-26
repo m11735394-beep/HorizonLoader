@@ -11,6 +11,7 @@ public partial class App : Application
 {
     private SplashWindow? _splashWindow;
     private bool _startupCompleted;
+    private bool _initializationFailed;
     private int _crashDialogShown;
 
     public App()
@@ -23,6 +24,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
+            _initializationFailed = true;
             HandleFatalException(ex, "App constructor / InitializeComponent");
         }
     }
@@ -32,6 +34,14 @@ public partial class App : Application
         try
         {
             base.OnStartup(e);
+
+            if (_initializationFailed)
+            {
+                ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                Shutdown(-1);
+                return;
+            }
+
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
             NormalizeWorkingDirectory();
@@ -223,7 +233,7 @@ public partial class App : Application
     {
         try
         {
-            CrashLogger.Write(
+            var path = CrashLogger.Write(
                 e.Exception,
                 "TaskScheduler.UnobservedTaskException",
                 "The exception was marked observed so the finalizer thread cannot terminate the process.");
@@ -239,13 +249,7 @@ public partial class App : Application
                     {
                         try
                         {
-                            ShowCrashDialog(
-                                e.Exception,
-                                Path.Combine(
-                                    AppContext.BaseDirectory,
-                                    "crash_log_" +
-                                    DateTime.Now.ToString("yyyy-MM-dd_HH-mm") +
-                                    ".txt"));
+                            ShowCrashDialog(e.Exception, path);
                         }
                         catch
                         {
