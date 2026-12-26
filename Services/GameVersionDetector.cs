@@ -20,7 +20,7 @@ public sealed record GameInstallationInfo(
 public sealed class GameVersionDetector
 {
     private static readonly Regex VersionRegex = new(
-        @"(?<!d)(?<year>20d{2}).(?<month>d{1,2})(?:.(?<day>d{1,2}))?(?:[a-z][A-Za-z0-9._-]*)?",
+        @"(?<!\d)(?<year>20\d{2})\.(?<month>\d{1,2})(?:\.(?<day>\d{1,2}))?(?:[a-z][A-Za-z0-9._-]*)?",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     public GameInstallationInfo Detect(string? gamePath)
