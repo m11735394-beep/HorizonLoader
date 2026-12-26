@@ -177,7 +177,7 @@ public sealed class ModArchiveValidator
 
             foreach (var entry in archive.Entries)
             {
-                var normalized = entry.FullName.Replace('\', '/').TrimStart('/');
+                var normalized = entry.FullName.Replace('\\', '/').TrimStart('/');
                 entries.Add(normalized);
 
                 if (string.IsNullOrWhiteSpace(normalized))
