@@ -325,7 +325,7 @@ public sealed class ModDiscoveryService
             @"<meta[^>]+(?:name|property)=[""'](?:description|og:description)[""'][^>]+content=[""'](?<value>.*?)[""']",
             RegexOptions.IgnoreCase | RegexOptions.Singleline);
         return match.Success
-            ? System.Net.WebUtility.HtmlDecode(Regex.Replace(match.Groups["value"].Value, @"s+", " ").Trim())
+            ? System.Net.WebUtility.HtmlDecode(Regex.Replace(match.Groups["value"].Value, @"\s+", " ").Trim())
             : null;
     }
 
