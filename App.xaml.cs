@@ -35,6 +35,10 @@ public partial class App : Application
 
             NormalizeWorkingDirectory();
 
+            var recovery = StartupRecoveryService.PrepareSafeStartup();
+            foreach (var warning in recovery.Warnings)
+                System.Diagnostics.Trace.TraceWarning("HorizonLoader startup recovery: " + warning);
+
             _splashWindow = new SplashWindow();
             _splashWindow.Show();
 
