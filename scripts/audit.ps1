@@ -491,9 +491,9 @@ if ($service -notmatch 'ProcessPriorityClass\.High' -or
 
 $obsoleteAppId = '705' + '970'
 if ($service -notmatch 'steam_appid\.txt' -or
-    $service -notmatch 'File\.WriteAllText\(steamAppIdPath, "1017180"' -or
+    $service -notmatch 'File\.WriteAllText\(steamAppIdPath, "1017180"(?:, Encoding\.ASCII)?' -or
     $service -notmatch 'File\.ReadAllText\(steamAppIdPath\)' -or
-    $service -notmatch 'IsSteamLibraryPath\((safeGamePath|gamePath)\)' -or
+    $service -notmatch 'IsSteamLibraryPath\((safeGamePath|gamePath)!?\)' -or
     $service -notmatch 'steam://rungameid/1017180' -or
     $service -notmatch 'UseShellExecute = true' -or
     $service.Contains($obsoleteAppId)) {
