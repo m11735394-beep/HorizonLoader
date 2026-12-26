@@ -71,7 +71,9 @@ foreach ($needle in @(
   "UnhandledException",
   "UnobservedTaskException",
   "CrashLogger.Write",
-  "StartupRecoveryService.PrepareSafeStartup"
+  "StartupRecoveryService.PrepareSafeStartup",
+  "HORIZON_LOADER_STARTUP_SMOKE",
+  "RunStartupSmokeTestAsync"
 )) {
   if (-not $app.Contains($needle)) { throw "App.xaml.cs is missing crash/safe-mode token: $needle" }
 }
@@ -80,7 +82,9 @@ foreach ($needle in @(
   "GameVersionDetector",
   "godotTarget",
   "GodotOptimizationService",
-  "SaveBackupService"
+  "SaveBackupService",
+  "LoadConfigAsync",
+  "five-second startup budget"
 )) {
   if (-not $modService.Contains($needle)) { throw "ModService is missing v2 token: $needle" }
 }
@@ -93,6 +97,57 @@ $schema = Get-Content -Raw "catalog.schema.json" | ConvertFrom-Json
 if (@($schema.items.properties.engine.enum) -notcontains "godot2026") {
   throw "catalog.schema.json does not contain godot2026."
 }
+
+
+$detector = Get-Content -Raw "Services/GameVersionDetector.cs"
+foreach ($needle in @(
+  "pckFiles.Length -gt 0 || godotMarkers.Count -gt 0",
+  "DetectUnityBranch",
+  "UnityBetaBuildMarkers",
+  "UnityLegacyBuildMarkers"
+)) {
+  if (-not $detector.Contains($needle)) {
+    throw "GameVersionDetector is missing hardened detection token: $needle"
+  }
+}
+if ($detector.Contains("|| !hasManaged")) {
+  throw "GameVersionDetector must not classify an arbitrary non-Unity directory as Godot solely because Managed is absent."
+}
+
+$validator = Get-Content -Raw "Services/ModArchiveValidator.cs"
+foreach ($needle in @(
+  "MaxArchiveBytes",
+  "MaxUncompressedBytes",
+  "MaxEntryCount",
+  "IsAmbiguousEngine",
+  '"GDPC"u8',
+  "CanInstallOn"
+)) {
+  if (-not $validator.Contains($needle)) {
+    throw "ModArchiveValidator is missing hardened safety token: $needle"
+  }
+}
+
+$launch = Get-Content -Raw "Services/LaunchArgumentsBuilder.cs"
+foreach ($needle in @(
+  "gl_compatibility",
+  "opengl3",
+  "forward_plus",
+  "--max-fps",
+  "EnumDisplaySettings"
+)) {
+  if (-not $launch.Contains($needle)) {
+    throw "LaunchArgumentsBuilder is missing Godot renderer/FPS token: $needle"
+  }
+}
+
+$recovery = Get-Content -Raw "Services/StartupRecoveryService.cs"
+if (-not $recovery.Contains("TryCreateDefaultConfig") -or
+    -not $recovery.Contains("Configuration was invalid and has been replaced")) {
+  throw "StartupRecoveryService does not persist a default configuration in Safe Mode."
+}
+
+Write-Host "Startup, detector, validator and Godot launch hardening tokens verified."
 
 Write-Host "HorizonLoader v2.0.0 static release audit passed."
 Write-Host "Catalog records: $($items.Count)"
