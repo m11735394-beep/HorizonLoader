@@ -33,11 +33,19 @@
         "fileName": "AMT_PrintCamera.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/AMT_PrintCamera.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/printCam-min.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/printCam-min.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "amt-littlebird",
@@ -73,11 +81,19 @@
         "fileName": "AMT_LittleBird.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/AMT_LittleBird.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/littlebird-min.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/littlebird-min.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "amt-roofracksandlightbars",
@@ -113,11 +129,19 @@
         "fileName": "AMT_RoofRacksAndLightBars.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/AMT_RoofRacksAndLightBars.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/roofracks.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/roofracks.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "amt-sparewheelstraps",
@@ -153,11 +177,19 @@
         "fileName": "AMT_SpareWheelStraps.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/AMT_SpareWheelStraps.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/spareTireStraps.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/spareTireStraps.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "amt-spoilers",
@@ -193,11 +225,19 @@
         "fileName": "AMT_Spoilers.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/AMT_Spoilers.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "legacy-diesel-engines-1-9tdi-edition",
@@ -233,11 +273,19 @@
         "fileName": "1.9tdi.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/1.9tdi.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/1.9tdi.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/1.9tdi.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "m-achievements",
@@ -273,11 +321,19 @@
         "fileName": "M_Achievements.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_Achievements.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Achievements.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Achievements.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "additional-rims",
@@ -313,11 +369,19 @@
         "fileName": "Serenas_Additional_Rims_V1.2.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Serenas_Additional_Rims_V1.2.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/rims.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/rims.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "amt",
@@ -356,11 +420,22 @@
         "fileName": "__AMT.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/__AMT.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/AMT.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/AMT.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Бібліотека",
+      "Залежність",
+      "AMT",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "weather2",
@@ -398,11 +473,21 @@
         "fileName": "Weather2.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Weather2.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/WeatherNew.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/WeatherNew.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Погода",
+      "Двірники",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "ammoboxes",
@@ -438,11 +523,19 @@
         "fileName": "AmmoBoxes.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/AmmoBoxes.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/AmmoBoxes.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/AmmoBoxes.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "askjimmy",
@@ -478,11 +571,19 @@
         "fileName": "AskJimmy.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/AskJimmy.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/askjimmy_minia.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/askjimmy_minia.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "attach-everything",
@@ -520,11 +621,21 @@
         "fileName": "Kuri_AttachEverything.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/attach.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/attach.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Кріплення",
+      "Будівництво",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "attach-preview",
@@ -562,11 +673,21 @@
         "fileName": "RUNDEN_ShowPlaceLocation.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/preview.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/preview.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Кріплення",
+      "Точне розміщення",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "runden-backgroundautosave",
@@ -602,11 +723,19 @@
         "fileName": "RUNDEN_BackgroundAutosave.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_BackgroundAutosave.dll",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "backpackmod",
@@ -642,11 +771,19 @@
         "fileName": "BackpackMod.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/BackpackMod.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/BackpackMod_Minia.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/BackpackMod_Minia.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "badger-s-rotary-engine",
@@ -682,11 +819,19 @@
         "fileName": "BadgersRotary.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/BadgersRotary.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Badger_Rotary.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Badger_Rotary.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "badges",
@@ -722,11 +867,19 @@
         "fileName": "badges.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/badges.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/badges.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/badges.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "barkas-trailer-hitch",
@@ -762,11 +915,19 @@
         "fileName": "SERENA_BARKASHITCH.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SERENA_BARKASHITCH.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Barkashitch.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Barkashitch.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "barkastransporterphyslock",
@@ -802,11 +963,19 @@
         "fileName": "BarkasTransporterPhyslock.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/BarkasTransporterPhyslock.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/BarkasTransporterPhyslock.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/BarkasTransporterPhyslock.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "sossbasketsizes",
@@ -842,11 +1011,19 @@
         "fileName": "SossBasketSizes.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SossBasketSizes.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/basketsizes_minia.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/basketsizes_minia.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "beanmg-drive-caravan-mod",
@@ -882,11 +1059,19 @@
         "fileName": "caravan.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/caravan.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/caravan.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/caravan.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "beefymunkas",
@@ -922,11 +1107,19 @@
         "fileName": "BeefyMunkas.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/BeefyMunkas.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/BeefyMunkas.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/BeefyMunkas.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "beetle-trailer-hitch",
@@ -962,11 +1155,19 @@
         "fileName": "SERENA_BEETLEHITCH.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SERENA_BEETLEHITCH.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/beetlehatch.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/beetlehatch.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "betteramradio",
@@ -1002,11 +1203,19 @@
         "fileName": "BetterAMradio.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/BetterAMRadio.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/betteram.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/betteram.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "m-betterenemies",
@@ -1042,11 +1251,19 @@
         "fileName": "M_BetterEnemies.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_BetterEnemies.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/BetterEnemies.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/BetterEnemies.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "m-betterhandbrake",
@@ -1082,11 +1299,19 @@
         "fileName": "M_BetterHandbrake.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_BetterHandbrake.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/BetterHandbrake.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/BetterHandbrake.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "better-headlights",
@@ -1122,11 +1347,19 @@
         "fileName": "Robin_BetterCarLights.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Robin_BetterCarLights.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/betterheadlights.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/betterheadlights.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "m-betterradio",
@@ -1162,11 +1395,19 @@
         "fileName": "M_BetterRadio.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_BetterRadio.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/BetterRadio.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/BetterRadio.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "better-trabant-sound",
@@ -1202,11 +1443,19 @@
         "fileName": "TrabiSound.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/TrabiSound.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/trabisound.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/trabisound.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "m-bettervehiclephysics",
@@ -1242,11 +1491,19 @@
         "fileName": "M_BetterVehiclePhysics.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_BetterVehiclePhysics.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M_BetterVehiclePhysics.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M_BetterVehiclePhysics.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "bettercrates-v2",
@@ -1282,11 +1539,19 @@
         "fileName": "BetterCrates.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/BetterCrates.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/bettercrates.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/bettercrates.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "motorbikefix",
@@ -1322,11 +1587,19 @@
         "fileName": "MotorbikeFix.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/MotorbikeFix.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/MotorbikeFix.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/MotorbikeFix.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "blood-engines-for-the-vw-gold-and-vw-caddy",
@@ -1362,11 +1635,19 @@
         "fileName": "Rodney_Dawn_Bloodengine_GOLF.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Rodney_Dawn_Bloodengine_GOLF.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/bloodgolfcaddy.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/bloodgolfcaddy.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "blood-engines-mod",
@@ -1402,11 +1683,19 @@
         "fileName": "Rodney_Dawn_Bloodengines.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Rodney_Dawn_Bloodengines.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/bloodengine.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/bloodengine.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "breakable-rocks",
@@ -1442,11 +1731,19 @@
         "fileName": "RUNDEN_BREAKABLE_ROCKS.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_BREAKABLE_ROCKS.dll",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "busgut",
@@ -1480,11 +1777,19 @@
         "fileName": "BusGut-0.2.0.zip",
         "installMode": "GameRoot",
         "sourceUrl": "https://github.com/TLD-RevaMP/TLD-Mods",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_beta"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_beta",
+    "compatibilityTags": [
+      "Unity",
+      "2024 Beta",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2024 Beta: install through BepInEx 5 / HorizonLoader."
   },
   {
     "id": "buttons-for-ignition-and-horn-msc-style",
@@ -1520,11 +1825,19 @@
         "fileName": "NICULL_Ignition_Barrel.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/NICULL_Ignition_Barrel.dll",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "campingtools",
@@ -1558,11 +1871,19 @@
         "fileName": "CampingTools.zip",
         "installMode": "GameRoot",
         "sourceUrl": "https://github.com/Jods-Its/Jods-Camping-Tools",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_beta"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_beta",
+    "compatibilityTags": [
+      "Unity",
+      "2024 Beta",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2024 Beta: install through BepInEx 5 / HorizonLoader."
   },
   {
     "id": "runden-m-carbattery",
@@ -1598,11 +1919,19 @@
         "fileName": "RUNDEN_M_CarBattery.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_M_CarBattery.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/CarBattery.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/CarBattery.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "kuri-cardboardboxes",
@@ -1638,11 +1967,19 @@
         "fileName": "Kuri_CardboardBoxes.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Kuri_CardboardBoxes.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Kuri_CardboardBoxes.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Kuri_CardboardBoxes.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "carinfotainmenttext",
@@ -1678,11 +2015,19 @@
         "fileName": "CIT.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/CIT.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/CIT.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/CIT.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "m-chaosmod",
@@ -1718,11 +2063,19 @@
         "fileName": "M_ChaosMod.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_ChaosMod.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/ChaosMod.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/ChaosMod.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "companycruiser-lethalcompany",
@@ -1758,11 +2111,19 @@
         "fileName": "CompanyCruiser_LethalCompany.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/CompanyCruiser_LethalCompany.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/CompanyCruiser_LethalCompany.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/CompanyCruiser_LethalCompany.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "consistent-odometers",
@@ -1798,11 +2159,19 @@
         "fileName": "StandardizedOdometers.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/StandardizedOdometers.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/odo.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/odo.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "cozyblankets",
@@ -1836,11 +2205,19 @@
         "fileName": "CozyBlankets.zip",
         "installMode": "GameRoot",
         "sourceUrl": "https://github.com/Jods-Its/CozyBlankets",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_beta"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_beta",
+    "compatibilityTags": [
+      "Unity",
+      "2024 Beta",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2024 Beta: install through BepInEx 5 / HorizonLoader."
   },
   {
     "id": "cruise-control-for-all-cars",
@@ -1876,11 +2253,19 @@
         "fileName": "cruise.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/cruise.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/cruise.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/cruise.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "custom-autosave-interavall",
@@ -1916,11 +2301,19 @@
         "fileName": "CustomAutosaveIntervall.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/CustomAutosaveIntervall.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/quicksave.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/quicksave.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "custom-posters",
@@ -1956,11 +2349,19 @@
         "fileName": "CustomPosters.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/CustomPosters.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/CustomPosters.png?inline=false"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/CustomPosters.png?inline=false",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "custom-radio-song-skip",
@@ -1996,11 +2397,19 @@
         "fileName": "skip.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/skip.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/skip.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/skip.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "custom-tachometer-for-the-golf",
@@ -2036,11 +2445,19 @@
         "fileName": "TachCo.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/TachCo.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/golftacho.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/golftacho.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "dacia-1300-break",
@@ -2078,11 +2495,21 @@
         "fileName": "daciabreak.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/daciabreak.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/daciabreak.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Dacia",
+      "Універсали",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "diesel-2101",
@@ -2118,11 +2545,19 @@
         "fileName": "Rodney_Dawn_Diesel_2101Engine.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Rodney_Dawn_Diesel_2101Engine.dll",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "diesel-beetle-engine",
@@ -2158,11 +2593,19 @@
         "fileName": "Rodney_Dawn_DieselBeetle.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Rodney_Dawn_DieselBeetle.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/dieselbeetle.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/dieselbeetle.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "diesel-engines-remaster",
@@ -2198,11 +2641,19 @@
         "fileName": "KuriandMilk_Diesel_engines_Remaster1_0.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/KuriandMilk_Diesel_engines_Remaster1_0.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/dieselengines.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/dieselengines.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "diesel-swap-mod-legacy",
@@ -2238,11 +2689,19 @@
         "fileName": "Diesel_Cars_Mod.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Diesel_Cars_Mod.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/diesel.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/diesel.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "diesel-truck-v8-legacy",
@@ -2278,11 +2737,19 @@
         "fileName": "NICULL_DIESEL_TRUCK_V8.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/NICULL_DIESEL_TRUCK_V8.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/v8truck.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/v8truck.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "diesel-v8-engine-legacy",
@@ -2318,11 +2785,19 @@
         "fileName": "dieselv8.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/dieselv8.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/dieselv8.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/dieselv8.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "dingus",
@@ -2358,11 +2833,19 @@
         "fileName": "dingus.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/dingus.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/maxwell.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/maxwell.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "dirtifier",
@@ -2401,11 +2884,22 @@
         "fileName": "Dirtifier.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Dirtifier.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Dirtifier.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Dirtifier.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Бруд",
+      "Іржа",
+      "Косметика",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "dropcamtweak",
@@ -2443,11 +2937,21 @@
         "fileName": "DropCamTweak.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/dropcam.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/dropcam.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Камера",
+      "Фото",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "ducktail-spoiler-for-ladas",
@@ -2483,11 +2987,19 @@
         "fileName": "RUNDEN_LADA_SPOILER.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_LADA_SPOILER.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/ducktail300.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/ducktail300.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "electric-motors-mod",
@@ -2523,11 +3035,19 @@
         "fileName": "electric.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/electric.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/electric.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/electric.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "elon-musk",
@@ -2563,11 +3083,19 @@
         "fileName": "Elon Musk.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Elon Musk.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/musk_mod.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/musk_mod.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "engine-tuner-legacy",
@@ -2605,11 +3133,21 @@
         "fileName": "EngineTuner.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Двигуни",
+      "Тюнінг",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "eternal-day-time",
@@ -2647,11 +3185,21 @@
         "fileName": "daycycle.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/daycycle.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/daycycle.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Час",
+      "День",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "exploding-cacti-in-tld",
@@ -2687,11 +3235,19 @@
         "fileName": "coolgamer553_exploding_cacti.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/coolgamer553_exploding_cacti.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/excac.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/excac.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "explosives-mod",
@@ -2727,11 +3283,19 @@
         "fileName": "Explosives_Mod.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Explosives_Mod.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/explosives.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/explosives.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "badgesextra",
@@ -2767,11 +3331,19 @@
         "fileName": "badgesextra.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/badgesextra.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/badgesextra.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/badgesextra.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "rundenextrafoodmod",
@@ -2807,11 +3379,19 @@
         "fileName": "RundenExtraFoodMod.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundenExtraFoodMod.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/foodmod.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/foodmod.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "sabi-fastwalk",
@@ -2847,11 +3427,19 @@
         "fileName": "SABI_fastwalk.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SABI_fastwalk.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/fastwalk.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/fastwalk.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "fastpedal",
@@ -2887,11 +3475,19 @@
         "fileName": "FASTPEDAL.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/FASTPEDAL.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/fastpedal.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/fastpedal.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "firepack",
@@ -2925,11 +3521,19 @@
         "fileName": "FirePack.zip",
         "installMode": "GameRoot",
         "sourceUrl": "https://github.com/Jods-Its/Fire-Pack-DLC",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_beta"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_beta",
+    "compatibilityTags": [
+      "Unity",
+      "2024 Beta",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2024 Beta: install through BepInEx 5 / HorizonLoader."
   },
   {
     "id": "flexiblefuelvehicles",
@@ -2965,11 +3569,19 @@
         "fileName": "FlexibleFuelVehicles.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/FlexibleFuelVehicles.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/FlexibleFuelVehicles.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/FlexibleFuelVehicles.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "serena-fuckoffcactus",
@@ -3005,11 +3617,19 @@
         "fileName": "SERENA_FUCKOFFCACTUS.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SERENA_FUCKOFFCACTUS.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/fuckoffcactus.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/fuckoffcactus.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "fuelguages",
@@ -3045,11 +3665,19 @@
         "fileName": "FuelGuages.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/FuelGuages.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/fuelgauges.png?inline=false"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/fuelgauges.png?inline=false",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "fueltankseditor",
@@ -3085,11 +3713,19 @@
         "fileName": "FuelTanksEditor.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/FuelTanksEditor.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/FuelTanksEditor.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/FuelTanksEditor.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "fugitive",
@@ -3125,11 +3761,19 @@
         "fileName": "Fugitive.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Fugitive.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Fugitive.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Fugitive.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "runden-gangster-bunny",
@@ -3165,11 +3809,19 @@
         "fileName": "RUNDEN_GANGSTER_BUNNY.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_GANGSTER_BUNNY.dll",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "m-gaugetanksync",
@@ -3205,11 +3857,19 @@
         "fileName": "M_GaugeTankSync.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_GaugeTankSync.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/GaugeTankSync.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/GaugeTankSync.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "kuri-ares-gaz24volga",
@@ -3247,11 +3907,21 @@
         "fileName": "Kuri_Ares_GAZ24Volga.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Волга",
+      "Автомобілі",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "getdrunk",
@@ -3287,11 +3957,19 @@
         "fileName": "GetDrunk.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/GetDrunk.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/GetDrunk.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/GetDrunk.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "poptires",
@@ -3327,11 +4005,19 @@
         "fileName": "PopTires.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/PopTires.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/PopTires.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/PopTires.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "gunslinger",
@@ -3367,11 +4053,19 @@
         "fileName": "Gunslinger.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Gunslinger.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Gunslinger.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Gunslinger.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "serena-gutted-ikarus",
@@ -3409,11 +4103,21 @@
         "fileName": "SERENA_GUTTED_IKARUS.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SERENA_GUTTED_IKARUS.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/guttedikarus.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/guttedikarus.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Автобуси",
+      "Транспорт",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "hs480",
@@ -3449,11 +4153,19 @@
         "fileName": "HS480.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/HS480.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/HS480-min.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/HS480-min.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "hc1",
@@ -3489,11 +4201,19 @@
         "fileName": "hc1.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/hc1.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/hc1.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/hc1.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "runden-snowman-hardcoree",
@@ -3529,11 +4249,19 @@
         "fileName": "RUNDEN_Snowman_HARDCOREE.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_Snowman_HARDCOREE.dll",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "hardcorestart",
@@ -3569,11 +4297,19 @@
         "fileName": "HardcoreStart.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/HardcoreStart.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/HardcoreStart.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/HardcoreStart.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "rodney-dawn-carryweight2",
@@ -3609,11 +4345,19 @@
         "fileName": "Rodney_Dawn_Carryweight2.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Rodney_Dawn_Carryweight2.dll",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "serena-caddyhitch",
@@ -3649,11 +4393,19 @@
         "fileName": "SERENA_CADDYHITCH.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SERENA_CADDYHITCH.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/SERENA_CADDYHITCH.png?inline=false"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/SERENA_CADDYHITCH.png?inline=false",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "hud-odometer",
@@ -3689,11 +4441,19 @@
         "fileName": "Hud_Odometer.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Hud_Odometer.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/hud_odometer.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/hud_odometer.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "humandrivers",
@@ -3729,11 +4489,19 @@
         "fileName": "HumanDrivers.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/HumanDrivers.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/HumanDrivers.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/HumanDrivers.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "hyperzine-2-0",
@@ -3769,11 +4537,19 @@
         "fileName": "Hyperzine_2.0.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Hyperzine_2.0.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/hyperzine2.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/hyperzine2.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "radioignition",
@@ -3809,11 +4585,19 @@
         "fileName": "RadioIgnition.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RadioIgnition.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/RadioIgnition.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/RadioIgnition.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "ikarus-260-legacy",
@@ -3851,11 +4635,21 @@
         "fileName": "Ikarus 260.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Автобуси",
+      "Транспорт",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "rundenhandbrake",
@@ -3891,11 +4685,19 @@
         "fileName": "RundenHandbrake.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundenHandbrake.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/betterhandbrake.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/betterhandbrake.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "runden-indicators",
@@ -3931,11 +4733,19 @@
         "fileName": "RUNDEN_INDICATORS.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_INDICATORS.dll",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "industrial-diesel-v8",
@@ -3973,11 +4783,21 @@
         "fileName": "Industrial_Diesel_V8.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/industrialv8.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/industrialv8.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Двигуни",
+      "Дизель",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "informativeradio",
@@ -4013,11 +4833,19 @@
         "fileName": "InformativeRadio.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/InformativeRadio.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/InformativeRadio.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/InformativeRadio.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "iteminspector",
@@ -4053,11 +4881,19 @@
         "fileName": "ItemInspector.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/ItemInspector.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/ItemInspector.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/ItemInspector.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "karabiner",
@@ -4093,11 +4929,19 @@
         "fileName": "Karabiner.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Karabiner.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Karabiner.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Karabiner.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "karl",
@@ -4133,11 +4977,19 @@
         "fileName": "karl.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/karl.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/karl.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/karl.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "killenger-attachableweapons",
@@ -4173,11 +5025,19 @@
         "fileName": "Killenger_AttachableWeapons.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Killenger_AttachableWeapons.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Killenger_AttachableWeapons.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Killenger_AttachableWeapons.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "killenger-autopilot",
@@ -4213,11 +5073,19 @@
         "fileName": "Killenger_Autopilot.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Killenger_Autopilot.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Killenger_Autopilot.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Killenger_Autopilot.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "killenger-hoodsandspoilers",
@@ -4253,11 +5121,19 @@
         "fileName": "Killenger_HoodsAndSpoilers.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Killenger_HoodsAndSpoilers.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Killenger_HoodsAndSpoilers.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Killenger_HoodsAndSpoilers.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "killenger-optimizations",
@@ -4293,11 +5169,19 @@
         "fileName": "Killenger_Optimizations.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Killenger_Optimizations.dll",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "killenger-roadrage",
@@ -4333,11 +5217,19 @@
         "fileName": "Killenger_RoadRage.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Killenger_RoadRage.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Killenger_RoadRage.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Killenger_RoadRage.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "killenger-customengines",
@@ -4373,11 +5265,19 @@
         "fileName": "Killenger_CustomEngines.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Killenger_CustomEngines.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Killenger_CustomEngines.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Killenger_CustomEngines.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "kuri-oilguage",
@@ -4413,11 +5313,19 @@
         "fileName": "Kuri_OilGuage.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Kuri_OilGuage.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Kuri_OilGauge.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Kuri_OilGauge.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "kuri-qol",
@@ -4453,11 +5361,19 @@
         "fileName": "Kuri_RandomContainer.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Kuri_RandomContainer.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/randomcon.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/randomcon.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "kuri-fueltanks",
@@ -4493,11 +5409,19 @@
         "fileName": "Kuri_FuelTanks.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Kuri_FuelTanks.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Kurifueltank.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Kurifueltank.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "kuri-portableradio",
@@ -4533,11 +5457,19 @@
         "fileName": "Kuri_PortableRadio.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Kuri_PortableRadio.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/radio.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/radio.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "2107",
@@ -4575,11 +5507,21 @@
         "fileName": "2107.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Lada",
+      "Автомобілі",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "ladder",
@@ -4615,11 +5557,19 @@
         "fileName": "ladder.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/ladder.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/ladder.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/ladder.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "lampost-mod",
@@ -4655,11 +5605,19 @@
         "fileName": "Lampost_MOD.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Lampost_MOD.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Lampost_MOD.png?inline=false"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Lampost_MOD.png?inline=false",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "sabi-less-violent-crashes",
@@ -4695,11 +5653,19 @@
         "fileName": "SABI_less_violent_crashes.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SABI_less_violent_crashes.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/sabicrash.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/sabicrash.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "plateprinter",
@@ -4735,11 +5701,19 @@
         "fileName": "PlatePrinter.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/PlatePrinter.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/plate.png?inline=false"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/plate.png?inline=false",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "limited-paint-palette",
@@ -4777,11 +5751,21 @@
         "fileName": "Limited_Paint_Palette.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Limited_Paint_Palette.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/TLD_Limited_Paint_Palette_Mod_Minia.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/TLD_Limited_Paint_Palette_Mod_Minia.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Фарбування",
+      "Кольори",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "liquiddistiller",
@@ -4817,11 +5801,19 @@
         "fileName": "LiquidDistiller.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/LiquidDistiller.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/LiquidDistiller.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/LiquidDistiller.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "longhauloverhaul-1-0-0",
@@ -4857,11 +5849,19 @@
         "fileName": "LongHaulOverhaul_1.0.0.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/LongHaulOverhaul_1.0.0.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/LongHaulOverhaul_1.0.0.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/LongHaulOverhaul_1.0.0.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "policemod",
@@ -4897,11 +5897,19 @@
         "fileName": "PoliceMod.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/PoliceMod.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/PoliceMod.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/PoliceMod.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "luxury-golf-engines-legacy",
@@ -4940,11 +5948,22 @@
         "fileName": "KuriAndMilk_Luxury_golf_engines_1124.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/luxgolfengine.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/luxgolfengine.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Двигуни",
+      "Golf",
+      "Тюнінг",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "m-ultitool-2023-legacy",
@@ -4982,7 +6001,8 @@
         "fileName": "M-ultiTool_v4.0.1.zip",
         "installMode": "GameRoot",
         "sourceUrl": "https://github.com/OfficiallyM/M-ultiTool",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M-ultiTool.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M-ultiTool.png",
+        "engine": "unity_beta"
       },
       {
         "version": "v4.0.0",
@@ -4995,7 +6015,8 @@
         "fileName": "M-ultiTool_v4.0.0.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://github.com/OfficiallyM/M-ultiTool",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M-ultiTool.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M-ultiTool.png",
+        "engine": "unity_legacy"
       },
       {
         "version": "SpawnerTLD 2.5.0",
@@ -5008,11 +6029,21 @@
         "fileName": "SpawnerTLD.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/WorkshopDatabase8.6/Workshop",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/spawneresc.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/spawneresc.png",
+        "engine": "unity_legacy"
       }
     ],
     "modelUrls": [],
-    "screenshots": []
+    "screenshots": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Спавнер",
+      "Утиліти",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "m-ultitool-2024-test",
@@ -5044,7 +6075,8 @@
         "fileName": "M-ultiTool_v4.0.1.zip",
         "installMode": "GameRoot",
         "sourceUrl": "https://github.com/OfficiallyM/M-ultiTool",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M-ultiTool.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M-ultiTool.png",
+        "engine": "unity_beta"
       },
       {
         "version": "v4.0.0",
@@ -5057,7 +6089,8 @@
         "fileName": "M-ultiTool_v4.0.0.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://github.com/OfficiallyM/M-ultiTool",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M-ultiTool.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M-ultiTool.png",
+        "engine": "unity_legacy"
       },
       {
         "version": "SpawnerTLD 2.5.0",
@@ -5070,11 +6103,19 @@
         "fileName": "SpawnerTLD.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/WorkshopDatabase8.6/Workshop",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/spawneresc.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/spawneresc.png",
+        "engine": "unity_legacy"
       }
     ],
     "modelUrls": [],
-    "screenshots": []
+    "screenshots": [],
+    "engine": "unity_beta",
+    "compatibilityTags": [
+      "Unity",
+      "2024 Beta",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2024 Beta: install through BepInEx 5 / HorizonLoader."
   },
   {
     "id": "runden-bucketvisiblefluid",
@@ -5110,11 +6151,19 @@
         "fileName": "RUNDEN_BucketVisibleFluid.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_BucketVisibleFluid.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/bucket.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/bucket.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "bowrepair",
@@ -5148,11 +6197,19 @@
         "fileName": "BowRepair.dll",
         "installMode": "Plugin",
         "sourceUrl": "https://github.com/Jods-Its/Marcys_BowRepair",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_beta"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_beta",
+    "compatibilityTags": [
+      "Unity",
+      "2024 Beta",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2024 Beta: install through BepInEx 5 / HorizonLoader."
   },
   {
     "id": "pineneedletea",
@@ -5186,11 +6243,19 @@
         "fileName": "PineNeedleTea.zip",
         "installMode": "GameRoot",
         "sourceUrl": "https://github.com/Jods-Its/Marcy-s-PineNeedleTea",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_beta"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_beta",
+    "compatibilityTags": [
+      "Unity",
+      "2024 Beta",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2024 Beta: install through BepInEx 5 / HorizonLoader."
   },
   {
     "id": "plantharvesttweaker",
@@ -5224,11 +6289,19 @@
         "fileName": "PlantHarvestTweaker.dll",
         "installMode": "Plugin",
         "sourceUrl": "https://github.com/Jods-Its/Marcys_PlantHarvestTweaker",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_beta"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_beta",
+    "compatibilityTags": [
+      "Unity",
+      "2024 Beta",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2024 Beta: install through BepInEx 5 / HorizonLoader."
   },
   {
     "id": "medkit",
@@ -5264,11 +6337,19 @@
         "fileName": "Medkit.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Medkit.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Medkit.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Medkit.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "moddersgeartoolbox",
@@ -5302,11 +6383,19 @@
         "fileName": "ModdersGearToolbox.zip",
         "installMode": "GameRoot",
         "sourceUrl": "https://github.com/Jods-Its/Modders-Gear-Toolbox",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_beta"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_beta",
+    "compatibilityTags": [
+      "Unity",
+      "2024 Beta",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2024 Beta: install through BepInEx 5 / HorizonLoader."
   },
   {
     "id": "barkasmodnull",
@@ -5342,11 +6431,19 @@
         "fileName": "BarkasModnull.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/BarkasModnull.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/barkas.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/barkas.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "morefridges",
@@ -5382,11 +6479,19 @@
         "fileName": "MoreFridges.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/MoreFridges.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/morefridges.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/morefridges.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "m-moreufos",
@@ -5422,11 +6527,19 @@
         "fileName": "M_MoreUFOs.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_MoreUFOs.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/MoreUFOs.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/MoreUFOs.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "rundenmountanywhere",
@@ -5464,11 +6577,21 @@
         "fileName": "RundenMountAnywhere.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/mountanywhere.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/mountanywhere.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Кріплення",
+      "Будівництво",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "mount-anything",
@@ -5502,11 +6625,19 @@
         "fileName": "MountAnything-0.2.2.zip",
         "installMode": "GameRoot",
         "sourceUrl": "https://github.com/TLD-RevaMP/TLD-Mods",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_beta"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_beta",
+    "compatibilityTags": [
+      "Unity",
+      "2024 Beta",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2024 Beta: install through BepInEx 5 / HorizonLoader."
   },
   {
     "id": "runden-mph-mod",
@@ -5542,11 +6673,19 @@
         "fileName": "RUNDEN_MPH_Mod.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_MPH_Mod.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/mph_mod.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/mph_mod.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "uhhhh-mod-that-lets-you-engine",
@@ -5582,11 +6721,19 @@
         "fileName": "uhhhh_mod_that_lets_you_engine.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/uhhhh_mod_that_lets_you_engine.dll",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "serenas-msc-tires",
@@ -5622,11 +6769,19 @@
         "fileName": "Serenas_MSC_Tires.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Serenas_MSC_Tires.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Serenas_MSC_Tires.png?inline=false"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Serenas_MSC_Tires.png?inline=false",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "m-nitrous",
@@ -5662,11 +6817,19 @@
         "fileName": "M_Nitrous.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_Nitrous.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M_Nitrous.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M_Nitrous.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "no-buns",
@@ -5704,11 +6867,21 @@
         "fileName": "no_buns.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/no_buns.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/no_buns.png?inline=false"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/no_buns.png?inline=false",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Продуктивність",
+      "FPS",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "nogc",
@@ -5744,11 +6917,19 @@
         "fileName": "NoGC.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/NoGC.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/poop.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/poop.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "nosleepcooldown",
@@ -5784,11 +6965,19 @@
         "fileName": "NoSleepCooldown.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/NoSleepCooldown.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/NoSleepCooldown.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/NoSleepCooldown.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "no-tumbleweeds",
@@ -5824,11 +7013,19 @@
         "fileName": "No_TumbleWeeds.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/No_TumbleWeeds.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/notumble.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/notumble.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "rundennoconsole",
@@ -5864,11 +7061,19 @@
         "fileName": "RUNDENnoconsole.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDENnoconsole.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/NoErrors.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/NoErrors.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "noufo",
@@ -5904,11 +7109,19 @@
         "fileName": "NoUFO.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/NoUFO.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/NoUFO.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/NoUFO.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "paintablerims",
@@ -5946,11 +7159,21 @@
         "fileName": "PaintableRims.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/PaintableRims.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/PaintableRims.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/PaintableRims.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Фарбування",
+      "Диски",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "pepesza",
@@ -5986,11 +7209,19 @@
         "fileName": "Pepesza.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Pepesza.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Pepesza.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Pepesza.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "performancebooster",
@@ -6028,11 +7259,21 @@
         "fileName": "PerformanceBooster.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/PerformanceBooster.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/PerformanceBooster.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/PerformanceBooster.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Продуктивність",
+      "FPS",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "rostik-katona-mod",
@@ -6068,11 +7309,19 @@
         "fileName": "Rostik_Katona_Mod.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Rostik_Katona_Mod.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/rostik.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/rostik.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "serena-carphyslock",
@@ -6108,11 +7357,19 @@
         "fileName": "SERENA_CARPHYSLOCK.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SERENA_CARPHYSLOCK.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/allphyslock.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/allphyslock.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "rundentrabantradiator",
@@ -6148,11 +7405,19 @@
         "fileName": "RUNDENtrabantRadiator.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDENtrabantRadiator.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/radtrab.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/radtrab.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "rundenpiano",
@@ -6188,11 +7453,19 @@
         "fileName": "RundenPiano.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundenPiano.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/piano.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/piano.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "furycabrio",
@@ -6228,11 +7501,19 @@
         "fileName": "furycabrio.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/furycabrio.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/furycabrio.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/furycabrio.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "sgtjoebuildings",
@@ -6268,11 +7549,19 @@
         "fileName": "SgtJoeBuildings.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SgtJoeBuildings.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Buildings.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Buildings.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "portableturret",
@@ -6308,11 +7597,19 @@
         "fileName": "PortableTurret.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/PortableTurret.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/portableturret.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/portableturret.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "distancetracker",
@@ -6348,11 +7645,19 @@
         "fileName": "DistanceTracker.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/DistanceTracker.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/DistanceTracker.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/DistanceTracker.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "pushharder",
@@ -6388,11 +7693,19 @@
         "fileName": "PushHarder.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/PushHarder.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/pushharder.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/pushharder.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "m-tr-radiation",
@@ -6428,11 +7741,19 @@
         "fileName": "M_TR_Radiation.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_TR_Radiation.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Radiation.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Radiation.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "ghaleas-random-horn",
@@ -6468,11 +7789,19 @@
         "fileName": "GHALEAS_RANDOM_HORN.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/GHALEAS_RANDOM_HORN.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/horny.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/horny.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "serena-basket-resize",
@@ -6508,11 +7837,19 @@
         "fileName": "SERENA_BASKET_RESIZE.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SERENA_BASKET_RESIZE.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/baskets.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/baskets.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "rundenautomatic",
@@ -6548,11 +7885,19 @@
         "fileName": "RUNDENautomatic.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDENautomatic.dll",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "redufo",
@@ -6588,11 +7933,19 @@
         "fileName": "RedUFO.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RedUFO.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/RedUFO.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/RedUFO.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "norocksonroad",
@@ -6628,11 +7981,19 @@
         "fileName": "NoRocksOnRoad.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/NoRocksOnRoad.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/rocc_mod.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/rocc_mod.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "runden-rhd",
@@ -6668,11 +8029,19 @@
         "fileName": "RUNDEN_RHD.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_RHD.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/rhd_mod.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/rhd_mod.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "roadsaveguard",
@@ -6708,11 +8077,19 @@
         "fileName": "RoadSaveGuard.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RoadSaveGuard.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/TLD_RSG_Mod_Minia.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/TLD_RSG_Mod_Minia.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "roadworthy",
@@ -6746,11 +8123,19 @@
         "fileName": "TheLongDrive-Roadworthy-v0.3.0-pre1.zip",
         "installMode": "GameRoot",
         "sourceUrl": "https://github.com/jaylikesbunda/TheLongDrive-Roadworthy",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_beta"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_beta",
+    "compatibilityTags": [
+      "Unity",
+      "2024 Beta",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2024 Beta: install through BepInEx 5 / HorizonLoader."
   },
   {
     "id": "runden-robloxcars",
@@ -6786,11 +8171,19 @@
         "fileName": "RUNDEN_RobloxCars.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_RobloxCars.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/roblox.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/roblox.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "rossa88",
@@ -6824,11 +8217,19 @@
         "fileName": "CarEditor-0.1.0.zip",
         "installMode": "GameRoot",
         "sourceUrl": "https://github.com/TLD-RevaMP/TLD-Mods",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_beta"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_beta",
+    "compatibilityTags": [
+      "Unity",
+      "2024 Beta",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2024 Beta: install through BepInEx 5 / HorizonLoader."
   },
   {
     "id": "ai-traffic",
@@ -6867,11 +8268,22 @@
         "fileName": "RUNDEN_AI.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/traffic.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/traffic.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Бібліотека",
+      "Залежність",
+      "RUNDEN_AI",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "rundenphysicsgun",
@@ -6909,11 +8321,21 @@
         "fileName": "RundenPhysicsGun.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/rundenphysicsgun.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/rundenphysicsgun.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Фізика",
+      "Будівництво",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "runden-turbo",
@@ -6951,11 +8373,21 @@
         "fileName": "Turbo.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/turbo.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/turbo.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Двигуни",
+      "Тюнінг",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "rundentoolgun",
@@ -6993,11 +8425,21 @@
         "fileName": "RundenToolGun.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundenToolGun.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/ToolGun.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/ToolGun.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Інструменти",
+      "Будівництво",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "coin",
@@ -7033,11 +8475,19 @@
         "fileName": "coin.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/coin.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/coin.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/coin.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "gauge",
@@ -7073,11 +8523,19 @@
         "fileName": "gauge.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/gauge.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/gauge.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/gauge.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "weather",
@@ -7114,11 +8572,20 @@
         "fileName": "Weather.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Weather.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Weather.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Погода",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "sniper",
@@ -7154,11 +8621,19 @@
         "fileName": "Sniper.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Sniper.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Sniper.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Sniper.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "runden-snowmen",
@@ -7194,11 +8669,19 @@
         "fileName": "RUNDEN_Snowmen.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_Snowmen.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/RUNDEN_snowman.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/RUNDEN_snowman.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "jeep",
@@ -7236,11 +8719,21 @@
         "fileName": "Jeep.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Jeep.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Jeep.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Позашляховики",
+      "Автомобілі",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "spas12",
@@ -7276,11 +8769,19 @@
         "fileName": "Spas12.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Spas12.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Spas12.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Spas12.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "speedorboom",
@@ -7316,11 +8817,19 @@
         "fileName": "SpeedOrBoom.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SpeedOrBoom.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/SpeedOrBoom.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/SpeedOrBoom.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "speedsensitivesteering",
@@ -7356,11 +8865,19 @@
         "fileName": "SpeedSensitiveSteering.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SpeedSensitiveSteering.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/SpeedSensitiveSteering.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/SpeedSensitiveSteering.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "speedometer",
@@ -7396,11 +8913,19 @@
         "fileName": "Speedometer.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Speedometer.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/speedometer.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/speedometer.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "golfsp",
@@ -7436,11 +8961,19 @@
         "fileName": "golfsp.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/golfsp.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/golfsp.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/golfsp.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "spookyscaryskeleton",
@@ -7476,11 +9009,19 @@
         "fileName": "SpookyScarySkeleton.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SpookyScarySkeleton.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/SpookyScarySkeleton.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/SpookyScarySkeleton.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "runden-stronger-sandstorms",
@@ -7516,11 +9057,19 @@
         "fileName": "RUNDEN_Stronger_Sandstorms.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_Stronger_Sandstorms.dll",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "supercharger",
@@ -7556,11 +9105,19 @@
         "fileName": "SUPERCHARGER.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SUPERCHARGER.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/SUPERCHARGER.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/SUPERCHARGER.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "tachometers-mod",
@@ -7596,11 +9153,19 @@
         "fileName": "Tachometers Mod.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Tachometers Mod.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/tach.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/tach.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "technical",
@@ -7636,11 +9201,19 @@
         "fileName": "Technical.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Technical.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Technical.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Technical.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "temperature-gauge-mod",
@@ -7676,11 +9249,19 @@
         "fileName": "Temperature Gauge Mod.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Temperature Gauge Mod.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/temp_gauge.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/temp_gauge.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "terrain-choice",
@@ -7714,11 +9295,19 @@
         "fileName": "TerrainChoice-0.4.1.zip",
         "installMode": "GameRoot",
         "sourceUrl": "https://github.com/TLD-RevaMP/TLD-Mods",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_beta"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_beta",
+    "compatibilityTags": [
+      "Unity",
+      "2024 Beta",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2024 Beta: install through BepInEx 5 / HorizonLoader."
   },
   {
     "id": "teslamerkur",
@@ -7754,11 +9343,19 @@
         "fileName": "TeslaMerkur.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/TeslaMerkur.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/TeslaMerkur.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/TeslaMerkur.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "thermometer",
@@ -7794,11 +9391,19 @@
         "fileName": "Thermometer.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Thermometer.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Thermometer.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Thermometer.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "runden-brick",
@@ -7834,11 +9439,19 @@
         "fileName": "RUNDEN_BRICK.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_BRICK.dll",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "rundentiredamage",
@@ -7874,11 +9487,19 @@
         "fileName": "RundenTireDamage.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RundenTireDamage.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/tirewear.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/tirewear.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "tld-revamp",
@@ -7912,11 +9533,19 @@
         "fileName": "TLD-RevaMP-0.69.5.zip",
         "installMode": "GameRoot",
         "sourceUrl": "https://github.com/TLD-RevaMP/TLD-RevaMP",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_beta"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_beta",
+    "compatibilityTags": [
+      "Unity",
+      "2024 Beta",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2024 Beta: install through BepInEx 5 / HorizonLoader."
   },
   {
     "id": "tldtoolset",
@@ -7952,11 +9581,19 @@
         "fileName": "TLDToolset.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/TLDToolset.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/toolset.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/toolset.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "m-tldplus",
@@ -7992,11 +9629,19 @@
         "fileName": "M_TLDPlus.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_TLDPlus.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M_TLDPlus.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M_TLDPlus.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "nomoretwostroke",
@@ -8032,11 +9677,19 @@
         "fileName": "NoMoreTwoStroke.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/NoMoreTwoStroke.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/NoMoreTwoStroke.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/NoMoreTwoStroke.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "tumpy-diesel-i6-v0-5",
@@ -8074,11 +9727,21 @@
         "fileName": "Tumpy_Diesel_i6_v0.5.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/tumpyi6.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/tumpyi6.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Двигуни",
+      "Дизель",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "tumpy-graphics-v0-5",
@@ -8114,11 +9777,19 @@
         "fileName": "Tumpy_Graphics_v0.5.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Tumpy_Graphics_v0.5.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Tumpy_Graphics.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Tumpy_Graphics.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "unflipcar",
@@ -8154,11 +9825,19 @@
         "fileName": "UnflipCar.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/UnflipCar.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/UnflipCar.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/UnflipCar.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "iron",
@@ -8194,11 +9873,19 @@
         "fileName": "iron.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/iron.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/iron.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/iron.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "v8-v1-2",
@@ -8236,11 +9923,21 @@
         "fileName": "V8_V1.2.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/v8.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/v8.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Двигуни",
+      "V8",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "vaz-2104-riva-estate",
@@ -8276,11 +9973,19 @@
         "fileName": "VAZ 2104 _Riva Estate_.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/VAZ 2104 (Riva Estate).zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/vaz2104.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/vaz2104.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "m-vehicledeterioration",
@@ -8316,11 +10021,19 @@
         "fileName": "M_VehicleDeterioration.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_VehicleDeterioration.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M_VehicleDeterioration.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/M_VehicleDeterioration.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "sabikurihoods",
@@ -8356,11 +10069,19 @@
         "fileName": "SabiKuriHoods.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/SabiKuriHoods.zip",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/SabiKuriHoods.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/SabiKuriHoods.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "wearableheadlight",
@@ -8396,11 +10117,19 @@
         "fileName": "WearableHeadlight.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/WearableHeadlight.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/WearableHeadlight.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/WearableHeadlight.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "rundenswheelpositioneditor",
@@ -8438,11 +10167,21 @@
         "fileName": "RundensWheelPositionEditor.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/tree/049202582f70e82fad72cfa44f1123b093c1ca1c",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/wpe.png?inline=false"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/wpe.png?inline=false",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Підвіска",
+      "Точне налаштування",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "legacy-world-map",
@@ -8478,11 +10217,19 @@
         "fileName": "WorldMap-0.2.2.zip",
         "installMode": "ModsFolder",
         "sourceUrl": "https://github.com/Normal99/TLD-WorldMap",
-        "imageUrl": ""
+        "imageUrl": "",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "m-worldtweaker",
@@ -8518,11 +10265,19 @@
         "fileName": "M_WorldTweaker.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/M_WorldTweaker.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/WorldTweaker.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/WorldTweaker.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "wristwatch",
@@ -8558,11 +10313,19 @@
         "fileName": "Wristwatch.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/Wristwatch.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Wristwatch.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/Wristwatch.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   },
   {
     "id": "runden-zombie",
@@ -8598,10 +10361,18 @@
         "fileName": "RUNDEN_Zombie.dll",
         "installMode": "ModsFolder",
         "sourceUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/RUNDEN_Zombie.dll",
-        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/RUNDEN_Zombie.png"
+        "imageUrl": "https://gitlab.com/KolbenLP/WorkshopTLDMods/-/raw/WorkshopDatabase8.6/picture/RUNDEN_Zombie.png",
+        "engine": "unity_legacy"
       }
     ],
     "screenshots": [],
-    "modelUrls": []
+    "modelUrls": [],
+    "engine": "unity_legacy",
+    "compatibilityTags": [
+      "2023 Legacy",
+      "Unity",
+      "BepInEx"
+    ],
+    "installationInstructions": "Unity 2023 Legacy: install through the legacy Documents/TheLongDrive/Mods loader path."
   }
 ]
