@@ -288,7 +288,7 @@ public sealed class GodotOptimizationService
 
             var keyMatch = Regex.Match(
                 original,
-                @"^(?<indent>s*)(?<key>[w./-]+)(?<separator>s*[:=]s*)(?<value>.*?)(?<comment>s*(?:#|;).*)?$",
+                @"^(?<indent>\s*)(?<key>""?[\w./-]+""?)(?<separator>\s*[:=]\s*)(?<value>.*?)(?<comment>\s*(?:#|;).*)?$",
                 RegexOptions.CultureInvariant);
 
             if (!keyMatch.Success)
