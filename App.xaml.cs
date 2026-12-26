@@ -1,5 +1,4 @@
 using System.IO;
-using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
 using HorizonLoader.Services;
@@ -12,7 +11,7 @@ public partial class App : Application
     private SplashWindow? _splashWindow;
     private bool _startupCompleted;
     private bool _initializationFailed;
-    private int _crashDialogShown;
+    private bool _crashDialogShown;
 
     public App()
     {
@@ -304,8 +303,10 @@ public partial class App : Application
 
     private void ShowCrashDialog(Exception exception, string logPath)
     {
-        if (Interlocked.Exchange(ref _crashDialogShown, 1) != 0)
+        if (_crashDialogShown)
             return;
+
+        _crashDialogShown = true;
 
         try
         {
