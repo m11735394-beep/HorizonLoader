@@ -125,7 +125,7 @@ public sealed class ModDiscoveryService
 
         var ids = Regex.Matches(
                 html,
-                @"/thelongdrive/mods/(?<id>d+)",
+                @"/thelongdrive/mods/(?<id>\d+)",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
             .Select(match => match.Groups["id"].Value)
             .Distinct(StringComparer.OrdinalIgnoreCase)
