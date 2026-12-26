@@ -62,7 +62,7 @@ public sealed class GameVersionDetector
                     evidence.Add("Unity managed data directory is absent.");
 
                 return new GameInstallationInfo(
-                    normalized,
+                normalized!,
                     GameEngineKind.Godot4,
                     GameEngineInfo.Godot2026Build,
                     DetectGodotVersion(normalized),
@@ -85,7 +85,7 @@ public sealed class GameVersionDetector
                     : "Legacy Unity player detected; mapped to 2023 Legacy branch.");
 
                 return new GameInstallationInfo(
-                    normalized,
+                normalized!,
                     GameEngineKind.Unity,
                     beta ? GameEngineInfo.UnityBetaBuild : GameEngineInfo.UnityLegacyBuild,
                     unityVersion,
@@ -93,7 +93,7 @@ public sealed class GameVersionDetector
             }
 
             return new GameInstallationInfo(
-                normalized,
+                normalized!,
                 GameEngineKind.Unknown,
                 string.Empty,
                 string.Empty,
@@ -103,7 +103,7 @@ public sealed class GameVersionDetector
         {
             evidence.Add($"Detection error: {ex.GetBaseException().Message}");
             return new GameInstallationInfo(
-                normalized,
+                normalized!,
                 GameEngineKind.Unknown,
                 string.Empty,
                 string.Empty,
