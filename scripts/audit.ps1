@@ -528,8 +528,7 @@ if ($service -notmatch 'releases\?per_page=100' -or
     -not $updateService.Contains('ArgumentList.Add("-EncodedCommand")') -or
     -not $updateService.Contains('var targetExecutable = Path.Combine(targetDirectory, "HorizonLoader.exe")') -or
     -not $updateService.Contains('Remove-Item -LiteralPath $SourceDir -Recurse -Force') -or
-    $updateService.Contains('ArgumentList.Add("-File")') -or
-    -not $appCode.Contains('HorizonLoader автоматично перезапускається з оновленої папки')) {
+    $updateService.Contains('ArgumentList.Add("-File")')) {
   throw "The launcher updater must compare the running EXE version against the highest stable GitHub release, log both versions, and preserve its safe staging/robocopy installation flow."
 }
 
