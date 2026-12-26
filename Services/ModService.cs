@@ -349,7 +349,7 @@ public sealed class ModService
         {
             // Keep synchronous config migration and game-path probing off the WPF
             // dispatcher. The five-second budget is a hard startup guard.
-            var loadTask = Task.Run(LoadConfig, CancellationToken.None);
+            var loadTask = Task.Run(LoadConfig, cancellationToken);
             return await loadTask.WaitAsync(timeout.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (
