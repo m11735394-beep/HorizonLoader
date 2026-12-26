@@ -1366,7 +1366,7 @@ if ($horizonCoreRuntimeCode -notmatch 'MultiTool\.Tabs\.' -or
 
 if ($service -notmatch 'legacyPluginRuntimeTarget' -or
     $service -notmatch 'HasInstalledCompanion' -or
-    $service -notmatch 'InstallCompanionAsync\((safeGamePath|gamePath), ct\)' -or
+    $service -notmatch 'InstallCompanionAsync\((safeGamePath|gamePath)!?, ct\)' -or
     $service -notmatch 'FilesHaveSameSha256' -or
     $service -notmatch 'BepInEx.*plugins.*HorizonLoader') {
   throw "Runtime and companion DLL deployment must hash-check and refresh installed BepInEx plugin copies."
