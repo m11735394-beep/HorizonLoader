@@ -340,8 +340,66 @@ public sealed class ModService
         return config;
     }
 
-    public Task<AppConfig> LoadConfigAsync(CancellationToken cancellationToken = default) =>
-        Task.Run(LoadConfig, cancellationToken);
+    public async Task<AppConfig> LoadConfigAsync(CancellationToken cancellationToken = default)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(5));
+
+        try
+        {
+            // Keep synchronous config migration and game-path probing off the WPF
+            // dispatcher. The five-second budget is a hard startup guard.
+            var loadTask = Task.Run(LoadConfig, CancellationToken.None);
+            return await loadTask.WaitAsync(timeout.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (
+            timeout.IsCancellationRequested &&
+            !cancellationToken.IsCancellationRequested)
+        {
+            var fallback = CreateDefaultConfig();
+
+            try
+            {
+                SaveConfig(fallback);
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceWarning(
+                    "HorizonLoader: timed-out config load; default config could not be persisted: " +
+                    ex.GetBaseException().Message);
+            }
+
+            Trace.TraceWarning(
+                "HorizonLoader: config initialization exceeded the five-second startup budget; using safe defaults.");
+
+            return fallback;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            var fallback = CreateDefaultConfig();
+
+            try
+            {
+                SaveConfig(fallback);
+            }
+            catch (Exception saveEx)
+            {
+                Trace.TraceWarning(
+                    "HorizonLoader: config recovery write failed: " +
+                    saveEx.GetBaseException().Message);
+            }
+
+            Trace.TraceWarning(
+                "HorizonLoader: config initialization failed; using safe defaults. " +
+                ex.GetBaseException());
+
+            return fallback;
+        }
+    }
 
     public void SaveConfig(AppConfig config)
     {
