@@ -6196,7 +6196,7 @@ public sealed class ModService
         HorizonLoader.Models.AppConfig? config = null)
     {
         LastLoaderPreparationWarning = string.Empty;
-        var safeGamePath = gamePath ?? string.Empty;
+        var safeGamePath = gamePath!;
         var hasGameDirectory = !string.IsNullOrWhiteSpace(safeGamePath) && Directory.Exists(safeGamePath);
 
         var detectedInstallation = hasGameDirectory
