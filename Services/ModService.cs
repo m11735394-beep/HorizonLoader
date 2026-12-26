@@ -6184,7 +6184,7 @@ public sealed class ModService
     }
 
     public async Task LaunchGameAsync(
-        string gamePath,
+        string safeGamePath,
         bool enableUnityPerformanceMode,
         string launchParametersMode = AppConfig.AutoLaunchParametersMode,
         string manualLaunchArguments = "",
@@ -6196,12 +6196,13 @@ public sealed class ModService
         HorizonLoader.Models.AppConfig? config = null)
     {
         LastLoaderPreparationWarning = string.Empty;
-        var hasGameDirectory = !string.IsNullOrWhiteSpace(gamePath) && Directory.Exists(gamePath);
+        var safeGamePath = safeGamePath ?? string.Empty;
+        var hasGameDirectory = !string.IsNullOrWhiteSpace(safeGamePath) && Directory.Exists(safeGamePath);
 
         var detectedInstallation = hasGameDirectory
-            ? new GameVersionDetector().Detect(gamePath)
+            ? new GameVersionDetector().Detect(safeGamePath)
             : new GameInstallationInfo(
-                gamePath ?? string.Empty,
+                safeGamePath ?? string.Empty,
                 GameEngineKind.Unknown,
                 string.Empty,
                 string.Empty,
@@ -6209,7 +6210,7 @@ public sealed class ModService
         var installedGameBranch = hasGameDirectory && !string.IsNullOrWhiteSpace(detectedInstallation.GameVersion)
             ? detectedInstallation.GameVersion
             : hasGameDirectory
-                ? DetectInstalledGameBranch(gamePath)
+                ? DetectInstalledGameBranch(safeGamePath)
                 : string.Empty;
         var godotTarget = hasGameDirectory &&
                           (detectedInstallation.Engine == GameEngineKind.Godot4 ||
@@ -6221,15 +6222,15 @@ public sealed class ModService
         {
             try
             {
-                Directory.CreateDirectory(GodotModManager.ResolveModsPath(gamePath));
-                await BackupSavesAsync(gamePath, installedGameBranch, ct).ConfigureAwait(false);
+                Directory.CreateDirectory(GodotModManager.ResolveModsPath(safeGamePath));
+                await BackupSavesAsync(safeGamePath, installedGameBranch, ct).ConfigureAwait(false);
 
                 var godotOptimization = new GodotOptimizationService();
                 var settings = godotOptimization.LoadSettings();
                 using var optimizationCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 optimizationCts.CancelAfter(TimeSpan.FromSeconds(5));
                 await godotOptimization.ApplyPresetAsync(
-                    gamePath,
+                    safeGamePath,
                     settings.Preset,
                     settings.FpsLimit,
                     optimizationCts.Token).ConfigureAwait(false);
@@ -6255,8 +6256,8 @@ public sealed class ModService
 
                 await EnsureLegacyDependenciesAsync(
                     availableMods ?? Array.Empty<ModItem>(),
-                    gamePath,
-                    ResolveModsPath(gamePath),
+                    safeGamePath,
+                    ResolveModsPath(safeGamePath),
                     installedGameBranch,
                     dependencyPreparationTimeout.Token);
 
@@ -6283,8 +6284,8 @@ public sealed class ModService
 
                 await EnsureLegacySupportAsync(
                     availableMods ?? Array.Empty<ModItem>(),
-                    gamePath,
-                    ResolveModsPath(gamePath),
+                    safeGamePath,
+                    ResolveModsPath(safeGamePath),
                     loaderPreparationTimeout.Token);
             }
             catch (Exception ex)
@@ -6299,8 +6300,8 @@ public sealed class ModService
         }
         else if (!godotTarget && hasGameDirectory &&
                  (AppConfig.IsCurrentTestGameVersion(installedGameBranch) ||
-                  File.Exists(Path.Combine(gamePath, "winhttp.dll")) ||
-                  Directory.Exists(Path.Combine(gamePath, "BepInEx"))))
+                  File.Exists(Path.Combine(safeGamePath, "winhttp.dll")) ||
+                  Directory.Exists(Path.Combine(safeGamePath, "BepInEx"))))
         {
             try
             {
@@ -6308,7 +6309,7 @@ public sealed class ModService
                 loaderPreparationTimeout.CancelAfter(TimeSpan.FromSeconds(45));
 
                 await EnsureBepInExInstallationAsync(
-                    gamePath,
+                    safeGamePath,
                     availableMods,
                     installedGameBranch,
                     loaderPreparationTimeout.Token);
@@ -6325,16 +6326,16 @@ public sealed class ModService
         // Refresh the HorizonCore runtime and companion before launch, but never
         // block an otherwise runnable game because a DLL is already locked or an
         // older working copy cannot be replaced at this exact moment.
-        if (hasGameDirectory && HasBepInExInstallation(gamePath))
+        if (hasGameDirectory && HasBepInExInstallation(safeGamePath))
         {
             try
             {
-                await DeployHorizonCoreAsync(gamePath, ct);
+                await DeployHorizonCoreAsync(safeGamePath, ct);
 
                 // Refresh an existing overlay even when its UI toggle is off,
                 // preventing older BepInEx copies from lingering in the game folder.
-                if (enableInGameMenu || HasInstalledCompanion(gamePath))
-                    await InstallCompanionAsync(gamePath, ct);
+                if (enableInGameMenu || HasInstalledCompanion(safeGamePath))
+                    await InstallCompanionAsync(safeGamePath, ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -6352,7 +6353,7 @@ public sealed class ModService
             }
             finally
             {
-                VerifyHorizonLaunchDeployment(gamePath, enableInGameMenu);
+                VerifyHorizonLaunchDeployment(safeGamePath, enableInGameMenu);
             }
         }
 
@@ -6386,7 +6387,7 @@ public sealed class ModService
         {
             // BepInEx.cfg is kept on the full disk-logging policy before launch.
             // This preserves all loader/mod events in BepInEx/LogOutput.log.
-            ClearGameTemporaryLogs(gamePath);
+            ClearGameTemporaryLogs(safeGamePath);
 
         }
 
@@ -6394,7 +6395,7 @@ public sealed class ModService
         {
             // Keep Steamworks pointed at The Long Drive's official AppID.
             // Rewrite any stale file value before starting the game.
-            var steamAppIdPath = Path.Combine(gamePath, "steam_appid.txt");
+            var steamAppIdPath = Path.Combine(safeGamePath, "steam_appid.txt");
             if (!File.Exists(steamAppIdPath) ||
                 !string.Equals(File.ReadAllText(steamAppIdPath).Trim(), "1017180", StringComparison.Ordinal))
             {
@@ -6405,7 +6406,7 @@ public sealed class ModService
         // Steam must receive a clean URI in Auto mode so it does not show the
         // "non-standard launch parameters" confirmation dialog. Manual mode is
         // the only path that can append //<arguments> to the Steam protocol.
-        if (IsSteamLibraryPath(gamePath))
+        if (IsSteamLibraryPath(safeGamePath))
         {
             LaunchThroughSteam(effectiveLaunchArguments);
 
@@ -6421,14 +6422,14 @@ public sealed class ModService
         }
 
         var executable = hasGameDirectory
-            ? Path.Combine(gamePath, "TheLongDrive.exe")
+            ? Path.Combine(safeGamePath, "TheLongDrive.exe")
             : string.Empty;
 
         if (!string.IsNullOrWhiteSpace(executable) && File.Exists(executable))
         {
             var startInfo = new ProcessStartInfo(executable)
             {
-                WorkingDirectory = gamePath,
+                WorkingDirectory = safeGamePath,
                 UseShellExecute = false
             };
 
@@ -6445,8 +6446,8 @@ public sealed class ModService
                     this,
                     config,
                     availableMods,
-                    gamePath,
-                    ResolveModsPath(gamePath));
+                    safeGamePath,
+                    ResolveModsPath(safeGamePath));
             }
 
             if (process is not null && (performanceModeActive || (godotTarget && godotSettings?.HighProcessPriority == true)))
@@ -6474,8 +6475,8 @@ public sealed class ModService
                 this,
                 config,
                 availableMods,
-                gamePath,
-                ResolveModsPath(gamePath));
+                safeGamePath,
+                ResolveModsPath(safeGamePath));
         }
         return;
     }
