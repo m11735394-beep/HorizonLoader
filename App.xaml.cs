@@ -126,8 +126,7 @@ public partial class App : Application
                     exception,
                     "AppDomain.CurrentDomain.UnhandledException",
                     $"IsTerminating={e.IsTerminating}");
-                if (!e.IsTerminating)
-                    ShowCrashDialog(exception, path);
+                ShowCrashDialog(exception, path);
             }
             else
             {
@@ -136,9 +135,7 @@ public partial class App : Application
                     exception,
                     "AppDomain.CurrentDomain.UnhandledException",
                     $"IsTerminating={e.IsTerminating}");
-                if (!e.IsTerminating)
-                    ShowCrashDialog(exception, path);
-            }
+                ShowCrashDialog(exception, path);            }
         }
         catch
         {
