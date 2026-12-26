@@ -276,10 +276,6 @@ public sealed class GodotOptimizationService
     {
         var changed = new List<string>();
         var lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').ToList();
-", "
-", StringComparison.Ordinal).Split('
-').ToList();
-
         for (var i = 0; i < lines.Count; i++)
         {
             var original = lines[i];
