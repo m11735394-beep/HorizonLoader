@@ -370,13 +370,13 @@ if ($launcherService -notmatch 'BepInExDoorstopTargetAssembly' -or
 if ($service -notmatch 'BepInEx\.Preloader\.dll' -or
     $service -notmatch 'BepInEx\.dll' -or
     $service -notmatch 'doorstop_config\.ini' -or
-    $service -notmatch 'HasBepInExInstallation\(gamePath\)' -or
+    $service -notmatch 'HasBepInExInstallation\((safeGamePath|gamePath)\)' -or
     $service -notmatch 'EnsureBepInExInstallationAsync' -or
     $service -notmatch 'IsProtectedBepInExCoreArchiveFile' -or
     $service -notmatch 'IsProtectedBepInExCoreFile' -or
     $service -notmatch 'HasBepInExInstallation\(fullGamePath\)' -or
     $service -notmatch 'await EnsureBepInExInstallationAsync\(' -or
-    $service -notmatch 'HasBepInExInstallation\(gamePath\)\)' -or
+    $service -notmatch 'HasBepInExInstallation\((safeGamePath|gamePath)\)\)' -or
     $service -notmatch 'HorizonCoreBackendArchiveName' -or
     $service -notmatch 'InstallHorizonCoreEngineAsync') {
   throw "HorizonCore system engine deployment, internal runtime integrity or automatic backend repair is incomplete."
@@ -493,7 +493,7 @@ $obsoleteAppId = '705' + '970'
 if ($service -notmatch 'steam_appid\.txt' -or
     $service -notmatch 'File\.WriteAllText\(steamAppIdPath, "1017180"' -or
     $service -notmatch 'File\.ReadAllText\(steamAppIdPath\)' -or
-    $service -notmatch 'IsSteamLibraryPath\(gamePath\)' -or
+    $service -notmatch 'IsSteamLibraryPath\((safeGamePath|gamePath)\)' -or
     $service -notmatch 'steam://rungameid/1017180' -or
     $service -notmatch 'UseShellExecute = true' -or
     $service.Contains($obsoleteAppId)) {
@@ -1007,7 +1007,7 @@ if ($modService -notmatch 'GetActiveLegacyTldLoaderEntryPoint' -or
     $modService -notmatch 'File\.Exists\(nativeEntryPoint\)' -or
     $modService -notmatch 'ReferencesAssembly\(assemblyCSharp, "TLDLoader", exactName: true\)' -or
     $modService -notmatch 'HorizonCore Engine active' -or
-    $modService -match 'var hasTldLoader = HasLegacyTldModLoader\(gamePath\)') {
+    $modService -match 'var hasTldLoader = HasLegacyTldModLoader\((safeGamePath|gamePath)\)') {
   throw "HorizonCore status must require a real version.dll or patched Assembly-CSharp entry point."
 }
 
@@ -1366,7 +1366,7 @@ if ($horizonCoreRuntimeCode -notmatch 'MultiTool\.Tabs\.' -or
 
 if ($service -notmatch 'legacyPluginRuntimeTarget' -or
     $service -notmatch 'HasInstalledCompanion' -or
-    $service -notmatch 'InstallCompanionAsync\(gamePath, ct\)' -or
+    $service -notmatch 'InstallCompanionAsync\((safeGamePath|gamePath), ct\)' -or
     $service -notmatch 'FilesHaveSameSha256' -or
     $service -notmatch 'BepInEx.*plugins.*HorizonLoader') {
   throw "Runtime and companion DLL deployment must hash-check and refresh installed BepInEx plugin copies."
