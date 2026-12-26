@@ -237,6 +237,13 @@ public sealed class GodotOptimizationService
             var godotRoot = Path.Combine(appData, "Godot", "app_userdata", "The Long Drive");
             AddKnownFiles(godotRoot, candidates);
             AddKnownFiles(Path.Combine(appData, "Godot", "app_userdata", "TheLongDrive"), candidates);
+
+            // The current new-test build has also been observed using a compact
+            // TLD settings directory directly under %APPDATA%. Treat it as a
+            // discovered config location, while still only patching keys that
+            // already exist in the file.
+            var tldRoot = Path.Combine(appData, "TLD");
+            AddKnownFiles(tldRoot, candidates);
         }
 
         if (!string.IsNullOrWhiteSpace(gamePath))
