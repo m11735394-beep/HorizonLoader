@@ -298,8 +298,12 @@ public sealed class ModService
         // The 2024+ BepInEx layout always wins when the selected target is
         // current or BepInEx is physically installed in the game directory.
         // This also repairs stale 2023 Documents\\TheLongDrive\\Mods paths.
-        if (AppConfig.IsCurrentTestGameVersion(config.TargetGameVersion) ||
-            HasBepInExInstallation(config.GamePath))
+        if (GameVersionDetector.IsGodot2026(config.TargetGameVersion))
+        {
+            config.ModsPath = GodotModManager.ResolveModsPath(config.GamePath);
+        }
+        else if (AppConfig.IsCurrentTestGameVersion(config.TargetGameVersion) ||
+                 HasBepInExInstallation(config.GamePath))
         {
             config.ModsPath = Path.Combine(config.GamePath, "BepInEx", "plugins");
         }
@@ -2550,6 +2554,10 @@ public sealed class ModService
         try
         {
             var fullGamePath = Path.GetFullPath(gamePath);
+            var detectedInstallation = new GameVersionDetector().Detect(fullGamePath);
+            if (detectedInstallation.Engine == GameEngineKind.Godot4)
+                return GameEngineInfo.Godot2026Build;
+
             var globalManagers = Path.Combine(
                 fullGamePath,
                 "TheLongDrive_Data",
@@ -5571,47 +5579,21 @@ public sealed class ModService
 
     public async Task<bool> BackupSavesAsync(CancellationToken ct = default)
     {
-        return await Task.Run(() =>
-        {
-            ct.ThrowIfCancellationRequested();
+        var result = await new SaveBackupService()
+            .BackupBeforeLaunchAsync(null, "Shared", ct)
+            .ConfigureAwait(false);
+        return result.Succeeded;
+    }
 
-            var savesDir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-                "TheLongDrive",
-                "Saves");
-
-            if (!Directory.Exists(savesDir))
-                return false;
-
-            var backupRoot = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "HorizonLoader",
-                "SaveBackups");
-
-            Directory.CreateDirectory(backupRoot);
-
-            var targetDir = Path.Combine(
-                backupRoot,
-                $"Backup_{DateTime.Now:yyyyMMdd_HHmmss}");
-
-            if (Directory.Exists(targetDir))
-                targetDir += "_" + Guid.NewGuid().ToString("N")[..6];
-
-            CopyDirectoryRecursive(savesDir, targetDir, ct);
-
-            var oldBackups = Directory.GetDirectories(backupRoot)
-                .OrderByDescending(d => d, StringComparer.OrdinalIgnoreCase)
-                .Skip(5)
-                .ToList();
-
-            foreach (var old in oldBackups)
-            {
-                ct.ThrowIfCancellationRequested();
-                Directory.Delete(old, true);
-            }
-
-            return true;
-        }, ct);
+    public async Task<bool> BackupSavesAsync(
+        string gamePath,
+        string branch,
+        CancellationToken ct = default)
+    {
+        var result = await new SaveBackupService()
+            .BackupBeforeLaunchAsync(gamePath, branch, ct)
+            .ConfigureAwait(false);
+        return result.Succeeded;
     }
 
     public Task OpenBackupFolderAsync()
@@ -6158,10 +6140,53 @@ public sealed class ModService
         LastLoaderPreparationWarning = string.Empty;
         var hasGameDirectory = !string.IsNullOrWhiteSpace(gamePath) && Directory.Exists(gamePath);
 
-        var installedGameBranch = hasGameDirectory
-            ? DetectInstalledGameBranch(gamePath)
-            : string.Empty;
-        var legacyTarget = isLegacyGame || AppConfig.IsLegacyGameVersion(installedGameBranch);
+        var detectedInstallation = hasGameDirectory
+            ? new GameVersionDetector().Detect(gamePath)
+            : new GameInstallationInfo(
+                gamePath ?? string.Empty,
+                GameEngineKind.Unknown,
+                string.Empty,
+                string.Empty,
+                Array.Empty<string>());
+        var installedGameBranch = hasGameDirectory && !string.IsNullOrWhiteSpace(detectedInstallation.GameVersion)
+            ? detectedInstallation.GameVersion
+            : hasGameDirectory
+                ? DetectInstalledGameBranch(gamePath)
+                : string.Empty;
+        var godotTarget = hasGameDirectory &&
+                          (detectedInstallation.Engine == GameEngineKind.Godot4 ||
+                           GameVersionDetector.IsGodot2026(installedGameBranch));
+        var legacyTarget = !godotTarget &&
+                           (isLegacyGame || AppConfig.IsLegacyGameVersion(installedGameBranch));
+
+        if (godotTarget)
+        {
+            try
+            {
+                Directory.CreateDirectory(GodotModManager.ResolveModsPath(gamePath));
+                await BackupSavesAsync(gamePath, installedGameBranch, ct).ConfigureAwait(false);
+
+                var godotOptimization = new GodotOptimizationService();
+                var settings = godotOptimization.LoadSettings();
+                using var optimizationCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                optimizationCts.CancelAfter(TimeSpan.FromSeconds(5));
+                await godotOptimization.ApplyPresetAsync(
+                    gamePath,
+                    settings.Preset,
+                    settings.FpsLimit,
+                    optimizationCts.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                Trace.TraceWarning("HorizonLoader: Godot optimization was skipped after its 5-second launch budget.");
+            }
+            catch (Exception ex)
+            {
+                LastLoaderPreparationWarning =
+                    "Godot optimization warning: " + ex.GetBaseException().Message;
+                Trace.TraceWarning("HorizonLoader: non-fatal Godot preparation error: " + ex);
+            }
+        }
 
         if (hasGameDirectory && legacyTarget)
         {
@@ -6214,7 +6239,7 @@ public sealed class ModService
                 Trace.TraceWarning("HorizonLoader: non-fatal Legacy loader preparation error: " + ex);
             }
         }
-        else if (hasGameDirectory &&
+        else if (!godotTarget && hasGameDirectory &&
                  (AppConfig.IsCurrentTestGameVersion(installedGameBranch) ||
                   File.Exists(Path.Combine(gamePath, "winhttp.dll")) ||
                   Directory.Exists(Path.Combine(gamePath, "BepInEx"))))
@@ -6285,6 +6310,20 @@ public sealed class ModService
             ? GetAutoPerformanceProfile()
             : null;
 
+        GodotOptimizationSettings? godotSettings = null;
+        GodotLaunchPlan? godotLaunchPlan = null;
+        var effectiveLaunchArguments = manualArguments;
+
+        if (godotTarget)
+        {
+            var godotOptimization = new GodotOptimizationService();
+            godotSettings = godotOptimization.LoadSettings();
+            godotLaunchPlan = godotOptimization.BuildLaunchPlan(
+                godotSettings,
+                manualArguments);
+            effectiveLaunchArguments = godotLaunchPlan.Arguments;
+        }
+
         if (hasGameDirectory)
         {
             // BepInEx.cfg is kept on the full disk-logging policy before launch.
@@ -6310,11 +6349,11 @@ public sealed class ModService
         // the only path that can append //<arguments> to the Steam protocol.
         if (IsSteamLibraryPath(gamePath))
         {
-            LaunchThroughSteam(manualArguments);
+            LaunchThroughSteam(effectiveLaunchArguments);
 
-            if (performanceModeActive)
+            if (performanceModeActive || (godotTarget && godotSettings?.HighProcessPriority == true))
             {
-                if (autoProfile is not null)
+                if (autoProfile is not null && !godotTarget)
                     _ = Task.Run(() => ApplyAutoPerformanceProfileToSteamLaunchedGameAsync(autoProfile));
                 else
                     _ = Task.Run(ApplyHighPriorityToSteamLaunchedGameAsync);
@@ -6335,10 +6374,10 @@ public sealed class ModService
                 UseShellExecute = false
             };
 
-            // Never inject automatic Unity arguments here. In Manual mode, pass
-            // exactly the text entered by the user, and pass nothing when empty.
-            if (!string.IsNullOrWhiteSpace(manualArguments))
-                startInfo.Arguments = manualArguments;
+            // Godot receives renderer arguments from the dedicated optimization
+            // profile; Unity keeps the historic manual-only launch behavior.
+            if (!string.IsNullOrWhiteSpace(effectiveLaunchArguments))
+                startInfo.Arguments = effectiveLaunchArguments;
 
             var process = Process.Start(startInfo);
             if (process is not null && config is not null)
@@ -6352,11 +6391,11 @@ public sealed class ModService
                     ResolveModsPath(gamePath));
             }
 
-            if (process is not null && performanceModeActive)
+            if (process is not null && (performanceModeActive || (godotTarget && godotSettings?.HighProcessPriority == true)))
             {
                 try
                 {
-                    if (autoProfile is not null)
+                    if (autoProfile is not null && !godotTarget)
                         ApplyAutoPerformanceProfile(process, autoProfile);
                     else
                         process.PriorityClass = ProcessPriorityClass.High;
@@ -6370,7 +6409,7 @@ public sealed class ModService
             return;
         }
 
-        LaunchThroughSteam(manualArguments);
+        LaunchThroughSteam(effectiveLaunchArguments);
         if (config is not null)
         {
             LauncherService.MonitorSteamGameForAutoRepair(
@@ -6650,6 +6689,10 @@ public sealed class ModService
             return AppConfig.DocumentsModsPath;
 
         var fullGamePath = Path.GetFullPath(gamePath);
+
+        var detectedInstallation = new GameVersionDetector().Detect(fullGamePath);
+        if (detectedInstallation.Engine == GameEngineKind.Godot4)
+            return GodotModManager.ResolveModsPath(fullGamePath);
 
         // BepInEx is an explicit runtime layout signal. Prefer it even if
         // stale 2023 TLDLoader files are still present in TheLongDrive_Data.
