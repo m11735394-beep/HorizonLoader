@@ -250,7 +250,7 @@ public sealed class GameVersionDetector
 
         var match = Regex.Match(
             unityVersion ?? string.Empty,
-            @"^(?<major>d{4}).(?<minor>d+)",
+            @"^(?<major>\d{4})\.(?<minor>\d+)",
             RegexOptions.CultureInvariant);
 
         return match.Success &&
