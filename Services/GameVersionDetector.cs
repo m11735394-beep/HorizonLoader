@@ -222,8 +222,7 @@ public sealed class GameVersionDetector
 
                 var utf8 = Encoding.UTF8.GetString(bytes, 0, read);
                 var ascii = Encoding.ASCII.GetString(bytes, 0, read);
-                var text = utf8 + "
-" + ascii;
+                var text = utf8 + "\n" + ascii;
 
                 var version = VersionRegex.Match(text);
                 if (version.Success)
