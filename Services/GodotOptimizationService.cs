@@ -275,7 +275,7 @@ public sealed class GodotOptimizationService
         int fpsLimit)
     {
         var changed = new List<string>();
-        var lines = text.Replace("
+        var lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').ToList();
 ", "
 ", StringComparison.Ordinal).Split('
 ').ToList();
@@ -312,10 +312,10 @@ public sealed class GodotOptimizationService
                 if (string.Equals(Unquote(current), replacement, StringComparison.OrdinalIgnoreCase))
                     break;
 
-                var quoted = current.StartsWith(""", StringComparison.Ordinal) ||
+                var quoted = current.StartsWith("\"", StringComparison.Ordinal) ||
                              current.StartsWith("'", StringComparison.Ordinal);
                 if (quoted && !bool.TryParse(replacement, out _) && !int.TryParse(replacement, out _))
-                    replacement = $""{replacement}"";
+                    replacement = $"\"{replacement}\"";
 
                 lines[i] =
                     keyMatch.Groups["indent"].Value +
@@ -345,7 +345,7 @@ public sealed class GodotOptimizationService
              .ToLowerInvariant();
 
     private static string Unquote(string value) =>
-        value.Trim().Trim('"', ''');
+        value.Trim().Trim('"', '\'');
 
     private static string NormalizePreset(string? preset) =>
         preset?.Trim() switch
