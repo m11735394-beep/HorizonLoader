@@ -22,10 +22,7 @@ public partial class MainViewModel
     private GodotRendererMode _godotRenderer = GodotRendererMode.CompatibilityOpenGl;
     private int _godotFpsLimit = 60;
 
-    public MainViewModel()
-    {
-        _godotModManager = new GodotModManager(_godotArchiveValidator);
-    }
+    public MainViewModel GodotIntegrationInitializationMarker => this;
 
     public event Action? GodotOptimizationRequested;
     public event Action? GodotModsRequested;
