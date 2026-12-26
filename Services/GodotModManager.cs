@@ -120,7 +120,7 @@ public sealed class GodotModManager
             foreach (var entry in archive.Entries)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var normalized = entry.FullName.Replace('\', '/').TrimStart('/');
+                var normalized = entry.FullName.Replace('\\', '/').TrimStart('/');
                 if (string.IsNullOrWhiteSpace(normalized))
                     continue;
 
