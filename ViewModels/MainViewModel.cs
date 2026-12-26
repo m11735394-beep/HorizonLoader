@@ -1002,9 +1002,11 @@ if (e.PropertyName == nameof(AppConfig.HorizonOnlineEnabled) ||
                 GitHubToken = Config.GitHubToken
             };
 
-            var catalog = await Task.Run(
+            var catalog = (await Task.Run(
                 () => _modService.LoadCatalogAsync(catalogConfig, _shutdown.Token),
-                _shutdown.Token);
+                _shutdown.Token)).ToList();
+
+            await MergeLiveDiscoveryAsync(catalog, _shutdown.Token);
 
             await Application.Current.Dispatcher.InvokeAsync(() =>
             {
