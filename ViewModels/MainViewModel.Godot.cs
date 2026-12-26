@@ -179,17 +179,29 @@ public partial class MainViewModel
     {
         foreach (var mod in Mods)
         {
-            if (string.IsNullOrWhiteSpace(mod.Engine))
-            {
-                var inferred = GameVersionDetector.InferEngineFromCatalog(
-                    string.Empty,
-                    mod.SupportedGameVersion,
-                    mod.Compatibility);
+            var inferred = GameVersionDetector.InferEngineFromCatalog(
+                mod.Engine,
+                mod.SupportedGameVersion,
+                mod.Compatibility);
 
-                mod.Engine = inferred == GameEngineKind.Godot4 ? "godot2026" :
-                    AppConfig.IsLegacyGameVersion(mod.SupportedGameVersion) ? "unity_legacy" : "unity_beta";
+            if (string.IsNullOrWhiteSpace(mod.Engine) &&
+                inferred != GameEngineKind.Unknown)
+            {
+                mod.Engine = inferred switch
+                {
+                    GameEngineKind.Godot4 => "godot2026",
+                    GameEngineKind.Unity => AppConfig.IsLegacyGameVersion(mod.SupportedGameVersion)
+                        ? "unity_legacy"
+                        : "unity_beta",
+                    _ => string.Empty
+                };
             }
         }
+
+        // Never turn an unknown catalog record into a Unity record merely
+        // because its compatibility metadata is incomplete. Unknown items are
+        // filtered out of strict engine-specific views rather than installed
+        // speculatively.
     }
 
     [RelayCommand]

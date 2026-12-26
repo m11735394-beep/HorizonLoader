@@ -10,6 +10,8 @@ public partial class App : Application
 {
     private SplashWindow? _splashWindow;
     private bool _startupCompleted;
+    private bool _initializationFailed;
+    private bool _crashDialogShown;
 
     public App()
     {
@@ -21,9 +23,8 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            var path = CrashLogger.Write(ex, "App constructor / InitializeComponent");
-            ShowCrashDialog(ex, path);
-            Environment.ExitCode = -1;
+            _initializationFailed = true;
+            HandleFatalException(ex, "App constructor / InitializeComponent");
         }
     }
 
@@ -32,13 +33,24 @@ public partial class App : Application
         try
         {
             base.OnStartup(e);
+
+            if (_initializationFailed)
+            {
+                ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                Shutdown(-1);
+                return;
+            }
+
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
             NormalizeWorkingDirectory();
 
             var recovery = StartupRecoveryService.PrepareSafeStartup();
             foreach (var warning in recovery.Warnings)
-                System.Diagnostics.Trace.TraceWarning("HorizonLoader startup recovery: " + warning);
+            {
+                System.Diagnostics.Trace.TraceWarning(
+                    "HorizonLoader startup recovery: " + warning);
+            }
 
             _splashWindow = new SplashWindow();
             _splashWindow.Show();
@@ -72,10 +84,78 @@ public partial class App : Application
 
             _startupCompleted = true;
             CloseSplash();
+
+            if (IsStartupSmokeTestEnabled())
+                _ = RunStartupSmokeTestAsync(window);
         }
         catch (Exception ex)
         {
-            HandleStartupFailure(ex, "Creating MainWindow/MainViewModel");
+            HandleStartupFailure(
+                ex,
+                "Creating MainWindow/MainViewModel");
+        }
+    }
+
+    private static bool IsStartupSmokeTestEnabled() =>
+        string.Equals(
+            Environment.GetEnvironmentVariable("HORIZON_LOADER_STARTUP_SMOKE"),
+            "1",
+            StringComparison.Ordinal);
+
+    private async Task RunStartupSmokeTestAsync(MainWindow window)
+    {
+        try
+        {
+            using var timeout = new CancellationTokenSource(
+                TimeSpan.FromSeconds(12));
+
+            var initializationMethod = window.GetType().GetMethod(
+                "InitializeBeforeDisplayAsync",
+                System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.Public |
+                System.Reflection.BindingFlags.NonPublic);
+
+            if (initializationMethod is null)
+                throw new MissingMethodException(
+                    "MainWindow.InitializeBeforeDisplayAsync was not found.");
+
+            var initializationResult = initializationMethod.Invoke(window, null) as Task
+                ?? Task.CompletedTask;
+
+            await initializationResult
+                .WaitAsync(timeout.Token)
+                .ConfigureAwait(true);
+
+            if (Dispatcher.HasShutdownStarted)
+                return;
+
+            Shutdown(0);
+        }
+        catch (OperationCanceledException)
+        {
+            var exception = new TimeoutException(
+                "HorizonLoader startup smoke test exceeded the 12-second initialization budget.");
+
+            var path = CrashLogger.Write(
+                exception,
+                "HORIZON_LOADER_STARTUP_SMOKE");
+
+            CloseSplash();
+            Environment.ExitCode = 1;
+            System.Diagnostics.Trace.TraceError(
+                "HorizonLoader startup smoke test timed out. Log: " + path);
+            Shutdown(1);
+        }
+        catch (Exception ex)
+        {
+            var path = CrashLogger.Write(
+                ex,
+                "HORIZON_LOADER_STARTUP_SMOKE");
+
+            CloseSplash();
+            ShowCrashDialog(ex, path);
+            Environment.ExitCode = 1;
+            Shutdown(1);
         }
     }
 
@@ -84,12 +164,18 @@ public partial class App : Application
         try
         {
             var baseDirectory = AppContext.BaseDirectory;
-            if (!string.IsNullOrWhiteSpace(baseDirectory) && Directory.Exists(baseDirectory))
+
+            if (!string.IsNullOrWhiteSpace(baseDirectory) &&
+                Directory.Exists(baseDirectory))
+            {
                 Environment.CurrentDirectory = baseDirectory;
+            }
         }
-        catch
+        catch (Exception ex)
         {
-            // The process can still run with the inherited working directory.
+            System.Diagnostics.Trace.TraceWarning(
+                "HorizonLoader: could not normalize the working directory: " +
+                ex.GetBaseException().Message);
         }
     }
 
@@ -100,7 +186,9 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
     }
 
-    private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    private void OnDispatcherUnhandledException(
+        object sender,
+        DispatcherUnhandledExceptionEventArgs e)
     {
         try
         {
@@ -108,7 +196,18 @@ public partial class App : Application
                 e.Exception,
                 "DispatcherUnhandledException",
                 $"Handled on UI thread: {e.Dispatcher?.Thread?.ManagedThreadId}");
+
             e.Handled = true;
+
+            if (!_startupCompleted)
+            {
+                HandleStartupFailure(
+                    e.Exception,
+                    "DispatcherUnhandledException during startup",
+                    path);
+                return;
+            }
+
             ShowCrashDialog(e.Exception, path);
         }
         catch
@@ -117,42 +216,58 @@ public partial class App : Application
         }
     }
 
-    private void OnUnhandledException(object? sender, UnhandledExceptionEventArgs e)
+    private void OnUnhandledException(
+        object? sender,
+        UnhandledExceptionEventArgs e)
     {
         try
         {
-            if (e.ExceptionObject is Exception exception)
-            {
-                var path = CrashLogger.Write(
-                    exception,
-                    "AppDomain.CurrentDomain.UnhandledException",
-                    $"IsTerminating={e.IsTerminating}");
-                ShowCrashDialog(exception, path);
-            }
-            else
-            {
-                var syntheticException = new Exception(Convert.ToString(e.ExceptionObject));
-                var path = CrashLogger.Write(
-                    syntheticException,
-                    "AppDomain.CurrentDomain.UnhandledException",
-                    $"IsTerminating={e.IsTerminating}");
-                ShowCrashDialog(syntheticException, path);
-            }
+            var exception = e.ExceptionObject as Exception ??
+                            new Exception(
+                                Convert.ToString(e.ExceptionObject) ??
+                                "Unknown unhandled exception.");
+
+            var path = CrashLogger.Write(
+                exception,
+                "AppDomain.CurrentDomain.UnhandledException",
+                $"IsTerminating={e.IsTerminating}");
+
+            ShowCrashDialog(exception, path);
         }
         catch
         {
         }
     }
 
-    private void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
+    private void OnUnobservedTaskException(
+        object? sender,
+        UnobservedTaskExceptionEventArgs e)
     {
         try
         {
-            CrashLogger.Write(
+            var path = CrashLogger.Write(
                 e.Exception,
                 "TaskScheduler.UnobservedTaskException",
                 "The exception was marked observed so the finalizer thread cannot terminate the process.");
+
             e.SetObserved();
+
+            // Do not perform arbitrary WPF work on the finalizer thread.
+            if (!Dispatcher.HasShutdownStarted)
+            {
+                _ = Dispatcher.BeginInvoke(
+                    DispatcherPriority.ApplicationIdle,
+                    new Action(() =>
+                    {
+                        try
+                        {
+                            ShowCrashDialog(e.Exception, path);
+                        }
+                        catch
+                        {
+                        }
+                    }));
+            }
         }
         catch
         {
@@ -160,11 +275,15 @@ public partial class App : Application
         }
     }
 
-    private void HandleStartupFailure(Exception exception, string source)
+    private void HandleStartupFailure(
+        Exception exception,
+        string source,
+        string? existingLogPath = null)
     {
         try
         {
-            var path = CrashLogger.Write(exception, source);
+            var path = existingLogPath ?? CrashLogger.Write(exception, source);
+
             CloseSplash();
             ShowCrashDialog(exception, path);
         }
@@ -181,12 +300,31 @@ public partial class App : Application
         }
     }
 
+    private void HandleFatalException(Exception exception, string source)
+    {
+        var path = CrashLogger.Write(exception, source);
+        ShowCrashDialog(exception, path);
+
+        try
+        {
+            Environment.ExitCode = -1;
+        }
+        catch
+        {
+        }
+    }
+
     private void ShowCrashDialog(Exception exception, string logPath)
     {
+        if (_crashDialogShown)
+            return;
+
+        _crashDialogShown = true;
+
         try
         {
             var message =
-                "HorizonLoader не зміг продовжити запуск." +
+                "HorizonLoader не зміг продовжити роботу." +
                 Environment.NewLine + Environment.NewLine +
                 exception.GetBaseException().Message +
                 Environment.NewLine + Environment.NewLine +
@@ -194,7 +332,7 @@ public partial class App : Application
                 Environment.NewLine +
                 logPath +
                 Environment.NewLine + Environment.NewLine +
-                "Після перезапуску пошкоджені налаштування та кеш обробляються у Safe Mode автоматично.";
+                "Пошкоджені налаштування, каталог і кеш обробляються у Safe Mode автоматично.";
 
             MessageBox.Show(
                 message,

@@ -398,6 +398,38 @@ jobs:
           Get-ChildItem -Path "publish" -File | Select-Object Name, Length
 
 
+      - name: HorizonLoader published EXE startup smoke test
+        shell: pwsh
+        timeout-minutes: 1
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          $exe = (Resolve-Path "publish/HorizonLoader.exe").Path
+          if (-not (Test-Path $exe)) {
+            throw "Published HorizonLoader.exe is missing before startup smoke test."
+          }
+
+          $env:HORIZON_LOADER_STARTUP_SMOKE = "1"
+          $process = Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe -Parent) -PassThru
+
+          try {
+            if (-not $process.WaitForExit(20000)) {
+              try { $process.Kill($true) } catch {}
+              throw "HorizonLoader startup smoke test exceeded the 20-second CI budget."
+            }
+
+            if ($process.ExitCode -ne 0) {
+              throw "HorizonLoader startup smoke test exited with code $($process.ExitCode)."
+            }
+
+            Write-Host "HorizonLoader.exe initialized and exited cleanly in startup smoke mode."
+          }
+          finally {
+            if (-not $process.HasExited) {
+              try { $process.Kill($true) } catch {}
+            }
+          }
+
       - name: Verify v2 engine-aware catalog
         shell: pwsh
         run: |

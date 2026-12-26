@@ -1,10 +1,13 @@
 using System.IO;
 using System.Text;
+using System.Threading;
 
 namespace HorizonLoader.Services;
 
 public static class CrashLogger
 {
+    private static int _writeSequence;
+
     public static string Write(Exception exception, string source, string? additionalContext = null)
     {
         ArgumentNullException.ThrowIfNull(exception);
@@ -23,12 +26,13 @@ public static class CrashLogger
             $"Additional context: {additionalContext ?? "(none)"}{Environment.NewLine}{Environment.NewLine}" +
             FormatException(exception);
 
-        var preferredDirectory = AppContext.BaseDirectory;
-        var name = $"crash_log_{DateTime.Now:yyyy-MM-dd_HH-mm}.txt";
+        var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm");
+        var sequence = Interlocked.Increment(ref _writeSequence);
+        var baseName = $"crash_log_{timestamp}.txt";
 
         foreach (var directory in new[]
         {
-            preferredDirectory,
+            AppContext.BaseDirectory,
             Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "HorizonLoader",
@@ -39,7 +43,18 @@ public static class CrashLogger
             try
             {
                 Directory.CreateDirectory(directory);
-                var path = Path.Combine(directory, name);
+
+                var primaryPath = Path.Combine(directory, baseName);
+                var path = primaryPath;
+
+                // Never overwrite the first crash from the same minute.
+                if (File.Exists(primaryPath))
+                {
+                    path = Path.Combine(
+                        directory,
+                        $"crash_log_{timestamp}_{sequence:D2}.txt");
+                }
+
                 File.WriteAllText(path, report, new UTF8Encoding(false));
                 return path;
             }
@@ -48,7 +63,7 @@ public static class CrashLogger
             }
         }
 
-        return name;
+        return baseName;
     }
 
     public static string FormatException(Exception exception)
@@ -57,14 +72,24 @@ public static class CrashLogger
         var current = exception;
         var depth = 0;
 
-        while (current is not null && depth < 16)
+        while (current is not null && depth < 32)
         {
             builder.AppendLine($"[{depth}] {current.GetType().FullName}");
             builder.AppendLine(current.Message);
+
             if (!string.IsNullOrWhiteSpace(current.StackTrace))
                 builder.AppendLine(current.StackTrace);
-            builder.AppendLine();
 
+            if (current is AggregateException aggregate)
+            {
+                foreach (var inner in aggregate.Flatten().InnerExceptions)
+                {
+                    builder.AppendLine("Aggregate inner exception:");
+                    builder.AppendLine(inner.ToString());
+                }
+            }
+
+            builder.AppendLine();
             current = current.InnerException;
             depth++;
         }
