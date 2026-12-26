@@ -109,7 +109,20 @@ public partial class App : Application
             using var timeout = new CancellationTokenSource(
                 TimeSpan.FromSeconds(12));
 
-            await window.InitializeBeforeDisplayAsync()
+            var initializationMethod = window.GetType().GetMethod(
+                "InitializeBeforeDisplayAsync",
+                System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.Public |
+                System.Reflection.BindingFlags.NonPublic);
+
+            if (initializationMethod is null)
+                throw new MissingMethodException(
+                    "MainWindow.InitializeBeforeDisplayAsync was not found.");
+
+            var initializationResult = initializationMethod.Invoke(window, null) as Task
+                ?? Task.CompletedTask;
+
+            await initializationResult
                 .WaitAsync(timeout.Token)
                 .ConfigureAwait(true);
 
