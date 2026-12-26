@@ -14,9 +14,9 @@ public enum HorizonGameEngine
 
 public sealed class HorizonGameEngineDetection
 {
-    public HorizonGameEngine Engine { get; init; }
-    public string Version { get; init; } = string.Empty;
-    public IReadOnlyList<string> Evidence { get; init; } = Array.Empty<string>();
+    public HorizonGameEngine Engine { get; set; }
+    public string Version { get; set; } = string.Empty;
+    public IReadOnlyList<string> Evidence { get; set; } = Array.Empty<string>();
 }
 
 public static class HorizonGameEngineDetector
