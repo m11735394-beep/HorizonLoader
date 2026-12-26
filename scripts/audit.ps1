@@ -1157,10 +1157,12 @@ if (-not $imageCache.Contains('MaxMemoryEntries = 60') -or
 if ($appCode -match 'Task\.WhenAll\(initialization' -or
     $appCode -match 'InitializeBeforeDisplayAsync\(\)' -or
     $appCode -notmatch 'window\.Show\(\)' -or
-    $appCode -notmatch 'await Task\.Yield\(\)' -or
-    $windowCode -notmatch 'await InitializeBeforeDisplayAsync\(\)' -or
+    $appCode -notmatch 'Dispatcher\.BeginInvoke' -or
+    $appCode -notmatch 'StartMainWindowSafely' -or
+    $appCode -notmatch 'StartupRecoveryService\.PrepareSafeStartup' -or
+    $windowCode -notmatch 'ContentRendered \+=' -or
     $windowCode -notmatch 'private async Task LoadCustomWallpaperAsync') {
-  throw "Application startup must show the window first and defer initialization after ContentRendered."
+  throw "Application startup must show the window through a dispatcher-deferred, crash-safe pipeline and preserve the existing ContentRendered wallpaper path."
 }
 
 if ($main -match 'SelectedValue="\{Binding Config\.TargetGameVersion' -or
