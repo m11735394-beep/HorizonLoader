@@ -75,12 +75,65 @@ public partial class App : Application
 
             _startupCompleted = true;
             CloseSplash();
+
+            if (IsStartupSmokeTestEnabled())
+                _ = RunStartupSmokeTestAsync(window);
         }
         catch (Exception ex)
         {
             HandleStartupFailure(
                 ex,
                 "Creating MainWindow/MainViewModel");
+        }
+    }
+
+    private static bool IsStartupSmokeTestEnabled() =>
+        string.Equals(
+            Environment.GetEnvironmentVariable("HORIZON_LOADER_STARTUP_SMOKE"),
+            "1",
+            StringComparison.Ordinal);
+
+    private async Task RunStartupSmokeTestAsync(MainWindow window)
+    {
+        try
+        {
+            using var timeout = new CancellationTokenSource(
+                TimeSpan.FromSeconds(12));
+
+            await window.InitializeBeforeDisplayAsync()
+                .WaitAsync(timeout.Token)
+                .ConfigureAwait(true);
+
+            if (Dispatcher.HasShutdownStarted)
+                return;
+
+            Shutdown(0);
+        }
+        catch (OperationCanceledException)
+        {
+            var exception = new TimeoutException(
+                "HorizonLoader startup smoke test exceeded the 12-second initialization budget.");
+
+            var path = CrashLogger.Write(
+                exception,
+                "HORIZON_LOADER_STARTUP_SMOKE");
+
+            CloseSplash();
+            Environment.ExitCode = 1;
+            System.Diagnostics.Trace.TraceError(
+                "HorizonLoader startup smoke test timed out. Log: " + path);
+            Shutdown(1);
+        }
+        catch (Exception ex)
+        {
+            var path = CrashLogger.Write(
+                ex,
+                "HORIZON_LOADER_STARTUP_SMOKE");
+
+            CloseSplash();
+            ShowCrashDialog(ex, path);
+            Environment.ExitCode = 1;
+            Shutdown(1);
         }
     }
 
