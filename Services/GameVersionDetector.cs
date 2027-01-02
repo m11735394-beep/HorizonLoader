@@ -1,5 +1,5 @@
-using System.IO;
 using System.Diagnostics;
+using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using HorizonLoader.Models;
@@ -46,29 +46,6 @@ public sealed class GameVersionDetector
             var hasManaged = unityData is not null &&
                              Directory.Exists(Path.Combine(unityData, "Managed"));
 
-            var pckFiles = Directory.EnumerateFiles(normalized, "*.pck", SearchOption.TopDirectoryOnly)
-                .Take(16)
-                .ToArray();
-            var godotMarkers = FindGodotMarkers(normalized);
-
-            if (!hasUnityPlayer && (pckFiles.Length > 0 || godotMarkers.Count > 0 || !hasManaged))
-            {
-                if (pckFiles.Length > 0)
-                    evidence.Add($"{pckFiles.Length} Godot PCK file(s) found.");
-                evidence.AddRange(godotMarkers);
-                if (!hasUnityPlayer)
-                    evidence.Add("UnityPlayer.dll is absent.");
-                if (!hasManaged)
-                    evidence.Add("Unity managed data directory is absent.");
-
-                return new GameInstallationInfo(
-                normalized!,
-                    GameEngineKind.Godot4,
-                    GameEngineInfo.Godot2026Build,
-                    DetectGodotVersion(normalized),
-                    evidence);
-            }
-
             if (hasUnityPlayer)
             {
                 var unityVersion = ReadUnityPlayerVersion(unityPlayer);
@@ -85,15 +62,53 @@ public sealed class GameVersionDetector
                     : "Legacy Unity player detected; mapped to 2023 Legacy branch.");
 
                 return new GameInstallationInfo(
-                normalized!,
+                    normalized,
                     GameEngineKind.Unity,
                     beta ? GameEngineInfo.UnityBetaBuild : GameEngineInfo.UnityLegacyBuild,
                     unityVersion,
                     evidence);
             }
 
+            var godotMarkers = FindGodotMarkers(normalized);
+            var godotPck = Directory.EnumerateFiles(normalized, "*.pck", SearchOption.TopDirectoryOnly)
+                .Take(16)
+                .ToArray();
+            var tldPck = godotPck.Any(path =>
+                Path.GetFileName(path).Equals("TheLongDrive.pck", StringComparison.OrdinalIgnoreCase));
+            var tldExecutable = Directory.EnumerateFiles(normalized, "*.exe", SearchOption.TopDirectoryOnly)
+                .FirstOrDefault(path =>
+                    Path.GetFileNameWithoutExtension(path).Contains("TheLongDrive", StringComparison.OrdinalIgnoreCase));
+
+            if (!hasManaged && (tldPck || (tldExecutable is not null && godotMarkers.Count > 0)))
+            {
+                foreach (var pck in godotPck)
+                    evidence.Add($"Godot PCK: {Path.GetFileName(pck)}");
+
+                evidence.AddRange(godotMarkers);
+                if (tldExecutable is not null)
+                    evidence.Add($"Godot game executable: {Path.GetFileName(tldExecutable)}");
+
+                return new GameInstallationInfo(
+                    normalized,
+                    GameEngineKind.Godot4,
+                    GameEngineInfo.Godot2026Build,
+                    DetectGodotVersion(normalized, tldExecutable),
+                    evidence);
+            }
+
+            if (unityData is not null && hasManaged)
+            {
+                evidence.Add("Unity game data directory found without UnityPlayer.dll.");
+                return new GameInstallationInfo(
+                    normalized,
+                    GameEngineKind.Unknown,
+                    string.Empty,
+                    string.Empty,
+                    evidence);
+            }
+
             return new GameInstallationInfo(
-                normalized!,
+                normalized,
                 GameEngineKind.Unknown,
                 string.Empty,
                 string.Empty,
@@ -101,9 +116,10 @@ public sealed class GameVersionDetector
         }
         catch (Exception ex)
         {
+            LauncherLogger.Warning($"Game engine detection failed for '{normalized}': {ex.GetBaseException().Message}");
             evidence.Add($"Detection error: {ex.GetBaseException().Message}");
             return new GameInstallationInfo(
-                normalized!,
+                normalized,
                 GameEngineKind.Unknown,
                 string.Empty,
                 string.Empty,
@@ -128,7 +144,9 @@ public sealed class GameVersionDetector
         var combined = $"{supportedGameVersion} {compatibility}";
         if (IsGodot2026(combined) ||
             combined.Contains(".pck", StringComparison.OrdinalIgnoreCase) ||
-            combined.Contains("GDExtension", StringComparison.OrdinalIgnoreCase))
+            combined.Contains("GDExtension", StringComparison.OrdinalIgnoreCase) ||
+            combined.Contains("mod.json", StringComparison.OrdinalIgnoreCase) ||
+            combined.Contains("main.gd", StringComparison.OrdinalIgnoreCase))
             return GameEngineKind.Godot4;
 
         return GameEngineKind.Unity;
@@ -139,22 +157,40 @@ public sealed class GameVersionDetector
         if (string.IsNullOrWhiteSpace(path))
             return null;
         try { return Path.GetFullPath(path.Trim()); }
-        catch { return null; }
+        catch (Exception ex)
+        {
+            LauncherLogger.Warning($"Game path normalization failed: {ex.GetBaseException().Message}");
+            return null;
+        }
     }
 
-    private static string? FindUnityDataDirectory(string path) =>
-        Directory.EnumerateDirectories(path, "*_Data", SearchOption.TopDirectoryOnly)
-            .FirstOrDefault(directory =>
-                File.Exists(Path.Combine(directory, "globalgamemanagers")) ||
-                Directory.Exists(Path.Combine(directory, "Managed")));
+    private static string? FindUnityDataDirectory(string path)
+    {
+        try
+        {
+            return Directory.EnumerateDirectories(path, "*_Data", SearchOption.TopDirectoryOnly)
+                .FirstOrDefault(directory =>
+                    File.Exists(Path.Combine(directory, "globalgamemanagers")) ||
+                    Directory.Exists(Path.Combine(directory, "Managed")));
+        }
+        catch (Exception ex)
+        {
+            LauncherLogger.Warning($"Unity data directory detection failed: {ex.GetBaseException().Message}");
+            return null;
+        }
+    }
 
     private static List<string> FindGodotMarkers(string path)
     {
         var markers = new List<string>();
-
         try
         {
-            foreach (var name in new[] { "GodotSharp.dll", "godot.windows.opt.tools.x86_64.exe", "godot.windows.opt.x86_64.exe" })
+            foreach (var name in new[]
+            {
+                "GodotSharp.dll",
+                "godot.windows.opt.tools.x86_64.exe",
+                "godot.windows.opt.x86_64.exe"
+            })
             {
                 if (File.Exists(Path.Combine(path, name)))
                     markers.Add($"Godot marker found: {name}");
@@ -165,10 +201,15 @@ public sealed class GameVersionDetector
                 var fileName = Path.GetFileName(executable);
                 if (fileName.Contains("godot", StringComparison.OrdinalIgnoreCase))
                     markers.Add($"Godot executable marker: {fileName}");
+
+                var signature = ReadAsciiSignature(executable, 2 * 1024 * 1024);
+                if (signature.Contains("Godot Engine", StringComparison.OrdinalIgnoreCase))
+                    markers.Add($"Godot engine signature found in: {fileName}");
             }
         }
-        catch
+        catch (Exception ex)
         {
+            LauncherLogger.Warning($"Godot marker scan failed for '{path}': {ex.GetBaseException().Message}");
         }
 
         return markers.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -185,8 +226,9 @@ public sealed class GameVersionDetector
                     return value.Trim();
             }
         }
-        catch
+        catch (Exception ex)
         {
+            LauncherLogger.Warning($"Unity version read failed: {ex.GetBaseException().Message}");
         }
 
         return string.Empty;
@@ -235,8 +277,9 @@ public sealed class GameVersionDetector
                         return token;
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                LauncherLogger.Warning($"Unity build marker read failed for '{candidate}': {ex.GetBaseException().Message}");
             }
         }
 
@@ -263,25 +306,58 @@ public sealed class GameVersionDetector
         value.Contains("2024", StringComparison.OrdinalIgnoreCase) ||
         value.Contains("test", StringComparison.OrdinalIgnoreCase);
 
-    private static string DetectGodotVersion(string gamePath)
+    private static string DetectGodotVersion(string gamePath, string? executablePath)
     {
-        try
+        if (!string.IsNullOrWhiteSpace(executablePath))
         {
-            foreach (var file in Directory.EnumerateFiles(gamePath, "*.exe", SearchOption.TopDirectoryOnly))
-            {
-                var name = Path.GetFileName(file);
-                if (!name.Contains("godot", StringComparison.OrdinalIgnoreCase))
-                    continue;
+            var signature = ReadAsciiSignature(executablePath, 8 * 1024 * 1024);
+            var version = Regex.Match(
+                signature,
+                @"Godot(?:\s+Engine)?[^0-9]{0,20}(?<version>4\.\d+(?:\.\d+)?)",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-                var version = ReadUnityPlayerVersion(file);
-                if (!string.IsNullOrWhiteSpace(version))
-                    return version;
-            }
+            if (version.Success)
+                return version.Groups["version"].Value;
+
+            if (signature.Contains("4.8", StringComparison.OrdinalIgnoreCase))
+                return "4.8";
         }
-        catch
+
+        var overridePath = Path.Combine(gamePath, "override.cfg");
+        if (File.Exists(overridePath))
         {
+            try
+            {
+                var text = File.ReadAllText(overridePath);
+                if (text.Contains("gl_compatibility", StringComparison.OrdinalIgnoreCase))
+                    return "4.x";
+            }
+            catch (Exception ex)
+            {
+                LauncherLogger.Warning($"Godot override.cfg read failed: {ex.GetBaseException().Message}");
+            }
         }
 
         return "4.x";
+    }
+
+    private static string ReadAsciiSignature(string path, int maxBytes)
+    {
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var length = (int)Math.Min(stream.Length, maxBytes);
+            if (length <= 0)
+                return string.Empty;
+
+            var buffer = new byte[length];
+            var read = stream.Read(buffer, 0, length);
+            return Encoding.ASCII.GetString(buffer, 0, read);
+        }
+        catch (Exception ex)
+        {
+            LauncherLogger.Warning($"Binary signature read failed for '{path}': {ex.GetBaseException().Message}");
+            return string.Empty;
+        }
     }
 }
