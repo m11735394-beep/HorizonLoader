@@ -2517,6 +2517,10 @@ public sealed class ModService
 
     private static bool IsSupportedReleaseAsset(string name) =>
         name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ||
+        name.EndsWith(".rar", StringComparison.OrdinalIgnoreCase) ||
+        name.EndsWith(".7z", StringComparison.OrdinalIgnoreCase) ||
+        name.EndsWith(".pck", StringComparison.OrdinalIgnoreCase) ||
+        name.EndsWith(".gdextension", StringComparison.OrdinalIgnoreCase) ||
         name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase);
 
     private static bool ContainsCurrentBuildMarker(string text)
