@@ -1109,6 +1109,9 @@ public sealed class ModService
         public string Title { get; init; } = string.Empty;
         public string Description { get; init; } = string.Empty;
         public string ImageUrl { get; init; } = string.Empty;
+        public string Engine { get; init; } = "unknown";
+        public string SupportedGameVersion { get; init; } = "Unverified";
+        public IReadOnlyList<string> CompatibilityTags { get; init; } = Array.Empty<string>();
     }
 
     private async Task<NexusModMetadata> GetNexusModMetadataAsync(ModItem mod, CancellationToken ct)
@@ -1130,6 +1133,11 @@ public sealed class ModService
         if (!string.IsNullOrWhiteSpace(metadata.Title)) mod.Name = metadata.Title;
         if (!string.IsNullOrWhiteSpace(metadata.Description)) mod.Description = metadata.Description;
         if (!string.IsNullOrWhiteSpace(metadata.ImageUrl)) mod.ImageUrl = metadata.ImageUrl;
+        mod.Engine = metadata.Engine;
+        mod.SupportedGameVersion = metadata.SupportedGameVersion;
+        mod.Compatibility = string.Join(", ", metadata.CompatibilityTags);
+        mod.CompatibilityTags = metadata.CompatibilityTags.ToList();
+        mod.CanInstall = false;
         return metadata;
     }
 
@@ -1153,11 +1161,66 @@ public sealed class ModService
             if (match.Success) description = HtmlDecode(StripHtml(match.Groups[1].Value));
         }
 
+        var metadataText = $"{title}\n{description}\n{html}";
+        var hasGodotScriptSignature =
+            metadataText.Contains("mod.json", StringComparison.OrdinalIgnoreCase) &&
+            metadataText.Contains("main.gd", StringComparison.OrdinalIgnoreCase);
+        var hasGodotSignature =
+            hasGodotScriptSignature ||
+            metadataText.Contains("Godot 4.8", StringComparison.OrdinalIgnoreCase) ||
+            metadataText.Contains("Godot 4", StringComparison.OrdinalIgnoreCase) ||
+            metadataText.Contains("new-test", StringComparison.OrdinalIgnoreCase) ||
+            metadataText.Contains("GDScript", StringComparison.OrdinalIgnoreCase);
+        var hasUnitySignature =
+            metadataText.Contains("BepInEx", StringComparison.OrdinalIgnoreCase) ||
+            metadataText.Contains("UnityEngine", StringComparison.OrdinalIgnoreCase) ||
+            metadataText.Contains("Unity 2023", StringComparison.OrdinalIgnoreCase) ||
+            metadataText.Contains("Unity 2024", StringComparison.OrdinalIgnoreCase);
+
+        var engine = hasGodotSignature
+            ? "godot2026"
+            : hasUnitySignature
+                ? metadataText.Contains("2023", StringComparison.OrdinalIgnoreCase) ? "unity_legacy" : "unity_beta"
+                : "unknown";
+
+        var tags = new List<string>();
+        if (engine == "godot2026")
+        {
+            tags.Add("Godot 4.8");
+            tags.Add("new-test");
+            if (hasGodotScriptSignature) tags.Add("mod.json + main.gd");
+            if (metadataText.Contains(".pck", StringComparison.OrdinalIgnoreCase)) tags.Add("PCK");
+        }
+        else if (engine == "unity_legacy")
+        {
+            tags.Add("Unity");
+            tags.Add("2023 Legacy");
+            tags.Add("BepInEx");
+        }
+        else if (engine == "unity_beta")
+        {
+            tags.Add("Unity");
+            tags.Add("2024 Beta");
+        }
+        else
+        {
+            tags.Add("Unverified");
+        }
+
         return new NexusModMetadata
         {
             Title = title,
             Description = description,
-            ImageUrl = IsUsableBannerUrl(image) ? image! : string.Empty
+            ImageUrl = IsUsableBannerUrl(image) ? image! : string.Empty,
+            Engine = engine,
+            SupportedGameVersion = engine == "godot2026"
+                ? GameEngineInfo.Godot2026Build
+                : engine == "unity_legacy"
+                    ? GameEngineInfo.UnityLegacyBuild
+                    : engine == "unity_beta"
+                        ? GameEngineInfo.UnityBetaBuild
+                        : "Unverified",
+            CompatibilityTags = tags
         };
     }
 
@@ -3912,9 +3975,12 @@ public sealed class ModService
                         mod.SetDownloadProgress(current, total, current / seconds);
                     }
                 }
-                var isZip = Path.GetExtension(new Uri(downloadUrl).AbsolutePath).Equals(".zip", StringComparison.OrdinalIgnoreCase) ||
-                            mod.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ||
-                            response.Content.Headers.ContentType?.MediaType?.Contains("zip", StringComparison.OrdinalIgnoreCase) == true;
+                var isArchive =
+                    ModArchiveValidator.IsSupportedArchiveExtension(Path.GetExtension(new Uri(downloadUrl).AbsolutePath)) ||
+                    ModArchiveValidator.IsSupportedArchiveExtension(Path.GetExtension(mod.FileName)) ||
+                    string.Equals(response.Content.Headers.ContentType?.MediaType, "application/zip", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(response.Content.Headers.ContentType?.MediaType, "application/x-7z-compressed", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(response.Content.Headers.ContentType?.MediaType, "application/x-rar-compressed", StringComparison.OrdinalIgnoreCase);
 
                 if (string.Equals(installedBranch, GameEngineInfo.Godot2026Build, StringComparison.OrdinalIgnoreCase) ||
                     GameVersionDetector.IsGodot2026(installedBranch) ||
@@ -3922,13 +3988,22 @@ public sealed class ModService
                 {
                     var detectedFileName = Path.GetFileName(new Uri(downloadUrl).AbsolutePath);
                     if (string.IsNullOrWhiteSpace(detectedFileName) ||
-                        !Path.HasExtension(detectedFileName))
+                        !HasRecognizedGodotPackageExtension(detectedFileName))
                     {
-                        detectedFileName = isZip ? "HorizonLoader_GodotMod.zip" : mod.FileName;
+                        detectedFileName = HasRecognizedGodotPackageExtension(mod.FileName)
+                            ? mod.FileName
+                            : isArchive
+                                ? response.Content.Headers.ContentType?.MediaType?.Contains("7z", StringComparison.OrdinalIgnoreCase) == true
+                                    ? "HorizonLoader_GodotMod.7z"
+                                    : response.Content.Headers.ContentType?.MediaType?.Contains("rar", StringComparison.OrdinalIgnoreCase) == true
+                                        ? "HorizonLoader_GodotMod.rar"
+                                        : "HorizonLoader_GodotMod.zip"
+                                : mod.FileName;
                     }
 
-                    if (string.IsNullOrWhiteSpace(Path.GetExtension(detectedFileName)))
-                        detectedFileName += ".bin";
+                    if (string.IsNullOrWhiteSpace(detectedFileName) ||
+                        !Path.HasExtension(detectedFileName))
+                        detectedFileName = "HorizonLoader_GodotMod.zip";
 
                     await using (var godotSource = new FileStream(temp, FileMode.Open, FileAccess.Read, FileShare.Read))
                     {
@@ -7153,11 +7228,18 @@ public sealed class ModService
                            uri.Host.Equals("www.github.com", StringComparison.OrdinalIgnoreCase);
         if (!isGitHubHost &&
             !sourceExtension.Equals(".dll", StringComparison.OrdinalIgnoreCase) &&
-            !sourceExtension.Equals(".zip", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Only .dll, .zip or GitHub release/repository URLs are supported.");
+            !sourceExtension.Equals(".zip", StringComparison.OrdinalIgnoreCase) &&
+            !sourceExtension.Equals(".rar", StringComparison.OrdinalIgnoreCase) &&
+            !sourceExtension.Equals(".7z", StringComparison.OrdinalIgnoreCase) &&
+            !sourceExtension.Equals(".pck", StringComparison.OrdinalIgnoreCase) &&
+            !sourceExtension.Equals(".gdextension", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Only .dll, .zip, .rar, .7z, .pck, .gdextension or GitHub release/repository URLs are supported.");
         var fileName = Path.GetFileName(sourcePath);
         if (string.IsNullOrWhiteSpace(fileName)) fileName = "HorizonLoaderMod.zip";
-        var isZip = fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+        var isArchive =
+            fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ||
+            fileName.EndsWith(".rar", StringComparison.OrdinalIgnoreCase) ||
+            fileName.EndsWith(".7z", StringComparison.OrdinalIgnoreCase);
         fileName = SanitizeFileName(fileName);
 
         await ValidateRemoteModPayloadAsync(
@@ -7171,7 +7253,7 @@ public sealed class ModService
             Id = "url:" + Guid.NewGuid().ToString("N"), Name = Path.GetFileNameWithoutExtension(fileName), Version = "URL",
             Author = "External source", Description = "Added manually from a GitHub release or direct download URL.",
             Category = "Gameplay", SourceUrl = url.Trim(), DownloadUrl = resolved, FileName = fileName,
-            InstallPath = isZip ? string.Empty : "BepInEx/plugins/" + fileName, InstallMode = isZip ? "GameRoot" : "Plugin",
+            InstallPath = isArchive ? string.Empty : "BepInEx/plugins/" + fileName, InstallMode = isArchive ? "GameRoot" : "Plugin",
             SupportedGameVersion = AppConfig.CurrentTestBuild, IsLiveDiscovery = true
         };
         onDownloadStarted?.Invoke(mod);
@@ -7188,9 +7270,12 @@ public sealed class ModService
     {
         var extension = Path.GetExtension(fileName);
         if (!extension.Equals(".zip", StringComparison.OrdinalIgnoreCase) &&
+            !extension.Equals(".rar", StringComparison.OrdinalIgnoreCase) &&
+            !extension.Equals(".7z", StringComparison.OrdinalIgnoreCase) &&
             !extension.Equals(".dll", StringComparison.OrdinalIgnoreCase) &&
             !extension.Equals(".pck", StringComparison.OrdinalIgnoreCase) &&
-            !extension.Equals(".gdextension", StringComparison.OrdinalIgnoreCase))
+            !extension.Equals(".gdextension", StringComparison.OrdinalIgnoreCase) &&
+            !extension.Equals(".exe", StringComparison.OrdinalIgnoreCase))
             return;
 
         if (!Uri.TryCreate(resolvedUrl, UriKind.Absolute, out var uri) ||
