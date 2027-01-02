@@ -14,8 +14,8 @@ public sealed record GodotOptimizationSettings(
 {
     public static GodotOptimizationSettings Default => new(
         GodotRendererMode.CompatibilityOpenGl,
-        60,
-        "Cyber",
+        MonitorFrequencyService.GetPrimaryMonitorFrequencyHz(),
+        "LegacyBalanced",
         true);
 }
 
@@ -26,24 +26,21 @@ public sealed record GodotOptimizationReport(
     IReadOnlyList<string> ChangedKeys,
     IReadOnlyList<string> Warnings);
 
+public sealed record GodotVulkanFixReport(
+    bool OverrideCreated,
+    string OverridePath,
+    string BackupPath,
+    IReadOnlyList<string> ChangedSettings,
+    IReadOnlyList<string> Warnings);
+
 public sealed class GodotOptimizationService
 {
-    private static readonly string[] SettingsFileNames =
-    [
-        "settings.cfg",
-        "config.cfg",
-        "settings.ini",
-        "user_settings.cfg",
-        "user_settings.ini",
-        "settings.json",
-        "config.json",
-        "project.godot"
-    ];
+    private const string OverrideFileName = "override.cfg";
 
-    private static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> PresetValues =
+    private static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> OptionalTldPresetValues =
         new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.OrdinalIgnoreCase)
         {
-            ["Cyber"] = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            ["LegacyBalanced"] = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
                 ["heathaze"] = "false",
                 ["heat_haze"] = "false",
@@ -59,9 +56,7 @@ public sealed class GodotOptimizationService
                 ["mirror_update_interval"] = "4",
                 ["mirror_update_every_nth_frame"] = "4",
                 ["msaa"] = "2",
-                ["anti_aliasing"] = "2",
-                ["fps_limit"] = "60",
-                ["max_fps"] = "60"
+                ["anti_aliasing"] = "2"
             },
             ["Balanced"] = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
@@ -79,9 +74,7 @@ public sealed class GodotOptimizationService
                 ["mirror_update_interval"] = "2",
                 ["mirror_update_every_nth_frame"] = "2",
                 ["msaa"] = "2",
-                ["anti_aliasing"] = "2",
-                ["fps_limit"] = "60",
-                ["max_fps"] = "60"
+                ["anti_aliasing"] = "2"
             },
             ["Quality"] = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
@@ -99,9 +92,7 @@ public sealed class GodotOptimizationService
                 ["mirror_update_interval"] = "1",
                 ["mirror_update_every_nth_frame"] = "1",
                 ["msaa"] = "4",
-                ["anti_aliasing"] = "4",
-                ["fps_limit"] = "120",
-                ["max_fps"] = "120"
+                ["anti_aliasing"] = "4"
             }
         };
 
@@ -115,21 +106,22 @@ public sealed class GodotOptimizationService
             if (!File.Exists(SettingsPath))
                 return GodotOptimizationSettings.Default;
 
-            var json = File.ReadAllText(SettingsPath);
-            var value = JsonSerializer.Deserialize<GodotOptimizationSettings>(json);
+            var value = JsonSerializer.Deserialize<GodotOptimizationSettings>(File.ReadAllText(SettingsPath));
             if (value is null)
                 return GodotOptimizationSettings.Default;
 
             return value with
             {
-                FpsLimit = Math.Clamp(value.FpsLimit <= 0
-                    ? MonitorFrequencyService.NormalizeFpsLimit(MonitorFrequencyService.GetPrimaryMonitorFrequencyHz())
-                    : value.FpsLimit, 30, 500),
+                FpsLimit = Math.Clamp(
+                    value.FpsLimit <= 0 ? MonitorFrequencyService.GetPrimaryMonitorFrequencyHz() : value.FpsLimit,
+                    30,
+                    500),
                 Preset = NormalizePreset(value.Preset)
             };
         }
-        catch
+        catch (Exception ex)
         {
+            LauncherLogger.Warning($"Godot optimization profile load failed: {ex.GetBaseException().Message}");
             return GodotOptimizationSettings.Default;
         }
     }
@@ -157,15 +149,20 @@ public sealed class GodotOptimizationService
         }
         finally
         {
-            try { if (File.Exists(temp)) File.Delete(temp); } catch { }
+            try
+            {
+                if (File.Exists(temp))
+                    File.Delete(temp);
+            }
+            catch (Exception ex)
+            {
+                LauncherLogger.Warning($"Temporary optimization profile cleanup failed: {ex.GetBaseException().Message}");
+            }
         }
     }
 
     public GodotLaunchPlan BuildLaunchPlan(GodotOptimizationSettings settings, string? manualArguments = null) =>
-        LaunchArgumentsBuilder.BuildGodotPlan(
-            settings.Renderer,
-            settings.FpsLimit,
-            manualArguments);
+        LaunchArgumentsBuilder.BuildGodotPlan(settings.Renderer, settings.FpsLimit, manualArguments);
 
     public async Task<GodotOptimizationReport> ApplyPresetAsync(
         string? gamePath,
@@ -173,79 +170,185 @@ public sealed class GodotOptimizationService
         int fpsLimit,
         CancellationToken cancellationToken = default)
     {
-        var warnings = new List<string>();
-        var changedKeys = new List<string>();
-        var filesChanged = 0;
-        var normalizedPreset = NormalizePreset(preset);
-        if (!PresetValues.TryGetValue(normalizedPreset, out var values))
-            values = PresetValues["Balanced"];
-
-        var settingsFiles = DiscoverSettingsFiles(gamePath);
-        foreach (var path in settingsFiles)
+        if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath))
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            try
-            {
-                var text = await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
-                var result = PatchText(text, values, Math.Clamp(fpsLimit, 30, 500));
-                if (!result.Changed)
-                    continue;
-
-                var backupPath = path + ".horizon.bak";
-                if (!File.Exists(backupPath))
-                    File.Copy(path, backupPath, false);
-
-                var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-                await File.WriteAllTextAsync(temp, result.Text, new UTF8Encoding(false), cancellationToken)
-                    .ConfigureAwait(false);
-                File.Move(temp, path, true);
-
-                filesChanged++;
-                changedKeys.AddRange(result.ChangedKeys.Select(key => $"{Path.GetFileName(path)}:{key}"));
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                warnings.Add($"{path}: {ex.GetBaseException().Message}");
-            }
+            return new GodotOptimizationReport(
+                NormalizePreset(preset),
+                0,
+                0,
+                Array.Empty<string>(),
+                new[] { "The Long Drive game path is not configured or does not exist." });
         }
 
-        if (settingsFiles.Count == 0)
-            warnings.Add("No known Godot settings file was found. The launcher did not invent unknown keys.");
+        var warnings = new List<string>();
+        var changedKeys = new List<string>();
+        var normalizedPreset = NormalizePreset(preset);
+        var normalizedFps = Math.Clamp(fpsLimit, 30, 500);
+        var overridePath = Path.Combine(Path.GetFullPath(gamePath), OverrideFileName);
 
-        if (filesChanged == 0)
-            warnings.Add("No recognized Godot graphics keys were changed; the game's exact config schema may differ.");
+        try
+        {
+            var existing = File.Exists(overridePath)
+                ? await File.ReadAllTextAsync(overridePath, cancellationToken).ConfigureAwait(false)
+                : string.Empty;
 
-        return new GodotOptimizationReport(
-            normalizedPreset,
-            filesChanged,
-            changedKeys.Count,
-            changedKeys,
-            warnings);
+            var backupPath = overridePath + ".horizon.bak";
+            if (File.Exists(overridePath) && !File.Exists(backupPath))
+                File.Copy(overridePath, backupPath, false);
+
+            var text = EnsureSetting(existing, "application/run/max_fps", normalizedFps.ToString(), changedKeys);
+            text = EnsureSetting(text, "display/window/vsync/vsync_mode", "0", changedKeys);
+            text = EnsureSetting(text, "rendering/renderer/rendering_method", "gl_compatibility", changedKeys);
+            text = EnsureSetting(text, "rendering/renderer/rendering_method.mobile", "gl_compatibility", changedKeys);
+
+            if (OptionalTldPresetValues.TryGetValue(normalizedPreset, out var optionalValues))
+            {
+                var existingSettingFiles = DiscoverSettingsFiles(gamePath);
+                foreach (var path in existingSettingFiles.Where(path => !path.Equals(overridePath, StringComparison.OrdinalIgnoreCase)))
+                {
+                    try
+                    {
+                        var source = await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
+                        var result = PatchExistingTldKeys(source, optionalValues);
+                        if (!result.Changed)
+                            continue;
+
+                        var backup = path + ".horizon.bak";
+                        if (!File.Exists(backup))
+                            File.Copy(path, backup, false);
+
+                        var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                        await File.WriteAllTextAsync(temp, result.Text, new UTF8Encoding(false), cancellationToken)
+                            .ConfigureAwait(false);
+                        File.Move(temp, path, true);
+                        changedKeys.AddRange(result.ChangedKeys.Select(k => $"{Path.GetFileName(path)}:{k}"));
+                    }
+                    catch (Exception ex)
+                    {
+                        warnings.Add($"{path}: {ex.GetBaseException().Message}");
+                    }
+                }
+            }
+
+            if (changedKeys.Count > 0)
+            {
+                var temp = overridePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                await File.WriteAllTextAsync(temp, text, new UTF8Encoding(false), cancellationToken).ConfigureAwait(false);
+                File.Move(temp, overridePath, true);
+                changedKeys.AddRange(new[] { "application/run/max_fps", "display/window/vsync/vsync_mode", "rendering/renderer/rendering_method" }.Where(k => !changedKeys.Contains(k, StringComparer.OrdinalIgnoreCase)));
+            }
+
+            return new GodotOptimizationReport(
+                normalizedPreset,
+                File.Exists(overridePath) ? 1 : 0,
+                changedKeys.Count,
+                changedKeys.Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+                warnings);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            warnings.Add(ex.GetBaseException().Message);
+            LauncherLogger.Error("Godot optimization preset application failed.", ex);
+            return new GodotOptimizationReport(
+                normalizedPreset,
+                0,
+                changedKeys.Count,
+                changedKeys,
+                warnings);
+        }
+    }
+
+    public async Task<GodotVulkanFixReport> FixVulkanCrashAsync(
+        string? gamePath,
+        CancellationToken cancellationToken = default)
+    {
+        var warnings = new List<string>();
+        var changed = new List<string>();
+
+        if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath))
+        {
+            return new GodotVulkanFixReport(
+                false,
+                string.Empty,
+                string.Empty,
+                changed,
+                new[] { "The Long Drive game path is not configured or does not exist." });
+        }
+
+        var root = Path.GetFullPath(gamePath);
+        var overridePath = Path.Combine(root, OverrideFileName);
+        var backupPath = overridePath + ".horizon.vulkan.bak";
+
+        try
+        {
+            var existing = File.Exists(overridePath)
+                ? await File.ReadAllTextAsync(overridePath, cancellationToken).ConfigureAwait(false)
+                : string.Empty;
+
+            if (File.Exists(overridePath) && !File.Exists(backupPath))
+                File.Copy(overridePath, backupPath, false);
+
+            var text = EnsureSetting(existing, "rendering/renderer/rendering_method", "gl_compatibility", changed);
+            text = EnsureSetting(text, "rendering/renderer/rendering_method.mobile", "gl_compatibility", changed);
+            text = EnsureSetting(text, "display/window/vsync/vsync_mode", "0", changed);
+
+            var temp = overridePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            await File.WriteAllTextAsync(temp, text, new UTF8Encoding(false), cancellationToken).ConfigureAwait(false);
+            File.Move(temp, overridePath, true);
+
+            return new GodotVulkanFixReport(
+                true,
+                overridePath,
+                File.Exists(backupPath) ? backupPath : string.Empty,
+                changed.Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+                warnings);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            LauncherLogger.Error("Godot Vulkan crash recovery failed.", ex);
+            warnings.Add(ex.GetBaseException().Message);
+            return new GodotVulkanFixReport(
+                false,
+                overridePath,
+                File.Exists(backupPath) ? backupPath : string.Empty,
+                changed,
+                warnings);
+        }
     }
 
     public static IReadOnlyList<string> DiscoverSettingsFiles(string? gamePath)
     {
         var candidates = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
         var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+
         if (!string.IsNullOrWhiteSpace(appData))
         {
-            var godotRoot = Path.Combine(appData, "Godot", "app_userdata", "The Long Drive");
-            AddKnownFiles(godotRoot, candidates);
+            AddKnownFiles(Path.Combine(appData, "Godot", "app_userdata", "The Long Drive"), candidates);
             AddKnownFiles(Path.Combine(appData, "Godot", "app_userdata", "TheLongDrive"), candidates);
         }
 
         if (!string.IsNullOrWhiteSpace(gamePath))
         {
-            var root = Path.GetFullPath(gamePath);
-            AddKnownFiles(root, candidates);
-            AddKnownFiles(Path.Combine(root, "user"), candidates);
-            AddKnownFiles(Path.Combine(root, "userdata"), candidates);
-            AddKnownFiles(Path.Combine(root, "config"), candidates);
+            try
+            {
+                var root = Path.GetFullPath(gamePath);
+                AddKnownFiles(root, candidates);
+                AddKnownFiles(Path.Combine(root, "user"), candidates);
+                AddKnownFiles(Path.Combine(root, "userdata"), candidates);
+                AddKnownFiles(Path.Combine(root, "config"), candidates);
+            }
+            catch (Exception ex)
+            {
+                LauncherLogger.Warning($"Godot settings path normalization failed: {ex.GetBaseException().Message}");
+            }
         }
 
         return candidates.Where(File.Exists).ToList();
@@ -258,82 +361,131 @@ public sealed class GodotOptimizationService
             if (!Directory.Exists(root))
                 return;
 
-            foreach (var name in SettingsFileNames)
+            foreach (var name in new[]
+                     {
+                         "settings.cfg", "config.cfg", "settings.ini", "user_settings.cfg", "user_settings.ini",
+                         "settings.json", "config.json", "project.godot", OverrideFileName
+                     })
             {
                 var path = Path.Combine(root, name);
                 if (File.Exists(path))
                     target.Add(path);
             }
         }
-        catch
+        catch (Exception ex)
         {
+            LauncherLogger.Warning($"Godot settings scan failed for '{root}': {ex.GetBaseException().Message}");
         }
     }
 
-    private static (string Text, bool Changed, IReadOnlyList<string> ChangedKeys) PatchText(
+    private static string EnsureSetting(
         string text,
-        IReadOnlyDictionary<string, string> values,
-        int fpsLimit)
+        string keyPath,
+        string value,
+        ICollection<string> changedKeys)
     {
-        var changed = new List<string>();
-        var lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').ToList();
-        for (var i = 0; i < lines.Count; i++)
+        var normalized = text.Replace("
+", "
+", StringComparison.Ordinal);
+        var lines = normalized.Split('
+').ToList();
+        var slash = keyPath.IndexOf('/');
+        if (slash <= 0)
+            throw new ArgumentException("Invalid project setting path.", nameof(keyPath));
+
+        var section = keyPath[..slash];
+        var key = keyPath[(slash + 1)..];
+        var sectionStart = lines.FindIndex(line =>
+            line.Trim().Equals($"[{section}]", StringComparison.OrdinalIgnoreCase));
+
+        if (sectionStart < 0)
         {
-            var original = lines[i];
-            if (string.IsNullOrWhiteSpace(original) || original.TrimStart().StartsWith("#", StringComparison.Ordinal))
-                continue;
+            if (lines.Count > 0 && !string.IsNullOrWhiteSpace(lines[^1]))
+                lines.Add(string.Empty);
+            lines.Add($"[{section}]");
+            lines.Add($"{key}={FormatValue(value, key)}");
+            changedKeys.Add(keyPath);
+            return string.Join(Environment.NewLine, lines);
+        }
 
-            var keyMatch = Regex.Match(
-                original,
-                @"^(?<indent>\s*)(?<key>""?[\w./-]+""?)(?<separator>\s*[:=]\s*)(?<value>.*?)(?<comment>\s*(?:#|;).*)?$",
-                RegexOptions.CultureInvariant);
-
-            if (!keyMatch.Success)
-                continue;
-
-            var keyPath = keyMatch.Groups["key"].Value;
-            var canonical = keyPath.Split('/').Last().Trim('"', '\'');
-            foreach (var pair in values)
+        var end = lines.Count;
+        for (var i = sectionStart + 1; i < lines.Count; i++)
+        {
+            if (lines[i].TrimStart().StartsWith("[", StringComparison.Ordinal))
             {
-                if (!IsKeyAlias(canonical, pair.Key))
-                    continue;
-
-                var replacement = pair.Value;
-                if (pair.Key.Equals("fps_limit", StringComparison.OrdinalIgnoreCase) ||
-                    pair.Key.Equals("max_fps", StringComparison.OrdinalIgnoreCase))
-                {
-                    replacement = fpsLimit.ToString();
-                }
-
-                var current = keyMatch.Groups["value"].Value.Trim();
-                if (string.Equals(Unquote(current), replacement, StringComparison.OrdinalIgnoreCase))
-                    break;
-
-                var quoted = current.StartsWith("\"", StringComparison.Ordinal) ||
-                             current.StartsWith("'", StringComparison.Ordinal);
-                if (quoted && !bool.TryParse(replacement, out _) && !int.TryParse(replacement, out _))
-                    replacement = $"\"{replacement}\"";
-
-                lines[i] =
-                    keyMatch.Groups["indent"].Value +
-                    keyPath +
-                    keyMatch.Groups["separator"].Value +
-                    replacement +
-                    keyMatch.Groups["comment"].Value;
-
-                changed.Add(canonical);
+                end = i;
                 break;
             }
         }
 
-        return (
-            string.Join(Environment.NewLine, lines),
-            changed.Count > 0,
-            changed.Distinct(StringComparer.OrdinalIgnoreCase).ToList());
+        for (var i = sectionStart + 1; i < end; i++)
+        {
+            var match = Regex.Match(lines[i], $@"^(?<indent>\s*){Regex.Escape(key)}\s*=\s*(?<value>.*)$");
+            if (!match.Success)
+                continue;
+
+            var current = Unquote(match.Groups["value"].Value.Trim());
+            if (string.Equals(current, value, StringComparison.OrdinalIgnoreCase))
+                return string.Join(Environment.NewLine, lines);
+
+            lines[i] = $"{match.Groups["indent"].Value}{key}={FormatValue(value, key)}";
+            changedKeys.Add(keyPath);
+            return string.Join(Environment.NewLine, lines);
+        }
+
+        lines.Insert(end, $"{key}={FormatValue(value, key)}");
+        changedKeys.Add(keyPath);
+        return string.Join(Environment.NewLine, lines);
     }
 
-    private static bool IsKeyAlias(string actual, string expected) =>
-        Normalize(actual).Equals(Normalize(expected), StringComparison.OrdinalIgnoreCase);
+    private static string FormatValue(string value, string key) =>
+        key.EndsWith("rendering_method", StringComparison.OrdinalIgnoreCase)
+            ? $"\"{value}\""
+            : value;
+
+    private static (string Text, bool Changed, IReadOnlyList<string> ChangedKeys) PatchExistingTldKeys(
+        string text,
+        IReadOnlyDictionary<string, string> values)
+    {
+        var changed = new List<string>();
+        var lines = text.Replace("
+", "
+", StringComparison.Ordinal).Split('
+').ToList();
+
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var original = lines[i];
+            var match = Regex.Match(
+                original,
+                @"^(?<indent>\s*)(?<key>""?[w./-]+""?)\s*[:=]\s*(?<value>.*?)(?<comment>\s*(?:#|;).*)?$",
+                RegexOptions.CultureInvariant);
+
+            if (!match.Success)
+                continue;
+
+            var actualKey = match.Groups["key"].Value.Trim('"', ''');
+            var canonical = actualKey.Split('/').Last();
+            var pair = values.FirstOrDefault(p => Normalize(p.Key).Equals(Normalize(canonical), StringComparison.OrdinalIgnoreCase));
+            if (string.IsNullOrWhiteSpace(pair.Key))
+                continue;
+
+            var current = Unquote(match.Groups["value"].Value.Trim());
+            if (string.Equals(current, pair.Value, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var replacement = pair.Value;
+            if (bool.TryParse(pair.Value, out _ ) || int.TryParse(pair.Value, out _))
+                replacement = pair.Value;
+            else
+                replacement = $"\"{pair.Value}\"";
+
+            lines[i] = $"{match.Groups["indent"].Value}{actualKey}={replacement}{match.Groups["comment"].Value}";
+            changed.Add(canonical);
+        }
+
+        return (string.Join(Environment.NewLine, lines), changed.Count > 0, changed.Distinct(StringComparer.OrdinalIgnoreCase).ToList());
+    }
 
     private static string Normalize(string value) =>
         value.Replace("-", string.Empty, StringComparison.Ordinal)
@@ -341,14 +493,14 @@ public sealed class GodotOptimizationService
              .Replace(" ", string.Empty, StringComparison.Ordinal)
              .ToLowerInvariant();
 
-    private static string Unquote(string value) =>
-        value.Trim().Trim('"', '\'');
-
+    private static string Unquote(string value) => value.Trim().Trim('"', '\'');
     private static string NormalizePreset(string? preset) =>
         preset?.Trim() switch
         {
             "Cyber" => "Cyber",
             "Quality" => "Quality",
-            _ => "Balanced"
+            "Balanced" => "Balanced",
+            "LegacyBalanced" => "LegacyBalanced",
+            _ => "LegacyBalanced"
         };
 }
