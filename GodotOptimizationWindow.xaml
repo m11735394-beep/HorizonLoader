@@ -119,6 +119,8 @@
                               SelectedValue="{Binding GodotOptimizationPreset, Mode=TwoWay}">
                         <ComboBoxItem Content="Cyber"/>
                         <ComboBoxItem Content="Balanced"/>
+                        <ComboBoxItem Content="Баланс краси та FPS • старі ПК" Tag="LegacyBalanced"/>
+                        <ComboBoxItem Content="Balanced"/>
                         <ComboBoxItem Content="Quality"/>
                     </ComboBox>
                 </StackPanel>
@@ -142,6 +144,9 @@
                     <Button Content="Застосувати пресет / Apply preset"
                             Style="{StaticResource ActionButton}"
                             Command="{Binding ApplyGodotOptimizationPresetCommand}"/>
+                    <Button Content="Fix Vulkan Crash (amdvlk64.dll)"
+                            Style="{StaticResource DarkButton}"
+                            Command="{Binding FixGodotVulkanCrashCommand}"/>
                     <Button Content="Зберегти профіль / Save profile"
                             Style="{StaticResource DarkButton}"
                             Command="{Binding SaveGodotOptimizationSettingsCommand}"/>
@@ -154,6 +159,11 @@
                            FontSize="11"
                            TextTrimming="CharacterEllipsis"
                            Margin="0,10,0,0"/>
+                <TextBlock Text="{Binding GodotLaunchArgumentsText}"
+                           Foreground="#7F8A9D"
+                           FontSize="10"
+                           TextWrapping="Wrap"
+                           Margin="0,8,0,0"/>
                 <TextBlock Text="{Binding GodotSaveBackupText}"
                            Foreground="#7F8A9D"
                            FontSize="11"
