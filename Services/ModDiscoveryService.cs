@@ -8,8 +8,26 @@ namespace HorizonLoader.Services;
 
 public sealed class ModDiscoveryService
 {
-    private static readonly string[] GodotKeywords = ["2026", "new-test", "Godot", "pck", "GDExtension", "the-long-drive-godot", "tld-2026"];
-    private static readonly string[] UnityKeywords = ["BepInEx", "Unity", "UnityEngine", "2024", "2023", "TLDLoader"];
+    private static readonly string[] GodotKeywords =
+    [
+        "Godot 4.8",
+        "Godot 4",
+        "new-test",
+        "mod.json",
+        "main.gd",
+        ".pck",
+        ".gdextension",
+        "the-long-drive-godot",
+        "tld-2026"
+    ];
+    private static readonly string[] UnityKeywords =
+    [
+        "BepInEx",
+        "UnityEngine",
+        "Unity 2024",
+        "Unity 2023",
+        "TLDLoader"
+    ];
     private static readonly HttpClient Http = CreateClient();
 
     private static HttpClient CreateClient()
@@ -91,7 +109,9 @@ public sealed class ModDiscoveryService
                     ? GameEngineInfo.Godot2026Build
                     : engine == "unity_legacy"
                         ? GameEngineInfo.UnityLegacyBuild
-                        : GameEngineInfo.UnityBetaBuild,
+                        : engine == "unity_beta"
+                            ? GameEngineInfo.UnityBetaBuild
+                            : "Unverified",
                 Compatibility = string.Join(", ", tags),
                 IsLiveDiscovery = true,
                 IsFreshRelease = true,
@@ -100,8 +120,12 @@ public sealed class ModDiscoveryService
                 Engine = engine,
                 CompatibilityTags = tags.ToList(),
                 InstallationInstructions = engine == "godot2026"
-                    ? "Godot 2026: install the .pck/.gdextension package into the game's mods/addons folder."
-                    : "Unity: install through the BepInEx 5 / HorizonLoader Unity path."
+                    ? "Godot 4.8/new-test: verify the package contains mod.json + main.gd or a PCK/GDExtension payload, then install it under <GameRoot>\\Mods."
+                    : engine == "unity_legacy"
+                        ? "Unity 2023 Legacy: install through the BepInEx/TLDLoader Unity path."
+                        : engine == "unity_beta"
+                            ? "Unity 2024 beta: install through the BepInEx 5 / HorizonLoader Unity path."
+                            : "Engine could not be verified from the live repository metadata."
             });
         }
 
@@ -129,15 +153,15 @@ public sealed class ModDiscoveryService
                             Category = "Live Discovery",
                             DownloadUrl = GetString(item, "html_url") ?? string.Empty,
                             SourceUrl = GetString(item, "html_url") ?? string.Empty,
-                            SupportedGameVersion = GameEngineInfo.UnityBetaBuild,
-                            Compatibility = "Unity, 2024 Beta, BepInEx",
+                            SupportedGameVersion = "Unverified",
+                            Compatibility = "Unverified",
                             IsLiveDiscovery = true,
                             IsFreshRelease = false,
                             LastUpdated = ParseDate(GetString(item, "pushed_at")),
                             Stars = GetInt(item, "stargazers_count"),
-                            Engine = "unity_beta",
-                            CompatibilityTags = new List<string> { "Unity", "2024 Beta", "BepInEx", "2025-2026 discovery" },
-                            InstallationInstructions = "Unity: verify BepInEx compatibility before installing."
+                            Engine = "unknown",
+                            CompatibilityTags = new List<string> { "Unverified" },
+                            InstallationInstructions = "Engine could not be verified from the live repository metadata."
                         });
                     }
                 }
@@ -288,13 +312,37 @@ public sealed class ModDiscoveryService
 
     private static string DetectEngine(string text)
     {
-        if (GodotKeywords.Any(keyword => text.Contains(keyword, StringComparison.OrdinalIgnoreCase)))
+        var value = text ?? string.Empty;
+
+        var hasScriptGodot =
+            value.Contains("mod.json", StringComparison.OrdinalIgnoreCase) &&
+            value.Contains("main.gd", StringComparison.OrdinalIgnoreCase);
+        var hasStrongGodot =
+            hasScriptGodot ||
+            value.Contains("Godot 4.8", StringComparison.OrdinalIgnoreCase) ||
+            value.Contains("new-test", StringComparison.OrdinalIgnoreCase) ||
+            value.Contains(".pck", StringComparison.OrdinalIgnoreCase) ||
+            value.Contains(".gdextension", StringComparison.OrdinalIgnoreCase) ||
+            value.Contains("GDScript", StringComparison.OrdinalIgnoreCase);
+
+        var hasUnity =
+            UnityKeywords.Any(keyword => value.Contains(keyword, StringComparison.OrdinalIgnoreCase));
+
+        if (hasStrongGodot && !hasUnity)
             return "godot2026";
-        if (UnityKeywords.Any(keyword => text.Contains(keyword, StringComparison.OrdinalIgnoreCase)))
-            return text.Contains("2023", StringComparison.OrdinalIgnoreCase)
+
+        if (hasUnity && !hasStrongGodot)
+            return value.Contains("2023", StringComparison.OrdinalIgnoreCase)
                 ? "unity_legacy"
                 : "unity_beta";
-        return "unity_beta";
+
+        if (hasStrongGodot && hasUnity)
+        {
+            // Mixed pages are treated as unverified until the actual archive payload is inspected.
+            return "unknown";
+        }
+
+        return "unknown";
     }
 
     private static IReadOnlyList<string> BuildCompatibilityTags(string text, string engine)
@@ -314,11 +362,15 @@ public sealed class ModDiscoveryService
             tags.Add("2023 Legacy");
             if (text.Contains("BepInEx", StringComparison.OrdinalIgnoreCase)) tags.Add("BepInEx");
         }
-        else
+        else if (engine == "unity_beta")
         {
             tags.Add("Unity");
             tags.Add("2024 Beta");
             if (text.Contains("BepInEx", StringComparison.OrdinalIgnoreCase)) tags.Add("BepInEx");
+        }
+        else
+        {
+            tags.Add("Unverified");
         }
 
         return tags;
@@ -342,8 +394,9 @@ public sealed class ModDiscoveryService
                     return tag;
             }
         }
-        catch
+        catch (Exception ex)
         {
+            LauncherLogger.Warning($"Live GitHub release version parsing failed: {ex.GetBaseException().Message}");
         }
 
         return null;
