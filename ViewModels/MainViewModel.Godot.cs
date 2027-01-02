@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.Windows;
-using System.Windows.Data;
 using CommunityToolkit.Mvvm.Input;
 using HorizonLoader.Models;
 using HorizonLoader.Services;
@@ -19,9 +18,9 @@ public partial class MainViewModel
         new(string.Empty, GameEngineKind.Unknown, string.Empty, string.Empty, Array.Empty<string>());
 
     private GodotOptimizationSettings _godotOptimizationSettings = GodotOptimizationSettings.Default;
-    private string _godotOptimizationPreset = "Balanced";
+    private string _godotOptimizationPreset = "LegacyBalanced";
     private GodotRendererMode _godotRenderer = GodotRendererMode.CompatibilityOpenGl;
-    private int _godotFpsLimit = 60;
+    private int _godotFpsLimit = MonitorFrequencyService.GetPrimaryMonitorFrequencyHz();
 
     public event Action? GodotOptimizationRequested;
     public event Action? GodotModsRequested;
@@ -63,8 +62,10 @@ public partial class MainViewModel
             var normalized = value?.Trim() switch
             {
                 "Cyber" => "Cyber",
+                "Balanced" => "Balanced",
                 "Quality" => "Quality",
-                _ => "Balanced"
+                "LegacyBalanced" => "LegacyBalanced",
+                _ => "LegacyBalanced"
             };
 
             if (string.Equals(_godotOptimizationPreset, normalized, StringComparison.OrdinalIgnoreCase))
@@ -88,13 +89,20 @@ public partial class MainViewModel
         }
     }
 
-    public int DetectedMonitorFrequencyHz =>
-        MonitorFrequencyService.GetPrimaryMonitorFrequencyHz();
+    public int DetectedMonitorFrequencyHz => MonitorFrequencyService.GetPrimaryMonitorFrequencyHz();
 
     public string GodotMonitorFrequencyText =>
         Language.Equals("en", StringComparison.OrdinalIgnoreCase)
             ? $"Detected monitor: {DetectedMonitorFrequencyHz} Hz"
             : $"Виявлено монітор: {DetectedMonitorFrequencyHz} Гц";
+
+    public string GodotLaunchArgumentsText =>
+        _godotOptimizationService.BuildLaunchPlan(
+            new GodotOptimizationSettings(
+                _godotRenderer,
+                GodotFpsLimit,
+                GodotOptimizationPreset,
+                _godotOptimizationSettings.HighProcessPriority)).Arguments;
 
     public string GodotRendererDescription =>
         _godotRenderer == GodotRendererMode.CompatibilityOpenGl
@@ -107,8 +115,8 @@ public partial class MainViewModel
 
     public string GodotOptimizationDescription =>
         Language.Equals("en", StringComparison.OrdinalIgnoreCase)
-            ? "Godot 4 renderer, FPS target, one-click graphics presets and safe configuration backups."
-            : "Рендерер Godot 4, FPS-ліміт, пресети графіки в один клік і безпечні бекапи конфігів.";
+            ? "Real Godot 4.8 launch arguments, FPS targeting, override.cfg recovery and safe save/config backups."
+            : "Реальні аргументи Godot 4.8, ліміт FPS, аварійне відновлення override.cfg та безпечні бекапи.";
 
     public string GodotModsDirectoryText =>
         string.IsNullOrWhiteSpace(Config.GamePath)
@@ -117,8 +125,8 @@ public partial class MainViewModel
 
     public string GodotSaveBackupText =>
         Language.Equals("en", StringComparison.OrdinalIgnoreCase)
-            ? "Saves are backed up from Documents, Godot app_userdata and local game save folders."
-            : "Сейви копіюються з Documents, Godot app_userdata та локальних папок збережень гри.";
+            ? "Saves are backed up from Documents, Godot app_userdata and local game save folders before launch."
+            : "Перед запуском створюються бекапи сейвів із Documents, Godot app_userdata та локальних папок.";
 
     public ObservableCollection<GodotModFile> GodotInstalledMods => _godotInstalledMods;
 
@@ -153,6 +161,7 @@ public partial class MainViewModel
             OnPropertyChanged(nameof(IsGodot2026Detected));
             OnPropertyChanged(nameof(GodotModsDirectoryText));
             OnPropertyChanged(nameof(GodotMonitorFrequencyText));
+            OnPropertyChanged(nameof(GodotLaunchArgumentsText));
             OnPropertyChanged(nameof(GodotRendererDescription));
             OnPropertyChanged(nameof(GodotSaveBackupText));
         }
@@ -164,14 +173,10 @@ public partial class MainViewModel
 
     public void RefreshGodotInstalledMods()
     {
+        var mods = _godotModManager.GetInstalledMods(Config.GamePath);
         _godotInstalledMods.Clear();
-
-        if (!IsGodot2026Detected || string.IsNullOrWhiteSpace(Config.GamePath))
-            return;
-
-        foreach (var mod in _godotModManager.GetInstalledMods(Config.GamePath))
+        foreach (var mod in mods)
             _godotInstalledMods.Add(mod);
-
         OnPropertyChanged(nameof(GodotModsDirectoryText));
     }
 
@@ -193,22 +198,19 @@ public partial class MainViewModel
     }
 
     [RelayCommand]
-    private void OpenGodotOptimization()
-    {
-        GodotOptimizationRequested?.Invoke();
-    }
+    private void OpenGodotOptimization() => GodotOptimizationRequested?.Invoke();
 
     [RelayCommand]
-    private void OpenGodotMods()
-    {
-        GodotModsRequested?.Invoke();
-    }
+    private void OpenGodotMods() => GodotModsRequested?.Invoke();
 
     [RelayCommand]
     private async Task ApplyGodotOptimizationPreset()
     {
         try
         {
+            if (string.Equals(GodotOptimizationPreset, "LegacyBalanced", StringComparison.OrdinalIgnoreCase))
+                _godotRenderer = GodotRendererMode.CompatibilityOpenGl;
+
             var report = await _godotOptimizationService.ApplyPresetAsync(
                 Config.GamePath,
                 GodotOptimizationPreset,
@@ -223,10 +225,13 @@ public partial class MainViewModel
                     ? "No recognized Godot settings were changed."
                     : "Не знайдено відомих параметрів конфігурації Godot для зміни.";
 
+            OnPropertyChanged(nameof(GodotOptimizationRenderer));
+            OnPropertyChanged(nameof(GodotLaunchArgumentsText));
+
             foreach (var warning in report.Warnings.Take(2))
                 _ = ShowToastAsync(warning);
 
-            _ = SaveGodotOptimizationSettingsAsync();
+            await SaveGodotOptimizationSettingsAsync().ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -236,6 +241,38 @@ public partial class MainViewModel
             StatusText = Language.Equals("en", StringComparison.OrdinalIgnoreCase)
                 ? $"Godot optimization failed • {ex.Message}"
                 : $"Помилка оптимізації Godot • {ex.Message}";
+            _ = ShowToastAsync(StatusText);
+        }
+    }
+
+    [RelayCommand]
+    private async Task FixGodotVulkanCrash()
+    {
+        try
+        {
+            var report = await _godotOptimizationService.FixVulkanCrashAsync(
+                Config.GamePath,
+                _shutdown.Token).ConfigureAwait(false);
+
+            StatusText = report.OverrideCreated
+                ? Language.Equals("en", StringComparison.OrdinalIgnoreCase)
+                    ? "Vulkan recovery applied • Godot will start with Compatibility / OpenGL on the next launch."
+                    : "Відновлення Vulkan застосовано • наступний запуск піде через Compatibility / OpenGL."
+                : Language.Equals("en", StringComparison.OrdinalIgnoreCase)
+                    ? string.Join(" ", report.Warnings)
+                    : $"Помилка аварійного відновлення Vulkan: {string.Join(" ", report.Warnings)}";
+
+            if (report.OverrideCreated)
+                _ = ShowToastAsync(StatusText);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            StatusText = Language.Equals("en", StringComparison.OrdinalIgnoreCase)
+                ? $"Vulkan recovery failed • {ex.Message}"
+                : $"Помилка відновлення Vulkan • {ex.Message}";
             _ = ShowToastAsync(StatusText);
         }
     }
@@ -263,20 +300,32 @@ public partial class MainViewModel
                 .SaveSettingsAsync(_godotOptimizationSettings, _shutdown.Token)
                 .ConfigureAwait(false);
         }
-        catch
+        catch (Exception ex)
         {
+            LauncherLogger.Warning($"Godot optimization profile save failed: {ex.GetBaseException().Message}");
         }
 
         await Application.Current.Dispatcher.InvokeAsync(() =>
         {
             OnPropertyChanged(nameof(GodotRendererDescription));
+            OnPropertyChanged(nameof(GodotLaunchArgumentsText));
         });
     }
 
     [RelayCommand]
     private async Task RefreshGodotMods()
     {
-        await Task.Run(RefreshGodotInstalledMods, _shutdown.Token);
+        var gamePath = Config.GamePath;
+        var mods = await Task.Run(() => _godotModManager.GetInstalledMods(gamePath), _shutdown.Token)
+            .ConfigureAwait(false);
+
+        await Application.Current.Dispatcher.InvokeAsync(() =>
+        {
+            _godotInstalledMods.Clear();
+            foreach (var mod in mods)
+                _godotInstalledMods.Add(mod);
+            OnPropertyChanged(nameof(GodotModsDirectoryText));
+        });
     }
 
     [RelayCommand]
@@ -290,6 +339,7 @@ public partial class MainViewModel
             var updated = _godotModManager.SetEnabled(mod, !mod.IsEnabled);
             var existing = _godotInstalledMods.FirstOrDefault(x =>
                 string.Equals(x.FullPath, mod.FullPath, StringComparison.OrdinalIgnoreCase));
+
             if (existing is not null)
             {
                 var index = _godotInstalledMods.IndexOf(existing);
@@ -313,10 +363,13 @@ public partial class MainViewModel
     {
         try
         {
-            await _modService.OpenModsFolderAsync(
-                string.IsNullOrWhiteSpace(Config.GamePath)
-                    ? GodotModManager.ResolveModsPath(Config.GamePath)
-                    : GodotModManager.ResolveModsPath(Config.GamePath));
+            var modsPath = GodotModManager.ResolveModsPath(Config.GamePath);
+            if (string.IsNullOrWhiteSpace(modsPath))
+                throw new InvalidOperationException(Language.Equals("en", StringComparison.OrdinalIgnoreCase)
+                    ? "The game path is not configured."
+                    : "Шлях до гри не налаштовано.");
+
+            await _modService.OpenModsFolderAsync(modsPath);
         }
         catch (Exception ex)
         {
